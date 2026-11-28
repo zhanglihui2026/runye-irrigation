@@ -1699,10 +1699,21 @@
    [v1104-zone-head-cap-label] 用户要求（2026-11-17）：标签「扬程上限」改为「分区扬程上限」。
    仅这一处显示文案，横排布局/按钮/样式/逻辑与 title 悬浮说明一律不动。抬版本串 21 处 +
    sw VERSION 到 `v1104-zone-head-cap-label`，让浏览器/CDN 刷新到新文案。
+
+   [v1106-member-free] 2026-11-28 本地治理（未发布）：导航从「文字锚点」升级为「稳定 ID 优先」。
+   runye-nav.js 给老项打 data-ry-nav-id；core/ui-shell.js 给插件项打同属性并让 anchorFor 按
+   beforeId → beforeLabel → before 顺序落位；normLabel 同时归一化「·锁」「·同步中」。
+   manifest/main 仅把已有 beforeLabel 映射为 beforeId（file / driptape-query），门控与顺序不变。
+   改了 CORE 文件 runye-nav.js / core/ui-shell.js，按发布纪律主版本串与 sw VERSION 同抬。
+
+   [v1106-member-free] 2026-11-28 本地治理（未发布）：会员体系取消。会员胶囊/升级引导/邀请裂变
+   全部停用，只保留中性手机号登录；所有前端门控恒开，后端在线 AI 不再要求会员访问码。
+   改了 CORE 文件 runye-member-ui.js / runye-announce.js / runye-nav.css / runye-ai-plan.js /
+   runye-nav.js / core/ui-shell.js / mod/inline-32.js，主版本串与 sw VERSION 同抬。
  */
 
 
-const VERSION = 'v1104-zone-head-cap-label';
+const VERSION = 'v1106-member-free';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

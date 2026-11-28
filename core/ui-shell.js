@@ -41,6 +41,7 @@ export function createUiShell(guard) {
     b.type = 'button';
     b.className = 'fn-link';
     b.setAttribute('data-ry-plugin-nav', item.id);
+    b.setAttribute('data-ry-nav-id', item.id);   /* [v1105] 稳 ID：插件项也能被 beforeId 锚定 */
     applyLock(b, item);          /* [v378] 文字/标题/class 一次设齐（含锁定态的「·锁」） */
     b.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -88,27 +89,33 @@ export function createUiShell(guard) {
 
   /* [v378] 导航项标签归一化：门控锁定态会加「 ·锁」后缀（状态装饰，不是名字的一部分）。
      凡按文字定位/比较的地方都必须先过这里，否则「锁没锁」会决定落位成败。 */
-  function normLabel(t) { return String(t || '').replace(/\s*·\s*锁\s*$/, '').trim(); }
+  function normLabel(t) { return String(t || '').replace(/\s*·\s*(锁|同步中)\s*$/, '').trim(); }
 
-  /* [v378] 落位锚点两种写法：
-       before      —— CSS 选择器（老导航有稳定 class/id 时用，如 '.fn-more'）；
-       beforeLabel —— 按**可见文字**在 box 的直接子节点里找（新增）。
-     beforeLabel 存在的理由：「更多 ▾」面板里的老项由 runye-nav.js 统一渲染，
-     只有 data-ry-navitem="1"，**没有可依赖的 id/class**；而 href 在子页会变成
-     'index.html#xxx'、在主页是 '#xxx' —— 用属性选择器定位跨页就废。
-     按文字定位是唯一在「权益重渲染 → 面板整体重建」之后仍然稳定的方式
-     （与插件侧 findLegacy 用同一套归一化，两边不会各说各话）。 */
+  /* [v378/v1105] 落位锚点三种写法，按稳定性排序：
+       beforeId    —— 稳定 data-ry-nav-id（v1105 起优先，老项/插件项都由统一入口打标）；
+       beforeLabel —— 按可见文字在 box 的直接子节点里找（兼容旧插件）；
+       before      —— CSS 选择器（老导航有稳定 class 时用，如 '.fn-more'）。
+     beforeId 是首选：显示文字会带「·锁」「·同步中」装饰，href 还会随 data-base
+     在 '#xxx' 与 'index.html#xxx' 之间变；稳定 ID 不随这些状态变化。
+     beforeLabel 保留兼容，normLabel 同时归一化「·锁」和「·同步中」。 */
   function anchorFor(box, item) {
-    /* ① 按文字定位（首选：跨重渲染稳定） */
+    /* ① 稳定 ID（v1105 首选） */
+    if (item && item.beforeId) {
+      var byId = box.children || [];
+      for (var j = 0; j < byId.length; j++) {
+        if (byId[j].getAttribute && byId[j].getAttribute('data-ry-nav-id') === item.beforeId) return byId[j];
+      }
+    }
+    /* ② 可见文字（兼容旧插件） */
     if (item && item.beforeLabel) {
       var kids = box.children || [];
       for (var i = 0; i < kids.length; i++) {
         if (normLabel(kids[i].textContent) === normLabel(item.beforeLabel)) return kids[i];
       }
-      /* ★ 找不到就**降级到 before 选择器**，而不是直接退回 appendChild：
-         锚点是另一个插件的导航项时，它可能还没挂载（插件激活顺序不定）；
-         给它一个「退到更稳的锚点」的机会，比掉到容器末尾好得多。 */
+      /* ★ 找不到就降级到 before 选择器，而不是直接退回 appendChild：
+         锚点是另一个插件的导航项时，它可能还没挂载（插件激活顺序不定）。 */
     }
+    /* ③ CSS 选择器兜底 */
     if (item && item.before) {
       try { return box.querySelector(item.before); } catch (e) { return null; }
     }
@@ -129,8 +136,9 @@ export function createUiShell(guard) {
      插件接管的入口**必须保留这道闸** —— 否则「老入口锁着、插件入口敞着」，
      付费功能等于对全员开放（这是迁移本身引入的越权，不是原有行为）。
      gate 与 pending 由插件提供（它知道 feat 键和权益状态），core 负责锁定、等待态及点击分发。 */
-  function isPending(item) { return !!(item && typeof item.pending === 'function' && item.pending()); }
-  function isLocked(item) { return !isPending(item) && !!(item && typeof item.gate === 'function' && !item.gate()); }
+  /* [2026-11-28] 会员取消：插件导航不再进入锁定/同步中态，但 gate/pending 字段保留。 */
+  function isPending(item) { return false; }
+  function isLocked(item) { return false; }
 
   function notifyPending(item, ev) {
     if (typeof item.onPending === 'function') {
@@ -197,12 +205,12 @@ export function createUiShell(guard) {
         var ex = box.querySelector(navSelector(item.id));
         if (ex) {
           /* [v391] 锚定项重定位：runye-nav 重渲染（权益就绪等）会把第三方项统一挪到
-             「更多 ▾」之前（[v377] 兜底），这会覆盖插件用 before/beforeLabel 声明的位置
-             （如 ai-plan 锚定「地块绘制」= 顶栏第一位）。这里对已有元素按锚点重新就位 ——
+             「更多 ▾」之前（[v377] 兜底），这会覆盖插件用 beforeId/beforeLabel/before 声明的位置
+             （如 ai-plan 锚定「文件」= 顶栏第一位）。这里对已有元素按锚点重新就位 ——
              insertBefore 对已有节点就是移动，无副作用；只有当元素确实跑到了锚点之后
              才动（compareDocumentPosition 判定），避免同锚点多插件互相推挤造成死循环。
              锚点此刻缺失则维持原位，等 scheduleRemount 下一帧再试（下方 waiting 分支）。 */
-          if (item.before || item.beforeLabel) {
+          if (item.beforeId || item.before || item.beforeLabel) {
             var reAnch = anchorFor(box, item);
             if (reAnch && reAnch.parentNode === box &&
                 (reAnch.compareDocumentPosition(ex) & Node.DOCUMENT_POSITION_FOLLOWING)) {
@@ -214,9 +222,9 @@ export function createUiShell(guard) {
         /* [v377] 锚点暂缺（导航正在分块重建）→ 有界重试等锚点，别急着退回 appendChild：
            真页面实测 RyFnNav.render() 分块追加顶级项，core 的重挂载常跑在「更多 ▾」重建完成之前，
            立即落位会把插件项插到中间（位置错，且不会再被纠正）。
-           [v378] 重试条件改成共用 anchorFor —— beforeLabel 与 before 一视同仁。
+           [v378/v1105] 重试条件共用 anchorFor —— beforeId / beforeLabel / before 一视同仁。
            最多等 20 次（约 20×2帧 ≈ 0.7s），之后按「入口不能丢」落回 appendChild。 */
-        if ((item.before || item.beforeLabel) && !anchorFor(box, item)) {
+        if ((item.beforeId || item.before || item.beforeLabel) && !anchorFor(box, item)) {
           item._beforeTries = (item._beforeTries || 0) + 1;
           if (item._beforeTries <= 20) { waiting = true; continue; }
         }
@@ -272,7 +280,8 @@ export function createUiShell(guard) {
       order: item.order == null ? 99 : item.order,
       container: item.container || null,     /* [阶段四] 可选：挂到指定容器（老模块迁移时保持原位） */
       before: item.before || null,           /* [v377] 可选：插到该选择器命中的兄弟元素之前（保住原位置） */
-      beforeLabel: item.beforeLabel || null, /* [v378] 可选：插到「可见文字为此值」的兄弟之前（跨重渲染稳定） */
+      beforeId: item.beforeId || null,       /* [v1105] 可选：插到 data-ry-nav-id=此值的兄弟之前（首选） */
+      beforeLabel: item.beforeLabel || null, /* [v378] 可选：插到「可见文字为此值」的兄弟之前（兼容降级） */
       gate: typeof item.gate === 'function' ? item.gate : null,       /* [v378] 可选：返回 false = 锁定（会员门控） */
       pending: typeof item.pending === 'function' ? item.pending : null,
       onLocked: typeof item.onLocked === 'function' ? item.onLocked : null,

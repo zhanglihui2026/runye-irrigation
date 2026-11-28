@@ -262,8 +262,10 @@ test('⑮ 在线地图接线：主管经 geoBridge 反算，地块守卫与 Leaf
   const src = fs.readFileSync(MAP_SRC, 'utf8');
   assert.ok(src.includes("if(String(window.currentPlotId||'')!==String(currentMapPlotId||'')) return null;"),
     '分区页与地图当前地块不一致时不得产出捕捉目标');
-  assert.match(src, /Array\.isArray\(dd\.mainPipes\)[\s\S]*?bridge\.toLL\(p\)[\s\S]*?mainPipeLines\.push\(llLine\)/,
-    '每条主管折线必须逐点经 geoBridge 反算后送入线段捕捉');
+  /* [v1082] 主管折线源从实时 dd.mainPipes 改为发布快照 route.mains（实体世界坐标），
+     经 RunyeGeo.coordPair 统一换算为经纬度后送入线段捕捉——不再在地图端走 geoBridge 反算。 */
+  assert.match(src, /route\.mains\.forEach\(function\(line\)[\s\S]*?llLine\.push\(q\)[\s\S]*?mainPipeLines\.push\(llLine\)/,
+    '发布快照每条主管折线必须逐点换算后送入线段捕捉');
   assert.match(src, /input\.mainPipeLines\s*=\s*snapExtras\.mainPipeLines/,
     '反算的主管折线必须进入捕捉引擎');
   assert.match(src, /setUnprojector\(function\(cp\)[\s\S]*?map\.containerPointToLatLng\(\[cp\.x,cp\.y\]\)/,

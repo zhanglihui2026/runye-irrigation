@@ -40,12 +40,10 @@
 </head>
 <body><header>润野灌溉 · 管理后台</header>
 <main>
-  <div class="head"><div><h1>统一管理后台</h1><div class="muted">插件开关 · 会员管理 · 会员规则参数。写操作需要管理员账号（云函数环境变量 RY_PLUGIN_ADMIN_UIDS）。 · <b id="admVer" style="color:#2E7D4F">界面 v668</b></div></div><a class="btn" href="index.html">返回主程序</a></div>
+  <div class="head"><div><h1>统一管理后台</h1><div class="muted">插件开关。写操作需要管理员账号（云函数环境变量 RY_PLUGIN_ADMIN_UIDS）。 · <b id="admVer" style="color:#2E7D4F">界面 v668</b></div></div><a class="btn" href="index.html">返回主程序</a></div>
 
   <div class="tabs">
     <button class="tab on" data-tab="plugins">外挂插件</button>
-    <button class="tab" data-tab="members">会员管理</button>
-    <button class="tab" data-tab="config">规则参数</button>
   </div>
 
   <!-- ============ 页签1：外挂插件（原控制台原样保留） ============ -->
@@ -125,15 +123,15 @@
      否则永远表现为「莫名其妙没有权限」。 */
   var ident={sub:null,anon:null,creds:0,members:0,memberSub:null};
   function readIdent(){try{ident=(window.CloudSync&&CloudSync.authInfo)?CloudSync.authInfo():{sub:null};}catch(e){ident={sub:null};}return ident}
-  function identTag(){return ident.anon===true?'匿名会话':(ident.anon===false?'会员账号':'身份未知')}
+  function identTag(){return ident.anon===true?'匿名会话':(ident.anon===false?'登录账号':'身份未知')}
   function applyAdminState(admin){
     var hb=$('serviceHint'),sv=$('save');
     if(admin){setService('服务已连接 · 管理员权限已验证',false);
       if(hb)hb.textContent='开关保存到 CloudBase 的 ry_kv，由主程序启动时读取；关闭后对之后打开或刷新页面的用户生效。';return}
     if(ident.anon===true){
-      setService('服务已连接 · 当前是匿名身份，不是会员账号（无管理权限）',true);
+      setService('服务已连接 · 当前是匿名身份，不是登录账号（无管理权限）',true);
       if(hb)hb.innerHTML='这台浏览器现在用的是<b>匿名会话</b>'+(ident.sub?'（UID <code>'+esc(ident.sub)+'</code>）':'')+
-        '，而后台按<b>手机号登录的会员账号</b>判权限 ⇒ 把这个 UID 加进 <code>RY_PLUGIN_ADMIN_UIDS</code> '+
+        '，而后台按<b>手机号登录账号</b>判权限 ⇒ 把这个 UID 加进 <code>RY_PLUGIN_ADMIN_UIDS</code> '+
         '也不会生效（匿名 uid 每次/每设备都不一样）。'+
         '<br><a href="index.html?login=1&amp;back=plugin-admin.html" style="display:inline-block;margin-top:6px;padding:5px 12px;border:1px solid #173e32;border-radius:0;background:#173e32;color:#fff;text-decoration:none;font-weight:600">去主程序用手机号登录 →</a>'+
         '　登录成功后会自动回到本页。'+

@@ -352,7 +352,11 @@
     try { var v = root.localStorage.getItem(API_CFG_KEY); if (v && /^https?:\/\//.test(v)) return v; } catch (e) { }
     return DEFAULT_API;
   }
-  function accessToken() { return panel && panel.querySelector ? String((panel.querySelector('[data-ai=access]') || {}).value || '').trim() : ''; }
+  function accessToken() {
+    /* [2026-11-28] 会员访问码取消后，只有管理员码仍作为可选凭证；普通用户空码直接调用。 */
+    try { var admin = sessionStorage.getItem('runye_ai_admin_code'); if (admin) return String(admin); } catch (e) { }
+    return panel && panel.querySelector ? String((panel.querySelector('[data-ai=access]') || {}).value || '').trim() : '';
+  }
   /* user_id：本机首次生成后常驻 localStorage，只用于次数统计，不含任何个人信息 */
   function uid() {
     try {
@@ -388,14 +392,14 @@
   /* [v256] 新接口的错误码（{code,msg}）→ 一句「接下来怎么办」 */
   function errHint(code) {
     var H = {
-      401: '（请填写作者分配的有效用户访问码）',
-      503: '（云端会员/额度服务未配置或暂不可用：多为 Vercel 环境变量 AI_MEMBER_TOKENS 或额度配置缺失，需联系作者核查并重新部署）',
+      401: '（请联系作者核查访问凭证）',
+      503: '（云端额度服务未配置或暂不可用：需检查 Vercel 额度配置与环境变量，联系作者核查并重新部署）',
       400: '（请求参数不对：请确认已画好地块、需求已填写）',
       403: '（网页域名不在接口白名单：核对接口地址是不是本项目自己的 Vercel 域名）',
       405: '（接口只接受 POST，多半是地址填错了）',
       413: '（地块顶点太多，请简化边界后重试）',
       422: '（大模型这次没按要求输出 JSON，本次不扣次数，可再点一次）',
-      429: '（本用户共5次；处理中请求会预占额度，已用完的额度不会自动重置）',
+      429: '（本用户共 5 次；处理中请求会预占额度，已用完的额度不会自动重置）',
       500: '（服务端未配置 DeepSeek 密钥：需到 Vercel 项目里添加 DEEPSEEK_API_KEY 后重新部署）',
       502: '（上游大模型调用失败：常见原因是余额不足或网络问题）',
       504: '（推理模型较慢、这次超时了，可再点一次）'
@@ -613,7 +617,6 @@
     store.req = req; persist();
     var c = collect();
     if (!(c.area_m2 > 0)) { setStatus('尚未绘制地块：请先在画布上描绘地块边界并确认面积，再点在线生成。', true); return; }
-    if(!panel.querySelector('[data-ai=access]').value.trim()){setStatus('在线 AI 规划为会员功能。请先注册会员并填写会员访问码；每位会员仍共5次。',true);return;}
     var history = conversation.slice(-4).map(function(m){return {role:m.role,text:m.text.slice(0,800)};});
     addConversation('user',req);
     var expected=fingerprint();
@@ -688,7 +691,7 @@
     var slot = panel.querySelector('[data-ai="slot"]');
     slot.innerHTML = '<div class="ai-block"><div class="ai-block-head"><span>管理员登录（粘贴管理访问码）</span>' +
       '<span><button type="button" data-ai="alogin">登录</button><button type="button" data-ai="acancel">取消</button></span></div>' +
-      '<input type="password" class="ai-json" data-ai="acode" placeholder="管理员访问码（与会员码同形态，由作者配发）" style="width:100%;margin-top:4px"></div>';
+      '<input type="password" class="ai-json" data-ai="acode" placeholder="管理员访问码（由作者配发）" style="width:100%;margin-top:4px"></div>';
     slot.querySelector('[data-ai="acancel"]').onclick = function () { slot.innerHTML = ''; setStatus(''); };
     slot.querySelector('[data-ai="alogin"]').onclick = doAdminVerify;
     slot.querySelector('[data-ai="acode"]').focus();
@@ -701,7 +704,7 @@
       var info = {};
       try { info = JSON.parse(typeof data.data === 'string' ? data.data : '{}'); } catch (e) { }
       if (!data || data.code !== 0) { setStatus('管理员登录失败：' + ((data && data.msg) || '未知错误'), true); return; }
-      if (!info.admin) { setStatus('该访问码不是管理员（普通会员仍受 5 次限制）。', true); return; }
+      if (!info.admin) { setStatus('该访问码不是管理员（普通用户仍受 5 次限制）。', true); return; }
       panel.__adminIn = true;
       var acc = panel.querySelector('[data-ai="access"]'); if (acc) acc.value = code;
       try { sessionStorage.setItem(ADMIN_KEY, code); } catch (e) { }
@@ -736,17 +739,14 @@
       '<button type="button" data-ai="online">发送并生成方案</button>' +
       '<button type="button" data-ai="export">导出文本</button>' +
       '<button type="button" data-ai="import">导入JSON</button>' +
-      '<button type="button" data-ai="reg" title="自助开通会员：获取专属访问码并自动填入（每人5次；管理员不限次）">注册会员</button>' + /* [v329] */
-
       '</div>' +
       '<p class="ai-status" role="status" data-ai="status"></p>' +
       '<div class="ai-slot" data-ai="slot"></div>' +
       '<div class="ai-remark" data-ai="remark" hidden></div>' +
-      '<div class="ai-api"><label>会员访问码</label><input type="password" data-ai="access" autocomplete="off" placeholder="点「注册会员」自助获取；每会员共5次"></div>' + /* [v329] */
       '<div class="ai-api ai-admin"><label>管理员</label><button type="button" class="ai-admin-btn" data-ai="adminBtn" title="管理员用管理访问码登录；登录后在线 AI 规划不限次数">🛡 登录</button><span class="ai-admin-badge" data-ai="adminBadge"></span></div>' + /* [v330] */
       '<div class="ai-api"><label>接口</label>' +
       '<input type="text" data-ai="api" spellcheck="false" placeholder="云端接口地址（默认官方，一般不用改）"></div>' +
-      '<p class="ai-note">在线 AI 规划仅向已注册会员开放：没有访问码可点「注册会员」自助开通（每人 5 次，管理员不限次）。网页把地块与需求发给云端函数，云端调大模型并把方案 JSON 发回来，网页不持密钥。' + /* [v329] */
+      '<p class="ai-note">在线 AI 规划无需会员与访问码，登录后即可使用；每位用户 5 次，管理员不限次。网页把地块与需求发给云端函数，云端调大模型并把方案 JSON 发回来，网页不持密钥。' +
       '断网或次数用完时，可用「导出文本 → 本地脚本 → 导入JSON」的离线流程。</p>' +
       '</div>';
     /* [v279 2026-10-06 用户要求] ↕ 高度手柄撤掉：展开态改为「上下贴满」（导航下沿 → 状态栏上沿），
@@ -843,7 +843,6 @@
       vgrip.addEventListener('pointercancel', aiEndH);
     }
     panel.querySelector('[data-ai="online"]').onclick = doOnline;
-    panel.querySelector('[data-ai="reg"]').onclick = doRegister; /* [v329] 会员自助注册 */
     panel.querySelector('[data-ai="adminBtn"]').onclick = doAdminLogin; /* [v330] 管理员登录 */
     (function () { /* [v330] 会话内恢复管理员登录态：验证通过才亮徽标 */
       var c = null; try { c = sessionStorage.getItem(ADMIN_KEY); } catch (e) { }
@@ -853,7 +852,6 @@
         try { info = JSON.parse(typeof data.data === 'string' ? data.data : '{}'); } catch (e) { }
         if (data && data.code === 0 && info.admin) {
           panel.__adminIn = true;
-          var acc = panel.querySelector('[data-ai="access"]'); if (acc) acc.value = c;
           setAdminUI(info.user_id || '');
         } else { try { sessionStorage.removeItem(ADMIN_KEY); } catch (e) { } }
       }).catch(function () { });

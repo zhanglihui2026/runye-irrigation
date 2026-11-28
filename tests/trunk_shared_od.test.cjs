@@ -134,7 +134,9 @@ test('⑤ 估算链与路径链都用共享口径（不是各自拿本组流量�
     const j = rawInline.indexOf('\nwindow.tlMapGroupHydraulicsOf', i);
     return rawInline.slice(i, j);
   })();
-  assert.ok(/function tlEstimateGroupHead\(r, zoneIndexes, areaOverride, sharedPick\)/.test(est),
+  /* [v1026] area 单一源：areaOverride 入参移除，面积统一从 r.zoneAreas 读。
+     签名剩 sharedPick 入参（估算链吃共享口径，避免地图卡片另算第二个总管）。 */
+  assert.ok(/function tlEstimateGroupHead\(r, zoneIndexes, sharedPick\)/.test(est),
     '估算链必须接 sharedPick 入参（否则地图卡片又算出第二个总管口径）');
   assert.ok(/selectPipe\(qGroup, r\.targetV, sharedOd, sharedOd\)/.test(est),
     '共享模式下必须只取该档（min=max=sharedOd），流速按本组流量算');
@@ -151,8 +153,9 @@ test('⑤ 估算链与路径链都用共享口径（不是各自拿本组流量�
     const i = rawInline.indexOf('window.tlMapGroupHydraulicsOf');
     return rawInline.slice(i, rawInline.indexOf('\nfunction ', i + 40) > 0 ? rawInline.indexOf('\nfunction ', i + 40) : i + 8000);
   })();
-  assert.ok(/var sharedPick = tlSharedTrunkPick\(areaList, allGroups, r\);/.test(map),
-    '路径链必须也调 tlSharedTrunkPick');
+  /* [v1082] 路径链支持调用方注入 sharedPick（opts.sharedPick 优先），缺省才自算。 */
+  assert.ok(/var sharedPick = opts && opts\.sharedPick \|\| tlSharedTrunkPick\(areaList, allGroups, r\);/.test(map),
+    '路径链必须也调 tlSharedTrunkPick（允许 opts 注入）');
   assert.ok(/groups: \[members\]/.test(map) && /frontOd: trunkPick \? trunkPick\.od : \(sharedOd \|\| r\.frontPipe\.od\)/.test(map),
     '路径链的 frontOd 必须走共享口径');
   assert.ok(/opts && Array\.isArray\(opts\.groups\)/.test(map), 'opts.groups 优先（地图端自己的分组才是权威）');
@@ -160,8 +163,9 @@ test('⑤ 估算链与路径链都用共享口径（不是各自拿本组流量�
 
 /* ⑥ 卡片：口径文案不能再出现「每区各算一个总管」，也不能再建议「为该区换总管」 */
 test('⑥ 地图卡片：声明统一口径、传全部组、不再按 groupIndex 算总管', () => {
-  assert.ok(/tlMapGroupHydraulicsOf\(memberIndexes,\{zoneAreas:_za,groups:gsAll\}\)/.test(rawDemo),
-    'updateGroupInfo 必须把地图端全部轮灌组递进去');
+  /* [v1026] area 单一源：卡片调水力接口不再传 zoneAreas:_za，接口内部从 r.zoneAreas 读。 */
+  assert.ok(/tlMapGroupHydraulicsOf\(memberIndexes,\{groups:gsAll\}\)/.test(rawDemo),
+    'updateGroupInfo 必须把地图端全部轮灌组递进去（area 单一源签名）');
   assert.ok(/groups:gsAll/.test(rawDemo) && !/groupIndex:g\b/.test(rawDemo),
     '反推兜底不许再传 groupIndex（那是「每区各算一个总管」的做法）');
   assert.ok(/项目统一总管：/.test(rawDemo), '卡片要明说这是全项目统一口径（adv 分支保留）');

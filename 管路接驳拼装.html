@@ -248,11 +248,11 @@
   <nav class="fn-nav" aria-label="功能区导航">
     <div class="fn-inner" data-ry-fnnav data-base="index.html#"></div>
   </nav>
-  <script src="runye-nav.js?v=385-global-open"></script>
+  <script src="runye-nav.js?v=1106-member-free"></script>
   <!-- [v1099] 与 terrain/index.html 同款：本页 packingAccess() 取不到 RyEntitle 就 fail-closed
        ⇒ 独立打开时所有人都被拦。补上权益层后本页听同一个总闸（MEMBER_GATE_ENABLED）；
        恢复会员限制时本页同样缺 cloud-sync，需一并处理「取不到状态」的降级。 -->
-  <script src="runye-entitle.js?v=1099-member-gate-off"></script>
+  <script src="runye-entitle.js?v=1106-member-free"></script>
 
   <!-- [v204] 用户原话：「红框的标题 没啥用取消吧」—— 品牌标题条（润 logo +
        「管路接驳拼装 / 面板·绘图区·单向水力计算」）整行撤掉：顶部 fn-nav 已写明当前页，
@@ -2153,6 +2153,8 @@
 (function () {
   'use strict';
   function packingAccess() {
+    /* [2026-11-28] 会员取消：管路拼装整页恒放行，原有业务初始化保持不变。 */
+    return 'allowed';
     var E = window.RyEntitle;
     try { if (!E && window.parent !== window) E = window.parent.RyEntitle; } catch (e) { }
     if (E && typeof E.access === 'function') return E.access('pro-others');

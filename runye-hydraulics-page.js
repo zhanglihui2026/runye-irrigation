@@ -554,6 +554,8 @@
 
   /* 水力校核属于 L2：保留独立兼容 URL 的会员检查，同时由主导航再次门控。 */
   function hydraulicAccess() {
+    /* [2026-11-28] 会员取消：水力校核恒放行，bootHydraulics 仍照常执行。 */
+    if (true) return 'allowed';
     var ent = window.RyEntitle;
     if (ent && typeof ent.access === 'function') return ent.access('hydraulic-check');
     if (ent && typeof ent.can === 'function') {

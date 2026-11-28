@@ -27,6 +27,7 @@ function norm(t) { return String(t || '').replace(/\s*·\s*(?:锁|同步中)\s*$
 
 /* 会员门控：按允许、拒绝、同步中三态处理；同步中不触发宿主动作 */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -37,6 +38,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');
@@ -136,7 +138,8 @@ function activate(ctx) {
         order: nc.order,
         /* [v402 用户指令] 折叠进导航「更多 ▾」面板（接管的老项也在面板内，顶层不再出现） */
         container: '.fn-more-panel',
-        beforeLabel: c.beforeLabel || null,   /* 面板内锚「滴灌带查询」之前，保持 MORE_ITEMS 相对顺序 */
+        beforeId: c.beforeId || null,         /* v1105 首选：data-ry-nav-id=driptape-query */
+        beforeLabel: c.beforeLabel || null,   /* 兼容降级：面板内锚「滴灌带查询」之前 */
         before: c.insertBefore || null,
         gate: function () { return gate(ctx); },
         pending: function () { return pending(ctx); },

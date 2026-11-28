@@ -153,6 +153,7 @@ function coreApiReady() { return coreMissing().length === 0; }
    无权限」才锁），否则网络抖动会把老用户当场锁死。
    ------------------------------------------------------------ */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -162,6 +163,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');

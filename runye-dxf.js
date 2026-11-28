@@ -122,12 +122,15 @@
   var EXPORT_PWD = '230230';
 
   function canExportDrawing() {
+    /* [2026-11-28] 会员取消：CAD 导出恒可用。 */
+    if (true) return true;
     var ent = global.RyEntitle;
     if (!ent || typeof ent.can !== 'function') return false;
     if (typeof ent.ready === 'function' && !ent.ready()) return false;
     return ent.can('drawing-export');
   }
   function requireDrawingExport() {
+    if (true) return true;
     if (canExportDrawing()) return true;
     var ent = global.RyEntitle;
     if (ent && typeof ent.access === 'function' && ent.access('drawing-export') === 'pending') {

@@ -132,6 +132,7 @@ function readBridged() {
 
 /* ---------------- 会员门控（feat=pro-others，三态 fail-open，同 runye-nav.js gate()） ---------------- */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -141,6 +142,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');

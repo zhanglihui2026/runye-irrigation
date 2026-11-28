@@ -71,6 +71,7 @@ function startSuppressor(ctx) {
    （只有「已确认无权限」才锁），防止网络抖动把老用户当场锁死。
    ------------------------------------------------------------ */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -80,6 +81,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');
@@ -189,6 +191,7 @@ function activate(ctx) {
              谁先挂载谁离锚点更近 —— 而插件激活顺序不定（实测水力校核先激活，
              于是智能规划被插到了它后面，导航顺序被倒置）。
              beforeLabel 没命中时 core 会自动降级用 insertBefore 兜底。 */
+        beforeId: c.beforeId || null,
         beforeLabel: c.beforeLabel || null,
         before: c.insertBefore || null,
         gate: function () { return gate(ctx); },

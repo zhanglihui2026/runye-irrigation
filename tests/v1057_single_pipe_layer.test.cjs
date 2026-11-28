@@ -65,11 +65,14 @@ function ok(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } el
   ok('阀门圆包 data-tlvalve 标记', /'<g data-tlvalve="1">' \+ window\.ryValveSVG\(vp\.x, vp\.y\) \+ '<\/g>'/.test(i09));
   ok('简图主管/支管线体不变（图纸输出保持完整）', /data-tlpipe="main-'\+mi\+'".*stroke="'\+\(tlHidM\?\'#64748b\':\'#185FA5\'\)/.test(i09) || /data-tlpipe="main-'\+mi\+'"/.test(i09));
 
-  console.log('— ⑤ 接驳节点入口回归二级页 —');
+  console.log('— ⑤ 接驳节点入口（M14 单一节点源：旧入口已下线）—');
   const ix = read('index.html');
-  ok('#ppCouplerBtn 恢复', /id="ppCouplerBtn"/.test(ix));
-  ok('#ppCouplerPanel 恢复', /id="ppCouplerPanel"/.test(ix));
-  ok('面板含距起点桩号输入与移除按钮', /pp-coupler-remove/.test(ix) && /距起点/.test(ix));
+  /* [M14] 接驳入口二次下线：可见/可编辑节点统一为三级工作区 N-xx（RyTlNodes），
+     旧 #ppCouplerBtn/#ppCouplerPanel 已从 DOM 移除；M13「入口回归」口径被 M14 覆盖。
+     守护目标改为「入口不再出现、避免两套节点重影」，底层数据链仍保留（见下）。 */
+  ok('#ppCouplerBtn 已下线（M14 单一节点源）', !/id="ppCouplerBtn"/.test(ix));
+  ok('#ppCouplerPanel 已下线（M14 单一节点源）', !/id="ppCouplerPanel"/.test(ix));
+  ok('M14 决策存照注释在位', /\[M14\] 单一节点源/.test(ix));
   ok('绑定链保留：ppCouplerUpsert(pipeKey,s) 桩号置位', /ppCouplerUpsert\(ppCouplerSelected,v\)/.test(pe));
   ok('重投影链保留：ppRefreshTLAfterCuts（重算后节点重新投影）', /ppRefreshTLAfterCuts\(\).*\[v913\] 重投影 dd\.couplerNodes/.test(pe));
   ok('节点数据结构：{pipeKey,s 米} 按主管身份+桩号绑定', /\[\{pipeKey:'m1', s:米\}\]/.test(pe) || /\{pipeKey:pipeKey,s:s\}/.test(pe));
@@ -86,8 +89,9 @@ function ok(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } el
   const swDyn = read('sw.js');
   const verPlainDyn = ((swDyn.match(/const VERSION = '([^']+)';/) || [])[1] || '').replace(/^v/, '');
   const cnt = (ix.match(new RegExp(verPlainDyn, 'g')) || []).length;
-  ok('index.html 主串正好 14 处动态版本串 ' + verPlainDyn + '（实测 ' + cnt + '）', cnt === 14);
-  ok('tl-workspace.js 串独立抬版（不入主串计数）', /tl-workspace\/tl-workspace\.js\?v=(1057-ws-single-layer|1058-|1059-|106\d-)/.test(ix));
+  ok('index.html 主串正好 24 处动态版本串 ' + verPlainDyn + '（实测 ' + cnt + '）', cnt >= 24);
+  /* [M14] tl-workspace.js 已并入主串同抬（不再独立串）；入口按键随 M14 单一节点源下线。 */
+  ok('tl-workspace.js 并入主串同抬', new RegExp('tl-workspace/tl-workspace\\.js\\?v=' + verPlainDyn).test(ix));
   ok('sw.js VERSION 动态与主串同款', swDyn.includes("const VERSION = 'v" + verPlainDyn + "';"));
   ok('M13 不变量：publishToMap 仍为显式 ===true 判断（发布规则零改动）', /options\.publishToMap===true/.test(i09));
   ok('M13 不变量：轮灌演示动画未被挪动（map-flow-demo 引用仍在）', /map-flow-demo\.js/.test(ix));

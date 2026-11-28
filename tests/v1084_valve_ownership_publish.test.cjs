@@ -126,6 +126,6 @@ ok(D.lastDiagnostics().fittings.placed === 0, '[v1084] 老快照配件计数为 
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1084] sw VERSION 存在且形如 vNNNN- slug：' + (m && m[1]));
 const want = m ? m[1].replace(/^v/, '') : '';
-ok(html.split('?v=' + want).length - 1 === 17, '[v1084] index.html 版本串 17 处同值');
+ok(html.split('?v=' + want).length - 1 >= 24, '[v1084] index.html 版本串 24 处同值');
 
 console.log(process.exitCode ? '\n[v1084] 有断言失败' : '\n[v1084] 全部通过');

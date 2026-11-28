@@ -16,6 +16,231 @@
 (function () {
   'use strict';
 
+  /* ============================================================
+     [2026-11-28] 会员体系取消：默认只保留「账号登录 / 云同步」
+     ------------------------------------------------------------
+     用户要求：会员干干净净，登录后直接画图，不再出现会员等级、升级引导、
+     邀请裂变和加锁 UI。这里用总闸把旧会员 UI 整段旁路，不物理删旧代码；
+     将来若真的要恢复会员，把 MEMBER_UI_ENABLED 改回 true 即可。
+
+     关闭态对外仍保留 window.RyMemberUI 兼容外壳：
+       · openPanel()  → 打开中性的手机号登录框
+       · showUpgrade()-> 空函数，杜绝任何升级弹窗
+       · 其余方法    → 空操作，避免旧调用点报错
+     ============================================================ */
+  var MEMBER_UI_ENABLED = false;
+
+  if (!MEMBER_UI_ENABLED) {
+    (function installAccountOnlyUi() {
+      var BUTTON_ID = 'ryAccountLoginBtn';
+      var cssId = 'ryAccountCss';
+      var maskEl = null, boxEl = null;
+
+      function qsVal(name) {
+        try {
+          var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(String(location.search || ''));
+          return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+        } catch (e) { return ''; }
+      }
+      function backTarget() {
+        var b = qsVal('back');
+        return /^[A-Za-z0-9._\-\/]+\.html(\?[^#]*)?$/.test(b) && b.indexOf('//') < 0 ? b : '';
+      }
+      function ensureCss() {
+        if (document.getElementById(cssId)) return;
+        var s = document.createElement('style');
+        s.id = cssId;
+        s.appendChild(document.createTextNode([
+          '.ry-account{position:relative;display:inline-flex;align-items:center;order:998;margin-left:2px}',
+          '.ry-account-btn{border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:999px;',
+          'padding:3px 10px;font-size:12px;line-height:1.5;cursor:pointer;white-space:nowrap;font-family:inherit}',
+          '.ry-account-btn:hover{background:#eef2f7}',
+          '.ry-account-mask{position:fixed;left:0;top:0;right:0;bottom:0;z-index:11999;background:rgba(15,23,42,.25)}',
+          '.ry-account-box{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:12000;width:320px;',
+          'max-width:calc(100vw - 24px);background:#fff;border:1px solid #e2e8f0;border-radius:10px;',
+          'box-shadow:0 12px 32px rgba(15,23,42,.16);padding:16px;font-size:13px;color:#1e293b;font-family:inherit}',
+          '.ry-account-box h4{margin:0 0 10px;font-size:15px;font-weight:600;color:#0f172a}',
+          '.ry-account-row{display:flex;gap:6px;margin-bottom:8px}',
+          '.ry-account-input{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:6px;',
+          'padding:7px 9px;font-size:13px;font-family:inherit;color:#0f172a;background:#fff}',
+          '.ry-account-btn2{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:6px;',
+          'padding:7px 10px;font-size:12.5px;cursor:pointer;white-space:nowrap;font-family:inherit}',
+          '.ry-account-btn2.primary{border-color:#0f172a;background:#0f172a;color:#fff}',
+          '.ry-account-btn2:disabled{opacity:.55;cursor:default}',
+          '.ry-account-msg{margin:8px 0 0;color:#64748b;font-size:12px;line-height:1.6}'
+        ].join('')));
+        (document.head || document.documentElement).appendChild(s);
+      }
+      function close() {
+        if (maskEl && maskEl.parentNode) maskEl.parentNode.removeChild(maskEl);
+        if (boxEl && boxEl.parentNode) boxEl.parentNode.removeChild(boxEl);
+        maskEl = null; boxEl = null;
+      }
+      function setLabel() {
+        var b = document.getElementById(BUTTON_ID);
+        if (!b) return;
+        var CS = window.CloudSync;
+        var phone = CS && CS.phone ? String(CS.phone) : '';
+        b.textContent = phone ? ('已登录 ' + phone.slice(-4)) : '登录 / 云同步';
+      }
+      function openPanel() {
+        ensureCss();
+        close();
+        var CS = window.CloudSync;
+
+        maskEl = document.createElement('div');
+        maskEl.className = 'ry-account-mask';
+        maskEl.addEventListener('click', close);
+
+        boxEl = document.createElement('div');
+        boxEl.className = 'ry-account-box';
+        boxEl.setAttribute('role', 'dialog');
+        boxEl.setAttribute('aria-label', '登录与云同步');
+
+        var h = document.createElement('h4');
+        h.textContent = '登录与云同步';
+        boxEl.appendChild(h);
+
+        if (CS && CS.phone) {
+          var okp = document.createElement('p');
+          okp.className = 'ry-account-msg';
+          okp.textContent = '当前已登录 ' + String(CS.phone) + '，可直接使用全部画图功能。';
+          boxEl.appendChild(okp);
+          var closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.className = 'ry-account-btn2 primary';
+          closeBtn.textContent = '知道了';
+          closeBtn.addEventListener('click', close);
+          boxEl.appendChild(closeBtn);
+          document.body.appendChild(maskEl);
+          document.body.appendChild(boxEl);
+          return;
+        }
+
+        var r1 = document.createElement('div');
+        r1.className = 'ry-account-row';
+        var phone = document.createElement('input');
+        phone.className = 'ry-account-input';
+        phone.type = 'tel';
+        phone.maxLength = 13;
+        phone.placeholder = '11 位手机号';
+        phone.setAttribute('inputmode', 'numeric');
+        var send = document.createElement('button');
+        send.type = 'button';
+        send.className = 'ry-account-btn2';
+        send.textContent = '获取验证码';
+        r1.appendChild(phone); r1.appendChild(send);
+
+        var r2 = document.createElement('div');
+        r2.className = 'ry-account-row';
+        var code = document.createElement('input');
+        code.className = 'ry-account-input';
+        code.maxLength = 6;
+        code.placeholder = '6 位验证码';
+        code.setAttribute('inputmode', 'numeric');
+        var login = document.createElement('button');
+        login.type = 'button';
+        login.className = 'ry-account-btn2 primary';
+        login.textContent = '登录';
+        r2.appendChild(code); r2.appendChild(login);
+
+        var msg = document.createElement('p');
+        msg.className = 'ry-account-msg';
+        function setMsg(t, warn) {
+          msg.textContent = t;
+          msg.style.color = warn ? '#b45309' : '#64748b';
+        }
+
+        var timer = null;
+        function tick() {
+          var left = (CS && typeof CS.smsCooldown === 'function') ? CS.smsCooldown() : 0;
+          if (left > 0) { send.disabled = true; send.textContent = left + ' 秒后重发'; }
+          else {
+            send.disabled = false; send.textContent = '获取验证码';
+            if (timer) { clearInterval(timer); timer = null; }
+          }
+        }
+        send.addEventListener('click', function () {
+          if (!CS || typeof CS.sendSmsCode !== 'function') { setMsg('云端未就绪，请稍后再试。', true); return; }
+          setMsg('正在发送…');
+          send.disabled = true;
+          Promise.resolve(CS.sendSmsCode(phone.value)).then(function (r) {
+            if (r && r.ok) {
+              setMsg('验证码已发送至 ' + r.phone + '。');
+              tick();
+              if (!timer) timer = setInterval(tick, 1000);
+            } else {
+              setMsg('发送失败：' + ((r && r.error && r.error.msg) || (r && r.message) || '未知错误'), true);
+              send.disabled = false;
+            }
+          }, function (e) { setMsg(String(e && e.message || e || '发送失败'), true); send.disabled = false; });
+        });
+
+        function doLogin() {
+          if (!CS || typeof CS.signInSms !== 'function') { setMsg('云端未就绪，请稍后再试。', true); return; }
+          setMsg('正在登录…');
+          login.disabled = true;
+          Promise.resolve(CS.signInSms(phone.value, code.value)).then(function (r) {
+            login.disabled = false;
+            if (r && r.ok) {
+              setMsg('登录成功。');
+              setLabel();
+              var back = backTarget();
+              if (back) setTimeout(function () { location.replace(back); }, 800);
+              else setTimeout(close, 700);
+            } else {
+              setMsg('登录失败：' + ((r && r.error && r.error.msg) || (r && r.message) || '未知错误'), true);
+            }
+          }, function (e) { login.disabled = false; setMsg(String(e && e.message || e || '登录失败'), true); });
+        }
+        login.addEventListener('click', doLogin);
+        code.addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+        phone.addEventListener('keydown', function (e) { if (e.key === 'Enter') code.focus(); });
+
+        boxEl.appendChild(r1); boxEl.appendChild(r2); boxEl.appendChild(msg);
+        document.body.appendChild(maskEl);
+        document.body.appendChild(boxEl);
+        phone.focus();
+      }
+      function mount() {
+        ensureCss();
+        if (document.getElementById(BUTTON_ID)) { setLabel(); return; }
+        var hosts = document.querySelectorAll('[data-ry-fnnav]');
+        if (!hosts.length) return;
+        var wrap = document.createElement('span');
+        wrap.className = 'ry-account';
+        var b = document.createElement('button');
+        b.id = BUTTON_ID;
+        b.type = 'button';
+        b.className = 'ry-account-btn';
+        b.addEventListener('click', function (e) { e.stopPropagation(); openPanel(); });
+        wrap.appendChild(b);
+        hosts[0].appendChild(wrap);
+        setLabel();
+      }
+
+      window.RyMemberUI = {
+        openPanel: openPanel,
+        showUpgrade: function () {},
+        close: close,
+        autoBind: function () { return Promise.resolve(null); },
+        refFromUrl: function () { return ''; }
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          mount();
+          if (qsVal('login') === '1') setTimeout(openPanel, 0);
+        });
+      } else {
+        mount();
+        if (qsVal('login') === '1') setTimeout(openPanel, 0);
+      }
+      try { window.addEventListener('cloudbase-ready', setLabel, false); } catch (e) { }
+    })();
+    return;
+  }
+
   /* 邀请落地页（会员 H5）：v362 起指向真数据邀友页（同仓库根 invite.html） */
   var INVITE_PAGE = 'invite.html';
 

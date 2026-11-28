@@ -4203,6 +4203,8 @@
          该层是同源静态文件，正常用户不会加载失败；而 runye-nav.js 主站导航
          为避免网络抖动锁死老用户走的是 fail-open —— 新加的闸门从严，不跟它对齐。 */
     function aiPlanAccess(){
+      /* [2026-11-28] 会员取消：智能规划入口恒放行，handoff 与开窗流程保留。 */
+      if (true) return 'allowed';
       var E = (typeof window!=='undefined') ? window.RyEntitle : null;
       if(!E || typeof E.access!=='function') return 'denied';
       return E.access('ai-plan');

@@ -567,10 +567,13 @@ const bridgeConsumerSources = [
   ['terrain/terrain-ui.js', fs.readFileSync(path.join(ROOT, 'terrain/terrain-ui.js'), 'utf8')],
   ['plugins/sprinkler/main.js', fs.readFileSync(path.join(ROOT, 'plugins/sprinkler/main.js'), 'utf8')]
 ];
-const bridgeOwnedKeys = [
-  'runye_network_layout', 'runye_hydraulic_design_v1', 'runye_hydraulic_overlay_v1',
-  'runye_terrain_incoming', 'runye_terrain_incoming_tab_token', 'runyeMeasuredArea', 'runyeSprinklerResult'
-];
+/* [2026-11-28] 桥接键从单一清单 core/storage-keys.js 生成，消除硬编码漂移。
+   新增受守护的桥键 → 只改清单，本断言自动覆盖；清单缺失时 fail-loud（拒绝空集通过）。 */
+const storageKeys = require('./core/storage-keys.js');
+const bridgeOwnedKeys = storageKeys.ciGuardedExact();
+if (!Array.isArray(bridgeOwnedKeys) || bridgeOwnedKeys.length < 7) {
+  throw new Error('ci_check_static: core/storage-keys.js 的 ciGuardedExact() 少于 7 个键，拒绝以空/残缺清单通过');
+}
 const bridgeRawAccess = [];
 for (const [sourceName, sourceText] of bridgeConsumerSources) {
   for (const key of bridgeOwnedKeys) {

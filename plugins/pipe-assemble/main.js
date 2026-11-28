@@ -75,6 +75,7 @@ function startSuppressor(ctx) {
      那样老用户会被当场锁死 —— 这是「把可用性当权限」的典型错法。
    ------------------------------------------------------------ */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -84,6 +85,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');
@@ -177,7 +179,8 @@ function activate(ctx) {
         title: nc.title || '',
         order: nc.order,
         container: c.container || null,        /* 原容器：回到「更多 ▾」面板里 */
-        beforeLabel: c.beforeLabel || null,    /* 原位置：插回「经济指标分析」之前 */
+        beforeId: c.beforeId || null,          /* v1105：若 manifest 指定稳定 ID，优先按 ID 落位 */
+        beforeLabel: c.beforeLabel || null,    /* 兼容降级：原位置插回「经济指标分析」之前 */
         gate: function () { return gate(ctx); },
         pending: function () { return pending(ctx); },
         onLocked: function () { onLocked(ctx); },

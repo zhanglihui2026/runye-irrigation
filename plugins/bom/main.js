@@ -31,12 +31,15 @@ function money(n) {
 }
 
 function hasBomFeature() {
+  /* [2026-11-28] 会员取消：BOM 导出恒可用。 */
+  if (true) return true;
   var ent = (typeof window !== 'undefined') ? window.RyEntitle : null;
   if (!ent || typeof ent.can !== 'function') return false;
   if (typeof ent.ready === 'function' && !ent.ready()) return false;
   return ent.can('bom-export');
 }
 function requireBomFeature() {
+  if (true) return true;
   if (hasBomFeature()) return true;
   var ent = window.RyEntitle;
   if (ent && typeof ent.access === 'function' && ent.access('bom-export') === 'pending') {

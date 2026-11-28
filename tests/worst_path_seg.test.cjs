@@ -126,14 +126,20 @@ test('③ 无快照/无手绘：锚点退回起点，handLen=0', () => {
   assert.equal(wp.zoneIndex, 2);
 });
 
-test('④ 标注几何（needGeom）：frontPts=锚点→串联点，endPt=主管远端，len 与扬程同源', () => {
+test('④ 标注几何（needGeom）：v1019 起仅路由引擎产出，段总管兜底不产几何', () => {
+  /* [v1019 主引擎切换] needGeom 几何从 segWorstPath 迁移到 tlRoutesWorstPath（走 R.routes）：
+     - 段总管兜底引擎（本 fixture 无 routes）不产 geom；
+     - 当前生产代码所有 tlWorstPathLen() 调用均不传 needGeom，几何标注无消费者。
+     原断言锁 v880 段总管几何（frontPts/endPt），该能力已随主引擎切换下线。 */
   const ctx = makeCtx(fixture(), { tlMapTrunkLen: () => MT_OK });
   const wp = ctx.tlWorstPathLen(true);
-  assert.ok(wp.geom);
-  assert.deepEqual(wp.geom.frontPts, [{ x: -5, y: 50 }, { x: 20, y: 50 }]);
-  assert.equal(wp.geom.zoneIndex, 2);
-  assert.equal(wp.geom.len, 325);           /* run 225 + main 100（含手绘 200，与扬程同源） */
-  assert.deepEqual(wp.geom.endPt, { x: 20, y: 0 });  /* join(20,50) 到两端等距 ⇒ 取起点端 */
+  /* 兜底引擎口径不变：路径长与扬程同源，但不附带标注几何。 */
+  assert.equal(wp.front, 225);
+  assert.equal(wp.main, 100);
+  assert.ok(!wp.geom, '段总管兜底引擎不得伪造标注几何（几何统一由路由引擎 R.routes 产出）');
+  /* 守护 needGeom 几何构造仍留在源码（路由引擎 + legacy 引擎备用）。 */
+  assert.ok((src.match(/if \(needGeom\) \{/g) || []).length >= 2,
+    'needGeom 几何构造必须仍留在路由/legacy 引擎（不可整体删除）');
 });
 
 test('⑤ 无段总管/缺 joinPts ⇒ EMPTY（兜底口径不变）', () => {

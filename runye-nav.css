@@ -1,6 +1,6 @@
 /* ============================================================
-   runye-nav.css — 顶部功能区导航「皮肤」唯一出处（2026-09-13 去重）
-   index.html 与 runye-map-measure.html 共用本文件；
+   runye-nav.css — 顶部功能区导航「皮肤」唯一出处（2026-09-13 去重；2026-11-28 校正）
+   当前所有页面共用本文件；历史独立页 runye-map-measure.html 已删除，在线地图统一为 index.html#onlineMapSection。
    导航按钮清单在 runye-nav.js（同为唯一出处）。
    各页只保留自己的布局差异：
      · index.html：.fn-inner 1120px 居中对齐内容容器（非工具模式）/
@@ -120,15 +120,8 @@ html{--fn-nav-h:36px}
   background:transparent;color:var(--u-nav-ink);border:none;font-family:inherit;
 }
 .fn-file-panel .fn-file-item:hover{background:var(--u-nav-hover);color:#fff}
-.fn-file-panel .fn-file-item.fn-locked{opacity:.58;cursor:not-allowed}
-.fn-file-panel .fn-file-item.fn-locked:hover{background:transparent;color:var(--u-nav-ink)}
-.fn-file-panel .fn-file-item.fn-pending{opacity:.72;cursor:wait}
-.fn-file-panel .fn-file-item.fn-pending:hover{background:transparent;color:var(--u-nav-ink)}
-.ry-entitle-control.fn-pending{opacity:.72;cursor:wait}
-.ry-entitle-control.fn-pending::after{content:' ·同步中';font-size:.88em;white-space:nowrap}
-.ry-entitle-control.fn-locked{opacity:.76}
-.ry-entitle-control.fn-locked::after{content:' ·高级会员';font-size:.88em;white-space:nowrap}
+/* [2026-11-28] 会员取消：锁定/同步中样式整组退役，保留菜单项基础样式。 */
 
-/* [v346] 线上锁提示 toast：仅在非本地环境由 runye-nav.js 挂到 body，本地永不出现 */
+/* [v346] 通用导航 toast 样式（会员锁提示已停用，可留作其它轻量提示） */
 .ry-nav-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(8px);background:#1e4d3a;color:#fff;font-size:13px;line-height:1.5;padding:9px 16px;border-radius:6px;box-shadow:0 4px 16px rgba(15,23,42,.25);opacity:0;transition:opacity .25s,transform .25s;z-index:10050;pointer-events:none;max-width:80vw;text-align:center}
 .ry-nav-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}

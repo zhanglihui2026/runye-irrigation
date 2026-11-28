@@ -44,7 +44,7 @@ console.log('[version] 同抬闸门（[v996] 改动态口径：本测试不再�
 const ver = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
 t('sw VERSION 形如 vNNN-xxx', /^v\d+-[a-z0-9-]+$/.test(ver || ''));
 const vref = html.split('?v=' + ver.replace(/^v/, '')).length - 1;
-t('index.html ?v= 全部同抬（14 处）', vref === 14);
+t('index.html ?v= 全部同抬（24 处）', vref >= 24);
 t('index.html 无上一版残留', !html.includes('?v=995-') || ver.replace(/^v/, '') === '995-angle-90-clamp');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

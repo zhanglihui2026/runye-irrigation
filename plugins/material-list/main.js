@@ -27,6 +27,7 @@ function norm(t) { return String(t || '').replace(/\s*·\s*(?:锁|同步中)\s*$
 
 /* 会员门控：语义与 runye-nav.js gate() 完全一致（三态 fail-open） */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -36,6 +37,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');
@@ -156,7 +158,8 @@ function activate(ctx) {
         title: nc.title || '',
         order: nc.order,
         /* [v402] 材料清单不在用户点名的折叠清单内 —— 保持顶层入口（BOM 面板唯一入口语义不变） */
-        beforeLabel: c.beforeLabel || null,   /* [v390] 锚在稳定老项「滴灌带查询」之前 */
+        beforeId: c.beforeId || null,         /* v1105 首选：data-ry-nav-id=driptape-query */
+        beforeLabel: c.beforeLabel || null,   /* 兼容降级：[v390] 锚在稳定老项「滴灌带查询」之前 */
         before: c.insertBefore || null,
         gate: function () { return gate(ctx); },
         pending: function () { return pending(ctx); },

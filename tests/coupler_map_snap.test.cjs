@@ -40,7 +40,10 @@ test('[v914] buildTargets 收 mainCouplers：kind/label/非法坐标跳过', () 
   assert.equal(mc.length, 2, '非法坐标必须跳过，只剩 2 个节点');
   assert.equal(mc[0].label, '主管节点 m1 · 距起点 20m', '宿主 label 必须透传');
   assert.equal(mc[1].label, '主管节点 2', '缺 label 时给默认编号');
-  assert.equal(snap.prioOf('main-coupler'), 4, 'main-coupler 必须注册优先级 4（禁落 99 垫底档，v872 同款坑）');
+  /* [M14/cee2095] 单一节点源后施工节点是水流入口，main-coupler 提到最高优先级 0
+     （原 4 是 M13 接驳节点口径，让位阀门；现值 0 保证 N-xx 节点压过一切目标）。
+     仍禁落 99 垫底档——断言改为「已注册且优先级为 0」。 */
+  assert.equal(snap.prioOf('main-coupler'), 0, 'main-coupler 必须是最高优先级 0（M14 单一节点源）');
 });
 
 test('[v914] 同距竞争：main-coupler(4) 压过 mainpipe-edge(8) 与 valve-node(5)', () => {
@@ -83,15 +86,19 @@ test('[v914] excludeTrunkId 过滤 trunk-edge 线段（v911 记过#2 收口）',
   assert.equal(snap.stats().byKind['trunk-vertex'], 2, '拐点过滤行为不回归（t1 两拐点滤掉，t2 保留）');
 });
 
-test('[v914] 宿主接线：online-map 采 dd.couplerNodes + edit 态 excludeTrunkId；设计页 ppCouplerLL', () => {
+test('[M14/v1082] 宿主接线：online-map 采发布快照 + edit 态 excludeTrunkId；单一节点源', () => {
   const omSrc = fs.readFileSync(path.join(ROOT, 'mod', 'online-map.js'), 'utf8');
   const peSrc = fs.readFileSync(path.join(ROOT, 'mod', 'plot-editor.js'), 'utf8');
   const idxSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
-  assert.ok(/\?dd\.couplerNodes:\[\]\)\.forEach/.test(omSrc),
-    'extraSnapTargets 必须遍历 dd.couplerNodes');
-  assert.ok(/if\(!n\|\|n\.x==null\|\|n\.y==null\) return;/.test(omSrc),
-    '失配节点（坐标 null，v913 missing）必须静默跳过');
+  /* [v1082/M14] 节点源由 dd.couplerNodes 升级为发布快照：readNetworkLayoutForPlot
+     + publishedCouplersForPlot；旧 dd.couplerNodes 仅存档兼容、不再参与地图吸附。 */
+  assert.ok(/readNetworkLayoutForPlot\(String\(plot\.id\)\)/.test(omSrc),
+    'extraSnapTargets 必须从 RyIrrigationDataStore 读发布网络快照');
+  assert.ok(/publishedCouplersForPlot\(plot\)/.test(omSrc),
+    '施工节点必须取 publishedCouplersForPlot 的 items（单一节点源）');
+  assert.ok(/route\.version!==2\|\|route\.geometrySig!==net\.diagramGeometrySig/.test(omSrc),
+    '失配快照（几何签名不符）必须整体丢弃，不使用陈旧节点');
   assert.ok(/mainCouplers\.length\) input\.mainCouplers=snapExtras\.mainCouplers/.test(omSrc),
     'refreshSnapTargets 必须把 mainCouplers 传进 buildTargets');
   assert.ok(/trunkMode==='edit'&&activeTrunkId!=null\) input\.excludeTrunkId=activeTrunkId/.test(omSrc),
@@ -102,33 +109,44 @@ test('[v914] 宿主接线：online-map 采 dd.couplerNodes + edit 态 excludeTru
     '±y 方向必须走 autoSign 标尺（禁猜符号）');
   assert.ok(/ppCouplerLLMemo/.test(peSrc), 'autoSign 必须 memo（拖动 mousemove 每帧调用）');
   assert.ok(/llEl\.textContent=ll\.lat\.toFixed\(6\)\+\', \'\+ll\.lng\.toFixed\(6\)/.test(peSrc.replace(/\r\n/g, '\n')),
-    '经纬度写链必须保留（v982 面板 DOM 已删，逻辑 dormant——恢复入口零成本）');
-  /* [v1057 M13 反转] 接驳节点入口+面板回归 index.html（v982 预留的恢复路径兑现） */
-  assert.ok(idxSrc.includes('ppCouplerPanel'), 'M13 后 index.html 必须有面板 DOM（入口回归二级页）');
+    '经纬度写链必须保留（面板 DOM 已下线，逻辑 dormant——恢复入口零成本）');
+  /* [M14] 接驳入口二次下线，index.html 不再有 ppCouplerPanel；底层换算链保留。 */
+  assert.ok(!idxSrc.includes('ppCouplerPanel'), 'M14 后 index.html 不得有接驳面板 DOM（单一节点源）');
 });
 
-test('[v917] 宿主接线：三级 N 节点按有效管线桩号投影为地图捕捉点', () => {
+test('[v917/v1081] 宿主接线：三级 N 节点经发布快照供地图捕捉（实体世界坐标）', () => {
   const omSrc = fs.readFileSync(path.join(ROOT, 'mod', 'online-map.js'), 'utf8');
   const flowSrc = fs.readFileSync(path.join(ROOT, 'mod', 'map-flow-demo.js'), 'utf8');
-  assert.ok(/window\.RyTlNodes/.test(omSrc) && /A\.pointAt\(n\.pid,dd,Number\(n\.atM\)\)/.test(omSrc),
-    '在线地图必须通过 RyTlNodes + RyTlAutoEdits.pointAt 读取施工节点位置');
+  /* [v1081] 地图统一实体世界：节点 lat/lng 在设计页生成施工图时经 pointAt 投影好，
+     发布进快照；地图端直读 n.lat/n.lng，不再在地图侧反投影（pointAt 职责前移）。 */
+  assert.ok(/publishedCouplersForPlot\(plot\)/.test(omSrc) && /var lat=Number\(n&&n\.lat\)/.test(omSrc),
+    '在线地图必须从发布快照读取施工节点实体坐标');
+  assert.ok(/pub\.geometrySig!==net\.diagramGeometrySig/.test(omSrc),
+    '节点必须与当前设计几何同签名，陈旧快照不得混入');
   assert.ok(/label:'施工节点 '\+String\(n\.id\|\|''\)/.test(omSrc), '吸附提示应显示节点ID');
-  assert.ok(/collectWorkspaceNodes\(dd,tlNodes\.list\(\),autoEdits\.pointAt,toLLSafe\)/.test(flowSrc),
+  assert.ok(/collectWorkspaceNodes/.test(flowSrc),
     '水路校验与演示必须读取同一批施工节点');
 });
 
 test('[v918] 节点常显标记：地图上手绘总管前可见「节点在哪」（真机反馈缺口）', () => {
   const omSrc = fs.readFileSync(path.join(ROOT, 'mod', 'online-map.js'), 'utf8');
-  /* ① refreshSnapTargets 无条件重建标记层（含无地块时清层） */
-  assert.ok(/renderCouplerMarkers\(snapExtras\);\s*\n\s*return rc;/.test(omSrc),
-    'refreshSnapTargets 末尾必须调用 renderCouplerMarkers（snapExtras=null 时清层）');
-  /* ② 双环样式与演示层入口同语言：外环 #b45309 fillOpacity:0 + 橙芯 #f59e0b */
-  assert.ok(/radius:9,\s*color:'#b45309',\s*weight:2\.5,\s*fillOpacity:0,\s*interactive:false/.test(omSrc),
-    '外环参数必须与演示入口标记同语言');
-  assert.ok(/radius:5,\s*color:'#ffffff',\s*weight:2,\s*fillColor:'#f59e0b',\s*fillOpacity:1,\s*interactive:false/.test(omSrc),
-    '橙芯参数错误');
+  /* ① refreshSnapTargets 无条件重建标记层（含无地块时清层）
+     [v1082] 参数由 snapExtras 改为 published（对象内含 items），renderCouplerMarkers 内部
+     兼容 items/mainCouplers 两种形状，无节点时 clearLayers 清层语义不变。 */
+  assert.ok(/renderCouplerMarkers\(published\);/.test(omSrc),
+    'refreshSnapTargets 末尾必须调用 renderCouplerMarkers（published 无 items 时清层）');
+  /* ② 双环样式：外环 fillOpacity:0 + 内芯 fillOpacity:1。
+     [v1082] 颜色按 stale 分两支——stale 用橙棕(#b45309/#f59e0b)，current 用紫色(#6d28d9/#7c3aed)；
+     半径 10/6（原 9/5）。守护双环结构与配色分支在位，不再锁死单一颜色。 */
+  assert.ok(/radius:10,\s*color:color,\s*weight:2\.5,\s*fillOpacity:0,\s*interactive:false/.test(omSrc),
+    '外环参数：fillOpacity:0 + interactive:false 必须在位');
+  assert.ok(/var color=n\.stale\?'#b45309':'#6d28d9',fill=n\.stale\?'#f59e0b':'#7c3aed'/.test(omSrc),
+    '配色必须按 stale 分支（橙棕=待重生成 / 紫色=当前）');
+  assert.ok(/radius:6,\s*color:'#ffffff',\s*weight:2,\s*fillColor:fill,\s*fillOpacity:1,\s*interactive:false/.test(omSrc),
+    '内芯参数：白环 + fillColor 变量 + interactive:false 必须在位');
   /* ③ 永久 tooltip 常显标签 + 不吃绘制点击 + 不挡地图操作 */
-  assert.ok(/bindTooltip\(n\.label\|\|'主管节点',\{[\s\S]*?permanent:true/.test(omSrc),
+  /* [v1082] 标签前缀带 stale 标记（待重新生成），permanent 常显语义不变。 */
+  assert.ok(/bindTooltip\(\(n\.stale\?'待重新生成 · ':''\)\+\(n\.label\|\|'主管节点'\),\{[\s\S]*?permanent:true/.test(omSrc),
     '标签必须常显（permanent）——用户靠它分辨 m1/m2 与桩号');
   assert.ok(/interactive:false/.test(omSrc), '标记必须 interactive:false（不吃绘制点击）');
   assert.ok(/\.ry-coupler-tip\{pointer-events:none/.test(omSrc),

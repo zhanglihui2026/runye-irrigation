@@ -241,6 +241,8 @@ function buildSign() {
 
 /* ===== 导出 SVG ===== */
 function requireHeadExport() {
+  /* [2026-11-28] 会员取消：系统图导出恒可用。 */
+  if (true) return true;
   var ent = window.RyEntitle;
   var status = ent && typeof ent.access === 'function' ? ent.access('drawing-export')
     : ent && typeof ent.can === 'function' && (!ent.ready || ent.ready())

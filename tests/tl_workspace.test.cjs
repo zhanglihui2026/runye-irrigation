@@ -125,7 +125,7 @@ console.log('== tl-workspace 纯逻辑回归 ==');
   ok(vs && vs.k === 2.5 && vs.snapPts.length > 0, 'getViewState 就绪（k=2.5）', vs && vs.snapPts.length);
   const emptyCtn = { innerHTML: '' };
   eq(W.render(emptyCtn, null), false, 'render 无效数据 → false');
-  ok(emptyCtn.innerHTML.indexOf('请先生成') > 0, '无效数据显示提示');
+  ok(emptyCtn.innerHTML.indexOf('请先在「分区与管路」页点击「生成施工图」') > 0, '无效数据显示提示');
 }
 
 /* 5 手工层（共享数据层）：注入 → undo / clear / 几何签名变更清空

@@ -30,8 +30,9 @@ test('[v979] 扬程王必须逐组实算取 head 最大，且 isFinite 过滤', 
   assert.ok(i0 > 0, 'headKing 计算块必须存在');
   const blk = demo.slice(i0, demo.indexOf('var isHeadKing'));
   assert.ok(blk.includes('for(var gk=0;gk<gsAll.length;gk++)'), '必须遍历全部轮灌组');
-  assert.ok(blk.includes('tlMapGroupHydraulicsOf(_memK,{zoneAreas:_zaK,groups:gsAll})'),
-    '逐组调水力接口');
+  /* [v1026] area 单一源：水力接口不再传 zoneAreas:_zaK，由内部只读通道取分区面积。 */
+  assert.ok(blk.includes('tlMapGroupHydraulicsOf(_memK,{groups:gsAll})'),
+    '逐组调水力接口（area 单一源签名）');
   assert.ok(/isFinite\(_LK\.head\)/.test(blk), '无效扬程（缺路径/缺面积）必须跳过');
   assert.ok(/Number\(_LK\.head\)>headKing\.head/.test(blk), '取 head 最大者');
 });
@@ -74,5 +75,5 @@ test('[v979] 版本同抬：index 14 处主版本串动态等于 sw VERSION', ()
   const v = sw.match(/^const VERSION = '([^']+)';/m);
   const want = v[1].replace(/^v/, '');
   /* 动态对齐 sw VERSION：写死版本号会让每次抬版本都误红（input_persist 的教训） */
-  assert.equal(html.split('?v=' + want).length - 1, 14);
+  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24，随 CORE 增量上调）');
 });

@@ -203,11 +203,12 @@ export function deactivate() { /* 摘监听 → unnav() → 把老按钮插回�
    |---|---|---|
    | 老模块自注入的面板按钮 | `container: '.fn-more-panel'` | `pipe-optim` |
    | 顶级导航项（有稳定 class） | `before: '.fn-more'`（CSS 选择器） | `hydraulics` |
-   | **`runye-nav.js` 渲染的面板项** | `container: '.fn-more-panel'` + **`beforeLabel: '经济指标分析'`** | `pipe-assemble` |
-   | **多个插件锚同一个元素时** | 另给 `beforeLabel` 指定**彼此**的相对顺序 | `ai-plan`（`beforeLabel: '水力校核'`） |
+   | **`runye-nav.js` 渲染的面板项** | `container: '.fn-more-panel'` + **`beforeId: 'driptape-query'`**（v1105 起推荐） | `sys-view` / `filter-system` |
+   | **兼容旧版/stable id 未覆盖的项** | `container: '.fn-more-panel'` + `beforeLabel: '经济指标分析'` | `pipe-assemble` |
+   | **多个插件锚同一个元素时** | 另给 `beforeId` / `beforeLabel` 指定**彼此**的相对顺序 | `ai-plan`（`beforeId: 'file'`） |
 
-   ⚠ 面板项**别用 CSS 选择器**：它只有 `data-ry-navitem="1"`，没有稳定 id/class；`href` 还会随页面有没有 `data-base` 在 `#xxx` 与 `index.html#xxx` 之间变 —— 只能按**可见文字**定位（`beforeLabel` 自带「·锁」归一化）。容器万一被导航重建冲掉，core 会自动退回主导航条——**入口不能丢**优先于位置一致。
-   ⚠ **多个插件锚同一个元素时，谁后挂载谁离锚点更近**，而插件激活顺序不定 ⇒ 导航顺序可能被整体倒置（实测：智能规划跑到水力校核之后）。必须用 `beforeLabel` 显式排出相对顺序。`core/ui-shell.js` 的 `anchorFor()` 是降级链：`beforeLabel` 没命中 → 用 `before` 选择器 → 都没有才 appendChild。
+   ⚠ 面板项**别用 CSS 选择器**：旧版只有 `data-ry-navitem="1"`，`href` 还会随页面有没有 `data-base` 在 `#xxx` 与 `index.html#xxx` 之间变。v1105 起 `runye-nav.js` 会给老项打 `data-ry-nav-id`（如 `file`、`driptape-query`），插件项由 `core/ui-shell.js` 打 `data-ry-nav-id`；优先用 `beforeId`，老插件的 `beforeLabel` 仍保留兼容。容器万一被导航重建冲掉，core 会自动退回主导航条——**入口不能丢**优先于位置一致。
+   ⚠ **多个插件锚同一个元素时，谁后挂载谁离锚点更近**，而插件激活顺序不定 ⇒ 导航顺序可能被整体倒置（实测：智能规划跑到水力校核之后）。必须用 `beforeId` / `beforeLabel` 显式排出相对顺序。`core/ui-shell.js` 的 `anchorFor()` 是降级链：`beforeId` → `beforeLabel` → `before` 选择器 → 都没有才 appendChild。
 3. **不许摘掉老模块的弹窗根节点**：老模块闭包还握着那个节点引用，摘掉后它下次 `open()` 是给脱离文档的节点设 `display`，现象就是「点了没反应」。卸载时只 `display:none`。
 4. **拿不到就降级**：老模块没加载时，不接管、不动它的按钮，只 `reportError` 一条，主程序照常。
 5. **[v378] 会员门控必须一起搬**：老项若带 `feat`（`runye-nav.js` 的 `ITEMS`/`MORE_ITEMS` 里那列），插件必须把 `gate` / `onLocked` 传给 `registerNav`：

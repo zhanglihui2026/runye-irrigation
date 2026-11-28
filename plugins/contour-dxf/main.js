@@ -287,6 +287,7 @@ function downloadCSV(points, fileName) {
 /* ---------------- 会员门控（三态 fail-open，与 runye-nav.js gate() 同语义） ---------------- */
 
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -296,6 +297,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');
@@ -518,6 +520,7 @@ export function activate(ctx) {
       order: nav.order,
       /* [v402 用户指令] 等高线解析折叠进导航「更多 ▾」面板（锚点「滴灌带查询」同在面板内） */
       container: '.fn-more-panel',
+      beforeId: cfg(ctx).beforeId || null,
       beforeLabel: cfg(ctx).beforeLabel || null,
       before: cfg(ctx).before || null,
       gate: function () { return gate(ctx); },

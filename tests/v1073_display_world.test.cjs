@@ -32,13 +32,15 @@ const demo = read('mod/map-flow-demo.js');
 const sw = read('sw.js');
 const html = read('index.html');
 
-/* 锁1：发布快照=显示世界 */
-ok(i09.includes('[v1073] 寻路快照升级为「设计页同款显示世界」'), '[v1073] 发布块显示世界口径注释在位');
-ok(i09.includes('routeGeometry.mains.push(disp||routeMainLLPhys[i])'), '[v1073] routeGeometry.mains = 显示世界折线');
-ok(i09.includes('routeGeometry.branches.push(disp||routeBranchLLPhys[i])'), '[v1073] routeGeometry.branches = 显示世界折线');
-ok(i09.includes('isMain?routeMainLLPhys[idx]:routeBranchLLPhys[idx]'), '[v1073] segments.latLng 仍为物理几何（水力/裁剪口径不变）');
-ok(i09.includes('routeDisplay.valveAnchors||[])[i]'), '[v1073] 阀门锚点取显示世界 valveAnchors');
-ok(i09.includes('var useLL=(shownLL&&isFinite(Number(shownLL[0]))&&isFinite(Number(shownLL[1])))?shownLL:ll;'), '[v1073] 施工节点冻结位=显示主管 shownLL');
+/* 锁1：发布快照 = 物理实体世界（唯一几何源）+ 独立显示副本
+   [v1081/v1082] 已反转 v1073 的「快照=显示世界」：地图统一实体世界，点哪存哪、
+   所见即所连；平行偏移只作为 displayMains/displayBranches 显示副本，不进入寻路/拓扑。 */
+ok(i09.includes('物理中心线是寻路/连接的唯一几何源'), '[v1082] 发布块实体世界口径注释在位');
+ok(i09.includes('routeGeometry.mains.push(routeMainLLPhys[i])'), '[v1082] routeGeometry.mains = 物理中心线');
+ok(i09.includes('routeGeometry.branches.push(routeBranchLLPhys[i])'), '[v1082] routeGeometry.branches = 物理中心线');
+ok(i09.includes('routeGeometry.displayMains[i]=disp||routeMainLLPhys[i]'), '[v1082] 显示副本独立存 displayMains（不进拓扑）');
+ok(i09.includes('anchor=(v.ax!=null&&v.ay!=null)?p2ll({x:v.ax,y:v.ay}):null;'), '[v1082] 阀门锚点取实体主管中心线（显示偏移由独立图层处理）');
+ok(i09.includes('lat:ll[0],lng:ll[1],displayLat:displayLL[0],displayLng:displayLL[1]'), '[v1082] 施工节点冻结位=实体 ll + 显示副本 displayLL');
 
 /* 锁2：地图线体画显示副本（设计页同图） */
 ok(enh.includes('var drawLL = validRingLL(s.displayLatLng, 2) || sLL;'), '[v1073] 管段绘制 = displayLatLng||latLng（设计页同图）');
@@ -65,6 +67,6 @@ const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1073] sw VERSION 存在且形如 vNNNN- slug：' + (m && m[1]));
 const want = m ? m[1].replace(/^v/, '') : '';
 const hits = html.split('?v=' + want).length - 1;
-ok(hits === 17, '[v1073] index.html 版本串 17 处同值，实际 ' + hits);
+ok(hits >= 24, '[v1073] index.html 版本串 24 处同值，实际 ' + hits);
 
 console.log(process.exitCode ? '\n[v1073] 有断言失败' : '\n[v1073] 全部通过');

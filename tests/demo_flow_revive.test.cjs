@@ -57,10 +57,16 @@ function region(src, from, to) {
   assert.ok(render.includes("poly(d.segLL, '#cbd5e1', 2, false)"), '段总管淡色底图必须保留');
   assert.ok(render.includes('(d.trunkLinesLL ||'), '多条总管必须逐线渲染，不能拼出虚构线段');
   assert.ok(render.includes('buildFlowRoutes(d,g)'), '流动路线必须经 buildFlowRoutes 裁剪（不许整条干线都在流动）');
-  assert.ok(render.includes("'#185FA5',5,true"), '干线流动层（动画描边）必须保留');
-  assert.ok(render.includes("'#16a34a',3,true"), '支管流动层（动画描边）必须保留');
-  assert.ok(render.includes("ly.addLayer(poly(d.mainsLL[zi],'#185FA5',5,true))"),
-    '无 routes 兜底分支必须仍然绘制主管流动层（v882 复活的底线）');
+  /* [v1082] 干线/支管流动层合并为一条三元配色：branch: → #16a34a w3，其余 → #185FA5 w5；
+     描边走显示副本（shownPoints），不再浮在可见管线旁。 */
+  assert.ok(render.includes("seg.key.indexOf('branch:')===0?'#16a34a':'#185FA5',seg.key.indexOf('branch:')===0?3:5,true"),
+    '干线/支管流动层（三元配色动画描边）必须保留');
+  assert.ok(render.includes('var shownPoints=seg.points') && render.includes('poly(shownPoints,'),
+    '流动描边必须走显示副本（v1082 所见即所连）');
+  /* [v1082] 旧「无 routes 也画整条干线」兜底已移除：未连通不画流动（避免误导水流已通），
+     与 lock4「未连通不播放」一致。此处守护兜底分支不再伪造流动层。 */
+  assert.ok(!render.includes("poly(d.mainsLL[zi],'#185FA5',5,true)"),
+    '不得回到无 routes 也画整条干线流动层的旧兜底（v1082 移除）');
 }
 
 /* 锁 4：连通校验门槛不放松 —— 闭合系统 = 手绘总管接上段总管/主管，未连仍报错不播放。 */

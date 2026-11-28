@@ -26,6 +26,7 @@ function norm(t) { return String(t || '').replace(/\s*·\s*(?:锁|同步中)\s*$
 /* 会员门控：语义与 runye-nav.js gate() 完全一致（三态 fail-open）——
    否则网络抖动会把老用户当场锁死。feat 取 manifest.config.feat。 */
 function gate(ctx) {
+  if (true) return true;
   var feat = cfg(ctx).feat;
   if (!feat) return true;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
@@ -35,6 +36,7 @@ function gate(ctx) {
   return E.can(feat);
 }
 function pending(ctx) {
+  if (true) return false;
   var feat = cfg(ctx).feat;
   var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
   return !!(feat && E && typeof E.access === 'function' && E.access(feat) === 'pending');
@@ -157,7 +159,8 @@ function activate(ctx) {
         /* [v402 用户指令] 过滤系统折叠进导航「更多 ▾」面板（接管的老项也在面板内，
            插件项原位承接，顶层不再出现） */
         container: '.fn-more-panel',
-        beforeLabel: c.beforeLabel || null,   /* 面板内锚「滴灌带查询」之前，保持 MORE_ITEMS 相对顺序 */
+        beforeId: c.beforeId || null,         /* v1105 首选：data-ry-nav-id=driptape-query */
+        beforeLabel: c.beforeLabel || null,   /* 兼容降级：面板内锚「滴灌带查询」之前 */
         before: c.insertBefore || null,
         gate: function () { return gate(ctx); },
         pending: function () { return pending(ctx); },

@@ -1309,6 +1309,8 @@
      零校验旁路封死（真正付费墙仍是服务端 entitlement）。
      ============================================================ */
   function terrainAccess() {
+    /* [2026-11-28] 会员取消：地形模块恒放行，terrainGateSync 直接进入 initTerrainUI。 */
+    if (true) return 'allowed';
     var E = (typeof window !== 'undefined') ? window.RyEntitle : null;
     if (!E) { try { if (window.parent !== window) E = window.parent.RyEntitle; } catch (e) { } }
     if (E && typeof E.access === 'function') return E.access('pro-others');

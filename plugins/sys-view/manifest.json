@@ -17,6 +17,7 @@
     "takeOverNav": true,
     "legacySel": ".fn-link[data-ry-navact=sys]",
     "act": "sys",
+    "beforeId": "driptape-query",
     "beforeLabel": "滴灌带查询",
     "insertBefore": ".fn-more",
     "feat": "drawing-export",

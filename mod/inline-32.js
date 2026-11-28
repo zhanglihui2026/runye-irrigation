@@ -32,11 +32,11 @@
       { label: '坐标系 .prj 校验', type: 'page', page: 'terrain', action: 'ryFileClickPRJ', title: '地形模块「上传 .prj 校验坐标系」文件选择器' }
     ]},
     { title: '导出', items: [
-      { label: 'CAD 图纸 (DXF)', type: 'fn', action: 'ryFileExportDxf', feat: 'drawing-export', title: '高级会员功能：导出当前管线图为 2004 DXF（CAD 直接打开）' },
-      { label: '系统图 SVG / PNG / 打印', type: 'fn', action: 'ryFileExportHead', feat: 'drawing-export', title: '高级会员功能：滴灌供水首部系统图导出 / 打印' },
+      { label: 'CAD 图纸 (DXF)', type: 'fn', action: 'ryFileExportDxf', feat: 'drawing-export', title: '导出当前管线图为 2004 DXF（CAD 直接打开）' },
+      { label: '系统图 SVG / PNG / 打印', type: 'fn', action: 'ryFileExportHead', feat: 'drawing-export', title: '滴灌供水首部系统图导出 / 打印' },
       { label: '地块 GeoJSON', type: 'page', page: 'online-map', action: 'ryFileExportGeoJSON', title: '在线地图页导出全部地块为 GeoJSON' },
       { label: '地块 KML', type: 'page', page: 'online-map', action: 'ryFileExportKML', title: '在线地图页导出全部地块为 KML' },
-      { label: 'BOM 清单 CSV', type: 'fn', action: 'ryFileExportBom', feat: 'bom-export', title: '高级会员功能：打开材料清单并导出 CSV' },
+      { label: 'BOM 清单 CSV', type: 'fn', action: 'ryFileExportBom', feat: 'bom-export', title: '打开材料清单并导出 CSV' },
       { label: '等高线高程 CSV', type: 'fn', action: 'ryFileExportContourCSV', title: '打开等高线解析面板；解析 DXF 后导出高程点 CSV' }
     ]},
     { title: '工程', items: [
@@ -61,6 +61,8 @@
     } catch (e) { }
   }
   function featureState(feature) {
+    /* [2026-11-28] 会员取消：文件菜单功能恒放行。 */
+    if (true) return 'allowed';
     if (!feature) return 'allowed';
     var ent = W.RyEntitle;
     if (ent && typeof ent.access === 'function') return ent.access(feature);
@@ -70,6 +72,7 @@
     return ent.can(feature) ? 'allowed' : 'denied';
   }
   function requireFeature(feature, label) {
+    if (true) return true;
     var status = featureState(feature);
     if (status === 'allowed') return true;
     if (status === 'pending') {

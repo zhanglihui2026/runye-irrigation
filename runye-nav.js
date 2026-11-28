@@ -36,13 +36,13 @@
     /* [v358] feat = 会员功能 key（见 runye-entitle.js 的 FEATURES）：
          ai-plan / online-map / zone-split / pipe-layout  → L1 注册会员（匿名试用也放行）
          hydraulic-check / pro-others                     → L2 高级会员 */
-    { label: '智能规划', href: 'index.html?smart=1#pipePlanSection', win: 1, feat: 'ai-plan', title: '独立窗口打开：AI 对话规划（主窗口地块分区不受影响）' },
+    { id: 'ai-plan-legacy', label: '智能规划', href: 'index.html?smart=1#pipePlanSection', win: 1, feat: 'ai-plan', title: '独立窗口打开：AI 对话规划（主窗口地块分区不受影响）' },
     /* [v391 2026-10-12 用户指令] 顶栏重排：智能规划第一（由 ai-plan 插件锚定在「地块绘制」
        之前实现）、地块绘制放到 在线地图 之前 —— 故本条提前并加 pre:1（与 v250 旧序对调）。 */
     /* [v402 2026-10-12 用户指令] 「文件」成为真顶层项（fileMenu:1，放「地块绘制」之前）：
        由本渲染器产出 DOM，顺序=数组顺序（彻底消除静态块 relocate 与插件锚定的位置竞态）；
        去掉 📂 图标。面板本体由 mod/inline-32.js 动态创建（RyFileMenu.toggle(btn)）。 */
-    { label: '文件',         fileMenu: 1, pre: 1, feat: '', title: '文件：导入 / 导出 / 工程 统一入口' },
+    { id: 'file',            label: '文件',         fileMenu: 1, pre: 1, feat: '', title: '文件：导入 / 导出 / 工程 统一入口' },
     /* [v805 地块绘制退役] 用户决定：画地块统一走在线地图（真实地理面积、免比例尺标定）。
        「地块绘制」（areaTool，图片描绘 + 比例尺标定）导航项摘除，areaTool section 整体
        display:none（DOM/JS 全保留，v385「入口摘除、业务保留」惯例）；其地块库管理
@@ -51,10 +51,10 @@
     { label: '地块绘制',     hash: 'areaTool',                 pre: 1, feat: 'pro-others', title: '地块绘制工具（比例尺 / 绘制边界 / 地块库）' },
     */
     /* [v250] 在线地图 移到 地块绘制 之前（v346 起地块绘制折叠进「更多」；v391 按用户指令对调回来） */
-    { label: '在线地图',     hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
+    { id: 'online-map',     label: '在线地图',     hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
     /* [v250] 「二级管路」改名「地块分区」、「三级管路编辑」改名「管路规划」（hash/id 不变，仅显示名变） */
-    { label: '分区与管路',   hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1 },
-    { label: '管路规划',     hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1 },
+    { id: 'zone-split',     label: '分区与管路',   hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1 },
+    { id: 'pipe-layout',    label: '管路规划',     hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1 },
     /* [v949 2026-11-04 用户指令]「多地块规划」移到「分区与管路」之后、「智能规划」之前。
        实现方式：加 pre:1 进 pre 组。
        ★ 渲染顺序规则（本文件下面的 ITEMS.forEach）：带 pre 的项 insertBefore(marker)
@@ -65,10 +65,10 @@
          与 runye-terrain.js/css 引用删除），功能只保留独立页 terrain/index.html；
          在线地图「回传地形」走 RyTerrainBridgeStore 桥后自动跳独立页。 */
     /* [v391 2026-10-12 用户指令] 多地块规划 恢复上线（v386 剥离时业务全保留，此处按原条目加回） */
-    { label: '多地块规划',   hash: 'grPipeSection',            pre: 1, feat: 'pro-others', title: '成组地块：展示各块二级主管/支管 + 手动画组级总管' },
+    { id: 'multi-plot',     label: '多地块规划',   hash: 'grPipeSection',            pre: 1, feat: 'pro-others', title: '成组地块：展示各块二级主管/支管 + 手动画组级总管' },
     /* [v311 2026-10-08 用户要求] 水力校核顶级导航项：主页面功能区自动读 runye_network_layout，
        展示树状拓扑、全链路水损、滴灌带多孔出流、水泵选型和 EPANET WASM 对照。 */
-    { label: '水力校核',     hash: 'hydraulicsSection',             feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },
+    { id: 'hydraulic-check-legacy', label: '水力校核', hash: 'hydraulicsSection', feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },
     /* [v387 2026-10-12 用户指令] 「更多」内容全部展开到顶栏（四功能剥离后「更多」只剩 6 项，
        没必要再折叠）。「更多 ▾」机制保留：面板仍承接 pipe-optim 插件的「管网优化」入口
        与将来恢复的功能项。 */
@@ -83,21 +83,23 @@
     /* { label: '管路拼装',     href: '管路接驳拼装.html',         feat: 'pro-others', title: '管路接驳拼装：管件级拼装 + 单向水力计算' }, */
     /* { label: '经济指标分析', hash: 'threeDModelingSection',     feat: 'pro-others', title: '管径经济指标分析：前期管材投入 vs 后期电费，找年均总成本最低的平衡点' }, */
     /* { label: '数字化建模',   hash: 'parametricModelingSection', feat: 'pro-others', title: '数字化建模 · 参数化节点建模' }, */
-    { label: '材料清单',     hash: 'detailsSection',           feat: 'bom-export' }
+    { id: 'material-list-legacy', label: '材料清单', hash: 'detailsSection', feat: 'bom-export' }
   ];
   /* [v401 2026-10-12 用户指令] 「更多 ▾」折叠面板：过滤系统/系统图/滴灌带查询 折叠于此；
      协议自检（hello-world）/ 参数标定（calib）由插件 nav 声明 container='.fn-more-panel' 同入面板；
      pipe_optim_ui.js 的「管网优化详细分析」注入项仍落这里。
      feat 说明：'pro-others' = 高级会员通配键；feat:'' = 完全免费（滴灌带查询是公开查询小工具）。 */
   var MORE_ITEMS = [
-    { label: '过滤系统',     hash: 'filterSystemSection',      feat: 'pro-others', title: '过滤系统 · GREEN 型单体并联机组（初稿）' },
-    { label: '系统图',       act: 'sys', page: 'index.html',   feat: 'drawing-export', title: '三级系统图（供水首部系统图）' },
-    { label: '滴灌带查询',   href: '耐特菲姆滴灌带长度查询器.html', feat: '' }
+    { id: 'filter-system-legacy', label: '过滤系统', hash: 'filterSystemSection', feat: 'pro-others', title: '过滤系统 · GREEN 型单体并联机组（初稿）' },
+    { id: 'sys-view-legacy', label: '系统图', act: 'sys', page: 'index.html', feat: 'drawing-export', title: '三级系统图（供水首部系统图）' },
+    { id: 'driptape-query', label: '滴灌带查询', href: '耐特菲姆滴灌带长度查询器.html', feat: '' }
   ];
   function curFile() {
     var p = decodeURIComponent((global.location && global.location.pathname) || '');
     return p.split('/').pop() || 'index.html';
   }
+  /* [v1105] 稳定导航 ID：插件锚点优先按 data-ry-nav-id 落位，文字只作兼容降级。 */
+  function navId(it) { return it && it.id ? String(it.id) : ''; }
   /* [v346→v401] 线上锁已退役：v401 起「更多」面板承接的全部是已上线功能（feat 会员门控兜底），
      v346 的线上整体拦截（面板委托 + hash 直达）两处已移除。IS_ONLINE 暂留诊断备用
      （?env=online 测试钩子语义不变），当前无消费者。 */
@@ -124,6 +126,8 @@
   }
   /* 未获得权益状态时显示等待态；旧页面未加载权益层时保留兼容放行。 */
   function accessState(feature) {
+    /* [2026-11-28] 会员取消：导航门控恒开，保留判定函数外壳便于日后恢复。 */
+    if (true) return 'allowed';
     if (!feature) return 'allowed';
     var E = global.RyEntitle;
     if (E && typeof E.access === 'function') return E.access(feature);
@@ -134,6 +138,8 @@
   }
   /* [v358] 无权限点击 → 升级引导（面板由 runye-member-ui.js 提供；未加载则退化为 toast） */
   function showUpgrade(label) {
+    /* 会员取消后不再弹升级引导；保留函数避免旧调用点报错。 */
+    if (true) return;
     var U = global.RyMemberUI;
     if (U && typeof U.showUpgrade === 'function') { U.showUpgrade(label); return; }
     showToast('「' + label + '」为高级会员功能 · 邀请好友即可开通');
@@ -150,6 +156,7 @@
       fb.type = 'button';
       fb.className = 'fn-link';
       fb.setAttribute('data-ry-navitem', '1');
+      if (navId(it)) fb.setAttribute('data-ry-nav-id', navId(it));
       fb.setAttribute('data-ry-filemenu', '1');
       fb.setAttribute('aria-haspopup', 'true');
       fb.setAttribute('aria-expanded', 'false');
@@ -173,6 +180,7 @@
     a.className = 'fn-link';
     if (it.drawingEntry) a.setAttribute('data-ry-drawing-entry', '1');
     a.setAttribute('data-ry-navitem', '1');
+    if (navId(it)) a.setAttribute('data-ry-nav-id', navId(it));
     if (it.hash === 'pipePlanSection' || it.hash === 'tlPipePlanSection') a.setAttribute('data-ry-mobile-nav', '1');
     /* [v358] 锁定态：「·锁」标记 + 捕获阶段拦截（阻断 href 跳转 / data-target 处理器 /
        act 动作 / win 独立窗口 四条路径，与 v346 的线上锁同一手法） */

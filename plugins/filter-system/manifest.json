@@ -17,6 +17,7 @@
     "takeOverNav": true,
     "legacySel": ".fn-link[data-target=filterSystemSection]",
     "sectionId": "filterSystemSection",
+    "beforeId": "driptape-query",
     "beforeLabel": "滴灌带查询",
     "insertBefore": ".fn-more",
     "feat": "pro-others",

@@ -143,11 +143,14 @@ test('⑤ 失败语义不回退：partial/disconnected 均 ok=false（未连通�
   assert.equal(r2.ok, false);
 });
 
-test('⑥ 宿主接线：collect 采 dd.couplerNodes + start 传逐组参数 + partial 文案', () => {
+test('⑥ 宿主接线：collect 采 RyTlNodes 施工节点 + start 传逐组参数 + partial 文案', () => {
   const src = fs.readFileSync(SRC, 'utf8');
-  assert.ok(/\(dd\.couplerNodes \|\| \[\]\)\.forEach/.test(src), 'collect 必须采 dd.couplerNodes');
-  assert.ok(/if \(!n \|\| n\.x == null \|\| n\.y == null\) return;/.test(src),
-    '失配节点（坐标 null，v913 missing）必须跳过（宁缺不错）');
+  /* [M14] 唯一节点源为三级工作区 RyTlNodes（N-xx）；旧 dd.couplerNodes 不参与连接判定，
+     改由 collectWorkspaceNodes 按 pid + atM 投影到有效管线。 */
+  assert.ok(/function collectWorkspaceNodes\(dd, list, pointAt, toLL\)/.test(src),
+    'collect 必须采 collectWorkspaceNodes（单一节点源）');
+  assert.ok(/if\(!p\|\|p\.x==null\|\|p\.y==null\)return;/.test(src),
+    '失配节点（投影坐标 null）必须跳过（宁缺不错）');
   assert.ok(/nodesLL: d\.nodesLL/.test(src) && /groupOfZi: function \(zi\)/.test(src) && /groups: d\.gCount/.test(src),
     'start 必须把 nodesLL/groupOfZi/groups 传给 validateConnection');
   assert.ok(/轮灌组 ' \+ gs/.test(src), 'partial 必须逐组报错（列出断组号）');

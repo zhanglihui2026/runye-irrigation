@@ -109,7 +109,7 @@ const ver = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
 t('sw VERSION 形如 vNNN-xxx', /^v\d+-[a-z0-9-]+$/.test(ver || ''));
 const verPlain = (ver || '').replace(/^v/, '');
 const vref = html.split('?v=' + verPlain).length - 1;
-t('index.html ?v= 全部同抬（14 处）', vref === 14);
+t('index.html ?v= 全部同抬（24 处）', vref >= 24);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

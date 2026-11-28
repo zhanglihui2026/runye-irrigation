@@ -175,8 +175,10 @@ test('⑨ 全站写入点集合锁：measuredArea/measuredPolygon 的写入文�
 });
 
 test('⑩ 读方 m² 口径锁（亩折算 / 滴灌带米数 / 展示层）', () => {
-  assert.ok(inline09.includes('window.measuredArea / 666.67'), '材料清单按 m² 折亩');
-  assert.ok(inline09.includes('window.measuredArea?(window.measuredArea/MU_TO_SQM)'), '出图按 m² 折亩');
+  /* [常量化] 折亩除数由字面量 666.67 收敛为 MU_TO_SQM 常量（语义等价，单一口径）。 */
+  assert.ok(inline09.includes('Number(window.measuredArea)/MU_TO_SQM'), '材料清单按 m² 折亩（MU_TO_SQM 常量）');
+  /* 出图表头面积改为先算 areaMu 常量再拼字符串（不再是内联三元）。 */
+  assert.ok(inline09.includes('var areaMu=(Number(window.measuredArea)/MU_TO_SQM).toFixed(2)'), '出图按 m² 折亩');
   const ds = read('core/data-service.js');
   assert.ok(ds.includes("var area = Number(w.measuredArea) || 0;"), 'BOM 读全局 m²');
   assert.ok(ds.includes('area / spacing'), '滴灌带米数 = m² / 行距（m），口径自洽');

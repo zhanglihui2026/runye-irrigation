@@ -94,9 +94,9 @@
       try { UI.openPanel(); } catch (e) { }
       return;
     }
-    /* 会员模块未就绪（脚本被裁掉 / 离线）：不假装能注册，直接说明并复制链接 */
-    btn.textContent = '会员模块未加载，可先复制链接';
-    setTimeout(function () { btn.textContent = '免费注册 / 登录'; }, 2000);
+    /* 账号模块未就绪（脚本被裁掉 / 离线）：不假装能登录，直接说明并复制链接 */
+    btn.textContent = '登录模块未加载，可先复制链接';
+    setTimeout(function () { btn.textContent = '登录 / 云同步'; }, 2000);
   }
 
   var maskEl = null, cardEl = null;
@@ -133,10 +133,8 @@
     cardEl.appendChild(el('h3', 'ry-ann-h', '免费开源灌溉设计工具'));
 
     var main = el('p', 'ry-ann-main');
-    main.appendChild(el('b', null, '纯公益，无收费套路'));
-    main.appendChild(document.createTextNode('，欢迎反馈 BUG，'));
-    main.appendChild(el('b', null, '邀 3 位好友注册，解锁高级会员'));
-    main.appendChild(document.createTextNode('，浏览器即开即用，欢迎转发给农业灌溉同行'));
+    main.appendChild(el('b', null, '纯公益，无收费套路，无会员门槛'));
+    main.appendChild(document.createTextNode('，欢迎反馈 BUG，浏览器即开即用，欢迎转发给农业灌溉同行。'));
     cardEl.appendChild(main);
 
     /* 地址做成可点链接（原先是不可点的 div）：这段公告的核心动作之一就是「转发」，
@@ -149,7 +147,7 @@
     cardEl.appendChild(url);
 
     var acts = el('div', 'ry-ann-acts');
-    var bReg = el('button', 'ry-ann-btn is-primary', '免费注册 / 登录');
+    var bReg = el('button', 'ry-ann-btn is-primary', '登录 / 云同步');
     bReg.type = 'button';
     bReg.addEventListener('click', function () { openPanel(bReg); });
 
@@ -159,14 +157,6 @@
 
     acts.appendChild(bReg); acts.appendChild(bCopy);
     cardEl.appendChild(acts);
-
-    /* 已登录用户不必再看「注册」引导：按钮改成「查看会员权益」，语义不撒谎 */
-    try {
-      var en = window.RyEntitle;
-      if (en && typeof en.isActive === 'function' && en.isActive()) {
-        bReg.textContent = '查看会员权益';
-      }
-    } catch (e) { }
 
     document.body.appendChild(maskEl);
     document.body.appendChild(cardEl);

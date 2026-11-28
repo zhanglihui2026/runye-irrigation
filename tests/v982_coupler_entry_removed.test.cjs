@@ -19,11 +19,13 @@ const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const pe = fs.readFileSync(path.join(ROOT, 'mod', 'plot-editor.js'), 'utf8');
 
-test('[v1057 M13] 接驳节点入口与面板回归 index.html（恢复 v982 预留路径）', () => {
-  assert.ok(html.includes('id="ppCouplerBtn"'), '⚓ 接驳节点按钮必须回归');
-  assert.ok(html.includes('id="ppCouplerPanel"'), '接驳节点定位面板必须回归');
-  assert.ok(html.includes('⚓ 接驳节点'), '按钮文案回归');
-  assert.ok(html.includes('[M13 2026-11-13 主线任务恢复]'), '必须留 M13 恢复存照注释');
+test('[M14] 接驳节点入口保持下线（单一节点源 RyTlNodes N-xx）', () => {
+  /* M13 曾一度恢复入口，M14 拍板「唯一节点源为三级工作区 N-xx，旧 dd.couplerNodes
+     不再绘制」——入口二次下线，避免两套节点重影。底层数据链保留（见下两条测试）。
+     本锁守护 M14 口径：入口不得重现；若产品再次反转，需同步改本锁与规划文档。 */
+  assert.ok(!html.includes('id="ppCouplerBtn"'), '⚓ 接驳节点按钮必须保持下线');
+  assert.ok(!html.includes('id="ppCouplerPanel"'), '接驳节点定位面板必须保持下线');
+  assert.ok(html.includes('[M14] 单一节点源'), '必须留 M14 单一节点源存照注释');
 });
 
 test('[v982→M13] plot-editor 绑定保留 if 守卫（原锁不变）', () => {
@@ -42,5 +44,5 @@ test('[v982→M13] 版本同抬：14 处主版本串动态等于 sw VERSION', ()
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const v = sw.match(/^const VERSION = '([^']+)';/m);
   const want = v[1].replace(/^v/, '');
-  assert.equal(html.split('?v=' + want).length - 1, 14);
+  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
 });

@@ -84,24 +84,32 @@ test('[v981③] 路径链返回与估算链同构：pipes.mainRecheck + figure �
 });
 
 test('[v981③] 逐区确认改径仍优先：calibers 入参原样传递', () => {
-  /* [v1023b] hydraulicsOf 新数据源（r.wp.zones）下 inversePath 可为 null，
-     calibers 引用升级为守卫写法；语义不变：复核链仍继续传 calibers（手动改径不被冲掉）。 */
-  const cAt = inline09.indexOf('calibers: (r.inversePath && r.inversePath.calibers) || null');
-  assert.ok(cAt > 0, '路径复算必须继续传 calibers（手动改径不被复核冲掉）');
+  /* [v1023b] 手动改径 calibers 从 r.inversePath.calibers Clone 成 base，逐区复核遍历
+     candidate 时经 evalAll 传给水力接口；语义不变：复核不冲掉手动改径。
+     老断言锁的精确字符串 `(r.inversePath && r.inversePath.calibers) || null` 已升级。 */
+  assert.ok(inline09.includes('var base = Object.assign({}, r.inversePath && r.inversePath.calibers || {})'),
+    '手动改径 calibers 必须 Clone 成复核 base');
+  assert.ok(inline09.includes('calibers: candidate'),
+    '逐区复核必须把 candidate（含手动改径 base）传给水力接口');
+  assert.ok(inline09.includes('var before = evalAll(base)'),
+    '复核必须从手动改径 base 起算（不被复核冲掉）');
 });
 
-test('[v1026] 设计页逐区面积统一口径：partitions 优先、离线回退 cells', () => {
-  assert.ok(inline09.includes('var _mza = (window.RyMapFlowDemo && typeof window.RyMapFlowDemo.zoneAreasOf === \'function\') ? window.RyMapFlowDemo.zoneAreasOf() : null;'),
-    '必须经 RyMapFlowDemo.zoneAreasOf 只读通道取地图 partitions 面积');
+test('[v1026] 设计页逐区面积统一口径：单一源 canonical 向量', () => {
+  /* [area 单一源后续] mapZoneAreas 由 readCurrentPlanningZoneAreas() 直接从当前规划几何
+     + 实测总面积算 canonical 向量并缓存（所有消费者共用），不再绕 RyMapFlowDemo.zoneAreasOf
+     只读通道；zoneStat.cells 离线回退整体下线。守护目标不变：单一源、禁直读 cells。 */
+  assert.ok(inline09.includes('var mapZoneAreas = readCurrentPlanningZoneAreas();'),
+    '必须由 readCurrentPlanningZoneAreas 取 canonical 分区面积向量');
   assert.ok(inline09.includes('function tlZoneAreaAt(zi) {'), '统一取面积函数 tlZoneAreaAt 必须存在');
   assert.ok(inline09.includes('var area = tlZoneAreaAt(z.zi);'),
     '逐组损失 pathZones 必须走统一面积源（禁止回退直读 zoneStat.cells）');
   assert.ok(!inline09.includes('var area = zoneStat ? (zoneStat.cells[z.zi] || 0) : flowAreaM2;'),
     '旧的 cells 直读写法必须移除');
-  assert.ok(inline09.includes("zoneAreas: (mapZoneAreas && mapZoneAreas.length) ? mapZoneAreas.slice() : (zoneStat ? zoneStat.cells.slice() : null)"),
-    'r.zoneAreas 必须 partitions 优先（估算链/sharedPick/qMaxAll 同源受益）');
-  assert.ok(inline09.includes('var tlCells = (mapZoneAreas && mapZoneAreas.length) ? mapZoneAreas : (zoneStat ? zoneStat.cells : []);'),
-    '最不利手动组判定必须与地图卡流量王同口径');
-  assert.ok(inline09.includes('var flowAreaSrc = zoneStat ? \'figureMaxZone\' : \'input\';'),
-    '选档基准 flowAreaM2 维持现状（v1026 明确不动）');
+  assert.ok(inline09.includes('zoneAreas: mapZoneAreas.slice(),'),
+    'r.zoneAreas 必须来自 canonical 向量（估算链/sharedPick/qMaxAll 同源受益）');
+  assert.ok(inline09.includes('var tlCells = mapZoneAreas;'),
+    '最不利手动组判定必须与地图卡流量王同口径（同一 canonical 向量）');
+  assert.ok(inline09.includes("var flowAreaSrc = 'currentPlanGeometry+measuredPlotArea';"),
+    '选档基准 flowAreaM2 来源=当前规划几何+实测总面积');
 });

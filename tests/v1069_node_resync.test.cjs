@@ -36,7 +36,8 @@ const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 test('[v1069] tl-nodes 新增 resyncGeometry：pid+atM 参数迁移，不丢节点', () => {
   assert.ok(nodesJs.includes('function resyncGeometry()'), '必须定义 resyncGeometry');
   const pos = nodesJs.indexOf('function resyncGeometry()');
-  const seg = nodesJs.slice(pos, pos + 2600);
+  /* 切片需覆盖函数末尾 persist()（在偏移 ~2647）；原 2600 截断导致假红。 */
+  const seg = nodesJs.slice(pos, pos + 2800);
   assert.ok(seg.includes('Math.min(Number(nd.atM) || 0, L)'),
     'atM 必须夹到所在管线新长度内（夹取，不是丢弃）');
   assert.ok(seg.includes("nd.pid === 'front'"), '必须兼容 front 总管节点（PID_RE 口径）');
@@ -90,7 +91,7 @@ test('[v1069] 版本纪律：主串动态等于 sw VERSION；tl-nodes 独立串'
   const want = v[1].replace(/^v/, '');
   /* 动态闸门：[v1071] 起 17 处（主串 15 + runye-map-enhance.js + trunk-snap.js 并入同值），
      tl-nodes.js 独立串随版本演进（1069-nodes-resync | 107x- | 108x-…）。 */
-  assert.equal(html.split('?v=' + want).length - 1, 17, '版本串必须恰好 17 处');
+  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
   assert.ok(/tl-workspace\/tl-nodes\.js\?v=(1069-nodes-resync|10[7-9]\d-|11\d\d-)/.test(html),
     'tl-nodes.js 必须有独立抬版串');
 });

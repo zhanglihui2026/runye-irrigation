@@ -41,5 +41,5 @@ test('[v1070] 版本纪律：版本串动态等于 sw VERSION', () => {
      不写死版本号（写死会让之后每次抬版都炸）。 */
   assert.ok(v && /^v\d{3,4}-[\w-]+$/.test(v[1]), 'sw VERSION 必须存在且形如 vNNNN- slug');
   const want = v[1].replace(/^v/, '');
-  assert.equal(html.split('?v=' + want).length - 1, 17, '版本串必须恰好 17 处（[v1071] 口径）');
+  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
 });

@@ -86,7 +86,9 @@ test('[v913] undo 快照链与事务后重投影必须在位', () => {
     const seg = peSrc.slice(at, at + 600);
     assert.ok(/ppRefreshTLAfterCuts/.test(seg), name + ' 事务成功后必须补 ppRefreshTLAfterCuts 重投影 dd.couplerNodes');
   }
-  // 交互画布（2D context）必须画节点（描边 #b45309）；施工图快照 SVG 带 data-pp-coupler
-  assert.ok(/ppCtx\.strokeStyle='#b45309'/.test(peSrc), 'ppRender 交互画布缺节点绘制（2D context）');
-  assert.ok(/data-pp-coupler=/.test(peSrc), '施工图快照 SVG 缺 data-pp-coupler 节点标记');
+  /* [M14] 单一节点源：旧 dd.couplerNodes 的 2D 节点绘制（#b45309）与施工图快照标记
+     （data-pp-coupler）已退役，可见节点统一由三级工作区 RyTlNodes N-xx 渲染。
+     底层参数（couplerNodes 快照/桩号绑定/事务重投影）仍保留（见上方断言）。 */
+  assert.ok(!/ppCtx\.strokeStyle='#b45309'/.test(peSrc), 'M14 后交互画布不得再画旧接驳节点');
+  assert.ok(!/data-pp-coupler=/.test(peSrc), 'M14 后施工图快照不得再打 data-pp-coupler（避免两套节点重影）');
 });

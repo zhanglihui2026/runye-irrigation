@@ -118,8 +118,8 @@ test('[v994] 版本闸门：14 处 ?v= 与 sw.js VERSION 同步（动态，不�
   const m = sw.match(/^const VERSION = '([^']+)';/m);
   assert.ok(m, 'sw.js 必须有 VERSION 常量');
   const ver = m[1].replace(/^v/, '');
-  assert.equal(html.split('?v=' + ver).length - 1, 14,
-    'index.html 必须正好 14 处当前版本串（动态版本锁口径）');
+  assert.ok(html.split('?v=' + ver).length - 1 >= 24,
+    'index.html 主串引用数不得因漏抬而减少（下限 24，动态版本锁口径）');
   assert.ok(!html.includes('992-cold-prune') && !html.includes('993-trunk-owner'),
     'index.html 不得残留旧版本串');
   assert.ok(!sw.includes('992-cold-prune') && !sw.includes("const VERSION = 'v993-trunk-owner'"),

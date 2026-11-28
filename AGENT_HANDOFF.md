@@ -7,6 +7,38 @@
 > 插件化：`插件化与数据资产化实施方案.md`（§10 是阶段一交付记录，**§12 是当前主线：架构梳理 + 数据链路 + 六步计划**）｜`PLUGIN_DEV.md`（插件开发说明）｜闸门 `_gate_plugins.cjs` / `_smoke_plugins.cjs`
 > 数据链路：`地块主链路架构规划.md`（多 Agent 分工版）｜`RYPLOT_SCHEMA.md`（ryPlot 现状基线 v1）
 
+## 2026-11-28 当前架构快照（v1106 会员取消本地治理中）
+
+> 本段是接手时的**当前事实快照**。下方 v382/v1004 等历史段落保留作沿革，**不要再当作当前状态照做**。
+
+- 代码基线：`HEAD=56bffdd`，主版本串已抬到 `v1106-member-free`（含 v1105 导航稳定 ID 治理；本次按用户授权发布）。
+- 入口现状：主程序只有 `index.html`；`runye-map-measure.html` 已不存在，在线地图统一为 `index.html#onlineMapSection`。地形独立页 `terrain/index.html`、系统图、移动端预览仍以独立页/iframe 方式并存。
+- 导航治理：`runye-nav.js` 管老项清单与渲染；`runye-nav.css` 管皮肤；插件通过 `core/ui-shell.js` 注册导航；`mod/inline-32.js` 管文件菜单；权益层 `RyEntitle.onChange` 会触发导航重渲染。v1105 起老导航项带 `data-ry-nav-id`，插件锚点优先用 `beforeId`，`beforeLabel` 降级保留。
+- 会员取消（v1106）：`runye-member-ui.js` 的 `MEMBER_UI_ENABLED=false` 只保留中性手机号登录；会员胶囊/会员中心/升级引导/邀请裂变全部停用。导航、文件菜单、插件 `gate/pending`、地形、管路拼装、水力校核、DXF/系统图/BOM、AI 规划门控恒开；在线 AI 服务端不再要求会员访问码，匿名 `user_id` 仍按 5 次限流。旧代码外壳保留，便于日后恢复。
+- 状态治理：`localStorage` 负责跨页持久数据，`sessionStorage` 负责当前 tab 锚点与一次性交接 token。新模块不得裸写存储键；跨页 payload 必须带 `plotId/land_id`、版本和时间戳。老键保留兼容读取，新键写入后再逐步迁移。
+- 发布纪律不变：未经用户明确说「发布」，不推送、不部署；改 CORE 文件必须同抬 `sw.js VERSION` 与 `index.html` 主版本串。
+- 本地验证（2026-11-28 v1106）：`npm run lint` PASS（418 脚本）；`npm run check` 全部通过（语法 445 文件失败 0、`ci_check_static` PASS=29 FAIL=0、Node 单测 146 文件）；`npm test` 826 tests / 824 pass / 0 fail / 2 skipped。`core/storage-keys.js`、`tests/ai_member_register.test.cjs`、`tests/entitle_pending_nav.test.cjs` 已 `git add -f` 入库（`.gitignore tests/*` 会挡住新测试）；当前仍有 6 个历史测试文件未入库，按 check 提示后续再处理。本轮已获用户明确授权发布；线上版本以 `sw.js VERSION` 与 `index.html` 主版本串核验为准。
+
+### 导航参与者清单（当前）
+
+| 参与者 | 职责 |
+|---|---|
+| `runye-nav.js` | `ITEMS/MORE_ITEMS` 清单、生成、重渲染、href/base/root |
+| `runye-nav.css` | 导航皮肤、选中态、更多面板 |
+| `core/ui-shell.js` | 插件导航注册、门控、重挂、`beforeId/beforeLabel/before` 锚点 |
+| `mod/inline-32.js` | 文件菜单面板 |
+| `pipe_optim_ui.js` | 管网优化入口注入 |
+| `RyEntitle.onChange` | 权益就绪/变化时触发导航重渲染 |
+
+### 存储键简表（当前，完整版后续独立维护）
+
+| 键族 | 用途 | 责任模块 |
+|---|---|---|
+| `runye_network_layout*`、`runye_hydraulic_design*` | 管网布局 / 水力设计桥 | `core/irrigation-data-store.js` |
+| `runye_current_plot_v1`、`runye_current_plot_tab_v1` | 当前地块锚点（tab 优先） | `core/irrigation-data-store.js` |
+| `runye_terrain_incoming*` | 在线地图 → 地形独立页一次性交接 | `core/terrain-bridge-store.js` |
+| 测亩 / 喷灌 / 地块库 / 参数库键 | 各模块跨页桥与持久化 | `core/*-bridge-store.js` / `core/plot-library-store.js` |
+
 ---
 
 ## ▶ 当前任务（v382 起，接手 agent 从这里开工）

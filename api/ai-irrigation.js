@@ -43,21 +43,10 @@ const schema = require('../runye-ai-plan.js');
  * 口径：上传案例的 poly 与本请求 polygon 同为图面相对坐标（m），bbox 比可直接比。 */
 const cases = require('../lib/case-library.cjs');
 
-/* 在线大模型是会员功能。默认关闭：只有后台明确配置 AI_MEMBER_TOKENS 后，
-   对应会员访问码才可越过此门槛；校验发生在额度预占和 DeepSeek 请求之前。 */
+/* [2026-11-28] 会员取消：保留函数外壳供契约导出，不再拦截在线 AI。
+   旧的 AI_MEMBER_TOKENS 只作为遗留/管理员访问码映射，新用户无需访问码即可调用。 */
 function requireMember(req, extraMembers) {
-  let members;
-  try { members = JSON.parse(process.env.AI_MEMBER_TOKENS || '{}'); }
-  catch (e) { throw Object.assign(new Error('会员服务配置无效，在线 AI 规划已暂停。'), { code: 503 }); }
-  if (extraMembers && typeof extraMembers === 'object') {
-    for (const k in extraMembers) { if (!Object.prototype.hasOwnProperty.call(members, k)) members[k] = extraMembers[k]; } /* [v329] 合并云端自助注册会员 */
-  }
-  const header = String(req.headers && req.headers.authorization || '');
-  const token = header.indexOf('Bearer ') === 0 ? header.slice(7) : '';
-  if (!token || !members || typeof members !== 'object' || !Object.prototype.hasOwnProperty.call(members, token)) {
-    throw Object.assign(new Error('在线 AI 规划为会员功能，请先点面板「注册会员」开通并填写会员访问码。'), { code: 403 });
-  }
-  return members[token];
+  return null;
 }
 
 /* ===================== [v329] 会员自助注册 + 管理员不限次 =====================
@@ -85,6 +74,8 @@ async function getRedisMembers() {
   } catch (e) { return {}; }
 }
 async function registerMember(req, res) {
+  /* 会员取消：旧自助注册入口已退役，前端不再展示。 */
+  if (true) return reply(res, 410, 410, '会员注册入口已取消；在线 AI 规划无需注册即可使用。');
   if (String(process.env.AI_SELF_REGISTER || '1') === '0') return reply(res, 403, 403, '自助注册已关闭，请联系作者开通会员。');
   if (!quota.testMode()) {
     const url = process.env.UPSTASH_REDIS_REST_URL, tk = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -103,7 +94,7 @@ async function whoami(req, res) {
   let memberExtra = null;
   try { memberExtra = await getRedisMembers(); } catch (e) { memberExtra = null; }
   let ident;
-  try { requireMember(req, memberExtra); ident = quota.identity(req, memberExtra); }
+  try { ident = quota.identity(req, memberExtra, null, true); }
   catch (e) { return reply(res, e.code || 401, e.code || 401, e.message); }
   return reply(res, 200, 0, 'ok', JSON.stringify({ user_id: ident.userId, admin: ident.admin, free_limit: ident.admin ? null : FREE_LIMIT }), { quota_left: ident.admin ? '不限' : null });
 }
@@ -364,9 +355,8 @@ module.exports = async function handler(req, res) {
       key_configured: !!process.env.DEEPSEEK_API_KEY,
       quota_configured: !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN),
       access_configured: !!process.env.AI_ACCESS_TOKENS,
-      membership_configured: !!process.env.AI_MEMBER_TOKENS,
-      self_register: String(process.env.AI_SELF_REGISTER || '1') !== '0', /* [v329] 面板自助注册开关状态 */
-      admin_hint: 'AI_MEMBER_TOKENS 值加 admin: 前缀，或 AI_ADMIN_USERS 列出编号 → 该用户不限次', /* [v329] */
+      member_gate: false,
+      admin_hint: 'AI_ADMIN_USERS 列出用户编号 → 该用户不限次；旧 AI_MEMBER_TOKENS 仍可识别管理员码',
       free_limit: FREE_LIMIT, quota_store: '持久原子额度（未配置时暂停调用）'
     });
   }
@@ -379,13 +369,12 @@ module.exports = async function handler(req, res) {
   if (body.action === 'whoami') return whoami(req, res); /* [v330] 管理员登录身份验证（无需几何校验） */
 
   let memberExtra = null;
-  try { memberExtra = await getRedisMembers(); } catch (e) { memberExtra = null; } /* [v329] 云端注册名单 */
-  try { requireMember(req, memberExtra); }
-  catch (e) { return reply(res, e.code || 403, e.code || 403, e.message); }
+  try { memberExtra = await getRedisMembers(); } catch (e) { memberExtra = null; } /* 遗留访问码表：仅用于管理员识别 */
   const geometryError = validateGeometry(body);
   if (geometryError) return reply(res,400,400,geometryError);
   let reservation = null, ident = null;
-  try { ident = quota.identity(req, memberExtra); }
+  /* [2026-11-28] 无需会员码：无有效访问码时用浏览器 user_id 作为匿名额度身份。 */
+  try { ident = quota.identity(req, memberExtra, body.user_id || ''); }
   catch (e) { return reply(res, e.code || 503, e.code || 503, e.message); }
   if (!ident.admin) {
     try { reservation = await quota.reserve(ident.key); }

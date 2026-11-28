@@ -70,7 +70,10 @@ test('⑤ v1056 图层统一：管路开关控制二级层 + 自动重算联动�
   const render = pe.slice(pe.indexOf('function ppRender()'), pe.indexOf('var ppRenderBase=ppRender'));
   const hits = render.match(/window\.__ryPipelineLayerVisible!==false/g) || [];
   assert.ok(hits.length >= 2, '主管/支管块与阀门必须受管路开关控制（实际 ' + hits.length + ' 处）');
-  assert.match(render, /if\(window\.__ryPipelineLayerVisible===false\)return;/, '接驳节点必须受管路开关控制');
+  /* [M14] 接驳节点绘制已移出二级 render（统一由三级 RyTlNodes N-xx 渲染），
+     原「二级接驳节点受管路开关控制」守护对象消失；二级只剩主管/支管/阀门受开关控制（上一断言）。 */
+  assert.ok(!/ppCtx\.strokeStyle='#b45309'/.test(render),
+    'M14 后二级 render 不得再画旧接驳节点（避免与三级 N-xx 重影）');
   const subHits = render.match(/ppState\.subBranchPipes && ppState\.pipeLevel==='three'/g) || [];
   assert.ok(subHits.length >= 2, '一级管（含其滴灌带）只在三级模式绘制，旧存档残留不得上屏（实际 ' + subHits.length + ' 处）');
   assert.match(render, /三级管路图层同步刷新|tlAutoGenerate\(\{scroll:false,rethrowError:true\}\)/,
