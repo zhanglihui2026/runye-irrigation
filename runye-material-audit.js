@@ -63,5 +63,36 @@
   });
   Object.keys(lines).forEach(function(k){var l=lines[k];if(nodeHidden({pid:'front',atM:l.near.atM}))return;add('teeJoint','Ø '+od('front','front')+' × Ø '+l.mo+' mm');add('frontValve','Ø '+l.mo+' mm');});return out;
  }
- root.RyMaterialAudit={pipeKey:pipeKey,buckets:buckets,refs:refs,nodeHidden:nodeHidden,autoFittings:autoFittings};
+
+ function nodeFittingBuckets(d,r,A){
+  var out={},nodes=root.RyTlNodes&&typeof root.RyTlNodes.list==='function'?(root.RyTlNodes.list()||[]):[];
+  var c=A&&A.calibersMap?A.calibersMap():{};
+  function od(pid){if(c[pid])return c[pid];var ps=String(pid||'');if(ps==='front')return r.frontPipe&&r.frontPipe.od;if(ps.indexOf('main-')===0)return r.mainPipe&&r.mainPipe.od;if(ps.indexOf('branch-')===0)return r.branchPipe&&r.branchPipe.od;return null;}
+  function add(k,label,spec,qty){var key=k+'|'+spec;if(!out[key])out[key]={type:'nodeFit-'+k,label:label,spec:spec,qty:0,unit:'套'};out[key].qty+=qty;}
+  nodes.forEach(function(nd){
+   if(!nd||!nd.pid||nodeHidden(nd))return;
+   var host=od(nd.pid);if(host==null)return;
+   var ps=String(nd.pid),role=ps==='front'?'front':(ps.indexOf('main-')===0?'main':(ps.indexOf('branch-')===0?'branch':''));
+   var f=nd.fittings||{},nT=f.tee||0,nV=f.valve||0,n45=f.elbow45||0,n90=f.elbow90||0;
+   if(nT>0)add('tee','三通（节点）',role==='branch'?('Ø '+((c['main-'+ps.slice(7)])||(r.mainPipe&&r.mainPipe.od))+' × Ø '+host+' mm'):('Ø '+((r.frontPipe&&r.frontPipe.od)||host)+' × Ø '+host+' mm'),nT);
+   if(nV>0)add('valve','阀门（节点）','Ø '+host+' mm',nV);
+   if(n45>0)add('elbow45','45°弯头（节点）','Ø '+host+' mm',n45);
+   if(n90>0)add('elbow90','90°弯头（节点）','Ø '+host+' mm',n90);
+   if(role==='main'&&Math.abs(Number(nd.atM)||0)<0.01&&Number(r.frontPipe&&r.frontPipe.od)!==Number(host)&&(nV+n45+n90)>0)add('reducer','变径（节点）','Ø '+(r.frontPipe&&r.frontPipe.od)+' → Ø '+host+' mm',1);
+  });
+  return Object.keys(out).map(function(k){return out[k];});
+ }
+ function nodeLinkBuckets(){
+  if(!root.RyTlNodes||typeof root.RyTlNodes.linkStats!=='function')return [];
+  var b={},order=[];
+  (root.RyTlNodes.linkStats()||[]).forEach(function(st){
+   if(!st||!(st.len>0))return;
+   if(nodeHidden({pid:st.pidA||st.pid,atM:st.atA})||nodeHidden({pid:st.pidB||st.pid,atM:st.atB}))return;
+   var key=st.od==null?'na':String(st.od);
+   if(!b[key]){b[key]={od:st.od,len:0};order.push(key);}
+   b[key].len+=st.len;
+  });
+  return order.map(function(key){var x=b[key];return {type:'nodeLink-'+key,label:'连接管（节点连线）',spec:x.od==null?'未定径（点连线可选 Ø）':('Ø '+x.od+' mm'),qty:Math.round(x.len*1.1*10)/10,unit:'m'};});
+ }
+ root.RyMaterialAudit={pipeKey:pipeKey,buckets:buckets,refs:refs,nodeHidden:nodeHidden,autoFittings:autoFittings,nodeFittingBuckets:nodeFittingBuckets,nodeLinkBuckets:nodeLinkBuckets};
 })(typeof window==='undefined'?globalThis:window);

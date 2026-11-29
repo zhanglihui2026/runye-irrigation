@@ -764,7 +764,7 @@ function render() {
   const useTl = !!(tlMat && tlMat.lens && window.tlDiagramData);
   /* [v570] 水源→总管近端三通那条直线也计入总管长度（原来只画不算）：与图面所见一致 */
   const srcLinkLen = (typeof window.tlSourceLinkLen === 'function') ? window.tlSourceLinkLen() : 0;
-  const matFrontLen = ((tlMat && tlMat.lens && isFinite(tlMat.lens.front)) ? tlMat.lens.front : (r.mainPipeLen || 0)) + srcLinkLen + readNumber('planSrcDist', 0, { min: 0 });   /* 任务⑮：水源连接段 + 水源距离 */
+  let matFrontLen = ((tlMat && tlMat.lens && isFinite(tlMat.lens.front)) ? tlMat.lens.front : (r.mainPipeLen || 0)) + srcLinkLen + readNumber('planSrcDist', 0, { min: 0 });   /* 任务⑮；v1107 下方用 rrMat.frontLenUsed 覆盖为唯一收口 */
   const matMainLen = useTl ? tlMat.lens.main : (usePP ? ppStats.mainLen : r.mainPipeLen);
   const matBranchLen = useTl ? tlMat.lens.branch : (usePP ? ppStats.branchLen : r.branchLen * r.branchParallelCount * r.N);
   const specFrontOd = tlMat ? tlMat.ods.front : materialPipeSpecs.mainPipeOD;
@@ -802,6 +802,7 @@ function render() {
   const ppTapeSpEl = document.getElementById('planTapeSpacing');
   const matTapeSpacing = parseFloat(ppTapeSpEl ? ppTapeSpEl.value : '') || r.tapeSpacing || 0.8;
   const matTapeLen = (matTotalMu > 0 && matTapeSpacing > 0) ? (matTotalMu * 666.67) / matTapeSpacing : r.tapeTotalLen;
+  let matTapeJointN = Math.ceil(r.totalTapes * 1.05);
   const permuOf = function(len) { return matTotalMu > 0 ? (len / matTotalMu).toFixed(1) : '0'; };
   /* v151（2026-09-28 用户要求）：材料清单统计「节点配件」——三级管网编辑里手动插入的节点
      （RyTlNodes 红点容器）上勾选的三通/阀门/45°/90°弯头，按「所在管（图面改径后）直径」出规格：
@@ -811,7 +812,22 @@ function render() {
      无节点 / 图面未生成时整段为空串，材料表维持原样。整段删除即卸载本功能。 */
   var nodeFitRows = '';
   var rrMat=computeThreeLevel(),pipeBuckets=useTl&&rrMat?RyMaterialAudit.buckets(window.tlDiagramData,rrMat,window.RyTlAutoEdits,window.tlIsPipeHidden,window.tlFrontVisibleRatio(),window.RyTlEditPipes?window.RyTlEditPipes.list():[]):null;
-  if(pipeBuckets&&rrMat){var extraSrc=readNumber('planSrcDist',0,{min:0});if(extraSrc>0){var srcBucket=pipeBuckets.front.find(q=>q.od===rrMat.frontPipe.od);if(!srcBucket){srcBucket={od:rrMat.frontPipe.od,len:0};pipeBuckets.front.push(srcBucket);}srcBucket.len+=extraSrc;}}
+  /* [v1107] 总管材料与扬程共用 tlFrontLenUse() 唯一收口：它已含手绘总管、段总管、
+     水源连接段与 planSrcDist。旧写法把 planSrcDist 单独塞进空 front 桶，导致
+     水源距离 >0 时总管材料只剩这一段；这里统一回落到 r.frontLenUsed，避免漏算/重复。 */
+  if(rrMat&&isFinite(rrMat.frontLenUsed)){
+    matFrontLen=rrMat.frontLenUsed;
+    /* pipeMaterialRows 以 pipeBuckets 为唯一数量来源；清空会让 matFrontLen 被
+       空桶兜底成 0。这里写回一个同口径的总管桶，保证水源距离 >0、手绘总管、
+       段总管都只算一次且不会归零。 */
+    if(pipeBuckets)pipeBuckets.front=[{od:specFrontOd,len:matFrontLen}];
+  }
+  /* [v1107] 滴灌带接头与滴灌带长度同源：按实测总长 / 单条铺设长度折算条数，
+     不再用代表最大分区的 r.totalTapes（末排并入会让它翻倍而总长不变）。 */
+  if(rrMat){
+    var tapePieceLen=Number(rrMat.tapeLen)>0?Number(rrMat.tapeLen):(readNumber('tl_tapeLen',100,{min:0.01})||100);
+    if(matTapeLen>0&&tapePieceLen>0)matTapeJointN=Math.ceil((matTapeLen/tapePieceLen)*1.05);
+  }
   try {
     if (rrMat && window.RyTlNodes && typeof window.RyTlNodes.list === 'function') {
       var ndList = window.RyTlNodes.list() || [];
@@ -960,8 +976,8 @@ function render() {
                 <td class="permu-cell">${permuOf(matTapeLen)} m/亩 · —</td>
                 ${matRowTail("tape")}
               </tr>
-              <tr data-key="tapeJoint" data-qty="${Math.ceil(r.totalTapes * 1.05)}">
-                <td>滴灌带接头</td><td>同滴灌带</td><td>${Math.ceil(r.totalTapes * 1.05)} 套</td>
+              <tr data-key="tapeJoint" data-qty="${matTapeJointN}">
+                <td>滴灌带接头</td><td>同滴灌带</td><td>${matTapeJointN} 套</td>
                 <td><input class="price-input" type="text" inputmode="decimal" min="0" step="0.5" placeholder="0" value="${matPriceVal('tapeJoint')}"><span class="unit-tag">元/套</span></td>
                 <td class="total-cell">—</td>
                 <td class="permu-cell">—</td>
@@ -1721,6 +1737,63 @@ function tlPushToHydraulicCalc() {
   } catch (e) { return false; }
 }
 
+/* [v1107] 水力输入代际签名：发布时冻结、地图动画播放前复核。
+   只覆盖设计页的灌溉参数与分区面积；地图手绘总管 plot.trunk 是地图态，用户画完即应生效，
+   故不进这张签名（否则地图画总管反而会把已发布成果判为过期）。几何仍由
+   diagramGeometrySignature 负责，两者互不替代。 */
+function tlHydraulicInputSignature() {
+  function num(id, dflt, opts) {
+    var v = readNumber(id, dflt, opts || {});
+    return isFinite(v) ? Math.round(Number(v) * 10000) / 10000 : null;
+  }
+  function pick(sel, dflt) {
+    var n = readSelectedInt(sel, dflt);
+    return isFinite(n) ? Number(n) : null;
+  }
+  var areas = readCurrentPlanningZoneAreas();
+  var dd = window.tlDiagramData || {};
+  return JSON.stringify({
+    v: 1,
+    plan: {
+      srcDist: num('planSrcDist', 0, { min: 0 }),
+      lift: num('planLift', 5),
+      dh: num('planDh', 5),
+      tapeSpacing: num('planTapeSpacing', 0.4, { min: 0.01 }),
+      emitterSpacing: num('planEmitterSpacing', 0.3, { min: 0.01 }),
+      emitterFlow: num('planEmitterFlow', 0.8, { min: 0 }),
+      tapeLaySide: num('planTapeLaySide', 100, { min: 10 }),
+      zoneMu: num('planZoneMuManual', 18, { min: 0.1 }),
+      pressure: num('planTapePressure', 1, { min: 0 })
+    },
+    tl: {
+      zoneFixedSide: num('tl_zoneFixedSide', 300, { min: 1 }),
+      dh: num('tl_dh', 8),
+      tapeLen: num('tl_tapeLen', 100, { min: 0.01 }),
+      tapeSpacing: num('tl_tapeSpacing', 1.2, { min: 0.01 }),
+      tapeDh: num('tl_tapeDh', 1),
+      emitterSpacing: num('tl_emitterSpacing', 0.3, { min: 0.01 }),
+      emitterFlow: num('tl_emitterFlow', 2, { min: 0 }),
+      tapeOD: num('tl_tapeOD', 16, { min: 0.01 }),
+      tapePressure: num('tl_tapePressure', 1, { min: 0 }),
+      lift: num('tl_lift', 15),
+      existPressure: num('tl_existPressure', 0, { min: 0 }),
+      targetV: num('tl_targetV', 1.5, { min: 0.01 }),
+      filterLoss: num('tl_filterLoss', 5, { min: 0 }),
+      efficiency: num('tl_efficiency', 65, { min: 1, max: 100 }),
+      branchGroup: pick('#tl_branchGroup .selected', 2),
+      layoutGroup: pick('#tl_layoutGroup .selected', 1),
+      mainPipeLen: num('tl_mainPipeLen', 300, { min: 0 }),
+      tapeRollLen: num('tl_tapeRollLen', 2000, { min: 0 }),
+      zoneCount: num('tl_zoneCount', 1, { integer: true }),
+      frontPipeLen: num('tl_frontPipeLen', 0, { min: 0 })
+    },
+    areas: Array.isArray(areas) ? areas.map(function (v) { return Math.round(Number(v) * 100) / 100; }) : null,
+    zones: dd.zones || null,
+    partitions: dd.partitions || null,
+    partitionPlan: dd.partitionPlan || null
+  });
+}
+window.tlHydraulicInputSignature = tlHydraulicInputSignature;
 function computeThreeLevel(options) {
   options = options || {};
   var mapZoneAreas = readCurrentPlanningZoneAreas();
@@ -5984,7 +6057,7 @@ function tlAutoGenerate(options) {
       var designTs=hydraulicDesignSaved?hydraulicDesignTs:null;
       var designRevisionId=hydraulicDesignSaved?hydraulicDesignRevisionId:null;
       var previousNetworkRaw=window.RyIrrigationDataStore.readRawNetworkLayout(plotId);
-      var candidateNet={ sourcePos: src?{lat:src[0],lng:src[1]}:null, segments: segments, plotId:plotId, designTs:designTs, designRevisionId:designRevisionId, sourceGeneratedAt:dd.generatedAt, diagramGeometrySig:JSON.stringify([dd.frontPipe,dd.mainPipes,dd.branchPipes,dd.valves,dd.poly]), crs:'GCJ-02', ts: Date.now(), valves:[], dripTapes:[] };
+      var candidateNet={ sourcePos: src?{lat:src[0],lng:src[1]}:null, segments: segments, plotId:plotId, designTs:designTs, designRevisionId:designRevisionId, sourceGeneratedAt:dd.generatedAt, diagramGeometrySig:JSON.stringify([dd.frontPipe,dd.mainPipes,dd.branchPipes,dd.valves,dd.poly]), hydraulicSignature:(typeof tlHydraulicInputSignature==='function'?tlHydraulicInputSignature():null), crs:'GCJ-02', ts: Date.now(), valves:[], dripTapes:[] };
       /* [map-enhance] 阀门 + 滴灌带反投：在内存中组装完整管网快照，显式限定本页地块；
          若分区方案也适用，则由 RyMapPartition 将地块库与管网快照作为一项事务提交。 */
       try{

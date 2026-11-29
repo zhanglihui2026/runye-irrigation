@@ -127,7 +127,7 @@ export function createDataService(guard) {
      ★ 为什么放在 Core：内核需要直接碰 window.RyMaterialAudit / tlDiagramData /
        computeThreeLevel / tlIsPipeHidden 这些主程序全局；插件只该拿结果，不该碰全局。
        内核缺失或图未生成时返回 null，由插件提示「先生成三级管网」。 */
-  var FALLBACK_PRICE = { 50: 6, 63: 9, 75: 12, 90: 17, 110: 24, 125: 30, 140: 37, 160: 47, 180: 60, 200: 72, 225: 88, 250: 104 };
+  var FALLBACK_PRICE = { 50: 6, 63: 9, 75: 12, 90: 17, 110: 24, 125: 30, 140: 37, 160: 47, 180: 60, 200: 73, 225: 88, 250: 113 };
 
   function pipePrice(od) {
     try {
@@ -167,7 +167,7 @@ export function createDataService(guard) {
       var TYPES = [['front', '地面支管（首部接管）'], ['main', '主管'], ['branch', '支管']];
       TYPES.forEach(function (t) {
         (bk[t[0]] || []).forEach(function (b) {
-          var len = Math.round((b.len || 0) * 100) / 100;
+          var len = Math.round((b.len || 0) * 1.1 * 10) / 10;   /* v1107：与页面材料表一致，含约 10% 余量 */
           if (!(len > 0)) return;
           var price = pipePrice(b.od);
           items.push({
@@ -180,11 +180,15 @@ export function createDataService(guard) {
       /* 滴灌带：面积 / 行距（与 inline-09 的 tapeTotalLen 同一口径） */
       var area = Number(w.measuredArea) || 0;
       var spacing = numFromInput(['planTapeSpacing', 'fld_tapeSpacing'], 1.2);
-      var tapeLen = (area > 0 && spacing > 0) ? Math.round(area / spacing) : 0;
+      var tapeLen = (area > 0 && spacing > 0) ? Math.round((area / spacing) * 1.1) : 0;   /* v1107：页面材料表同口径 */
       if (tapeLen > 0) {
         var tp = (w.materialPrices && Number(w.materialPrices.tape)) || 0.075;
         items.push({ type: 'tape', label: '滴灌带', spec: '行距 ' + spacing + ' m', qty: tapeLen, unit: 'm', unitPrice: tp, amount: Math.round(tapeLen * tp * 100) / 100 });
       }
+      /* v1107：接头按实测总长 / 单条铺设长度同源折算，与页面材料表一致。 */
+      var tapePieceLen = numFromInput(['tl_tapeLen', 'fld_tapeLen'], 100);
+      var tapeJointN = (tapeLen > 0 && tapePieceLen > 0) ? Math.ceil((tapeLen / 1.1 / tapePieceLen) * 1.05) : 0;
+      if (tapeJointN > 0) items.push({ type: 'tapeJoint', label: '滴灌带接头', spec: '同滴灌带', qty: tapeJointN, unit: '套', unitPrice: 0, amount: 0 });
 
       /* 管件：只有数量，无价目（unitPrice=0，UI 明示「未计价」，由用户手填） */
       /* [v553] 最外一排分区主管末端改 90°弯头（不再用分区三通），管件清单同步补一行 */
@@ -195,6 +199,19 @@ export function createDataService(guard) {
           items.push({ type: f[0], label: f[1], spec: x.spec, qty: x.qty, unit: '个', unitPrice: 0, amount: 0 });
         });
       });
+      /* v1107：节点配件与节点连线补齐，避免 BOM 与页面材料表行项分叉。 */
+      try {
+        if (typeof audit.nodeFittingBuckets === 'function') {
+          audit.nodeFittingBuckets(d, r, A).forEach(function (x) {
+            items.push({ type: x.type, label: x.label, spec: x.spec, qty: x.qty, unit: x.unit || '套', unitPrice: 0, amount: 0 });
+          });
+        }
+        if (typeof audit.nodeLinkBuckets === 'function') {
+          audit.nodeLinkBuckets().forEach(function (x) {
+            items.push({ type: x.type, label: x.label, spec: x.spec, qty: x.qty, unit: x.unit || 'm', unitPrice: 0, amount: 0 });
+          });
+        }
+      } catch (eNodeBom) { }
 
       var total = items.reduce(function (s, it) { return s + (Number(it.amount) || 0); }, 0);
       return {

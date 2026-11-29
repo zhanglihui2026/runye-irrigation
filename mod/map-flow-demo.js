@@ -547,6 +547,21 @@
         collectBlockReason='在线地图管网与节点几何版本不一致，请重新生成施工图后再演示。';
         return null;
       }
+      /* [v1107] 几何签名只管管线形状；水力数值由设计页 computeThreeLevel() 现读 tl_* 参数。
+         发布时冻结这张签名，参数改了却没重新生成施工图就拒绝演示，避免浮卡换数、图面仍旧。 */
+      if(!network.hydraulicSignature){
+        collectBlockReason='当前管网快照缺少水力参数版本，请回「分区与管路」重新生成施工图后再演示。';
+        return null;
+      }
+      if(typeof window.tlHydraulicInputSignature!=='function'){
+        collectBlockReason='水力参数校验器未就绪，请刷新页面后再演示。';
+        return null;
+      }
+      var hydroSig=window.tlHydraulicInputSignature();
+      if(hydroSig&&String(network.hydraulicSignature)!==String(hydroSig)){
+        collectBlockReason='灌溉参数已变化，当前地图管网未同步新参数，请回「分区与管路」重新生成施工图后再演示。';
+        return null;
+      }
       if(!network.publishedNodes||network.publishedNodes.version!==2||
           network.publishedNodes.geometrySig!==network.diagramGeometrySig||!Array.isArray(network.publishedNodes.items)){
         collectBlockReason='当前管网快照尚未包含同版施工节点，请回「分区与管路」重新生成施工图后再演示。';
