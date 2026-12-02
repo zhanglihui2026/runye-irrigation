@@ -95,24 +95,33 @@ test('发布纪律：改过的 CORE 文件脚本引用已带新版本查询串',
   });
 });
 
-test('v1108 非核心入口：协议自检/管网优化不再默认加载，但源码保留可恢复', () => {
+test('v1108/v1109 非核心入口：四个旁支插件不再默认加载，但源码保留可恢复', () => {
   const plugins = JSON.parse(read('plugins.json'));
   const ids = (plugins.plugins || []).map((p) => p.id);
-  assert.ok(!ids.includes('hello-world'), '协议自检插件仍在默认清单中');
-  assert.ok(!ids.includes('pipe-optim'), '管网优化插件仍在默认清单中');
+  ['hello-world', 'pipe-optim', 'calib', 'sprinkler'].forEach((id) => {
+    assert.ok(!ids.includes(id), '插件仍在默认清单中：' + id);
+  });
 
   const moreBlock = (navText.match(/var MORE_ITEMS = \[([\s\S]*?)\];/) || [])[1] || '';
-  assert.ok(!moreBlock.includes('协议自检'), 'MORE_ITEMS 中仍有协议自检入口');
-  assert.ok(!moreBlock.includes('管网优化'), 'MORE_ITEMS 中仍有管网优化入口');
-  assert.ok(!/btn\.title = '[^']*管网优化/.test(navText), '「更多 ▾」提示仍宣传已移除的管网优化');
+  ['协议自检', '管网优化', '参数标定', '喷灌成果'].forEach((label) => {
+    assert.ok(!moreBlock.includes(label), 'MORE_ITEMS 中仍有入口：' + label);
+  });
+  assert.ok(!/btn\.title = '[^']*(?:管网优化|协议自检|参数标定|喷灌成果)/.test(navText), '「更多 ▾」提示仍宣传已移除入口');
+  /* 喷灌成果是顶层插件项，不在 MORE_ITEMS；额外锁定 runye-nav.js 不自己注册它 */
+  assert.ok(!/label:\s*'喷灌成果'/.test(navText), 'runye-nav.js 仍自带喷灌成果入口');
 
   const gate = read('scripts/nav-compact-acceptance.cjs');
-  assert.ok(!/const MORE_WANT = \[[^\]]*管网优化/.test(gate), '导航闸门仍期望管网优化面板项');
-  assert.ok(!/const MORE_WANT = \[[^\]]*协议自检/.test(gate), '导航闸门仍期望协议自检面板项');
+  const moreWant = (gate.match(/const MORE_WANT = \[([\s\S]*?)\];/) || [])[1] || '';
+  ['管网优化', '协议自检', '参数标定', '喷灌成果'].forEach((label) => {
+    assert.ok(!moreWant.includes(label), '导航闸门仍期望面板项：' + label);
+  });
   const wantPlugins = (gate.match(/const WANT_PLUGINS = \[([\s\S]*?)\];/) || [])[1] || '';
-  assert.ok(!wantPlugins.includes("'pipe-optim'"), '导航闸门仍期望 pipe-optim 插件入口');
-  assert.ok(!wantPlugins.includes("'hello-world'"), '导航闸门仍期望 hello-world 插件入口');
+  ["'pipe-optim'", "'hello-world'", "'calib'", "'sprinkler'"].forEach((id) => {
+    assert.ok(!wantPlugins.includes(id), '导航闸门仍期望插件入口：' + id);
+  });
 
-  ['plugins/hello-world/main.js', 'plugins/pipe-optim/main.js', 'pipe_optim_ui.js', 'irr_optim.js']
+  ['plugins/hello-world/main.js', 'plugins/pipe-optim/main.js', 'pipe_optim_ui.js', 'irr_optim.js',
+    'plugins/calib/main.js', 'plugins/calib/manifest.json', 'plugins/calib/style.css',
+    'plugins/sprinkler/main.js', 'plugins/sprinkler/manifest.json', 'core/sprinkler-bridge-store.js']
     .forEach((rel) => assert.ok(fs.existsSync(path.join(ROOT, rel)), rel + ' 源码不应删除，需保留可恢复'));
 });

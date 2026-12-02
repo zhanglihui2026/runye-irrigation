@@ -27,7 +27,7 @@
      其余全部并入 MORE_ITEMS「更多 ▾」。
      [v387 2026-10-12 用户指令] 「更多」内容全部展开到顶栏——六项回到 ITEMS 顶层。
      [v401 2026-10-12 用户指令] 顶栏二次收敛：过滤系统/系统图/滴灌带查询 折叠回「更多 ▾」
-     （协议自检/参数标定由插件侧 container='.fn-more-panel' 同步折叠）。
+     （协议自检/参数标定/管网优化/喷灌成果已分别于 v1108/v1109 从默认插件清单移除；历史注释保留）。
      ★ v346 的「更多内项目线上锁」随本次解除：折叠项按各自feat权益门控；权益未同步时显示等待态，
        不进行跳转或动作，线上整体拦截会把正式功能锁死 —— 面板委托拦截与
        openLinkedSection 的 hash 直达拦截一并移除，IS_ONLINE 保留作诊断备用。 */
@@ -86,8 +86,9 @@
     { id: 'material-list-legacy', label: '材料清单', hash: 'detailsSection', feat: 'bom-export' }
   ];
   /* [v401 2026-10-12 用户指令] 「更多 ▾」折叠面板：过滤系统/系统图/滴灌带查询 折叠于此；
-     协议自检（hello-world）/ 管网优化（pipe-optim）已于 v1108 从 plugins.json 移除，入口不再出现；
-     参数标定（calib）由插件 nav 声明 container='.fn-more-panel' 同入面板。
+     协议自检/管网优化（v1108）、参数标定/喷灌成果（v1109）均已从 plugins.json 移除，入口不再出现
+     （喷灌成果原为顶层插件项，属山地模块只读展示，按用户边界隔离）；
+     过滤系统/系统图/等高线解析由插件 nav 声明 container='.fn-more-panel' 同入面板。
      feat 说明：'pro-others' = 高级会员通配键；feat:'' = 完全免费（滴灌带查询是公开查询小工具）。 */
   var MORE_ITEMS = [
     { id: 'filter-system-legacy', label: '过滤系统', hash: 'filterSystemSection', feat: 'pro-others', title: '过滤系统 · GREEN 型单体并联机组（初稿）' },
@@ -270,7 +271,7 @@
     btn.className = 'fn-link fn-more-btn';
     btn.setAttribute('aria-expanded', 'false');
     btn.setAttribute('aria-haspopup', 'true');
-    btn.title = '更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析 / 参数标定';
+    btn.title = '更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析';
     var caret = document.createElement('span');
     caret.className = 'fn-more-caret';
     caret.setAttribute('aria-hidden', 'true');

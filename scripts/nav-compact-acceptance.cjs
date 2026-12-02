@@ -340,7 +340,7 @@ const MEASURE = () => {
        ⚠ 按钮文本含 emoji「📂」与箭头「▾」，比较时按完整 textContent。 */
     /* [v402 同步（2026-10-12 用户指令：顶栏二次收敛）]
        ① 过滤系统/轴测图/系统图/滴灌带查询 折叠回「更多 ▾」（ITEMS→MORE_ITEMS）；
-       ② 协议自检(hello-world)/参数标定(calib) 插件 nav container='.fn-more-panel' 同入面板（见 M）；
+       ② 协议自检/参数标定/管网优化已分别于 v1108/v1109 从默认插件清单移除（历史注释保留，见 M）；
        ③ 「文件 ▾」按钮去 📂 图标（文本='文件 ▾'）并由 mod/inline-32.js relocate 挂到「地块绘制」
          之前（智能规划仍第一：ai-plan 与 relocate 同锚地块绘制前，后到者紧邻锚点）；
        ④ v346「更多内项目线上锁」退役（面板项全是上线功能，feat 门控兜底）。
@@ -363,9 +363,9 @@ const MEASURE = () => {
     /* [v635] 去掉 'iso-view'（轴测图）：plugins/iso-view/ 目录已不存在，
        产品代码（js/html/manifest）零引用，只剩 .aoci 历史索引快照里有路径记录
        ⇒ 该功能确已下线，期望清单里留着只会恒红。不是放宽，是删掉不再存在的项。 */
-    /* [v1108] 用户指令：协议自检/管网优化非核心实用功能，从 plugins.json 移除默认入口；
+    /* [v1108/v1109] 用户逐项确认：协议自检/管网优化/参数标定/喷灌成果非核心实用功能，从 plugins.json 移除默认入口；
        插件源码保留，加回清单即可恢复。这里同步期望，防止旧入口复活无人发现。 */
-    const WANT_PLUGINS = ['ai-plan', 'hydraulics', 'archive', 'case-lib', 'calib', 'sprinkler',
+    const WANT_PLUGINS = ['ai-plan', 'hydraulics', 'archive', 'case-lib',
       'filter-system', 'material-list', 'sys-view', 'contour-dxf'];
     const plugOk = WANT_PLUGINS.every(id => d.pluginNavIds.indexOf(id) >= 0)
       && d.pluginNavIds.length === WANT_PLUGINS.length;
@@ -434,14 +434,15 @@ const MEASURE = () => {
        class='fn-link'，container='.fn-more-panel'）。面板机制保留，承接插件注入。 */
     /* [v402 2026-10-12 用户指令「顶栏二次收敛」] 面板承接 8 项：
        插件项 7（过滤系统/材料清单代管BOM/轴测图/系统图/等高线解析/管网优化/协议自检/参数标定
+       —— 历史清单；v1108/v1109 移除三项后实际仅剩前 5 项中的过滤系统/系统图/等高线解析
        —— filter-system/iso-view/sys-view/material-list/contour-dxf 壳插件 nav
        container='.fn-more-panel' 面板化，顶层老项由接管摘除）
        + 老项 1（滴灌带查询，无接管插件、面板内保留）。
        插件项到达时序不定（面板重建/重挂多轮）⇒ 改集合断言（点名防误删，顺序不脆断）。 */
     /* [v635] 去掉「轴测图」：随 plugins/iso-view 下线一并消失（同 D2 的注释）。
-       [v1108] 再去掉「管网优化」「协议自检」：从 plugins.json 移除默认入口，源码保留。
-       面板实际 5 项 —— 过滤系统 / 系统图 / 滴灌带查询 / 等高线解析 / 参数标定。 */
-    const MORE_WANT = ['过滤系统', '系统图', '滴灌带查询', '等高线解析', '参数标定'];
+       [v1108/v1109] 再去掉「管网优化」「协议自检」「参数标定」：从 plugins.json 移除默认入口，源码保留。
+       面板实际 4 项 —— 过滤系统 / 系统图 / 滴灌带查询 / 等高线解析。 */
+    const MORE_WANT = ['过滤系统', '系统图', '滴灌带查询', '等高线解析'];
     const moreGeo = await pg.evaluate(() => {
       const more = document.querySelector('.fn-nav .fn-more');
       const btn = document.querySelector('.fn-nav .fn-more-btn');

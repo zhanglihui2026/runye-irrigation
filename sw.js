@@ -23,6 +23,7 @@
 /* v1057-m13-single-pipe-layer（主线任务 M13「自动管线单一可见绘制层与节点维护位置」：二级平面画布=自动管线线体唯一可见绘制层——取消 v875 同代抑制（二级恒画），二级渲染消费三级图面编辑覆盖（改长 effPts 几何/遮蔽 hiddenMap 灰虚线，渲染口径）；三级叠加 SVG 线体透明化（pipeBaseSVG 克隆 main-/branch- stroke 透明、阀门 data-tlvalve 组 opacity0、autoSVG 改长管线体透明只留长度标注、兜底自绘同口径）；简图阀门+连接管打 data-tlvalve 标记（简图本身不变）；接驳节点入口回归二级页（v982 下线后 M13 拍板恢复，pipeKey+桩号绑定+重算重投影不变）；失败不显旧版——v892 空结果保护与自动重算失败分支反转为清空自动管线+提示）→
 /* [v1107-corechain-material-consistency] 2026-11-29 本地修改（未发布）：核心闭环水力参数纳入发布签名与动画门禁；总管材料统一走 frontLenUsed；滴灌带接头与 BOM 导出口径对齐页面材料表。 */
 /* [v1108-focus-core-menu] 2026-12-02 本地修改：从默认插件清单移除 hello-world（协议自检示例）与 pipe-optim（管网优化），顶部「更多」不再展示这两个非核心入口；源码保留，加回 plugins.json 即可恢复。 */
+/* [v1109-focus-core-cleanup] 2026-12-02 用户逐项确认：取消「参数标定」「喷灌成果」两个非核心入口，从 plugins.json 移除 calib 与 sprinkler（与未发布的参数标定改动合并为本版一次发布）；源码保留，加回清单即可恢复。 */
 /* VERSION 沿革：v1056-pipe-layer-unify（用户实测「管线有多层数据」：统一工作区两层叠放，管路开关只藏三级层、自动重算后三级层未刷新致 v875 同代抑制失效 → 两套管线叠加。修复：管路开关写入 __ryPipelineLayerVisible 同时控制二级静态管线层；自动重算成功联动刷新三级层（不传 publishToMap）；一级管残留只在三级模式上屏）→
    v1055-auto-regen-legacy-upgrade（用户实测死锁修复：旧档案管线无代际签名，被「无签名不重算」保守条件挡死——改角度/面积后管线纹丝不动。取消隔断：无签名也触发升级重算（首次重算后带签名走正常比对），加失败冷却 FailSig 防 alert 骚扰）→
    v1054-partition-auto-regen（用户拍板「生成施工图在三级之后」：二级移除生成按钮，分区变化自动重算管线（ppRender 签名比对+防抖+逐块态豁免），三级新增 #tlGenerateDiagram 定稿按钮=刷新简图+同步在线地图）→
@@ -1715,7 +1716,7 @@
  */
 
 
-const VERSION = 'v1108-focus-core-menu';
+const VERSION = 'v1109-focus-core-cleanup';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
