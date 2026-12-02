@@ -363,7 +363,9 @@ const MEASURE = () => {
     /* [v635] 去掉 'iso-view'（轴测图）：plugins/iso-view/ 目录已不存在，
        产品代码（js/html/manifest）零引用，只剩 .aoci 历史索引快照里有路径记录
        ⇒ 该功能确已下线，期望清单里留着只会恒红。不是放宽，是删掉不再存在的项。 */
-    const WANT_PLUGINS = ['ai-plan', 'hydraulics', 'pipe-optim', 'hello-world', 'archive', 'case-lib', 'calib', 'sprinkler',
+    /* [v1108] 用户指令：协议自检/管网优化非核心实用功能，从 plugins.json 移除默认入口；
+       插件源码保留，加回清单即可恢复。这里同步期望，防止旧入口复活无人发现。 */
+    const WANT_PLUGINS = ['ai-plan', 'hydraulics', 'archive', 'case-lib', 'calib', 'sprinkler',
       'filter-system', 'material-list', 'sys-view', 'contour-dxf'];
     const plugOk = WANT_PLUGINS.every(id => d.pluginNavIds.indexOf(id) >= 0)
       && d.pluginNavIds.length === WANT_PLUGINS.length;
@@ -436,9 +438,10 @@ const MEASURE = () => {
        container='.fn-more-panel' 面板化，顶层老项由接管摘除）
        + 老项 1（滴灌带查询，无接管插件、面板内保留）。
        插件项到达时序不定（面板重建/重挂多轮）⇒ 改集合断言（点名防误删，顺序不脆断）。 */
-    /* [v635] 去掉「轴测图」：随 plugins/iso-view 下线一并消失（同 D2 的注释），
-       面板实际 7 项 —— 过滤系统 / 系统图 / 等高线解析 / 滴灌带查询 / 管网优化 / 参数标定 / 协议自检。 */
-    const MORE_WANT = ['过滤系统', '系统图', '滴灌带查询', '等高线解析', '管网优化', '协议自检', '参数标定'];
+    /* [v635] 去掉「轴测图」：随 plugins/iso-view 下线一并消失（同 D2 的注释）。
+       [v1108] 再去掉「管网优化」「协议自检」：从 plugins.json 移除默认入口，源码保留。
+       面板实际 5 项 —— 过滤系统 / 系统图 / 滴灌带查询 / 等高线解析 / 参数标定。 */
+    const MORE_WANT = ['过滤系统', '系统图', '滴灌带查询', '等高线解析', '参数标定'];
     const moreGeo = await pg.evaluate(() => {
       const more = document.querySelector('.fn-nav .fn-more');
       const btn = document.querySelector('.fn-nav .fn-more-btn');
@@ -516,27 +519,20 @@ const MEASURE = () => {
       openState.probe.tot === 9 && openState.probe.hit === openState.probe.tot,
       openState.probe.hit + '/' + openState.probe.tot + ' 被挡=' + JSON.stringify(openState.probe.bad));
 
-    /* [v387] M4 点面板项「管网优化」（pipe-optim 插件项）→ 面板收起 + 管网优化弹窗弹出
-       （旧断言点「经济指标分析」——该老项已随 v386 剥离、v387 移出面板） */
+    /* [v1108] 管网优化入口已移除，M4 改点保留的面板项「过滤系统」→ 面板收起且切区照常生效。 */
     await pg.evaluate(() => {
       const nm = a => a.textContent.trim().replace(/\s*·\s*锁\s*$/, '').trim();
       const it = [...document.querySelectorAll('.fn-nav .fn-more-panel .fn-link')]
-        .find(a => nm(a) === '管网优化');
+        .find(a => nm(a) === '过滤系统');
       if (it) it.click();
     });
-    await sleep(650);
-    const afterClick = await pg.evaluate(() => {
-      const ov = document.getElementById('poOverlay');
-      return {
-        hidden: document.querySelector('.fn-nav .fn-more-panel').hidden,
-        overlayShown: !!ov && getComputedStyle(ov).display !== 'none',
-      };
-    });
-    check(sc.tag + ' M4 点面板项「管网优化」→ 面板收起且弹窗弹出', afterClick.hidden === true && afterClick.overlayShown,
-      'hidden=' + afterClick.hidden + ' overlay=' + afterClick.overlayShown);
-    /* [v387] 收尾：关掉弹窗再进 M5 —— poOverlay 是全屏遮罩，不关会吃掉 M5 的「点外部」坐标点击 */
-    await pg.evaluate(() => { const ov = document.getElementById('poOverlay'); if (ov) ov.style.display = 'none'; });
-    await sleep(150);
+    await sleep(350);
+    const afterClick = await pg.evaluate(() => ({
+      hidden: document.querySelector('.fn-nav .fn-more-panel').hidden,
+      active: !!(document.querySelector('[data-ry-plugin-nav="filter-system"]') || {}).classList?.contains('active'),
+    }));
+    check(sc.tag + ' M4 点面板项「过滤系统」→ 面板收起', afterClick.hidden === true,
+      'hidden=' + afterClick.hidden + ' active=' + afterClick.active);
 
     /* M5 点外部 → 收起（重新打开再点页面空白处） */
     await pg.evaluate(() => { document.querySelector('.fn-nav .fn-more-btn').click(); });

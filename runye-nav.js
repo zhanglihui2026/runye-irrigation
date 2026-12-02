@@ -86,8 +86,8 @@
     { id: 'material-list-legacy', label: '材料清单', hash: 'detailsSection', feat: 'bom-export' }
   ];
   /* [v401 2026-10-12 用户指令] 「更多 ▾」折叠面板：过滤系统/系统图/滴灌带查询 折叠于此；
-     协议自检（hello-world）/ 参数标定（calib）由插件 nav 声明 container='.fn-more-panel' 同入面板；
-     pipe_optim_ui.js 的「管网优化详细分析」注入项仍落这里。
+     协议自检（hello-world）/ 管网优化（pipe-optim）已于 v1108 从 plugins.json 移除，入口不再出现；
+     参数标定（calib）由插件 nav 声明 container='.fn-more-panel' 同入面板。
      feat 说明：'pro-others' = 高级会员通配键；feat:'' = 完全免费（滴灌带查询是公开查询小工具）。 */
   var MORE_ITEMS = [
     { id: 'filter-system-legacy', label: '过滤系统', hash: 'filterSystemSection', feat: 'pro-others', title: '过滤系统 · GREEN 型单体并联机组（初稿）' },
@@ -270,7 +270,7 @@
     btn.className = 'fn-link fn-more-btn';
     btn.setAttribute('aria-expanded', 'false');
     btn.setAttribute('aria-haspopup', 'true');
-    btn.title = '更多工具：过滤系统 / 系统图 / 滴灌带查询 / 管网优化详细分析';
+    btn.title = '更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析 / 参数标定';
     var caret = document.createElement('span');
     caret.className = 'fn-more-caret';
     caret.setAttribute('aria-hidden', 'true');

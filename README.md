@@ -40,7 +40,7 @@
 主程序壳（`core/`）+ 插件（`plugins/<id>/`）：每个插件一个目录（`manifest.json` + `main.js` + `style.css`），ES Module 导出 `activate(ctx) / deactivate()`；权限按 manifest 声明裁剪、崩溃隔离、卸载零残留。协议字段、ctx 接口与六条硬约束见 **[PLUGIN_DEV.md](PLUGIN_DEV.md)**。
 
 - **写第一个插件**：复制 `plugins/_template/` 整个目录，改 manifest 的 `id`/`name`、把代码里的 `tpl-` 前缀换成你的 id，再把目录登记进 `plugins.json` 即可（模板本身在闸门看管下，烂不了）。
-- **内置插件**：`archive`（项目档案）/ `bom`（BOM 导出）/ `case-lib`（案例推荐）/ `calib`（水力参数标定 · opt-in）/ `pipe-optim`（管网优化，老模块迁移样板）/ `hello-world`（协议自检示例）。
+- **内置插件**：`archive`（项目档案）/ `bom`（BOM 导出）/ `case-lib`（案例推荐）/ `calib`（水力参数标定 · opt-in）。`pipe-optim`（管网优化）与 `hello-world`（协议自检示例）源码保留，但 v1108 起从默认插件清单移除，不再占用顶部「更多」入口；需要时把两行加回 `plugins.json` 即可恢复。
 
 ### ⚠️ 安全声明（Trust-by-code，接插件前必读）
 

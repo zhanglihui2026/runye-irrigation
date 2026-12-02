@@ -94,3 +94,25 @@ test('发布纪律：改过的 CORE 文件脚本引用已带新版本查询串',
     assert.ok(read(rel).includes('runye-nav.js' + qv), rel + ' 的导航脚本查询串未同抬');
   });
 });
+
+test('v1108 非核心入口：协议自检/管网优化不再默认加载，但源码保留可恢复', () => {
+  const plugins = JSON.parse(read('plugins.json'));
+  const ids = (plugins.plugins || []).map((p) => p.id);
+  assert.ok(!ids.includes('hello-world'), '协议自检插件仍在默认清单中');
+  assert.ok(!ids.includes('pipe-optim'), '管网优化插件仍在默认清单中');
+
+  const moreBlock = (navText.match(/var MORE_ITEMS = \[([\s\S]*?)\];/) || [])[1] || '';
+  assert.ok(!moreBlock.includes('协议自检'), 'MORE_ITEMS 中仍有协议自检入口');
+  assert.ok(!moreBlock.includes('管网优化'), 'MORE_ITEMS 中仍有管网优化入口');
+  assert.ok(!/btn\.title = '[^']*管网优化/.test(navText), '「更多 ▾」提示仍宣传已移除的管网优化');
+
+  const gate = read('scripts/nav-compact-acceptance.cjs');
+  assert.ok(!/const MORE_WANT = \[[^\]]*管网优化/.test(gate), '导航闸门仍期望管网优化面板项');
+  assert.ok(!/const MORE_WANT = \[[^\]]*协议自检/.test(gate), '导航闸门仍期望协议自检面板项');
+  const wantPlugins = (gate.match(/const WANT_PLUGINS = \[([\s\S]*?)\];/) || [])[1] || '';
+  assert.ok(!wantPlugins.includes("'pipe-optim'"), '导航闸门仍期望 pipe-optim 插件入口');
+  assert.ok(!wantPlugins.includes("'hello-world'"), '导航闸门仍期望 hello-world 插件入口');
+
+  ['plugins/hello-world/main.js', 'plugins/pipe-optim/main.js', 'pipe_optim_ui.js', 'irr_optim.js']
+    .forEach((rel) => assert.ok(fs.existsSync(path.join(ROOT, rel)), rel + ' 源码不应删除，需保留可恢复'));
+});
