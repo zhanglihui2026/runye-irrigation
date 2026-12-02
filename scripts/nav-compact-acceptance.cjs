@@ -349,8 +349,14 @@ const MEASURE = () => {
        （材料清单/过滤系统/轴测图/系统图老项被各自壳插件接管摘除，见 D2；「文件 ▾」为
          runye-nav fileMenu 顶层项、位于「地块绘制」之前、无图标；面板内老项「滴灌带查询」
          无接管插件、按 document 顺序排在「更多 ▾」btn 之后。） */
-    const WANT_ITEMS = ['文件 ▾', '地块绘制', '在线地图', '地块分区', '管路规划', '⚙️ 生成系统图', '⚙️ 设置',
-      '地形模块', '多地块规划', '更多 ▾', '滴灌带查询'];
+    /* [v1110] ①「更多 ▾」触发钮已移除（改为常驻展开），老导航清单少这一项；
+       ② 同步历史 stale 名字：真实渲染 label 是「分区与管路」（v250 后），
+          「地块绘制」(v805 退役) /「地形模块」(v974 剥离) /「管路规划」(routeOnly 不渲染)
+          /「水力校核」「材料清单」或已退役、或由插件接管（data-ry-plugin-nav，不计入
+          legacyTexts）。实测 document 顺序 7 项，见下方数组；「滴灌带查询」是面板内
+          唯一无接管插件的老项，按 document 顺序排在末尾。 */
+    const WANT_ITEMS = ['文件 ▾', '在线地图', '分区与管路', '多地块规划',
+      '⚙️ 生成系统图', '⚙️ 设置', '滴灌带查询'];
     const itemsOk = d.legacyCount === WANT_ITEMS.length &&
       WANT_ITEMS.every((t, i) => d.legacyTexts[i] === t);
     check(sc.tag + ' D 老导航项数量与顺序齐备（' + WANT_ITEMS.length + ' 项）',
@@ -379,12 +385,13 @@ const MEASURE = () => {
       d.firstPlug === 'ai-plan',
       'data-target="' + d.firstTarget + '" href="' + d.firstHref + '" plug="' + d.firstPlug + '"');
 
-    check(sc.tag + ' F2 智能规划在在线地图之前、在线地图在地块分区之前（v391 重排）',
+    /* [v1110] 同步 v250 改名：真实 label 是「分区与管路」，旧断言找「地块分区」恒 -1 假红。 */
+    check(sc.tag + ' F2 智能规划在在线地图之前、在线地图在分区与管路之前（v391 重排）',
       d.linkTexts.indexOf('智能规划') >= 0 && d.linkTexts.indexOf('智能规划') < d.linkTexts.indexOf('在线地图')
-      && d.linkTexts.indexOf('在线地图') < d.linkTexts.indexOf('地块分区'),
+      && d.linkTexts.indexOf('在线地图') < d.linkTexts.indexOf('分区与管路'),
       '实际 ' + d.linkTexts.join(' / '));
 
-    // 点「地块分区」→ 状态栏分区名（验证导航项文字与状态栏 HTML/JS 两处同步）
+    // 点「分区与管路」→ 状态栏分区名（验证导航项文字与状态栏 HTML/JS 两处同步）
     const clicked = await pg.evaluate(async () => {
       const a = document.querySelector('.fn-link[data-target="pipePlanSection"]');
       if (!a) return { ok: false };
@@ -392,8 +399,10 @@ const MEASURE = () => {
       await new Promise(r => setTimeout(r, 450));
       return { ok: true, status: (document.getElementById('ryStSection') || {}).textContent || '' };
     });
-    check(sc.tag + ' G 点「地块分区」→ 状态栏分区名 = 「地块分区」',
-      clicked.ok && clicked.status === '地块分区', '实际 "' + (clicked.status || '') + '"');
+    /* [v1110] 状态栏实为「分区与管路 · 地块分区」（功能区名 + 子分区名），
+       旧断言精确等于「地块分区」恒假红；保留「必须含地块分区」的信号。 */
+    check(sc.tag + ' G 点「分区与管路」→ 状态栏含子分区名「地块分区」',
+      clicked.ok && clicked.status.indexOf('地块分区') >= 0, '实际 "' + (clicked.status || '') + '"');
 
     check(sc.tag + ' H 吸顶贴合：#pipePlanSection 顶边 = .fn-nav 底边',
       d.secTop !== null && Math.abs(d.secTop - d.nav.bottom) < 1.5,
@@ -424,105 +433,60 @@ const MEASURE = () => {
     check(sc.tag + ' J2 导航无同名项（老项之间 + 老项与插件项之间）',
       dupNames.length === 0, dupNames.length ? '重复=' + [...new Set(dupNames)].join('/') : '干净');
 
-    /* ── M：v247「更多 ▾」折叠组（2026-10-06 用户要求）──────────────────────
-       M1 默认收起  M2 点开可见 5 项且在触发钮下方  M3 面板项遮挡体检
-       M4 点面板项 → 收起并切区  M5 点外部 → 收起 */
-    /* [v376] 面板为 11 项；[v384] 起「管路拼装」「管网优化」已由 pipe-assemble/pipe-optim
-       插件接管（老项摘除、插件项挂主导航条）⇒ 面板回落为 9 项老项。
-       [v387 2026-10-12 用户指令「更多的内容都展开吧」] 9 项老项全部移入 ITEMS 顶栏、
-       MORE_ITEMS 置空 ⇒ 面板仅剩 pipe-optim 插件项「管网优化」（core ui-shell makeNavEl
-       class='fn-link'，container='.fn-more-panel'）。面板机制保留，承接插件注入。 */
-    /* [v402 2026-10-12 用户指令「顶栏二次收敛」] 面板承接 8 项：
-       插件项 7（过滤系统/材料清单代管BOM/轴测图/系统图/等高线解析/管网优化/协议自检/参数标定
-       —— 历史清单；v1108/v1109 移除三项后实际仅剩前 5 项中的过滤系统/系统图/等高线解析
-       —— filter-system/iso-view/sys-view/material-list/contour-dxf 壳插件 nav
-       container='.fn-more-panel' 面板化，顶层老项由接管摘除）
-       + 老项 1（滴灌带查询，无接管插件、面板内保留）。
-       插件项到达时序不定（面板重建/重挂多轮）⇒ 改集合断言（点名防误删，顺序不脆断）。 */
-    /* [v635] 去掉「轴测图」：随 plugins/iso-view 下线一并消失（同 D2 的注释）。
-       [v1108/v1109] 再去掉「管网优化」「协议自检」「参数标定」：从 plugins.json 移除默认入口，源码保留。
-       面板实际 4 项 —— 过滤系统 / 系统图 / 滴灌带查询 / 等高线解析。 */
+    /* ── M：[v1110 用户指令] 「更多」改为常驻展开（不再折叠）─────────────────
+       保留 .fn-more / .fn-more-panel 类名与 DOM 层级（ai-plan/hydraulics 的
+       before:'.fn-more' 锚点、filter-system/sys-view/contour-dxf 的
+       container:'.fn-more-panel' 都依赖它们），但去掉「更多 ▾」触发钮与全部
+       收起逻辑：面板 position:static 横排常驻，4 项直接显示在顶栏。
+       M1 无触发钮且面板常驻  M2 4 项齐备  M2b 面板有真实尺寸
+       M3 布局契约（static / 在导航条内，不再是 fixed 浮层）
+       M4 点常驻项照常切区且面板不收起  M5 点页面外部面板仍常驻 */
     const MORE_WANT = ['过滤系统', '系统图', '滴灌带查询', '等高线解析'];
     const moreGeo = await pg.evaluate(() => {
       const more = document.querySelector('.fn-nav .fn-more');
       const btn = document.querySelector('.fn-nav .fn-more-btn');
       const panel = document.querySelector('.fn-nav .fn-more-panel');
-      if (!more || !btn || !panel) return { exists: false };
+      if (!more || !panel) return { exists: false };
       const r = e => { const b = e.getBoundingClientRect(); return { t: +b.top.toFixed(1), b: +b.bottom.toFixed(1), l: +b.left.toFixed(1), r: +b.right.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; };
-      /* [v358] 面板项在「无权限」时会带「 ·锁」后缀（会员门控的视觉标记）——
-         它是状态装饰不是名字的一部分，比较前归一化，否则 M2/M4 全靠环境是否登录而红。 */
-      const nm = a => a.textContent.trim().replace(/\s*·\s*锁\s*$/, '').trim();
+      const nm = a => a.textContent.trim().replace(/\s*·\s*(?:锁|同步中)\s*$/, '').trim();
       return {
-        exists: true, hiddenAtStart: panel.hidden,
-        btnText: btn.textContent.replace(/\s+/g, ' ').trim(),
-        btn: r(btn),
+        exists: true,
+        hasFoldBtn: !!btn,
+        panelHidden: panel.hidden,
+        panelDisplay: getComputedStyle(panel).display,
+        panelPos: getComputedStyle(panel).position,
+        panel: r(panel),
+        navBottom: r(document.querySelector('.fn-nav')).b,
         items: [...panel.querySelectorAll('.fn-link')].map(nm),
+        inViewport: panel.getBoundingClientRect().bottom <= window.innerHeight + 1
       };
     });
-    check(sc.tag + ' M1 「更多 ▾」存在且面板默认收起', moreGeo.exists && moreGeo.hiddenAtStart,
-      moreGeo.exists ? 'btn="' + moreGeo.btnText + '" hidden=' + moreGeo.hiddenAtStart : '缺 .fn-more/.fn-more-btn/.fn-more-panel');
+    check(sc.tag + ' M1 「更多」不再折叠：无触发钮且面板常驻', moreGeo.exists &&
+      !moreGeo.hasFoldBtn && !moreGeo.panelHidden && moreGeo.panelDisplay !== 'none' && moreGeo.panel.h > 0,
+      'hasFoldBtn=' + moreGeo.hasFoldBtn + ' hidden=' + moreGeo.panelHidden +
+      ' display=' + moreGeo.panelDisplay + ' panel.h=' + (moreGeo.panel && moreGeo.panel.h));
 
-    /* [v377] 重试兜底：权益就绪触发的重渲染（RyEntitle.onChange → render）是异步的，
-       偶发正好落在「点开面板 → 量几何」之间，把打开态整个冲掉（实测 M2b panel.h=0 一次）。
-       量出来不是「打开且可见」就重试，最多 3 次 —— 消除时序抖动误报，而不是放宽断言。 */
-    const measureOpen = () => pg.evaluate(() => {
-      const btn = document.querySelector('.fn-nav .fn-more-btn');
-      const panel = document.querySelector('.fn-nav .fn-more-panel');
-      const r = e => { const b = e.getBoundingClientRect(); return { t: +b.top.toFixed(1), b: +b.bottom.toFixed(1), l: +b.left.toFixed(1), r: +b.right.toFixed(1), w: +b.width.toFixed(1), h: +b.height.toFixed(1) }; };
-      const nm = a => a.textContent.trim().replace(/\s*·\s*锁\s*$/, '').trim();
-      /* ★遮挡体检：面板项 3×3 采样 elementFromPoint 必须命中面板内部 ——
-         面板是 position:fixed，若被 .fn-inner 的 overflow 裁掉（历史方案会这样），
-         这里会是 0/9。 */
-      const probe = (el) => {
-        const b = el.getBoundingClientRect();
-        let hit = 0, tot = 0; const bad = [];
-        for (let i = 1; i <= 3; i++) for (let j = 1; j <= 3; j++) {
-          const px = Math.round(b.left + b.width * i / 4), py = Math.round(b.top + b.height * j / 4);
-          const e2 = document.elementFromPoint(px, py); tot++;
-          if (e2 && panel.contains(e2)) hit++; else bad.push(px + ',' + py + '=' + (e2 ? e2.tagName : 'null'));
-        }
-        return { hit, tot, bad: bad.slice(0, 2) };
-      };
-      /* [v387] 面板可能没有任何 .fn-link（MORE_ITEMS 置空 + 插件未注入的极端时序）
-         → first 为 null 时给空探测结果兜底，别让 getBoundingClientRect 抛 TypeError。 */
-      const first = panel.querySelector('.fn-link');
-      return {
-        hidden: panel.hidden, expanded: btn.getAttribute('aria-expanded'),
-        items: [...panel.querySelectorAll('.fn-link')].map(nm),
-        panel: r(panel), btn: r(btn), probe: first ? probe(first) : { hit: 0, tot: 0, bad: ['no .fn-link'] },
-        inViewport: panel.getBoundingClientRect().bottom <= window.innerHeight + 1,
-      };
-    });
-    let openState = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await pg.evaluate(() => { document.querySelector('.fn-nav .fn-more-btn').click(); });
-      await sleep(350);
-      const s = await measureOpen();
-      const good = !s.hidden && s.expanded === 'true' && s.panel.h > 0 && s.btn.h > 0;
-      openState = s;
-      if (good) break;
-      await sleep(600);   /* 给可能正在进行/即将进行的重渲染留时间，再重试 */
-    }
-    /* [v402] 集合断言：无重复 + 与 MORE_WANT 互为相同集合（点名防误删，顺序不脆断） */
-    const moreItemsOk = openState.items.length === MORE_WANT.length &&
-      new Set(openState.items).size === openState.items.length &&
-      MORE_WANT.every(t => openState.items.indexOf(t) >= 0);
-    check(sc.tag + ' M2 点「更多 ▾」→ 面板打开且 ' + MORE_WANT.length + ' 项齐备', !openState.hidden && openState.expanded === 'true'
-      && moreItemsOk,
-      'items=' + JSON.stringify(openState.items));
-    /* 反空过：面板/按钮必须有真实尺寸，否则 t/b 全 0 → 上式恒真（历史坑，见 Z 项注释） */
-    check(sc.tag + ' M2b 面板在触发钮下方且不溢出视口',
-      openState.panel.h > 0 && openState.btn.h > 0
-      && openState.panel.t >= openState.btn.b - 1 && openState.inViewport,
-      'panel.top=' + openState.panel.t + ' btn.bottom=' + openState.btn.b + ' panel.bottom=' + openState.panel.b
-      + ' panel.h=' + openState.panel.h + ' btn.h=' + openState.btn.h);
-    check(sc.tag + ' M3 ★面板项遮挡体检 9/9 命中面板内',
-      openState.probe.tot === 9 && openState.probe.hit === openState.probe.tot,
-      openState.probe.hit + '/' + openState.probe.tot + ' 被挡=' + JSON.stringify(openState.probe.bad));
+    const moreItemsOk = moreGeo.exists && moreGeo.items.length === MORE_WANT.length &&
+      new Set(moreGeo.items).size === moreGeo.items.length &&
+      MORE_WANT.every(t => moreGeo.items.indexOf(t) >= 0);
+    check(sc.tag + ' M2 常驻面板 ' + MORE_WANT.length + ' 项齐备（直接可见，无需点击）',
+      moreItemsOk, 'items=' + JSON.stringify(moreGeo.items));
 
-    /* [v1108] 管网优化入口已移除，M4 改点保留的面板项「过滤系统」→ 面板收起且切区照常生效。 */
+    check(sc.tag + ' M2b 常驻面板有真实尺寸且不溢出视口', moreGeo.exists &&
+      moreGeo.panel.h > 0 && moreGeo.panel.w > 0 && moreGeo.inViewport,
+      'panel=' + JSON.stringify(moreGeo.panel));
+
+    /* 旧 M3 是 fixed 浮层的 9 点遮挡体检；改为布局契约：面板必须 position:static
+       且底边落在导航条内 —— 防止以后有人把它改回折叠浮层。 */
+    check(sc.tag + ' M3 常驻面板 position:static 且在导航条内（不再是 fixed 浮层）',
+      moreGeo.exists && moreGeo.panelPos === 'static' && moreGeo.panel.h > 0 &&
+      moreGeo.panel.b <= moreGeo.navBottom + 1,
+      'position=' + moreGeo.panelPos + ' panel.bottom=' + (moreGeo.panel && moreGeo.panel.b) +
+      ' navBottom=' + moreGeo.navBottom);
+
+    /* M4：点常驻项「过滤系统」→ 切区照常生效，且面板仍常驻不收起 */
     await pg.evaluate(() => {
-      const nm = a => a.textContent.trim().replace(/\s*·\s*锁\s*$/, '').trim();
+      const nm = a => a.textContent.trim().replace(/\s*·\s*(?:锁|同步中)\s*$/, '').trim();
       const it = [...document.querySelectorAll('.fn-nav .fn-more-panel .fn-link')]
         .find(a => nm(a) === '过滤系统');
       if (it) it.click();
@@ -532,16 +496,19 @@ const MEASURE = () => {
       hidden: document.querySelector('.fn-nav .fn-more-panel').hidden,
       active: !!(document.querySelector('[data-ry-plugin-nav="filter-system"]') || {}).classList?.contains('active'),
     }));
-    check(sc.tag + ' M4 点面板项「过滤系统」→ 面板收起', afterClick.hidden === true,
+    check(sc.tag + ' M4 点常驻项「过滤系统」→ 切区生效且面板不收起', afterClick.hidden === false,
       'hidden=' + afterClick.hidden + ' active=' + afterClick.active);
 
-    /* M5 点外部 → 收起（重新打开再点页面空白处） */
-    await pg.evaluate(() => { document.querySelector('.fn-nav .fn-more-btn').click(); });
-    await sleep(250);
+    /* M5：点页面外部，面板仍常驻（不再有收起逻辑） */
     await pg.mouse.click(680, 500);
-    await sleep(350);
-    const afterOutside = await pg.evaluate(() => document.querySelector('.fn-nav .fn-more-panel').hidden);
-    check(sc.tag + ' M5 点面板外 → 面板收起', afterOutside === true, 'hidden=' + afterOutside);
+    await sleep(300);
+    const afterOutside = await pg.evaluate(() => {
+      const p = document.querySelector('.fn-nav .fn-more-panel');
+      return { hidden: p.hidden, display: getComputedStyle(p).display };
+    });
+    check(sc.tag + ' M5 点页面外部 → 面板仍常驻展开',
+      afterOutside.hidden === false && afterOutside.display !== 'none',
+      'hidden=' + afterOutside.hidden + ' display=' + afterOutside.display);
 
     try { await pg.screenshot({ path: path.join(OUT, sc.file), clip: { x: 0, y: 0, width: sc.w, height: Math.min(260, sc.h) } }); } catch (e) { }
   }

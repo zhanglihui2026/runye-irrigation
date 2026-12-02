@@ -125,3 +125,40 @@ test('v1108/v1109 非核心入口：四个旁支插件不再默认加载，但�
     'plugins/sprinkler/main.js', 'plugins/sprinkler/manifest.json', 'core/sprinkler-bridge-store.js']
     .forEach((rel) => assert.ok(fs.existsSync(path.join(ROOT, rel)), rel + ' 源码不应删除，需保留可恢复'));
 });
+
+test('v1110「更多」常驻展开：折叠机制退役，插件锚点/容器类名保留', () => {
+  const build = (navText.match(/function buildMore\([\s\S]*?\n  \}/) || [])[0] || '';
+  assert.ok(build, '未找到 buildMore()');
+  assert.ok(!/fn-more-btn/.test(build), 'buildMore 仍在创建「更多 ▾」折叠触发钮');
+  assert.ok(!/\.hidden\s*=\s*true/.test(build), 'buildMore 仍把面板设为隐藏');
+  assert.match(build, /panel\.setAttribute\('role', 'group'\)/, '面板未标记为常驻 group');
+  /* 折叠函数外壳为空实现（旧调用点仍在，保留空壳避免报错） */
+  assert.match(navText, /function closeAll\(\) \{ \}/, 'closeAll 仍含收起逻辑，未退役');
+  assert.match(navText, /function placeLast\(\) \{ \}/, 'placeLast 仍含浮层定位逻辑，未退役');
+  /* ★ 类名必须保留：ai-plan/hydraulics 用 before:'.fn-more' 锚点，
+     filter-system/sys-view/contour-dxf 用 container:'.fn-more-panel'，删了会丢入口或双份 */
+  assert.match(navText, /wrap\.className = 'fn-more'/, '.fn-more 锚点类名不可删');
+  assert.match(navText, /panel\.className = 'fn-more-panel'/, '.fn-more-panel 容器类名不可删');
+  assert.match(navText, /getMorePanel: function \(\) \{ return morePanelEl; \}/, 'getMorePanel 兼容接口不可删');
+});
+
+test('v1110 常驻展开：CSS 为 position:static 横排，非 fixed 浮层', () => {
+  const css = read('runye-nav.css');
+  const block = (css.match(/\.fn-nav \.fn-more-panel\{([\s\S]*?)\}/) || [])[1] || '';
+  assert.ok(block, '未找到 .fn-more-panel 规则');
+  assert.match(block, /position:static/, '面板仍是 fixed 浮层');
+  assert.match(block, /flex-direction:row/, '面板未改为横排');
+  assert.ok(!/position:fixed/.test(block), '面板仍含 fixed 定位');
+});
+
+test('v1110 导航闸门：WANT_ITEMS 无「更多 ▾」，MORE_WANT 仍 4 项且锁定常驻契约', () => {
+  const gate = read('scripts/nav-compact-acceptance.cjs');
+  const wantItems = (gate.match(/const WANT_ITEMS = \[([\s\S]*?)\];/) || [])[1] || '';
+  assert.ok(wantItems, '未找到 WANT_ITEMS');
+  assert.ok(!wantItems.includes('更多 ▾'), '闸门仍期望「更多 ▾」折叠触发钮');
+  const moreWant = (gate.match(/const MORE_WANT = \[([\s\S]*?)\];/) || [])[1] || '';
+  ['过滤系统', '系统图', '滴灌带查询', '等高线解析'].forEach((t) =>
+    assert.ok(moreWant.includes(t), 'MORE_WANT 缺少常驻项：' + t));
+  assert.match(gate, /M1 「更多」不再折叠/, 'M1 断言退回折叠组');
+  assert.match(gate, /panelPos === 'static'/, 'M3 未锁定 position:static 布局契约');
+});

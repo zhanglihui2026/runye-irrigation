@@ -19,6 +19,11 @@
         （MORE_ITEMS；管网优化详细分析由 pipe_optim_ui.js 注入到同一面板）。
      折叠面板 position:fixed（.fn-inner 是 overflow-x:auto 的滚动容器，
      absolute 会被裁掉）；皮肤在 runye-nav.css 的 .fn-more-* 段。
+     [v1110 2026-12-02 用户指令] 「更多」不再折叠：去掉「更多 ▾」触发钮与全部
+     收起逻辑，MORE_ITEMS 常驻横排显示在顶栏。★ .fn-more / .fn-more-panel
+     两个类名与 DOM 层级必须保留 —— ai-plan/hydraulics 用 before:'.fn-more'
+     作锚点，filter-system/sys-view/contour-dxf 用 container:'.fn-more-panel'
+     作落点，删了会让插件入口丢失或出现双份。
    ============================================================ */
 (function (global) {
   'use strict';
@@ -257,94 +262,29 @@
     }
     return a;
   }
-  /* [v247] 「更多 ▾」折叠组：触发钮 + 竖排面板。
-     面板 position:fixed（.fn-inner overflow-x:auto 会裁掉 absolute 后代），
-     坐标在打开时按触发钮实时算，滚动/改窗即收起。 */
+  /* [v1110 用户指令] 「更多」常驻展开组：无触发钮、无折叠、无收起监听。
+     ★ 保留 .fn-more / .fn-more-panel 类名与 DOM 层级（插件锚点/容器，见文件头说明）。
+       面板在 runye-nav.css 里改成 position:static 横排常驻，4 个入口直接
+       显示在顶栏；点击各自的 href/data-target 照常跳转/切区，不会收起。 */
   var morePanelEl = null;
-  var moreGlobalsBound = false;
   function buildMore(base, root) {
     var wrap = document.createElement('div');
     wrap.className = 'fn-more';
     wrap.setAttribute('data-ry-navitem', '1');
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'fn-link fn-more-btn';
-    btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-haspopup', 'true');
-    btn.title = '更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析';
-    var caret = document.createElement('span');
-    caret.className = 'fn-more-caret';
-    caret.setAttribute('aria-hidden', 'true');
-    caret.textContent = '▾';
-    btn.appendChild(document.createTextNode('更多 '));
-    btn.appendChild(caret);
     var panel = document.createElement('div');
     panel.className = 'fn-more-panel';
-    panel.hidden = true;
-    panel.setAttribute('role', 'menu');
+    /* 不设 hidden：常驻展开，没有折叠态 */
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', '更多工具（常驻）');
     MORE_ITEMS.forEach(function (it) { panel.appendChild(makeItem(it, base, root)); });
-    /* [v401] v346 线上锁已解除：面板内全部是已上线功能（feat 会员门控由 makeItem 的 gate 兜底），
-       委托拦截会把正式功能对线上用户锁死（toast「即将开放」），与现状矛盾。 */
-    wrap.appendChild(btn);
     wrap.appendChild(panel);
     morePanelEl = panel;
-
-    function place() {
-      var r = btn.getBoundingClientRect();
-      panel.style.top = Math.round(r.bottom + 2) + 'px';
-      panel.style.right = Math.max(6, Math.round(global.innerWidth - r.right)) + 'px';
-      panel.style.left = 'auto';
-    }
-    function open() {
-      panel.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
-      wrap.classList.add('open');
-      place();
-    }
-    function close() {
-      if (panel.hidden) return;
-      panel.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-      wrap.classList.remove('open');
-    }
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      if (panel.hidden) open(); else close();
-    });
-    /* 点面板里的项 → 先收起（跳转/切区由各自 href/data-target 照常生效） */
-    panel.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('.fn-link') : null;
-      if (t) close();
-    });
-    /* 全局收起监听只绑一次（mount 可能重复调用，重复绑会堆积监听器） */
-    if (!moreGlobalsBound) {
-      moreGlobalsBound = true;
-      document.addEventListener('pointerdown', function (e) {
-        var w = e.target && e.target.closest ? e.target.closest('.fn-more') : null;
-        if (!w) closeAll();
-      });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
-      global.addEventListener('resize', function () { if (morePanelEl && !morePanelEl.hidden) placeLast(); });
-      global.addEventListener('scroll', function () { closeAll(); }, true);
-    }
-    wrap._place = place;
     return wrap;
   }
-  /* 全局收起 / 重排助手（监听器闭包里引用，避免绑死在某一次 mount 的节点上） */
+  /* [v1110] 折叠机制已退役：保留函数外壳避免旧调用点报错，均为空实现。 */
   var lastWrap = null;
-  function closeAll() {
-    if (!lastWrap) return;
-    var panel = lastWrap.querySelector('.fn-more-panel');
-    var btn = lastWrap.querySelector('.fn-more-btn');
-    if (panel && !panel.hidden) {
-      panel.hidden = true;
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-      lastWrap.classList.remove('open');
-    }
-  }
-  function placeLast() {
-    if (lastWrap && lastWrap._place) lastWrap._place();
-  }
+  function closeAll() { }
+  function placeLast() { }
   function mount(el) {
     var base = el.getAttribute('data-base') || '';
     /* [v286g] 子目录页（如 terrain/index.html）声明 data-root="../"，站内相对链接统一上跳一级 */
@@ -381,7 +321,7 @@
       if (it.pre && marker) el.insertBefore(a, marker);
       else el.appendChild(a);
     });
-    /* [v247] 折叠组追加在末尾（⚙️设置 带 order:999 仍钉在最右，视觉顺序不受 DOM 影响） */
+    /* [v1110] 常驻展开组追加在末尾（无「更多 ▾」触发钮，面板横排直接上屏） */
     var more = buildMore(base, root);
     lastWrap = more;
     el.appendChild(more);
