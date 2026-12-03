@@ -25,6 +25,7 @@
 /* [v1108-focus-core-menu] 2026-12-02 本地修改：从默认插件清单移除 hello-world（协议自检示例）与 pipe-optim（管网优化），顶部「更多」不再展示这两个非核心入口；源码保留，加回 plugins.json 即可恢复。 */
 /* [v1109-focus-core-cleanup] 2026-12-02 用户逐项确认：取消「参数标定」「喷灌成果」两个非核心入口，从 plugins.json 移除 calib 与 sprinkler（与未发布的参数标定改动合并为本版一次发布）；源码保留，加回清单即可恢复。 */
 /* [v1110-more-always-expanded] 2026-12-02 用户指令：顶部「更多」不再折叠 —— 去掉「更多 ▾」触发钮与全部收起逻辑（buildMore 不再设 hidden、closeAll/placeLast 退役为空壳），.fn-more-panel 改为 position:static 横排常驻，过滤系统/系统图/等高线解析/滴灌带查询 4 项直接铺在顶栏。★ 保留 .fn-more / .fn-more-panel 类名与 getMorePanel 接口：ai-plan/hydraulics 以 .fn-more 为 before 锚点、filter-system/sys-view/contour-dxf 以 .fn-more-panel 为 container，删了会丢入口或双份；源码保留，日后加回触发钮即可恢复折叠。 */
+/* [v1111-toolbar-icons] 2026-12-03 用户截图反馈「怎么连个图标都没有」：定位到分区与管路顶部工具栏「📋 改径结果」(#tlCalRecallBtn) —— 未登记 RyIcons.BY_ID/BY_LABEL，仅被 inline-18 旧字形兜底设为 ↔/🔧，而 v815 起 CSS 已删除 content:attr(data-ry-icon) 字形通道、按钮 font-size:0 ⇒ 只剩空白方块。修复：mod/ry-icons.js 新增 clipboard 线性 SVG（24×24 网格 / currentColor，与 sheet 施工图图标区分）+ BY_ID tlCalRecallBtn:'clipboard'；index.html 按钮去 emoji、补 aria-label。新增 tests/v1111_toolbar_icons.test.cjs 3 条回归锁；本地/线上 DOM 探针确认 20 个可见按钮全部有 SVG、无 pageerror。 */
 /* VERSION 沿革：v1056-pipe-layer-unify（用户实测「管线有多层数据」：统一工作区两层叠放，管路开关只藏三级层、自动重算后三级层未刷新致 v875 同代抑制失效 → 两套管线叠加。修复：管路开关写入 __ryPipelineLayerVisible 同时控制二级静态管线层；自动重算成功联动刷新三级层（不传 publishToMap）；一级管残留只在三级模式上屏）→
    v1055-auto-regen-legacy-upgrade（用户实测死锁修复：旧档案管线无代际签名，被「无签名不重算」保守条件挡死——改角度/面积后管线纹丝不动。取消隔断：无签名也触发升级重算（首次重算后带签名走正常比对），加失败冷却 FailSig 防 alert 骚扰）→
    v1054-partition-auto-regen（用户拍板「生成施工图在三级之后」：二级移除生成按钮，分区变化自动重算管线（ppRender 签名比对+防抖+逐块态豁免），三级新增 #tlGenerateDiagram 定稿按钮=刷新简图+同步在线地图）→
@@ -1717,7 +1718,7 @@
  */
 
 
-const VERSION = 'v1110-more-always-expanded';
+const VERSION = 'v1111-toolbar-icons';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
