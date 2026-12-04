@@ -4424,6 +4424,8 @@ function tlGenerateDiagramToMap(){
       return;
     }
     if(window.tlSyncGeneratedMapSnapshot()!==true)return;   /* 内部已提示 */
+    /* [v1112] 发布成功：右上「已重排」回执的使命完成，清空（提示语里让人点的就是这颗按钮）。 */
+    try{ if(typeof window.ppClearRegenReceipt==='function') window.ppClearRegenReceipt(); }catch(eRcptClr){ }
     try{ if(window.atShowToast) window.atShowToast('施工图已生成并同步到在线地图'); }catch(eT){ }
     try{ if(window.RyMapHost&&typeof window.RyMapHost.refresh==='function') window.RyMapHost.refresh(); }catch(eR){}
     try{

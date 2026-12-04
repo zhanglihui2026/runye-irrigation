@@ -1493,6 +1493,8 @@
   function ppPushHistory(){
     /* 历史快照只记录撤销点，不代表自动管线已经按当前角度重建。
        pending 只能由成功的自动布管消费；普通编辑/保存动作不得清掉重建要求。 */
+    /* [v1112] 即将发生可撤销变更：右上「已重排」回执随之作废（撤销后它不再代表图面）。 */
+    ppRegenReceipt=null;
     if(!ppState.history)ppState.history=[];
     var snapshot=ppCloneState();
     /* Group operations such as clear-all mutate every member slot while the canvas
@@ -2716,6 +2718,24 @@
        被改过时，两代数据同图自相矛盾（用户实测复现：滴灌带纵向、管线竖直与其平行，
        方向报告还是旧布局的「30 个分区带长超 200m」）。签名不一致就在画布右上常驻
        橙字提示，直到点「生成施工图」清空重算。左上区域是 v251 像素闸门禁区，放右上。 */
+    /* [v1112] 右上避让宽度：右上角常驻「灌溉参数」悬浮面板（#ppParamFloat，DOM 覆盖在画布上），
+       画布文字若照 v1052 的 `width-w-14` 右对齐会被面板盖住右半截。这里量面板左缘相对
+       画布右缘的距离（含 8px 呼吸边），按 canvas 缓冲/CSS 宽度比折算进内部坐标；
+       面板折叠/被拖走/不存在时 avoid=0，行为回到 v1052 原样。警示与回执两段共用。 */
+    function ppTopRightAvoidPx(){
+      var avoid=0;
+      try{
+        var pf=document.getElementById('ppParamFloat');
+        if(pf&&!pf.hidden&&pf.offsetParent!==null){
+          var cr=ppCanvas.getBoundingClientRect(), pr=pf.getBoundingClientRect();
+          if(pr.width>0&&pr.height>0&&pr.left<cr.right&&pr.right>cr.left&&pr.top<cr.bottom&&pr.bottom>cr.top){
+            avoid=Math.max(0,(cr.right-Math.min(pr.left,cr.right))+8);
+            if(cr.width>0)avoid=avoid*(ppCanvas.width/cr.width);
+          }
+        }
+      }catch(eAvoid){}
+      return avoid;
+    }
     (function(){
       try{
         var hasPipes=(ppState.mainPipes&&ppState.mainPipes.length)||(ppState.branchPipes&&ppState.branchPipes.length);
@@ -2724,13 +2744,15 @@
         if(!gen)return;                    /* 旧档案无生成时签名不强判，恢复链另有校验 */
         var cur=ppCurrentCutSignature();
         if(!cur||cur===gen)return;
+        /* [v1112] 分区又变了：上一代「已重排」回执已过时，立即清空，让位给旧版警示。 */
+        ppRegenReceipt=null;
         ppCtx.save();
         ppCtx.font='bold 13px sans-serif';
         /* 文案前 16 字是 v1052/v1083 的锁（「管线为旧分区布局生成，与当前分区不一致」），
            本次只在其后追加「或生成版本已升级」，不得改动前缀。 */
         var msg='⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级 — 请点「更新管路」重排（再点「生成施工图」发布到地图）';
         var w=ppCtx.measureText(msg).width+28;
-        var x=Math.max(10,ppCanvas.width-w-14), y=10;
+        var x=Math.max(10,ppCanvas.width-w-14-ppTopRightAvoidPx()), y=10;
         ppCtx.fillStyle='rgba(255,251,235,.96)';
         ppCtx.strokeStyle='rgba(217,119,6,.8)';
         ppCtx.lineWidth=1.5;
@@ -2742,6 +2764,33 @@
         ppCtx.fillText(msg,x+14,y+20);
         ppCtx.restore();
       }catch(eStale){}
+    })();
+
+    /* [v1112] 重排回执（右上常驻）：自动重算/更新管路成功后由下方设置 ppRegenReceipt，
+       这里逐帧画出来。绿色丸壳与 v1052 橙色警示同位同风格；签名再变时上面那段会把
+       回执清空（警示优先），发布成功后由 inline-09 调 window.ppClearRegenReceipt 清空。 */
+    (function(){
+      try{
+        if(!ppRegenReceipt)return;
+        var lines=Array.isArray(ppRegenReceipt)?ppRegenReceipt:[String(ppRegenReceipt)];
+        ppCtx.save();
+        ppCtx.font='bold 13px sans-serif';
+        var w=0;
+        lines.forEach(function(s){ w=Math.max(w,ppCtx.measureText(s).width); });
+        w+=28;
+        var h=lines.length*20+14;
+        var x=Math.max(10,ppCanvas.width-w-14-ppTopRightAvoidPx()), y=10;
+        ppCtx.fillStyle='rgba(236,253,245,.96)';
+        ppCtx.strokeStyle='rgba(22,163,74,.8)';
+        ppCtx.lineWidth=1.5;
+        ppCtx.beginPath();
+        if(ppCtx.roundRect){ppCtx.roundRect(x,y,w,h,6);}else{ppCtx.rect(x,y,w,h);}
+        ppCtx.fill();ppCtx.stroke();
+        ppCtx.fillStyle='#166534';
+        ppCtx.textAlign='left';
+        lines.forEach(function(s,i){ ppCtx.fillText(s,x+14,y+20+i*20); });
+        ppCtx.restore();
+      }catch(eRcpt){}
     })();
 
     /* [v1054 2026-11-13 用户拍板] 分区变化 → 管线自动重算（「数据唯一性」终极形态：
@@ -2784,12 +2833,23 @@
                 ppState.valves=[];ppState.couplerNodes=[];
                 ppState.hiddenPipes={main:{},branch:{},subbranch:{}};
                 ppState.__ppGenCutSig=null;window.__ryPpGenCutSig=null;
+                ppRegenReceipt=null;              /* [v1112] 管线已清空，旧回执不得残留 */
                 ppRender();
               }catch(eClr){ console.warn('[ppAutoRegen] 失败清空异常',eClr); }
               alert('分区变化后自动布管未完成：'+(window.__runyeSingleL2CommitFailure||'布管或设计提交失败')+'。旧版管线已移除，请调整分区参数后重试。');
               return;
             }
             ppAutoRegenFailSig=null;
+            /* [v1112 用户要求「让它停留在屏幕上」] 重算成功 ⇒ 右上画常驻回执：
+               条数回执一直留在图面，用户能确认「按新角度真的重排了」；
+               下一次分区变化由 ppRender 尾部警示段清空，发布成功由 inline-09 清空。 */
+            try{
+              var nm2=(ppState.mainPipes||[]).length,nb2=(ppState.branchPipes||[]).length,
+                  ns2=(ppState.subBranchPipes||[]).length,nv2=(ppState.valves||[]).length;
+              ppRegenReceipt=['✓ 管线已按新分区自动重排：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
+                              '确认无误后点顶部「生成施工图」发布到在线地图'];
+              ppRender();
+            }catch(eRcptSet){}
             /* [v1056 用户实测「管线有多层数据」] 自动重算后必须同步刷新三级管路图层：
                统一工作区把二级画布与三级图层叠在同一视口，v875 的同代抑制依赖
                tlDiagramData 与 ppState 一致——分区变了三级层还停在上一代，抑制失效
@@ -2815,6 +2875,16 @@
      [v1055] FailSig：失败冷却——同一分区签名下自动重算失败过就不再重试，
      等分区再变化才重试，防止几何异常时每次 render 都弹 alert。 */
   var ppAutoRegenTimer=null, ppAutoRegenRunning=false, ppAutoRegenFailSig=null;
+  /* [v1112 2026-12-04 用户反馈] 「点击分区角度之后，右上角显示的文字怎么一闪而过，让它停留在屏幕上」。
+     病根：改角度 → ppRender 先画出 v1052 的「⚠ 管线为旧分区布局生成…」右上警示，400ms 后
+     自动重算成功、ppRender 再跑，签名对齐 ⇒ 警示被擦掉 ⇒ 用户只看到一段文字一闪而过。
+     修复：自动重算（或手动「更新管路」）成功后，把**回执**画在同一右上位置并常驻——
+     主管/支管/三级/阀门条数 + 「点生成施工图发布」提示，直到 ①分区再变（旧警示接管，回执清空）
+     ②点「生成施工图」发布成功（inline-09 调 window.ppClearRegenReceipt 清空）
+     ③按了历史撤销（ppPushHistory 快照后旧回执不再代表当前图面）。
+     只放 IIFE 内存变量，不进 ppState ⇒ 存档/刷新后不带旧回执，不会误导。 */
+  var ppRegenReceipt=null;
+  window.ppClearRegenReceipt=function(){ ppRegenReceipt=null; };
   var ppRenderBase=ppRender;
   ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} };
   window.ppRender=ppRender;
@@ -4130,6 +4200,13 @@
     var nm=(ppState.mainPipes||[]).length, nb=(ppState.branchPipes||[]).length;
     var ns=(ppState.subBranchPipes||[]).length, nv=(ppState.valves||[]).length;
     var msg='管路已按当前分区角度 '+ppZoneAngle()+'° 重排：主管 '+nm+' 条 / 支管 '+nb+' 条 / 三级 '+ns+' 条 / 阀门 '+nv+' 个。确认无误后点顶部「生成施工图」同步到在线地图。';
+    /* [v1112 用户要求「让它停留在屏幕上」] 手动回执同样画成右上常驻绿色回执
+       （此前只走 window.atShowToast——该通道在「分区与管路」页不可见），本次落到图面。 */
+    try{
+      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
+                      '确认无误后点顶部「生成施工图」同步到在线地图'];
+      ppRender();
+    }catch(eRcptSet){}
     try{ if(typeof window.atShowToast==='function') window.atShowToast(msg); else console.info('[ppUpdatePipes] '+msg); }catch(eMsg){}
     return true;
   }
