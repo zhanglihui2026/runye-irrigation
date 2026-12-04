@@ -2744,6 +2744,9 @@
       }catch(eAvoid){}
       return avoid;
     }
+    /* [v1116] 宽限显示标志：重算完成后的宽限期内继续画橙色警示原文（见上方 v1116 注释），
+       期满换绿色回执。本变量由下方警示块赋值、回执块消费。 */
+    var ppStaleGraceShow=false;
     (function(){
       try{
         var hasPipes=(ppState.mainPipes&&ppState.mainPipes.length)||(ppState.branchPipes&&ppState.branchPipes.length);
@@ -2751,7 +2754,16 @@
         var gen=ppState.__ppGenCutSig;
         if(!gen)return;                    /* 旧档案无生成时签名不强判，恢复链另有校验 */
         var cur=ppCurrentCutSignature();
-        if(!cur||cur===gen)return;
+        if(!cur)return;
+        var mismatched=(cur!==gen);
+        if(!mismatched){
+          /* [v1116 用户要求「橙色文字要显示出来」] 刚完成重算的宽限期内继续显示橙色
+             警示原文；期满由 ppScheduleGraceRender 的定时器触发重绘，换成绿色回执。 */
+          if(ppRegenReceipt&&ppRegenDoneAt!=null&&(performance.now()-ppRegenDoneAt)<PP_STALE_GRACE_MS){
+            ppStaleGraceShow=true;
+          }
+          return;
+        }
         /* [v1112] 分区又变了：上一代「已重排」回执已过时，立即清空，让位给旧版警示。 */
         ppRegenReceipt=null;
         ppCtx.save();
@@ -2779,7 +2791,8 @@
        回执清空（警示优先），发布成功后由 inline-09 调 window.ppClearRegenReceipt 清空。 */
     (function(){
       try{
-        if(!ppRegenReceipt)return;
+        /* [v1116] 宽限期内橙色警示占据右上，回执让位（期满定时器重绘后回执接管）。 */
+        if(!ppRegenReceipt||ppStaleGraceShow)return;
         var lines=Array.isArray(ppRegenReceipt)?ppRegenReceipt:[String(ppRegenReceipt)];
         ppCtx.save();
         ppCtx.font='bold 13px sans-serif';
@@ -2856,6 +2869,8 @@
                   ns2=(ppState.subBranchPipes||[]).length,nv2=(ppState.valves||[]).length;
               ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
                               '确认无误后点顶部「生成施工图」发布到在线地图'];
+              /* [v1116] 橙色警示宽限期起点 + 期满定时换绿色回执 */
+              ppRegenDoneAt=performance.now(); ppScheduleGraceRender();
               ppRender();
             }catch(eRcptSet){}
             /* [v1056 用户实测「管线有多层数据」] 自动重算后必须同步刷新三级管路图层：
@@ -2892,7 +2907,16 @@
      ③按了历史撤销（ppPushHistory 快照后旧回执不再代表当前图面）。
      只放 IIFE 内存变量，不进 ppState ⇒ 存档/刷新后不带旧回执，不会误导。 */
   var ppRegenReceipt=null;
-  window.ppClearRegenReceipt=function(){ ppRegenReceipt=null; };
+  window.ppClearRegenReceipt=function(){ ppRegenReceipt=null; ppRegenDoneAt=null; if(ppGraceTimer){clearTimeout(ppGraceTimer);ppGraceTimer=null;} };
+  /* [v1116 2026-12-05 用户反馈] 「先转分区角度之后，有一段橙色文字一闪而过，那个要显示出来」。
+     那段橙色文字 = v1052 右上警示原文；v1112 的绿色回执虽然常驻，但替换太快，警示本身
+     还是读不到。改为**宽限显示**：重算成功后的 PP_STALE_GRACE_MS 内继续画橙色警示原文
+     （让人来得及读完），期满由定时器触发一次重绘，换成绿色「已重排」回执。 */
+  var PP_STALE_GRACE_MS=6000, ppRegenDoneAt=null, ppGraceTimer=null;
+  function ppScheduleGraceRender(){
+    if(ppGraceTimer)clearTimeout(ppGraceTimer);
+    ppGraceTimer=setTimeout(function(){ ppGraceTimer=null; try{ppRender();}catch(eGrace){} },PP_STALE_GRACE_MS+150);
+  }
   var ppRenderBase=ppRender;
   ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} };
   window.ppRender=ppRender;
@@ -4261,6 +4285,8 @@
     try{
       ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
                       '确认无误后点顶部「生成施工图」同步到在线地图'];
+      /* [v1116] 橙色警示宽限期起点 + 期满定时换绿色回执 */
+      ppRegenDoneAt=performance.now(); ppScheduleGraceRender();
       ppRender();
     }catch(eRcptSet){}
     try{ if(typeof window.atShowToast==='function') window.atShowToast(msg); else console.info('[ppUpdatePipes] '+msg); }catch(eMsg){}

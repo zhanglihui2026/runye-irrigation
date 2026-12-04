@@ -34,7 +34,9 @@ console.log('[v1112_zone_angle_receipt]');
 
 /* ---------- ① 回执状态与清空 API ---------- */
 ok('回执变量 ppRegenReceipt 只放 IIFE 内存（不进 ppState，存档不带旧回执）', () => {
-  assert.ok(/var ppRegenReceipt=null;\n\s*window\.ppClearRegenReceipt=function\(\)\{ ppRegenReceipt=null; \};/.test(pe),
+  /* [v1116 口径移交] ppClearRegenReceipt 清场体扩展为同时清宽限期（ppRegenDoneAt/ppGraceTimer），
+     断言从逐字匹配放宽为「声明对存在 + 清场体里确实清 ppRegenReceipt」。 */
+  assert.ok(/var ppRegenReceipt=null;\n\s*window\.ppClearRegenReceipt=function\(\)\{[\s\S]{0,200}?ppRegenReceipt=null;/.test(pe),
     '缺「var ppRegenReceipt=null; + window.ppClearRegenReceipt」声明对');
   assert.ok(!/ppState\.ppRegenReceipt/.test(pe), '回执不得写进 ppState（会随存档持久化误导恢复链）');
 });
@@ -54,7 +56,9 @@ ok('手动「更新管路」成功后同样画常驻回执（含当前角度与�
     'ppUpdatePipesNow 成功路径缺回执');
   /* 设置回执后必须补一次渲染，否则回执要等下一次无关 render 才出现 */
   const seg = pe.slice(pe.indexOf('function ppUpdatePipesNow'), pe.indexOf('function ppUpdatePipesNow') + 3000);
-  assert.ok(/ppRegenReceipt=\[[\s\S]*?\];\s*ppRender\(\);/.test(seg), '手动路径设回执后未立即 ppRender()');
+  /* [v1116 口径移交] 设回执后先记宽限起点并安排定时重绘（ppRegenDoneAt/ppScheduleGraceRender），
+     随后仍保留立即 ppRender() —— 断言允许中间插入宽限记账语句。 */
+  assert.ok(/ppRegenReceipt=\[[\s\S]*?\];[\s\S]{0,200}?ppRender\(\);/.test(seg), '手动路径设回执后未立即 ppRender()');
 });
 
 /* ---------- ③ 四条清空路径 ---------- */
