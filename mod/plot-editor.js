@@ -47,6 +47,10 @@
     couplerNodes:[],
     nextPipeId:1,
     zoneRotated:false,
+    /* [v1114 用户要求] 主管转向：false=主管∥支管（与支管同线平行布置，现状）；
+       true=主管旋转 90°，与支管垂直（∥ 滴灌带）。推导次序不变：先滴灌带、再支管、
+       最后主管 —— 本开关只改主管走向，滴灌带与支管方向不受影响。 */
+    mainDirRot:false,
     zoneAngleDeg:0,
     zoom:1, panX:0, panY:0, isPanning:false, panStartX:0, panStartY:0,
     cutOverrides:{x:{},y:{}},
@@ -976,7 +980,7 @@
    */
   var PP_SLOT_KEYS=['polyPts','mainPipes','branchPipes','subBranchPipes','source','valves',
     'pipeIds','nextPipeId','hiddenPipes','cutOverrides','cutSnap','partitionCuts','mergePreview','areaLocked',
-    'zoneRotated','zoneAngleDeg','zoneAuto','couplerNodes'];
+    'zoneRotated','zoneAngleDeg','zoneAuto','couplerNodes','mainDirRot'];
   /* [v913-coupler-nodes] couplerNodes = 接驳节点参数（[{pipeKey:'m1', s:米}]，每主管至多 1 条）。
      s 以 tlDiagramData.mainPipes（世界米）折线为基准；四接入点（成员槽/提交检测/ppGetState/
      ppSetState）全部显式接线，事务/undo 零新代码（进 ppState 后由 preimage/after 自动覆盖）。
@@ -1092,7 +1096,7 @@
       pipeIds:{main:[],branch:[],subbranch:[]},nextPipeId:1,
       hiddenPipes:{main:{},branch:{},subbranch:{}},
       cutOverrides:{x:{},y:{}},cutSnap:{sig:'',x:null,y:null},partitionCuts:null,mergePreview:null,areaLocked:false,
-      zoneRotated:false,zoneAngleDeg:0,zoneAuto:true,couplerNodes:[]
+      zoneRotated:false,zoneAngleDeg:0,zoneAuto:true,couplerNodes:[],mainDirRot:false
     };
   }
 
@@ -1137,6 +1141,7 @@
                 /* couplerNodes 目前属于二级规划附属状态，不在 canonical 绘图模型字段内；
                    canonical 投影恢复几何时，从同一地块档案的设计侧车字段一并带回。 */
                 projected.snapshot.pipePlan.couplerNodes=Array.isArray(d.design.couplerNodes)?d.design.couplerNodes:[];
+                projected.snapshot.pipePlan.mainDirRot=!!d.design.mainDirRot;   /* [v1114] 主管转向侧车字段 */
                 list.push({design:projected.snapshot.pipePlan,strict:false,canonical:true});
               }
             }else list.push({design:d.design,strict:false,canonical:false});
@@ -1222,6 +1227,7 @@
       slot.zoneRotated=!!d.zoneRotated;
       slot.zoneAngleDeg=isFinite(Number(d.zoneAngleDeg))?Number(d.zoneAngleDeg):(slot.zoneRotated?90:0);
       slot.zoneAuto=d.zoneAuto!==false;
+      slot.mainDirRot=!!d.mainDirRot;   /* [v1114] 主管转向随块档案继承 */
       /* 保底裁回环内，并同步重建ID/隐藏映射，避免裁剪改变管线数量后错配。 */
       try{ppClipSlotPipesToRing(slot,ring);}catch(eClip){ }
       return slot;
@@ -1484,6 +1490,7 @@
         y:(ppState.cutSnap&&ppState.cutSnap.y)?ppState.cutSnap.y.slice():null
       },
       zoneAngleDeg:ppZoneAngle(),zoneRotated:!!ppState.zoneRotated,areaLocked:!!ppState.areaLocked,
+      mainDirRot:!!ppState.mainDirRot,   /* [v1114] undo 快照带主管转向 */
       zoneAuto:ppState.zoneAuto!==false,
       /* [v913] undo 快照必须带接驳节点参数——手工字段清单，漏加即 undo 不回退节点 */
       couplerNodes:JSON.parse(JSON.stringify(ppState.couplerNodes||[]))
@@ -1536,6 +1543,7 @@
     };
     ppState.zoneAngleDeg=isFinite(Number(snap.zoneAngleDeg))?Number(snap.zoneAngleDeg):(snap.zoneRotated?90:0);
     ppState.zoneRotated=!!snap.zoneRotated;
+    ppState.mainDirRot=!!snap.mainDirRot;   /* [v1114] undo 回填主管转向（旧条目无字段 ⇒ false） */
     ppState.areaLocked=!!snap.areaLocked;
     /* [v913] undo 恢复接驳节点参数：旧历史条目无此字段 ⇒ 恢复为空数组（节点尚未创建，语义正确） */
     ppState.couplerNodes=JSON.parse(JSON.stringify(snap.couplerNodes||[]));
@@ -1807,7 +1815,7 @@
       /* 管线几何策略也是生成代际的一部分：旧版端点有意缩进分区边界，
          新版要求主管/支管到达分区边缘；策略签名变化后，旧存档自动重生成。 */
       /* 旋转分区双坐标框修正后，旧存档虽有同一切线签名，管段仍可能整体错位。 */
-      return ppGetZoneCutSignature(b,ppGetZoneLayout(b,n))+'|pipeEnds=zone-edge-v1|pipeFrame=rotated-zone-v2';
+      return ppGetZoneCutSignature(b,ppGetZoneLayout(b,n))+'|pipeEnds=zone-edge-v1|pipeFrame=rotated-zone-v2'+(ppState.mainDirRot?'|mainRot=1':'');
     }catch(e){return null;}
   }
   window.ppCurrentCutSignature=ppCurrentCutSignature;
@@ -2846,7 +2854,7 @@
             try{
               var nm2=(ppState.mainPipes||[]).length,nb2=(ppState.branchPipes||[]).length,
                   ns2=(ppState.subBranchPipes||[]).length,nv2=(ppState.valves||[]).length;
-              ppRegenReceipt=['✓ 管线已按新分区自动重排：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
+              ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
                               '确认无误后点顶部「生成施工图」发布到在线地图'];
               ppRender();
             }catch(eRcptSet){}
@@ -3804,8 +3812,29 @@
               out.branch.length = branchStart;
               pushSeg(out.branch, { x: centerX, y: zy }, { x: centerX, y: zy + zoneH });
             }
-            for (var bm = branchStart; bm < out.branch.length; bm++) {
-              out.main.push(out.branch[bm].map(function (p) { return { x: p.x, y: p.y }; }));
+            /* [v1114 用户要求「主管的方向可以调整的，旋转九十度」] 推导次序固定：
+               先滴灌带（tapeAxisOf 定带轴）→ 再支管（⊥ 带，上方已生成）→ 最后主管。
+               mainDirRot=false（默认）：主管与支管同线（主干线=支管克隆口径不变）；
+               mainDirRot=true：主管旋转 90° ⇒ 与支管垂直（∥ 滴灌带），走本行统一
+               中心线（rowLineY，跨分区自然连成一条横向主管）；本分区裁剪后过短
+               才回退本分区形心横线。阀门仍在分区中心（主管×支管交汇处）。 */
+            if (ppState.mainDirRot) {
+              var mainYv = (rowLineY[zr] != null) ? rowLineY[zr] : centerY;
+              var mainStartV = out.main.length;
+              pushSeg(out.main, { x: zx, y: mainYv }, { x: zx + zoneW, y: mainYv });
+              var hMainLenV = 0;
+              for (var mv0 = mainStartV; mv0 < out.main.length; mv0++) {
+                var mvA = out.main[mv0][0], mvB = out.main[mv0][out.main[mv0].length - 1];
+                hMainLenV += Math.sqrt((mvB.x - mvA.x) * (mvB.x - mvA.x) + (mvB.y - mvA.y) * (mvB.y - mvA.y));
+              }
+              if (hMainLenV < zoneW * 0.5) {
+                out.main.length = mainStartV;
+                pushSeg(out.main, { x: zx, y: centerY }, { x: zx + zoneW, y: centerY });
+              }
+            } else {
+              for (var bm = branchStart; bm < out.branch.length; bm++) {
+                out.main.push(out.branch[bm].map(function (p) { return { x: p.x, y: p.y }; }));
+              }
             }
             if (ppInPipePlot({ x: centerX, y: centerY })) out.valves.push({ x: centerX, y: centerY });
             // Three-level: sub-branch pipes perpendicular to branch (horizontal)
@@ -3832,8 +3861,25 @@
               out.branch.length = branchStartH;
               pushSeg(out.branch, { x: zx, y: centerY }, { x: zx + zoneW, y: centerY });
             }
-            for (var bmH = branchStartH; bmH < out.branch.length; bmH++) {
-              out.main.push(out.branch[bmH].map(function (p) { return { x: p.x, y: p.y }; }));
+            /* [v1114] 对称分支：支管沿 x 时，主管旋转 90° ⇒ 与支管垂直（⊥ 带），
+               走本列统一中心线（colLineX，跨分区连成一条纵向主管）。 */
+            if (ppState.mainDirRot) {
+              var mainXh = (colLineX[zc] != null) ? colLineX[zc] : centerX;
+              var mainStartH = out.main.length;
+              pushSeg(out.main, { x: mainXh, y: zy }, { x: mainXh, y: zy + zoneH });
+              var vMainLenH = 0;
+              for (var mh0 = mainStartH; mh0 < out.main.length; mh0++) {
+                var mhA = out.main[mh0][0], mhB = out.main[mh0][out.main[mh0].length - 1];
+                vMainLenH += Math.sqrt((mhB.x - mhA.x) * (mhB.x - mhA.x) + (mhB.y - mhA.y) * (mhB.y - mhA.y));
+              }
+              if (vMainLenH < zoneH * 0.5) {
+                out.main.length = mainStartH;
+                pushSeg(out.main, { x: centerX, y: zy }, { x: centerX, y: zy + zoneH });
+              }
+            } else {
+              for (var bmH = branchStartH; bmH < out.branch.length; bmH++) {
+                out.main.push(out.branch[bmH].map(function (p) { return { x: p.x, y: p.y }; }));
+              }
             }
             if (ppInPipePlot({ x: centerX, y: centerY })) out.valves.push({ x: centerX, y: centerY });
             // Three-level: sub-branch pipes perpendicular to branch (vertical)
@@ -4197,13 +4243,23 @@
       return false;
     }
     ppAutoRegenFailSig=null;          /* 手动成功即解除冷却，后续自动链恢复 */
+    /* [v1114 实测修复] 手动重排后同步刷新三级图层：tlAutoGenerate 原本只挂在
+       400ms 防抖自动链的尾部（本文件 ppRender 尾部定时器路径），「更新管路」与
+       「主管转向」直调 ppAutoGeneratePipes ⇒ tlDiagramData 停在上一代——实测
+       主管转向后 dd.mainPipes 仍横向、三级水力/左下长度/材料全读旧走向。
+       v1083 注释声称的「并立刻刷新三级图层」从未真正发生，这里补上同款调用。 */
+    try{
+      if(window.measuredPolygon&&window.measuredPolygon.length>=3&&typeof window.tlAutoGenerate==='function'){
+        window.tlAutoGenerate({scroll:false,rethrowError:true});
+      }
+    }catch(eTlSync){ console.warn('[ppUpdatePipes] 三级图层同步刷新失败',eTlSync); }
     var nm=(ppState.mainPipes||[]).length, nb=(ppState.branchPipes||[]).length;
     var ns=(ppState.subBranchPipes||[]).length, nv=(ppState.valves||[]).length;
-    var msg='管路已按当前分区角度 '+ppZoneAngle()+'° 重排：主管 '+nm+' 条 / 支管 '+nb+' 条 / 三级 '+ns+' 条 / 阀门 '+nv+' 个。确认无误后点顶部「生成施工图」同步到在线地图。';
+    var msg='管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' 条 / 支管 '+nb+' 条 / 三级 '+ns+' 条 / 阀门 '+nv+' 个。确认无误后点顶部「生成施工图」同步到在线地图。';
     /* [v1112 用户要求「让它停留在屏幕上」] 手动回执同样画成右上常驻绿色回执
        （此前只走 window.atShowToast——该通道在「分区与管路」页不可见），本次落到图面。 */
     try{
-      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
+      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
                       '确认无误后点顶部「生成施工图」同步到在线地图'];
       ppRender();
     }catch(eRcptSet){}
@@ -4217,6 +4273,31 @@
   });
   /* [v1083] 「更新管路」绑定：必须判空——DOM 被删而绑定留着会抛 TypeError
      中断整个编辑器初始化（v804「重新分区」就是这么炸的）。 */
+  /* [v1114] 「主管转向」绑定：点一下切换 ∥支管 / ⊥支管，立即按新方向重排主管
+     （与「更新管路」同一条确定路径 ppUpdatePipesNow：事务/空结果保护/回执），
+     不发布地图——定稿仍走顶部「生成施工图」。绑定必须判空（v804 同款坑）。 */
+  (function bindMainDirToggle(){
+    var btn=document.getElementById('ppMainDirBtn');
+    if(!btn)return;
+    function syncMainDirBtn(){
+      var rot=!!ppState.mainDirRot;
+      btn.textContent=rot?'主管⊥支管':'主管∥支管';
+      btn.title=rot
+        ?'主管方向：垂直于支管（沿滴灌带方向，已旋转 90°）。点此转回与支管平行。'
+        :'主管方向：与支管平行（与支管同线布置）。点此旋转 90°——主管变为垂直于支管、沿滴灌带方向；滴灌带与支管方向不受影响。';
+      btn.setAttribute('aria-label',rot?'主管转向：当前垂直于支管，点此转回平行':'主管转向：当前平行于支管，点此旋转90°');
+    }
+    btn.addEventListener('click',function(){
+      if(!ppState.polyPts||ppState.polyPts.length<3){alert('请先到「在线地图」画框并回传地块');return;}
+      ppPushHistory();          /* 与分区角度同款：可撤销 */
+      ppState.mainDirRot=!ppState.mainDirRot;
+      syncMainDirBtn();
+      ppUpdatePipesNow();       /* 确定性重排 + 常驻回执，不推地图 */
+    });
+    syncMainDirBtn();
+    window.ppSyncMainDirBtn=syncMainDirBtn;
+  })();
+
   (function bindUpdatePipes(){
     var btn=document.getElementById('ppUpdatePipes');
     if(!btn)return;
@@ -6065,6 +6146,7 @@
       areaLocked:!!ppState.areaLocked,
       zoneRotated:!!ppState.zoneRotated,
       zoneAngleDeg:ppZoneAngle(),
+      mainDirRot:!!ppState.mainDirRot,   /* [v1114] 主管转向随存档走 */
       zoneAuto:ppState.zoneAuto!==false,
       /* [v913-coupler-nodes] 白名单式构造——漏加此行则节点参数永远进不了存档与提交快照。 */
       couplerNodes:JSON.parse(JSON.stringify(ppState.couplerNodes||[])),
@@ -6161,6 +6243,7 @@
     ppState.zoneRotated=!!saved.zoneRotated;
     ppState.zoneAngleDeg=isFinite(Number(saved.zoneAngleDeg))?Number(saved.zoneAngleDeg):(ppState.zoneRotated?90:0);
     /* 旧存档里的地块旋转值不再应用；设计几何始终使用原始地块坐标。 */
+    ppState.mainDirRot=!!saved.mainDirRot;   /* [v1114] 主管转向回填（旧存档无字段 ⇒ false） */
     if(typeof saved.zoneAuto==='boolean')ppState.zoneAuto=saved.zoneAuto;
     /* [v913-coupler-nodes] 接驳节点参数回填：非法项（缺 pipeKey/s 或非正 s）直接丢弃，
        旧存档无此字段 ⇒ 自然回退 []，零迁移成本。 */

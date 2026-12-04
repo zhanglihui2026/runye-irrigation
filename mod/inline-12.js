@@ -557,6 +557,7 @@
           nextPipeId:pp.nextPipeId||1,
           areaLocked:!!pp.areaLocked,
           zoneRotated:!!pp.zoneRotated,
+          mainDirRot:!!pp.mainDirRot,   /* [v1114] 主管转向随块档案留档（旧档案无字段 ⇒ false） */
           zoneAngleDeg:isFinite(Number(pp.zoneAngleDeg))?Number(pp.zoneAngleDeg):(pp.zoneRotated?90:0),
           zoneAuto:pp.zoneAuto!==false
         }
