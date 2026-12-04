@@ -20,8 +20,6 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 
 const pe = read('mod/plot-editor.js');
 const i12 = read('mod/inline-12.js');
-const html = read('index.html');
-const sw = read('sw.js');
 
 let passed = 0;
 function ok(name, fn) {
@@ -82,7 +80,7 @@ ok('切割签名追加 |mainRot=1 ⇒ 切换即触发自动重算与旧代警示
   assert.ok(pe.includes("+'|pipeEnds=zone-edge-v1|pipeFrame=rotated-zone-v2'+(ppState.mainDirRot?'|mainRot=1':'');"), '签名未含 mainRot');
 });
 ok('快捷条新按钮 #ppMainDirBtn 存在且绑定判空（v804 同款坑防护）', () => {
-  assert.ok(html.includes('id="ppMainDirBtn"'), 'index.html 缺按钮');
+  assert.ok(read('index.html').includes('id="ppMainDirBtn"'), 'index.html 缺按钮');
   assert.ok(/var btn=document\.getElementById\('ppMainDirBtn'\);\n    if\(!btn\)return;/.test(pe), '绑定未判空');
   assert.ok(pe.includes("btn.textContent=rot?'主管⊥支管':'主管∥支管';"), '按钮文案未随状态切换');
   assert.ok(pe.includes('ppUpdatePipesNow();       /* 确定性重排 + 常驻回执，不推地图 */'), '切换未走确定重排路径');
@@ -91,15 +89,8 @@ ok('回执文案带主管方向（∥/⊥）——自动与手动两条路径', 
   assert.ok(pe.includes("（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）"), '回执未带方向');
 });
 
-/* ---------- ⑤ 版本串 ---------- */
-ok('sw.js VERSION = v1114-main-dir-rotate，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1114-main-dir-rotate';/.test(sw), 'sw.js VERSION 未抬到 v1114');
-  assert.ok(sw.includes('[v1114-main-dir-rotate]'), 'sw.js 缺 v1114 沿革注释');
-});
-ok('index.html 26 处版本串抬到 1114 且无 1113 残留', () => {
-  assert.strictEqual((html.match(/1114-main-dir-rotate/g) || []).length, 26,
-    'index.html v1114 版本串应为 26 处');
-  assert.ok(!html.includes('1113-plot-bubble-label'), 'index.html 仍有 v1113 残留');
-});
+/* ---------- 版本串 ----------
+   [2026-12-05 v1115 起改口径] 版本串断言只由**当前版本**的测试持有（现为
+   tests/v1115_bubble_send_design.test.cjs）；本测试保留主管转向行为锁。 */
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));
