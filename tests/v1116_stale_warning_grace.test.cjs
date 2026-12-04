@@ -37,8 +37,12 @@ ok('宽限期常量与状态：PP_STALE_GRACE_MS=6000 / ppRegenDoneAt / ppSchedu
   assert.ok(pe.includes('function ppScheduleGraceRender(){'), '缺定时重排函数');
 });
 ok('签名一致但处于宽限期 ⇒ 继续画橙色警示原文（ppStaleGraceShow=true）', () => {
-  assert.ok(/if\(ppRegenReceipt&&ppRegenDoneAt!=null&&\(performance\.now\(\)-ppRegenDoneAt\)<PP_STALE_GRACE_MS\)\{\s*ppStaleGraceShow=true;\s*\}/.test(pe),
-    '宽限期判定缺失');
+  /* 宽限判定：inGrace = 签名一致 && 有回执 && 未超 PP_STALE_GRACE_MS */
+  assert.ok(/var inGrace=\(!mismatched&&ppRegenReceipt&&ppRegenDoneAt!=null&&\(performance\.now\(\)-ppRegenDoneAt\)<PP_STALE_GRACE_MS\);/.test(pe),
+    '宽限期判定（inGrace）缺失');
+  /* 宽限期内必须落到警示绘制（不能只设标记就 return——实测曾因此整轮空白） */
+  assert.ok(/if\(!mismatched\)\{\s*ppStaleGraceShow=true;[\s\S]{0,120}?else\{[\s\S]{0,160}?ppRegenReceipt=null;/.test(pe),
+    '宽限/失配分流缺失（上方正则已同时锁定：清回执只发生在 else 失配分支）');
 });
 ok('宽限期内绿色回执让位（期满由定时重绘接管）', () => {
   assert.ok(pe.includes('if(!ppRegenReceipt||ppStaleGraceShow)return;'), '回执块未让位');

@@ -2756,16 +2756,17 @@
         var cur=ppCurrentCutSignature();
         if(!cur)return;
         var mismatched=(cur!==gen);
+        /* [v1116 用户要求「橙色文字要显示出来」] 刚完成重算的宽限期内继续显示橙色
+           警示原文（让人来得及读完）；期满由 ppScheduleGraceRender 的定时器触发重绘，
+           换成绿色回执。宽限期内回执**不清空**（仍代表当前图面，期满即恢复显示）。 */
+        var inGrace=(!mismatched&&ppRegenReceipt&&ppRegenDoneAt!=null&&(performance.now()-ppRegenDoneAt)<PP_STALE_GRACE_MS);
+        if(!mismatched&&!inGrace)return;   /* 签名对齐且不在宽限期：什么都不画 */
         if(!mismatched){
-          /* [v1116 用户要求「橙色文字要显示出来」] 刚完成重算的宽限期内继续显示橙色
-             警示原文；期满由 ppScheduleGraceRender 的定时器触发重绘，换成绿色回执。 */
-          if(ppRegenReceipt&&ppRegenDoneAt!=null&&(performance.now()-ppRegenDoneAt)<PP_STALE_GRACE_MS){
-            ppStaleGraceShow=true;
-          }
-          return;
+          ppStaleGraceShow=true;           /* 宽限期：警示原文接管本轮绘制，回执让位 */
+        }else{
+          /* [v1112] 分区又变了：上一代「已重排」回执已过时，立即清空，让位给旧版警示。 */
+          ppRegenReceipt=null;
         }
-        /* [v1112] 分区又变了：上一代「已重排」回执已过时，立即清空，让位给旧版警示。 */
-        ppRegenReceipt=null;
         ppCtx.save();
         ppCtx.font='bold 13px sans-serif';
         /* 文案前 16 字是 v1052/v1083 的锁（「管线为旧分区布局生成，与当前分区不一致」），
