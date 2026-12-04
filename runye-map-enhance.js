@@ -776,7 +776,9 @@
           /* [NEW MODULE: 地形模块 v286f] 弹窗回传按钮组：opts 回调跨作用域调页面局部函数， */
           /* 卸载 = 删除本按钮组 + onPopupOpen 里 rymSendDesign/rymSendTerrain 两段绑定。 */
           '<div style="margin-top:6px;display:flex;gap:4px">' +
-          '<button id="rymSendDesign" style="flex:1;padding:3px 6px;background:#15803d;color:#fff;border:0;cursor:pointer;font-size:11.5px">回传地块绘制</button>' +
+          /* [v1113 2026-12-04 用户要求] 按钮名「回传地块绘制」→「分区与管路绘制」：
+             回传目的地就是「分区与管路」页，按用户截图箭头指示更名；id/回调不变。 */
+          '<button id="rymSendDesign" style="flex:1;padding:3px 6px;background:#15803d;color:#fff;border:0;cursor:pointer;font-size:11.5px">分区与管路绘制</button>' +
           '<button id="rymSendTerrain" style="flex:1;padding:3px 6px;background:#fff;color:#15803d;border:1px solid #15803d;cursor:pointer;font-size:11.5px">回传地形模块</button>' +
           '</div>' +
           /* [NEW MODULE: 地块删除 v352] 弹窗删除按钮（confirm 二次确认；成组地块连同子地块一起删）。 */

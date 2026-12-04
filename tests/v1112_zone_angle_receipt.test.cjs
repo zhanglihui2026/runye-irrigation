@@ -23,12 +23,6 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 
 const pe = read('mod/plot-editor.js');
 const i09 = read('mod/inline-09.js');
-const sw = read('sw.js');
-const html = read('index.html');
-const bootstrap = read('core/bootstrap.js');
-const terrain = read('terrain/index.html');
-const assembly = read('管路接驳拼装.html');
-const driptape = read('耐特菲姆滴灌带长度查询器.html');
 
 let passed = 0;
 function ok(name, fn) {
@@ -102,22 +96,9 @@ ok('v1052 警示前缀保持不变（历史测试锁依赖）', () => {
   assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"), 'v1052 警示文案被改动');
 });
 
-/* ---------- ⑥ 版本串 ---------- */
-ok('sw.js VERSION = v1112-zone-angle-receipt，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1112-zone-angle-receipt';/.test(sw), 'sw.js VERSION 未抬到 v1112');
-  assert.ok(sw.includes('[v1112-zone-angle-receipt]'), 'sw.js 缺 v1112 沿革注释');
-});
-ok('index.html 26 处版本串全部抬到 1112，且无 1111 残留', () => {
-  const n1112 = (html.match(/1112-zone-angle-receipt/g) || []).length;
-  const n1111 = (html.match(/1111-toolbar-icons/g) || []).length;
-  assert.strictEqual(n1112, 26, 'index.html v1112 版本串应为 26 处，实际 ' + n1112);
-  assert.strictEqual(n1111, 0, 'index.html 仍有 ' + n1111 + ' 处 v1111 残留');
-});
-ok('bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串同步', () => {
-  assert.ok(bootstrap.includes('1112-zone-angle-receipt'), 'core/bootstrap.js 未同步');
-  assert.ok(terrain.includes('1112-zone-angle-receipt'), 'terrain/index.html 未同步');
-  assert.ok(assembly.includes('1112-zone-angle-receipt'), '管路接驳拼装.html 未同步');
-  assert.ok(driptape.includes('1112-zone-angle-receipt'), '耐特菲姆滴灌带长度查询器.html 未同步');
-});
+/* ---------- ⑥ 版本串 ----------
+   [2026-12-04 v1113 起改口径] 版本串断言只由**当前版本**的测试持有（现为
+   tests/v1113_zone_draw_label.test.cjs）；本测试保留回执行为锁，不再钉死版本串，
+   否则每次抬版本上一个测试都会假红。 */
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));

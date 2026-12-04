@@ -1719,7 +1719,8 @@
 
 
 /* [v1112-zone-angle-receipt] 2026-12-04 用户反馈「分区与管路页面中，点击分区角度之后，右上角显示的文字怎么一闪而过，让它停留在屏幕上吧」。考证：那段文字是 v1052 画布右上「⚠ 管线为旧分区布局生成…」警示——改角度后 ppRender 先画它，400ms 防抖自动重算成功、签名对齐 ⇒ 警示被擦掉，只剩一闪而过；且 v1083 设计的 window.atShowToast 回执在「分区与管路」页双重死亡（atShowToast 未导出到 window + #atToast 挂在 display:none 的 #areaTool 里），成功反馈完全不可见。修复（mod/plot-editor.js）：自动重算/手动「更新管路」成功后在画布右上画**常驻绿色回执**「✓ 管线已按新分区自动重排：主管 N / 支管 N / 三级 N / 阀门 N + 发布提示」，新增 ppTopRightAvoidPx() 按 #ppParamFloat 实际矩形避让（警示同享，否则被面板盖住右半截）；清空仅三条路——分区再变（警示接管）、发布成功（inline-09 tlGenerateDiagramToMap 调 window.ppClearRegenReceipt）、历史快照/失败清空。回执只放 IIFE 内存不进 ppState，存档不带旧回执。新增 tests/v1112_zone_angle_receipt.test.cjs 15 条回归锁；本地 playwright 验证：+90° 后回执常驻可见、条数正确、不被面板遮挡。 */
-const VERSION = 'v1112-zone-angle-receipt';
+/* [v1113-plot-bubble-label] 2026-12-04 用户截图箭头指向在线地图地块气泡里的「回传地块绘制」按钮，要求改名为「分区与管路绘制」（回传目的地就是「分区与管路」页）。落点仅 runye-map-enhance.js popupHtml 的 #rymSendDesign 一处用户可见文案，id/绑定链/功能不变；mod/online-map.js 的「// 回传地块绘制」注释是 plot_merge.smoke / plot_transfer 测试的 indexOf 锚点，保持原样。新增 tests/v1113_zone_draw_label.test.cjs 6 条回归锁。 */
+const VERSION = 'v1113-plot-bubble-label';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
