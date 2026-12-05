@@ -57,7 +57,7 @@ ok('面板定位锚定 pp 画布左上，画布不在场自动隐藏', () => {
 });
 
 ok('签名不一致 ⇒ 面板 refresh 清空旧回执并显示 v1052 警示原文（前缀锁）', () => {
-  assert.ok(/var mismatched=!!\(hasPipes&&gen&&cur&&cur!==gen\);\s*if\(mismatched\)\{\s*ppRegenReceipt=null; ppRegenDoneAt=null;/.test(pe),
+  assert.ok(/var mismatched=!!\(hasPipes&&gen&&cur&&cur!==gen\);\s*if\(mismatched\)\{\s*ppRegenReceipt=null;/.test(pe),
     'refresh 缺失配清回执');
   assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"), 'v1052 警示文案被改动');
 });

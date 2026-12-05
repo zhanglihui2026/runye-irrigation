@@ -34,7 +34,7 @@ console.log('[v1112_zone_angle_receipt]');
 
 /* ---------- ① 回执状态与清空 API ---------- */
 ok('回执变量 ppRegenReceipt 只放 IIFE 内存（不进 ppState，存档不带旧回执）', () => {
-  /* [v1116 口径移交] ppClearRegenReceipt 清场体扩展为同时清宽限期（ppRegenDoneAt/ppGraceTimer），
+  /* [v1116→v1120 口径移交] ppClearRegenReceipt 清场体随版本演进（v1120 起无宽限期），
      断言从逐字匹配放宽为「声明对存在 + 清场体里确实清 ppRegenReceipt」。 */
   assert.ok(/var ppRegenReceipt=null;\n\s*window\.ppClearRegenReceipt=function\(\)\{[\s\S]{0,200}?ppRegenReceipt=null;/.test(pe),
     '缺「var ppRegenReceipt=null; + window.ppClearRegenReceipt」声明对');
@@ -64,7 +64,7 @@ ok('手动「更新管路」成功后同样画常驻回执（含当前角度与�
 ok('分区再变 ⇒ 面板警示接管，旧回执立即清空（v1118 面板口径）', () => {
   /* [v1118 口径移交] 画布警示块已删除，失配清回执逻辑搬进 window.ppStatusPanel.refresh */
   const seg = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('window.ppStatusPanel={') + 1600);
-  assert.ok(seg.includes('ppRegenReceipt=null; ppRegenDoneAt=null;'), '面板 refresh 失配分支未清空回执');
+  assert.ok(seg.includes('ppRegenReceipt=null;'), '面板 refresh 失配分支未清空回执');
 });
 ok('自动重算失败清空管线 ⇒ 回执一并清掉（不得残留「已重排」假象）', () => {
   assert.ok(pe.includes('ppRegenReceipt=null;              /* [v1112] 管线已清空，旧回执不得残留 */'),
