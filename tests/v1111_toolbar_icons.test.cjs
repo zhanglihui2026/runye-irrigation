@@ -10,8 +10,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('v1111 改径结果按钮：专用线性 SVG + BY_ID 精确映射，不再退回字形兜底', () => {
   const icons = read('mod/ry-icons.js');
-  assert.match(icons, /clipboard:\s*'<rect[^>]+\/>/, '缺 clipboard 线性 SVG 图标');
-  assert.match(icons, /tlCalRecallBtn:'clipboard'/, 'BY_ID 未登记 tlCalRecallBtn → clipboard');
+  /* [v1121 口径移交] 图标由 clipboard（v1111 剪贴板）换为 result（柱状对比图），
+     本测试只锁「BY_ID 登记到真实 SVG、不退回字形兜底」；图形断言由 v1121 持有。 */
+  assert.match(icons, /tlCalRecallBtn:'result'/, 'BY_ID 未登记 tlCalRecallBtn → result');
   assert.ok(!/tlCalRecallBtn\s*:\s*['"](?:↔|🔧)['"]/.test(icons), '改径结果仍只登记旧字形图标');
   /* 与「生成施工图」的 sheet 区分，避免两个按钮同图标 */
   assert.match(icons, /ppGenerate:'sheet'/, '施工图按钮映射被误改');

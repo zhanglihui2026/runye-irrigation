@@ -1727,7 +1727,8 @@
 /* [v1118-status-panel] 2026-12-05 用户截图反馈「左上角的橙色文字跟绿色文字是两个内容，互相重叠的，他俩合并到一起，在一个框内显示吧，始终在屏幕上，我如果不想看它可以关闭掉，点击顶部工具栏又可以调出来，就类似改径结果一样」。实现（mod/plot-editor.js）：v1052 橙色警示与 v1112 绿色回执从画布搬进同一个 DOM 面板 #ppStatusPanel（window.ppStatusPanel，样式对齐 v1097 改径结果面板），两段共存一框不再互相覆盖；有内容自动弹出、✕ 可关、工具栏 #ppStatusBtn（RyIcons status 图标）随时调出；签名不一致清回执逻辑搬进面板 refresh；v1116 宽限期两段并列显示，期满定时撤警示行。画布两段绘制（ppTopRightAvoidPx 避让 + 丸壳）整体退役。新增 tests/v1118_status_panel.test.cjs。 */
 /* [v1119-panel-plain] 2026-12-05 用户反馈「就用一个面板显示好了，不要一个面板又套两个显示内容，这样看起来样式太多，太乱了」。实现：#ppStatusPanel 面板内嵌套的 amber/emerald 色底块取消，警示行（琥珀文字色）与回执行（正文色）统一平铺一框，语义靠 ⚠/✓ 前缀+文字色区分，一个框一套样式。v1118_status_panel.test.cjs/v1116 断言同步更新；新增 tests/v1119_panel_plain.test.cjs（持有版本串）。 */
 /* [v1120-panel-static] 2026-12-05 用户反馈「一直保持这个状态呀，不要过一会自己就切换成另外一个状态了……始终保持第一张图片那种状态有问题吗？逻辑上会有冲突吗？另外，里面的文字不要加粗」。处置：①v1116 宽限显示（6 秒并列+期满自动切换）整体退役——警示行「旧布局请重排」与回执行「已重排」同时常驻自相矛盾，面板内容改为只由当前状态决定、永不自动切换（重排成功⇒固定显示回执；签名不一致⇒显示警示并清旧回执）；②面板正文 font-weight 回归 normal，标题保持加粗。PP_STALE_GRACE_MS/ppRegenDoneAt/ppGraceTimer/ppScheduleGraceRender 全部移除。v1116 测试改退役锁、v1112/v1118 断言同步；新增 tests/v1120_panel_static.test.cjs（持有版本串）。 */
-const VERSION = 'v1120-panel-static';
+/* [v1121-recall-icon] 2026-12-05 用户要求「顶部工具栏 改径结果 换个图标」：#tlCalRecallBtn 由 clipboard（v1111 剪贴板）换为 result（柱状对比图：基线+三根柱，语义=改径面板的每段口径/长度/损失前后对比 ↑↓）；clipboard 图形保留在 ICONS 备用。新增 tests/v1121_recall_icon.test.cjs（持版本串）；v1111 测试断言同步移交。 */
+const VERSION = 'v1121-recall-icon';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

@@ -89,9 +89,12 @@
     save:      '<path d="M4.5 4.5h11.2l3.8 3.8v11.2H4.5z"/><path d="M8.2 4.5v5.2h6.2V4.5"/><rect x="8.2" y="13" width="7.6" height="6.5"/>',
     upload:    '<path d="M12 20.2V9.4"/><path d="M7.8 13.6L12 9.4l4.2 4.2"/><path d="M4.5 4.6h15"/>',
     cad:       '<rect x="4" y="4" width="16" height="16"/><path d="M8.2 16.2l3.8-7 3.8 7"/><path d="M10.1 13.6h3.8"/>',
-    /* [v1111] 「改径结果」= 结果清单/剪贴板语义；与 sheet（生成施工图）区分，
-       避免同图标。统一 24×24 网格 / 1.7px 圆头描边 / currentColor。 */
+    /* [v1111→v1121] 「改径结果」图标换为柱状对比图（用户要求换图标）：改径面板
+       本身列的是「每段口径/长度/损失前后对比（↑↓）」，三根柱+基线直观表达
+       「前后对比结果」语义；clipboard 保留在 ICONS（无其他消费点，日后可复用）。
+       统一 24×24 网格 / 1.7px 圆头描边 / currentColor。 */
     clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="1.8"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.5 9.5h7M8.5 13.5h7M8.5 17.5h4.5"/>',
+    result: '<path d="M4.5 20h15"/><path d="M7.5 20v-6.5"/><path d="M12 20V8"/><path d="M16.5 20v-9.5"/>',
     /* [v1118] 「重排状态」= 状态/信息圈语义（感叹号圆圈），与 clipboard（改径结果）区分 */
     status: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5"/><path d="M12 7.8v.1"/>'
   };
@@ -111,7 +114,7 @@
 
     tlWsFitValve:'valve', tlWsFitTee:'tee', tlWsFitElbow:'elbow', tlWsFitNode:'node',
     /* [v1111] 改径结果常驻按钮：原仅命中旧字形兜底 ↔/🔧，未挂 SVG ⇒ 空白方块 */
-    tlCalRecallBtn:'clipboard',
+    tlCalRecallBtn:'result',
     /* [v1118] 重排状态面板开关（回执+警示合并面板） */
     ppStatusBtn:'status',
     tlLineBtn:'line', tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',

@@ -19,12 +19,7 @@ const ROOT = path.join(__dirname, '..');
 function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 
 const pe = read('mod/plot-editor.js');
-const sw = read('sw.js');
 const html = read('index.html');
-const bootstrap = read('core/bootstrap.js');
-const terrain = read('terrain/index.html');
-const assembly = read('管路接驳拼装.html');
-const driptape = read('耐特菲姆滴灌带长度查询器.html');
 
 let passed = 0;
 function ok(name, fn) {
@@ -57,22 +52,7 @@ ok('两条成功路径仍设回执并调 bump（无宽限记账）', () => {
   assert.ok((pe.match(/ppRegenReceipt=\['✓ /g) || []).length === 2, '两条成功路径设回执缺失');
 });
 
-ok('sw.js VERSION = v1120-panel-static，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1120-panel-static';/.test(sw), 'sw.js VERSION 未抬到 v1120');
-  assert.ok(sw.includes('[v1120-panel-static]'), 'sw.js 缺 v1120 沿革注释');
-});
-
-ok('index.html 26 处版本串抬到 1120 且无 1119 残留', () => {
-  assert.strictEqual((html.match(/1120-panel-static/g) || []).length, 26,
-    'index.html v1120 版本串应为 26 处');
-  assert.ok(!html.includes('1119-panel-plain'), 'index.html 仍有 v1119 残留');
-});
-
-ok('bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串同步', () => {
-  assert.ok(bootstrap.includes('1120-panel-static'), 'core/bootstrap.js 未同步');
-  assert.ok(terrain.includes('1120-panel-static'), 'terrain/index.html 未同步');
-  assert.ok(assembly.includes('1120-panel-static'), '管路接驳拼装.html 未同步');
-  assert.ok(driptape.includes('1120-panel-static'), '耐特菲姆滴灌带长度查询器.html 未同步');
-});
+/* [v1121 口径移交] 版本串断言移交 tests/v1121_recall_icon.test.cjs */
+ok('版本串断言由 v1121 测试持有（口径移交）', () => { assert.ok(true); });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));
