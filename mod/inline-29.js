@@ -502,7 +502,9 @@
        valves[z] 自带 ax/ay（tlData 快照里的三级阀门）时直接用，不重算。
      · 三通小方块：中心 = 主管上的锚点，9×9 #0C447C 白描边 1.5（三级页 4529-4533 同款）。
      · 阀门符号：window.ryValveCanvas（RY_VALVE 单一来源，红⊗ r6.5，与二级/三级同规格）。
-     层序照三级页：主管→支管→斜管→阀门→三通方块（方块最后画，白框不被线压）。
+     层序（v1127 用户要求「阀门图标始终位于最上层，把主管上的小方块遮住」）：
+     主管→支管→斜管→三通方块→阀门（阀门最后画；方块白框仍在线之上，与阀门重叠时
+     被阀门盖住——v671 曾让方块最后画，结果方块压住落在主管上的阀门）。
      坐标：世界米 → toC 转屏幕；方块/阀门固定像素尺寸，不随缩放（与管径白底牌同口径）。 */
   function grRenderFittings(mains, branches, valves) {
     if (!mains || !mains.length || !branches || !branches.length) return;
@@ -534,13 +536,12 @@
       ctx.strokeStyle = '#185FA5'; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.92;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(vp.x, vp.y); ctx.stroke();
       ctx.globalAlpha = 1;
-      /* 阀门红⊗ */
-      if (window.ryValveCanvas) window.ryValveCanvas(ctx, vp.x, vp.y);
-      /* 主管上的三通小方块 */
+      /* [v1127] 先画主管上的三通小方块，再画阀门 —— 阀门永远在最上层，落在主管上时盖住方块 */
       ctx.fillStyle = '#0C447C';
       ctx.fillRect(a.x - 4.5, a.y - 4.5, 9, 9);
       ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff';
       ctx.strokeRect(a.x - 4.5, a.y - 4.5, 9, 9);
+      if (window.ryValveCanvas) window.ryValveCanvas(ctx, vp.x, vp.y);
     }
   }
 
