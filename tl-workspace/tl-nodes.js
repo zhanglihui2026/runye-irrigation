@@ -5,7 +5,7 @@
  *           我点击两个节点之后，可以将两个节点连起来。」
  *
  * 设计：
- * · 数据（本模块）：nodes=[{id,pid,atM,fittings:{tee,valve,elbow45,elbow90}}]；
+ * · 数据（本模块）：nodes=[{id,pid,atM,fittings:{tee,valve,elbow45,elbow90},autoValve?,valveKey?}]；
  *   links=[{id,a,b,pid}]（a/b=节点 id，连线只在同一根管道上的两节点间）。
  *   localStorage runye_tlNodes_v1 独立键 —— 不动 AE 红线（不进水力计算）；
  *   几何签名同 AE 口径（frontPipe/mainPipes/branchPipes/valves/poly JSON），签名不符不恢复。
@@ -166,6 +166,44 @@
     }
     return null;
   }
+  /* [v1131 一期·阀门自动挂节点] 分区级阀门在其主管锚点处自动持有 N-xx 节点（幂等 upsert）。
+     items=[{valveKey:'valve-main-3', pid:'main-3', atM:12.3}]：
+     · 按 valveKey 匹配既有 autoValve 节点 → 更新 pid/atM（复用同一节点 id，发布历史连续）；
+     · 缺失则按现有 N-xx 序号新增（autoValve:true + valveKey 标记）；
+     · valveKey 已消失的 autoValve 节点自动移除（分区数变化/阀门减少）；
+     · fittings 恒空对象 ⇒ 材料/工程量统计零贡献，不与材料表「分区阀门」行重复计；
+     · 无变化时不 notify 不 persist（管线重算风暴下零扰动）；用户手动节点/连线不受影响。 */
+  function upsertAutoValveNodes(items) {
+    ensureRestored();
+    var wanted = {};
+    (Array.isArray(items) ? items : []).forEach(function (it) {
+      if (!it || !it.valveKey) return;
+      if (!PID_RE.test(String(it.pid || '')) || !isFinite(Number(it.atM))) return;
+      wanted[String(it.valveKey)] = { pid: String(it.pid), atM: Math.round(Number(it.atM) * 10) / 10 };
+    });
+    var changed = false;
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      var nd = nodes[i];
+      if (nd && nd.autoValve && nd.valveKey && !wanted[nd.valveKey]) { nodes.splice(i, 1); changed = true; }
+    }
+    Object.keys(wanted).forEach(function (vk) {
+      var w = wanted[vk], hit = null;
+      for (var j = 0; j < nodes.length; j++) {
+        if (nodes[j] && nodes[j].autoValve && nodes[j].valveKey === vk) { hit = nodes[j]; break; }
+      }
+      if (hit) {
+        if (hit.pid !== w.pid || Math.abs((Number(hit.atM) || 0) - w.atM) > 1e-9) {
+          hit.pid = w.pid; hit.atM = w.atM; changed = true;
+        }
+      } else {
+        nodes.push({ id: 'N-' + pad2(++seq.n), pid: w.pid, atM: w.atM, fittings: {}, autoValve: true, valveKey: vk });
+        changed = true;
+      }
+    });
+    if (changed) { persist(); notify({ action: 'upsertAutoValve', count: Object.keys(wanted).length }); }
+    return copy(nodes.filter(function (nd) { return nd && nd.autoValve; }));
+  }
+
   /* ---------- 连线（两节点 → 一段管段） ---------- */
   function setLinkStart(id) {
     ensureRestored();
@@ -570,6 +608,7 @@
   global.RyTlNodes = {
     list: list, links: linksList, nodeById: nodeById,
     addAt: addAt, removeNode: removeNode, setFittings: setFittings, fitTotal: fitTotal,
+    upsertAutoValveNodes: upsertAutoValveNodes,
     degreeOf: degreeOf, roleOf: roleOf,
     setLinkStart: setLinkStart, linkFromId: linkFromId, completeLink: completeLink, removeLink: removeLink,
     bom: bom, linkStats: linkStats, bomText: bomText,

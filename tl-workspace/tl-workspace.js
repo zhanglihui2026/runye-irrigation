@@ -1460,6 +1460,7 @@
         }
       });
       window.RyTlNodes.list().forEach(function (nd) {
+        if (nd && nd.autoValve) return;   /* [v1131] 阀门自动节点：工作区不画红点（阀门符号已在该处），节点随发布传地图画特殊标记 */
         var pos = nodePos(nd); if (!pos) return;
         var q4 = T(pos);
         var nSel = nd.id === selNodeId;
@@ -2192,6 +2193,7 @@
     if (!window.RyTlNodes || !lastDataRef || typeof window.RyTlNodes.list !== 'function') return null;
     var best = null, bd = Math.max(tolM, 0.8);
     window.RyTlNodes.list().forEach(function (nd) {
+      if (nd && nd.autoValve) return;   /* [v1131] 阀门自动节点：设计侧不可点选（不画红点也不可命中，面板只服务手动节点） */
       var pos = nodePos(nd);
       if (!pos) return;
       var d = Math.hypot(pos.x - p.x, pos.y - p.y);

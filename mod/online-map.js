@@ -1307,8 +1307,9 @@
          displayLat/displayLng 仅为兼容旧快照保留字段（不再参与命中）。 */
       out.items.push({lat:lat,lng:lng,displayLat:isFinite(Number(n.displayLat))?Number(n.displayLat):lat,
         displayLng:isFinite(Number(n.displayLng))?Number(n.displayLng):lng,atM:isFinite(atM)?atM:0,
-        label:'施工节点 '+String(n.id||'')+' · '+String(n.pid||'')+' · 桩号 '+(Math.round((isFinite(atM)?atM:0)*10)/10)+'m',
-        nodeId:String(n.id||''),pid:String(n.pid||''),stale:!!net.needsReplan});
+        label:(n.autoValve?'阀门节点 ':'施工节点 ')+String(n.id||'')+' · '+String(n.pid||'')+' · 桩号 '+(Math.round((isFinite(atM)?atM:0)*10)/10)+'m',
+        nodeId:String(n.id||''),pid:String(n.pid||''),stale:!!net.needsReplan,
+        autoValve:!!n.autoValve,valveKey:n.valveKey?String(n.valveKey):null});
     });
     out.status=net.needsReplan?'stale':'current';
     out.reason=net.needsReplan?'network-needs-replan':null;
@@ -1516,6 +1517,20 @@
          所以「点标记→折点落在标记上」与「寻路按实体连通」同时成立。 */
       var markerLat=isFinite(Number(n.displayLat))?Number(n.displayLat):n.lat;
       var markerLng=isFinite(Number(n.displayLng))?Number(n.displayLng):n.lng;
+      /* [v1131 一期·阀门自动挂节点] autoValve 节点画特殊阀门标记（蓝底白闪电圆徽，
+         与分区阀门符号同语言），不用普通 N-xx 紫色圆点 —— 用户拍板口径。 */
+      if(n.autoValve){
+        var valveIconHtml='<span class="ry-valve-node-mark" aria-hidden="true" style="display:block;width:20px;height:20px;line-height:0">'
+          +'<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" fill="#185FA5" stroke="#ffffff" stroke-width="2"/>'
+          +'<polygon points="13.4,6.9 8.6,12.9 11.6,12.9 10.7,17.1 15.4,11.1 12.5,11.1" fill="#ffffff"/></svg></span>';
+        window.L.marker([markerLat,markerLng],{
+          icon:window.L.divIcon({className:'ry-valve-node-icon',html:valveIconHtml,iconSize:[20,20],iconAnchor:[10,10]}),
+          keyboard:false,interactive:false,zIndexOffset:1100
+        }).addTo(couplerMarkerLayer).bindTooltip((n.stale?'待重新生成 · ':'')+(n.label||'阀门节点'),{
+          permanent:true, direction:'top', offset:[0,-9], className:'ry-coupler-tip', opacity:0.95
+        });
+        return;
+      }
       var color=n.stale?'#b45309':'#6d28d9',fill=n.stale?'#f59e0b':'#7c3aed';
       window.L.circleMarker([markerLat,markerLng],{
         radius:10, color:color, weight:2.5, fillOpacity:0, interactive:false

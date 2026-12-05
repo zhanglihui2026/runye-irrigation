@@ -123,7 +123,9 @@ test('[v917/v1081] 宿主接线：三级 N 节点经发布快照供地图捕捉�
     '在线地图必须从发布快照读取施工节点实体坐标');
   assert.ok(/pub\.geometrySig!==net\.diagramGeometrySig/.test(omSrc),
     '节点必须与当前设计几何同签名，陈旧快照不得混入');
-  assert.ok(/label:'施工节点 '\+String\(n\.id\|\|''\)/.test(omSrc), '吸附提示应显示节点ID');
+  /* [v1131 口径移交] label 改为阀门/施工节点二分前缀（autoValve?'阀门节点 ':'施工节点 '），
+     节点 ID 显示语义不变（阀门自动节点在地图上必须能看出是阀门）。 */
+  assert.ok(/\(n\.autoValve\?'阀门节点 ':'施工节点 '\)\+String\(n\.id\|\|''\)/.test(omSrc), '吸附提示应显示节点ID');
   assert.ok(/collectWorkspaceNodes/.test(flowSrc),
     '水路校验与演示必须读取同一批施工节点');
 });

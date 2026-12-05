@@ -4219,6 +4219,7 @@ function tlBuildTlNodesLayer(geo) {
     var ndListAll = (window.RyTlNodes.list && window.RyTlNodes.list()) || [];
     var tlNdSvg = [];
     ndListAll.forEach(function (nd) {
+      if (nd && nd.autoValve) return;   /* [v1131] 阀门自动节点：设计侧简图不画圆点（阀门符号已在该处），节点随发布传地图画特殊标记 */
       var pos = tlPosOfNode(nd); if (!pos) return;
       var q = ts(pos.x, pos.y);
       var deg = (window.RyTlNodes.degreeOf ? window.RyTlNodes.degreeOf(nd.id) : 0);
@@ -5925,6 +5926,54 @@ function tlAutoGenerate(options) {
       !window.tlDiagramData.branchPipes||!window.tlDiagramData.branchPipes.length){
     throw new Error('当前施工图数据不完整，未发布到在线地图');
   }
+  /* [v1131 一期·阀门自动挂节点] 每个分区级阀门在其主管锚点处自动持有 N-xx 节点：
+     · 锚点 (ax,ay)（无锚则阀门本体位）投影到主管线（v.mi 有效直用，否则取 ≤3m 最近主管）
+       得 pid+atM，调 RyTlNodes.upsertAutoValveNodes 幂等 upsert（valveKey='valve-main-i'）；
+     · 每次管线生成/重算都跑（重排后节点跟着阀门走）；fittings 恒空 → 材料零重复计；
+     · 设计侧（工作区红点/简图节点层）跳过 autoValve 不画；节点随既有发布链路传地图，
+       地图端按特殊阀门标记显示，并作为总管连接节点参与 M14 连接判定；
+     · 失败只告警不阻断管线生成。 */
+  try {
+    var ddVn = window.tlDiagramData;
+    if (window.RyTlNodes && typeof window.RyTlNodes.upsertAutoValveNodes === 'function' && ddVn) {
+      function tlValveArcAt(line, px, py) {
+        var best = null, bd = Infinity, acc = 0;
+        for (var j = 0; j + 1 < (line || []).length; j++) {
+          var a = line[j], b = line[j + 1];
+          var dx = Number(b.x) - Number(a.x), dy = Number(b.y) - Number(a.y);
+          var len2 = dx * dx + dy * dy;
+          var t = len2 > 1e-12 ? ((px - Number(a.x)) * dx + (py - Number(a.y)) * dy) / len2 : 0;
+          t = t < 0 ? 0 : (t > 1 ? 1 : t);
+          var qx = Number(a.x) + dx * t, qy = Number(a.y) + dy * t;
+          var d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+          if (d2 < bd) { bd = d2; best = acc + Math.sqrt(len2) * t; }
+          acc += Math.sqrt(len2);
+        }
+        return best == null ? null : { atM: best, dist: Math.sqrt(bd) };
+      }
+      var valveNodeItems = [];
+      (ddVn.valves || []).forEach(function (v) {
+        var axx = (v.ax != null && isFinite(Number(v.ax))) ? Number(v.ax) : Number(v.x);
+        var ayy = (v.ay != null && isFinite(Number(v.ay))) ? Number(v.ay) : Number(v.y);
+        if (!isFinite(axx) || !isFinite(ayy)) return;
+        var mi = Number.isInteger(Number(v.mi)) ? Number(v.mi) : -1;
+        var pid = null, arc = null;
+        if (mi >= 0 && Array.isArray(ddVn.mainPipes) && mi < ddVn.mainPipes.length) {
+          arc = tlValveArcAt(ddVn.mainPipes[mi], axx, ayy);
+          if (arc && arc.dist <= 3) pid = 'main-' + mi;
+        }
+        if (!pid && Array.isArray(ddVn.mainPipes)) {
+          for (var jm = 0; jm < ddVn.mainPipes.length; jm++) {
+            var a2 = tlValveArcAt(ddVn.mainPipes[jm], axx, ayy);
+            if (a2 && a2.dist <= 3 && (!arc || a2.dist < arc.dist)) { arc = a2; pid = 'main-' + jm; }
+          }
+        }
+        if (!pid || !arc) return;
+        valveNodeItems.push({ valveKey: 'valve-' + pid, pid: pid, atM: arc.atM });
+      });
+      window.RyTlNodes.upsertAutoValveNodes(valveNodeItems);
+    }
+  } catch (eValveNodes) { console.warn('[tlAutoGenerate] 阀门自动挂节点失败（不影响管线生成）', eValveNodes); }
   try { tlUpdatePlanBar(); } catch (e) { }
   var pumpFlowEl=document.getElementById('tlPlanPumpFlow');
   var pumpHeadEl=document.getElementById('tlPlanPumpHead');
@@ -6462,8 +6511,8 @@ function tlAutoGenerate(options) {
             ?routePointAt(shownLine,Math.max(0,Math.min(1,(Number(node.atM)||0)/sourceLength))*shownLength):null;
           var shownLL=shownPoint&&p2ll(shownPoint);
           var displayLL=(shownLL&&isFinite(Number(shownLL[0]))&&isFinite(Number(shownLL[1])))?shownLL:ll;
-          var frozen={id:String(node.id||''),pid:String(node.pid),atM:Number(node.atM)||0,lat:ll[0],lng:ll[1],displayLat:displayLL[0],displayLng:displayLL[1]};
-          publishedNodes.push(frozen);routeGeometry.nodes.push({id:frozen.id,pid:frozen.pid,mi:idx,kind:m[1],ll:[ll[0],ll[1]],displayLL:[displayLL[0],displayLL[1]]});
+          var frozen={id:String(node.id||''),pid:String(node.pid),atM:Number(node.atM)||0,lat:ll[0],lng:ll[1],displayLat:displayLL[0],displayLng:displayLL[1],autoValve:!!node.autoValve,valveKey:node.valveKey?String(node.valveKey):null};
+          publishedNodes.push(frozen);routeGeometry.nodes.push({id:frozen.id,pid:frozen.pid,mi:idx,kind:m[1],ll:[ll[0],ll[1]],displayLL:[displayLL[0],displayLL[1]],autoValve:!!node.autoValve});
         });
       }
       pendingMapNetwork.publishedNodes={version:2,geometrySig:publishGeometrySig,items:publishedNodes};

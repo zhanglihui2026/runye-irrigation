@@ -1735,7 +1735,8 @@
 /* [v1128-panel-two-lines] 2026-12-05 用户要求「这个面板显示的文字改下，两行显示，现在这个面板加宽一些，这样就可以把文字两行都显示出来了」：重排状态面板（#ppStatusPanel）回执拆行——两条成功路径（自动重算/手动更新管路）的回执由「标题+条数挤一行」（长行在面板内硬折行出「阀门\n8」孤字）拆为 标题行/条数行/提示行 三行；面板宽度 min(430px→520px)。tests/v1128_panel_two_lines.test.cjs 5 条结构回归锁；tests/v1112 回执断言口径移交。版本串断言自 v1126 起停写。 */
 /* [v1129-receipt-two-rows] 2026-12-05 用户反馈「不是去掉第三行提示，是把前面两行改为一行」：重排状态面板回执最终口径 =「标题+条数」单行（恢复'支管）：主管 …'拼接）+「发布提示」行，共两行；v1128 的 520px 加宽保证第一行不再硬折行出「阀门\n8」孤字。tests/v1128_panel_two_lines.test.cjs 断言改锁两行最终口径（5 条）；tests/v1112 回执断言恢复单行格式。版本串断言自 v1126 起停写。 */
 /* [v1130-ws-tee-hidden] 2026-12-05 用户反馈「箭头指向的位置显示不对，应该是阀门，怎么是小方块呢…主管跟支管连接的位置是阀门才对」：统一工作区=二级画布（阀门，下层）+三级 SVG 克隆叠层（上层），M13 克隆时只透明化 data-tlvalve 组，三通/弯头方块留在叠层里 —— 与画布阀门重叠时压住阀门。修复：tl-workspace.js 克隆底图时把 data-junction-tee / data-junction-elbow-mark 一并 opacity=0，工作区由画布阀门唯一标识主管×支管连接；三级简图（图纸输出）不受影响（那里顺序本就方块先、阀门后）。v1127 修的是另一块画布（inline-29 块级图内部顺序），本版补上工作区叠层这一处。tests/v1130_ws_tee_hidden.test.cjs 3 条结构回归锁（版本串断言自 v1126 起停写）。 */
-const VERSION = 'v1130-ws-tee-hidden';
+/* [v1131-valve-auto-nodes] 2026-12-05 一期·阀门自动挂节点（用户拍板方案A）：每个分区级阀门在其主管锚点处自动持有 N-xx 节点（RyTlNodes.upsertAutoValveNodes 幂等 upsert，valveKey=阀门身份，fittings 恒空→材料零重复计）；每次管线生成/重算都跑（重排后节点跟着阀门走）；设计侧（工作区红点/简图节点层）跳过 autoValve 不画、不可点选；节点随既有发布链路传在线地图，地图端画特殊阀门标记（蓝底白闪电圆徽，不用普通紫色圆点），并作为总管连接节点参与 M14 连接判定——为二期「隐藏自动主管+手绘主管吸附阀门」打地基。tests/v1131_valve_auto_nodes.test.cjs 12 条（6 条功能+6 条结构，版本串断言自 v1126 起停写）。 */
+const VERSION = 'v1131-valve-auto-nodes';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

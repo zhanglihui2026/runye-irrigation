@@ -612,7 +612,7 @@
     routeGeometry.nodes.forEach(function(n){
       if(!n||!Number.isInteger(Number(n.mi)))return;var ll=readLL(n.ll);if(!ll)return;
       nodesLL.push({pipeKey:(n.kind==='main'?'m':'b')+(Number(n.mi)+1),kind:n.kind,mi:Number(n.mi),ll:ll,
-        displayLL:readLL(n.displayLL)||ll,nodeId:String(n.id||''),source:'published-node'});
+        displayLL:readLL(n.displayLL)||ll,nodeId:String(n.id||''),source:'published-node',autoValve:!!n.autoValve});
     });
     if(valves.length!==routeGeometry.valves.length||nodesLL.length!==routeGeometry.nodes.length||
         nodesLL.length!==(network.publishedNodes.items||[]).length){
@@ -1303,7 +1303,7 @@
     /* [v916] 接驳节点标记（常驻）：全部节点小橙点——用户能看见「水路入口在哪」；
        失配节点（collect 已跳过 x/y null）不出现在图上。 */
     (d.nodesLL || []).forEach(function (n) {
-      if (!n || !n.ll) return;
+      if (!n || !n.ll || n.autoValve) return;   /* [v1131] 阀门自动节点：演示层不画普通橙点（发布层已画阀门特殊标记，避免重叠） */
       var shown=n.displayLL||n.ll;   /* [v1082] 显示位=可见管线上 */
       ly.addLayer(window.L.circleMarker([shown.lat, shown.lng], {
         radius: 4, color: '#b45309', weight: 2,
