@@ -46,15 +46,14 @@ ok('回执为模块私有 + window 仅暴露清空口，外部不可随意画回
 });
 
 /* ---------- ② 两条成功路径设置回执 ---------- */
-ok('自动重算成功后设置常驻回执（标题行+条数行+发布提示，v1128 拆两行口径）', () => {
-  /* [v1128 口径移交] 汇总与条数拆成两行，避免长行在面板内硬折行 */
-  assert.ok(/ppRegenReceipt=\['✓ 管线已按新分区自动重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）'/.test(pe),
-    '自动重算成功路径缺回执标题行（✓ 管线已按新分区自动重排…）');
-  assert.ok(pe.includes("'主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2"), '缺条数行');
-  assert.ok(pe.includes("'确认无误后点顶部「生成施工图」发布到在线地图']"), '缺发布提示行');
+ok('自动重算成功后设置常驻回执（标题+条数单行+发布提示，v1129 恢复单行口径）', () => {
+  /* [v1129 口径移交] 前两行（标题/条数）合回一行，共两行；v1128 的 520px 加宽防折行 */
+  assert.ok(/ppRegenReceipt=\['✓ 管线已按新分区自动重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '\+nm2/.test(pe),
+    '自动重算成功路径缺回执文案（✓ 管线已按新分区自动重排…）');
+  assert.ok(pe.includes("'确认无误后点顶部「生成施工图」发布到在线地图']"), '缺第二行发布提示');
 });
 ok('手动「更新管路」成功后同样画常驻回执（含当前角度与主管方向）', () => {
-  assert.ok(/ppRegenReceipt=\['✓ 管路已按当前分区角度 '\+ppZoneAngle\(\)\+'° 重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）'/.test(pe),
+  assert.ok(/ppRegenReceipt=\['✓ 管路已按当前分区角度 '\+ppZoneAngle\(\)\+'° 重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '/.test(pe),
     'ppUpdatePipesNow 成功路径缺回执');
   /* 设置回执后必须补一次渲染，否则回执要等下一次无关 render 才出现 */
   const seg = pe.slice(pe.indexOf('function ppUpdatePipesNow'), pe.indexOf('function ppUpdatePipesNow') + 3000);

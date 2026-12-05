@@ -2786,10 +2786,10 @@
             try{
               var nm2=(ppState.mainPipes||[]).length,nb2=(ppState.branchPipes||[]).length,
                   ns2=(ppState.subBranchPipes||[]).length,nv2=(ppState.valves||[]).length;
-              /* [v1128 用户要求「这个面板显示的文字改下，两行显示，现在这个面板加宽一些」]
-                 汇总与条数拆成两行：标题行 / 条数行 / 发布提示行，避免长行在面板内硬折行。 */
-              ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）',
-                              '主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
+              /* [v1129 用户反馈「不是去掉第三行提示，是把前面两行改为一行」] 恢复
+                 「标题+条数」单行 + 发布提示行，共两行；v1128 的 520px 加宽保证
+                 长行不再硬折行出孤字。 */
+              ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
                               '确认无误后点顶部「生成施工图」发布到在线地图'];
               /* [v1118] bump 重置关闭标记（v1120 起无宽限期，面板内容只由状态决定） */
               try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
@@ -4295,9 +4295,8 @@
     /* [v1112 用户要求「让它停留在屏幕上」] 手动回执同样画成右上常驻绿色回执
        （此前只走 window.atShowToast——该通道在「分区与管路」页不可见），本次落到图面。 */
     try{
-      /* [v1128] 汇总与条数拆两行（同自动路径），避免长行硬折行 */
-      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）',
-                      '主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
+      /* [v1129] 同自动路径：标题+条数单行 + 提示行共两行（520px 下不再折行） */
+      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
                       '确认无误后点顶部「生成施工图」同步到在线地图'];
       /* [v1118] bump 重置用户关闭标记（v1120 起无宽限期） */
       try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
