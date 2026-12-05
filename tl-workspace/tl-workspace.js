@@ -508,6 +508,13 @@
       for (var m13i = 0; m13i < m13Pipes.length; m13i++) m13Pipes[m13i].setAttribute('stroke', 'rgba(0,0,0,0)');
       var m13Valves = clone.querySelectorAll('[data-tlvalve="1"]');
       for (var m13v = 0; m13v < m13Valves.length; m13v++) m13Valves[m13v].setAttribute('opacity', '0');
+      /* [v1130 2026-12-05 用户反馈「箭头指向的位置显示不对，应该是阀门，怎么是小方块呢…主管跟支管连接的位置是阀门才对」]
+         三通/弯头方块（data-junction-tee / data-junction-elbow-mark）此前留在标记之外保持可见，
+         但叠层在二级画布之上 —— 方块与画布阀门重叠时压住阀门（用户看到方块而非阀门）。
+         阀门本身就是主管×支管连接的标识，工作区不再显示方块；三级简图（图纸输出）不受影响，
+         那里顺序本就是方块先、阀门后（v1127 已锁）。 */
+      var m13Tees = clone.querySelectorAll('[data-junction-tee],[data-junction-elbow-mark]');
+      for (var m13t = 0; m13t < m13Tees.length; m13t++) m13Tees[m13t].setAttribute('opacity', '0');
       var ids = clone.querySelectorAll('[id]');
       for (var j = 0; j < ids.length; j++) ids[j].setAttribute('id', 'tlWsPipe_' + ids[j].getAttribute('id'));
       var html = clone.innerHTML
