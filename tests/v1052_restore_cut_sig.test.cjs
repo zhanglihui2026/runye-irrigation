@@ -48,12 +48,16 @@ test('② 恢复链必须校验切割签名：异代清空管线，快照必须�
   assert.match(i12, /window\.__ryPpGenCutSig=null/, '切地块时切割签名必须随边界签名一起清');
 });
 
-test('③ 画布必须对过时管线常驻右上警示（避开 v251 左上像素禁区）', () => {
+test('③ 过时管线警示必须常驻（v1118 起由 #ppStatusPanel 面板承载，画布绘制退役）', () => {
+  /* [v1118 口径移交] 用户拍板警示+回执合并进一个可关闭 DOM 面板；画布丸壳绘制退役。
+     本测试改为锁：ppRender 尾部刷新面板 + 面板 refresh 内仍做签名比对与 v1052 文案。 */
   const render = pe.slice(pe.indexOf('function ppRender()'), pe.indexOf('var ppRenderBase=ppRender'));
-  assert.match(render, /管线为旧分区布局生成，与当前分区不一致/, '过时警示文案必须在场');
-  assert.match(render, /ppState\.__ppGenCutSig/, '警示判定必须读生成时签名');
-  assert.match(render, /ppCurrentCutSignature\(\)/, '警示判定必须与现算签名比对');
-  assert.ok(render.indexOf('ppCanvas.width-w-14') > -1, '警示画在画布右上');
+  assert.match(render, /window\.ppStatusPanel\) window\.ppStatusPanel\.refresh\(\)/, 'ppRender 尾部必须刷新状态面板');
+  assert.match(pe, /管线为旧分区布局生成，与当前分区不一致/, '过时警示文案必须在场（面板 warn 行）');
+  const panel = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('bump:function'));
+  assert.match(panel, /ppState\.__ppGenCutSig/, '面板警示判定必须读生成时签名');
+  assert.match(panel, /ppCurrentCutSignature\(\)/, '面板警示判定必须与现算签名比对');
+  assert.ok(panel.indexOf("getElementById('ppCanvas')") > -1, '面板仍锚定画布区域显示');
 });
 
 test('④ 分区切割签名单一出口：含角度与末排并入，挂 window 供恢复链调用', () => {

@@ -1500,8 +1500,10 @@
   function ppPushHistory(){
     /* 历史快照只记录撤销点，不代表自动管线已经按当前角度重建。
        pending 只能由成功的自动布管消费；普通编辑/保存动作不得清掉重建要求。 */
-    /* [v1112] 即将发生可撤销变更：右上「已重排」回执随之作废（撤销后它不再代表图面）。 */
+    /* [v1112] 即将发生可撤销变更：右上「已重排」回执随之作废（撤销后它不再代表图面）。
+       [v1118] 回执搬进 #ppStatusPanel 面板，撤销后同步刷新面板（无内容自动隐藏）。 */
     ppRegenReceipt=null;
+    try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eHisPanel){}
     if(!ppState.history)ppState.history=[];
     var snapshot=ppCloneState();
     /* Group operations such as clear-all mutate every member slot while the canvas
@@ -2721,99 +2723,17 @@
       ppCtx.fillText(txtTotal,tx+12,ty+36);
     }
 
-    /* [v1052 2026-11-13 数据唯一性] 管线过时警示：管线是存档几何，滴灌带/分区标签是
-       画布实时按当前分区画的——分区参数（分区数/角度/切割线/末排并入）在生成之后
-       被改过时，两代数据同图自相矛盾（用户实测复现：滴灌带纵向、管线竖直与其平行，
-       方向报告还是旧布局的「30 个分区带长超 200m」）。签名不一致就在画布右上常驻
-       橙字提示，直到点「生成施工图」清空重算。左上区域是 v251 像素闸门禁区，放右上。 */
-    /* [v1112] 右上避让宽度：右上角常驻「灌溉参数」悬浮面板（#ppParamFloat，DOM 覆盖在画布上），
-       画布文字若照 v1052 的 `width-w-14` 右对齐会被面板盖住右半截。这里量面板左缘相对
-       画布右缘的距离（含 8px 呼吸边），按 canvas 缓冲/CSS 宽度比折算进内部坐标；
-       面板折叠/被拖走/不存在时 avoid=0，行为回到 v1052 原样。警示与回执两段共用。 */
-    function ppTopRightAvoidPx(){
-      var avoid=0;
-      try{
-        var pf=document.getElementById('ppParamFloat');
-        if(pf&&!pf.hidden&&pf.offsetParent!==null){
-          var cr=ppCanvas.getBoundingClientRect(), pr=pf.getBoundingClientRect();
-          if(pr.width>0&&pr.height>0&&pr.left<cr.right&&pr.right>cr.left&&pr.top<cr.bottom&&pr.bottom>cr.top){
-            avoid=Math.max(0,(cr.right-Math.min(pr.left,cr.right))+8);
-            if(cr.width>0)avoid=avoid*(ppCanvas.width/cr.width);
-          }
-        }
-      }catch(eAvoid){}
-      return avoid;
-    }
-    /* [v1116] 宽限显示标志：重算完成后的宽限期内继续画橙色警示原文（见上方 v1116 注释），
-       期满换绿色回执。本变量由下方警示块赋值、回执块消费。 */
-    var ppStaleGraceShow=false;
-    (function(){
-      try{
-        var hasPipes=(ppState.mainPipes&&ppState.mainPipes.length)||(ppState.branchPipes&&ppState.branchPipes.length);
-        if(!hasPipes)return;
-        var gen=ppState.__ppGenCutSig;
-        if(!gen)return;                    /* 旧档案无生成时签名不强判，恢复链另有校验 */
-        var cur=ppCurrentCutSignature();
-        if(!cur)return;
-        var mismatched=(cur!==gen);
-        /* [v1116 用户要求「橙色文字要显示出来」] 刚完成重算的宽限期内继续显示橙色
-           警示原文（让人来得及读完）；期满由 ppScheduleGraceRender 的定时器触发重绘，
-           换成绿色回执。宽限期内回执**不清空**（仍代表当前图面，期满即恢复显示）。 */
-        var inGrace=(!mismatched&&ppRegenReceipt&&ppRegenDoneAt!=null&&(performance.now()-ppRegenDoneAt)<PP_STALE_GRACE_MS);
-        if(!mismatched&&!inGrace)return;   /* 签名对齐且不在宽限期：什么都不画 */
-        if(!mismatched){
-          ppStaleGraceShow=true;           /* 宽限期：警示原文接管本轮绘制，回执让位 */
-        }else{
-          /* [v1112] 分区又变了：上一代「已重排」回执已过时，立即清空，让位给旧版警示。 */
-          ppRegenReceipt=null;
-        }
-        ppCtx.save();
-        ppCtx.font='bold 13px sans-serif';
-        /* 文案前 16 字是 v1052/v1083 的锁（「管线为旧分区布局生成，与当前分区不一致」），
-           本次只在其后追加「或生成版本已升级」，不得改动前缀。 */
-        var msg='⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级 — 请点「更新管路」重排（再点「生成施工图」发布到地图）';
-        var w=ppCtx.measureText(msg).width+28;
-        var x=Math.max(10,ppCanvas.width-w-14-ppTopRightAvoidPx()), y=10;
-        ppCtx.fillStyle='rgba(255,251,235,.96)';
-        ppCtx.strokeStyle='rgba(217,119,6,.8)';
-        ppCtx.lineWidth=1.5;
-        ppCtx.beginPath();
-        if(ppCtx.roundRect){ppCtx.roundRect(x,y,w,30,6);}else{ppCtx.rect(x,y,w,30);}
-        ppCtx.fill();ppCtx.stroke();
-        ppCtx.fillStyle='#92400e';
-        ppCtx.textAlign='left';
-        ppCtx.fillText(msg,x+14,y+20);
-        ppCtx.restore();
-      }catch(eStale){}
-    })();
-
-    /* [v1112] 重排回执（右上常驻）：自动重算/更新管路成功后由下方设置 ppRegenReceipt，
-       这里逐帧画出来。绿色丸壳与 v1052 橙色警示同位同风格；签名再变时上面那段会把
-       回执清空（警示优先），发布成功后由 inline-09 调 window.ppClearRegenReceipt 清空。 */
-    (function(){
-      try{
-        /* [v1116] 宽限期内橙色警示占据右上，回执让位（期满定时器重绘后回执接管）。 */
-        if(!ppRegenReceipt||ppStaleGraceShow)return;
-        var lines=Array.isArray(ppRegenReceipt)?ppRegenReceipt:[String(ppRegenReceipt)];
-        ppCtx.save();
-        ppCtx.font='bold 13px sans-serif';
-        var w=0;
-        lines.forEach(function(s){ w=Math.max(w,ppCtx.measureText(s).width); });
-        w+=28;
-        var h=lines.length*20+14;
-        var x=Math.max(10,ppCanvas.width-w-14-ppTopRightAvoidPx()), y=10;
-        ppCtx.fillStyle='rgba(236,253,245,.96)';
-        ppCtx.strokeStyle='rgba(22,163,74,.8)';
-        ppCtx.lineWidth=1.5;
-        ppCtx.beginPath();
-        if(ppCtx.roundRect){ppCtx.roundRect(x,y,w,h,6);}else{ppCtx.rect(x,y,w,h);}
-        ppCtx.fill();ppCtx.stroke();
-        ppCtx.fillStyle='#166534';
-        ppCtx.textAlign='left';
-        lines.forEach(function(s,i){ ppCtx.fillText(s,x+14,y+20+i*20); });
-        ppCtx.restore();
-      }catch(eRcpt){}
-    })();
+    /* [v1052→v1118] 管线过时警示与重排回执：不再画进画布。
+       [v1052] 数据唯一性警示（签名不一致 ⇒ 橙色 ⚠ 常驻）；[v1112] 重排回执（绿色 ✓ 常驻）；
+       [v1116] 宽限显示（重算成功后 6 秒内警示原文继续显示，期满换回执）。三者原本都画在
+       画布顶部，两段文字互相重叠（v1118 用户截图）。[v1118 2026-12-05 用户拍板] 「他俩
+       合并到一起，在一个框内显示吧，始终在屏幕上，我如果不想看它可以关闭掉，点击顶部
+       工具栏又可以调出来，就类似改径结果一样」——合并进同一个 DOM 面板 #ppStatusPanel
+       （window.ppStatusPanel，定义在 ppScheduleGraceRender 下方）：警示行（橙）与回执行
+       （绿）各占一段共存一框（不再互相覆盖），样式对齐 v1097「改径结果」面板，可 ✕ 关闭、
+       工具栏 #ppStatusBtn 随时调出。ppRender 尾部只保留两件事：①签名再变时由面板刷新
+       逻辑清空旧回执（原 v1112 警示分支行为）；②同步面板内容。 */
+    try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(ePanel){}
 
     /* [v1054 2026-11-13 用户拍板] 分区变化 → 管线自动重算（「数据唯一性」终极形态：
        分区完成后管线自动生成，不存在「过时管线」这种状态——v1052 画布警示与
@@ -2870,8 +2790,9 @@
                   ns2=(ppState.subBranchPipes||[]).length,nv2=(ppState.valves||[]).length;
               ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
                               '确认无误后点顶部「生成施工图」发布到在线地图'];
-              /* [v1116] 橙色警示宽限期起点 + 期满定时换绿色回执 */
+              /* [v1116] 橙色警示宽限期起点 + 期满定时换绿色回执；[v1118] bump 重置关闭标记 */
               ppRegenDoneAt=performance.now(); ppScheduleGraceRender();
+              try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
               ppRender();
             }catch(eRcptSet){}
             /* [v1056 用户实测「管线有多层数据」] 自动重算后必须同步刷新三级管路图层：
@@ -2908,16 +2829,101 @@
      ③按了历史撤销（ppPushHistory 快照后旧回执不再代表当前图面）。
      只放 IIFE 内存变量，不进 ppState ⇒ 存档/刷新后不带旧回执，不会误导。 */
   var ppRegenReceipt=null;
-  window.ppClearRegenReceipt=function(){ ppRegenReceipt=null; ppRegenDoneAt=null; if(ppGraceTimer){clearTimeout(ppGraceTimer);ppGraceTimer=null;} };
+  window.ppClearRegenReceipt=function(){
+    ppRegenReceipt=null; ppRegenDoneAt=null;
+    if(ppGraceTimer){clearTimeout(ppGraceTimer);ppGraceTimer=null;}
+    /* [v1118] 发布成功清场后面板同步刷新（无内容即自动隐藏；若签名又不一致则改显警示） */
+    try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eClrPanel){}
+  };
   /* [v1116 2026-12-05 用户反馈] 「先转分区角度之后，有一段橙色文字一闪而过，那个要显示出来」。
      那段橙色文字 = v1052 右上警示原文；v1112 的绿色回执虽然常驻，但替换太快，警示本身
-     还是读不到。改为**宽限显示**：重算成功后的 PP_STALE_GRACE_MS 内继续画橙色警示原文
-     （让人来得及读完），期满由定时器触发一次重绘，换成绿色「已重排」回执。 */
+     还是读不到。改为**宽限显示**：重算成功后的 PP_STALE_GRACE_MS 内警示原文与回执并列
+     显示（v1118 起在 #ppStatusPanel 同框各占一段），期满由定时器刷新面板撤掉警示行。 */
   var PP_STALE_GRACE_MS=6000, ppRegenDoneAt=null, ppGraceTimer=null;
   function ppScheduleGraceRender(){
     if(ppGraceTimer)clearTimeout(ppGraceTimer);
-    ppGraceTimer=setTimeout(function(){ ppGraceTimer=null; try{ppRender();}catch(eGrace){} },PP_STALE_GRACE_MS+150);
+    ppGraceTimer=setTimeout(function(){ ppGraceTimer=null; try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eGrace){} },PP_STALE_GRACE_MS+150);
   }
+  /* [v1118 2026-12-05 用户反馈] 「左上角的橙色文字跟绿色文字是两个内容，互相重叠的，
+     他俩合并到一起，在一个框内显示吧，始终在屏幕上，我如果不想看它可以关闭掉，
+     点击顶部工具栏又可以调出来，就类似改径结果一样，显示面板的样式也跟改径结果一样」。
+     实现：#ppStatusPanel DOM 面板（样式对齐 v1097「改径结果」：白底/琥珀边框/圆角/
+     投影/标题行 + ✕），fixed 定位锚在 pp 画布左上（原两段画布文字的位置，随画布
+     矩形计算，画布不在场即隐藏）。内容两段共存一框：
+     - 警示行（橙，amber-50 底）：签名不一致（分区又变了）**或** v1116 宽限期内；
+       签名不一致同时清空旧回执（原 v1112 警示分支行为搬进 refresh）。
+     - 回执行（绿，emerald-50 底）：ppRegenReceipt 逐行显示（v1112 两条成功路径设置）。
+     显隐：有内容且未被用户 ✕ 关闭 ⇒ 自动显示（ppStatusDismissed）；bump() 在两条
+     成功路径重置 dismissed（新一轮内容重新弹出）；无内容自动隐藏；工具栏
+     #ppStatusBtn（index.html，onclick 调 toggle）随时开关。 */
+  var ppStatusDismissed=false;
+  window.ppStatusPanel={
+    isOpen:function(){ var b=document.getElementById('ppStatusPanel'); return !!(b&&b.parentNode&&b.style.display!=='none'); },
+    refresh:function(){
+      try{
+        /* ①签名再变 ⇒ 旧回执立即作废并清宽限计时（原 v1112 画布警示分支行为） */
+        var hasPipes=(ppState.mainPipes&&ppState.mainPipes.length)||(ppState.branchPipes&&ppState.branchPipes.length);
+        var gen=ppState.__ppGenCutSig;
+        var cur=(typeof ppCurrentCutSignature==='function')?ppCurrentCutSignature():null;
+        var mismatched=!!(hasPipes&&gen&&cur&&cur!==gen);
+        if(mismatched){
+          ppRegenReceipt=null; ppRegenDoneAt=null;
+          if(ppGraceTimer){clearTimeout(ppGraceTimer);ppGraceTimer=null;}
+        }
+        /* ②宽限期判定（原 v1116）：刚重算完的 6 秒内警示原文与回执并列 */
+        var inGrace=(ppRegenReceipt&&ppRegenDoneAt!=null&&(performance.now()-ppRegenDoneAt)<PP_STALE_GRACE_MS);
+        /* 文案前 16 字是 v1052/v1083 的锁（「管线为旧分区布局生成，与当前分区不一致」），
+           不得改动前缀。 */
+        var warn=(mismatched||inGrace)?'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级 — 请点「更新管路」重排（再点「生成施工图」发布到地图）':'';
+        var lines=(ppRegenReceipt?(Array.isArray(ppRegenReceipt)?ppRegenReceipt:[String(ppRegenReceipt)]):[]);
+        var hasContent=!!(warn||lines.length);
+        /* 面板惰性创建（一次创建常驻 DOM，只切 display） */
+        var b=document.getElementById('ppStatusPanel');
+        if(!b){
+          b=document.createElement('div');
+          b.id='ppStatusPanel';
+          b.style.cssText='display:none;position:fixed;z-index:9998;width:min(430px,calc(100vw - 32px));'
+            +'background:#fff;border:1px solid #f59e0b;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);'
+            +'padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
+          b.innerHTML='<div style="display:flex;align-items:center;gap:6px">'
+            +'<b style="flex:1 1 auto;font-size:12.5px;color:#92400e">重排状态</b>'
+            +'<button type="button" data-ppsp-close title="关闭（随时可从顶部工具栏「重排状态」再打开）">✕</button>'
+            +'</div><div data-ppsp-body></div>';
+          document.body.appendChild(b);
+          var cl=b.querySelector('[data-ppsp-close]');
+          if(cl){
+            cl.style.cssText='border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:1px 7px;font:11px/1.6 system-ui,sans-serif;color:#475569;cursor:pointer';
+            cl.addEventListener('click',function(){ try{ window.ppStatusPanel.close(); }catch(eClose){} });
+          }
+          window.addEventListener('resize',function(){ try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eRz){} });
+        }
+        var body=b.querySelector('[data-ppsp-body]');
+        var h='';
+        if(warn) h+='<div style="margin-top:2px;padding:5px 8px;background:#fffbeb;border:1px solid rgba(217,119,6,.5);border-radius:6px;color:#92400e;font-weight:600;line-height:1.55">'+warn+'</div>';
+        if(lines.length) h+='<div style="margin-top:'+(warn?'6px':'2px')+';padding:5px 8px;background:#ecfdf5;border:1px solid rgba(22,163,74,.5);border-radius:6px;color:#166534;font-weight:600;line-height:1.55">'
+          +lines.map(function(s){ return '<div>'+s+'</div>'; }).join('')+'</div>';
+        if(!hasContent) h='<div style="padding:2px 0 4px;color:#64748b;line-height:1.6">暂无状态提示：生成或重排管线后，这里显示重排结果与过时警示。</div>';
+        if(body&&body.innerHTML!==h) body.innerHTML=h;
+        /* 锚定：随 pp 画布矩形定位；画布不在场（切页/折叠）⇒ 面板隐藏 */
+        var cv=document.getElementById('ppCanvas');
+        var vis=false;
+        if(cv){
+          var r=cv.getBoundingClientRect();
+          if(r.width>10){
+            b.style.left=Math.max(8,r.left+10)+'px';
+            b.style.top=Math.max(8,r.top+10)+'px';
+            vis=hasContent&&!ppStatusDismissed;
+          }
+        }
+        b.style.display=vis?'':'none';
+      }catch(ePsp){ }
+    },
+    /* 新一轮内容产生（重算成功设置回执）时调用：重置用户关闭标记，面板重新弹出 */
+    bump:function(){ ppStatusDismissed=false; this.refresh(); },
+    open:function(){ ppStatusDismissed=false; this.refresh(); var b=document.getElementById('ppStatusPanel'); if(b)b.style.display=''; return b; },
+    close:function(){ ppStatusDismissed=true; var b=document.getElementById('ppStatusPanel'); if(b)b.style.display='none'; },
+    toggle:function(){ return this.isOpen()?this.close():this.open(); }
+  };
   var ppRenderBase=ppRender;
   ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} };
   window.ppRender=ppRender;
@@ -4286,8 +4292,9 @@
     try{
       ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
                       '确认无误后点顶部「生成施工图」同步到在线地图'];
-      /* [v1116] 橙色警示宽限期起点 + 期满定时换绿色回执 */
+      /* [v1116] 橙色警示宽限期起点 + 期满定时换绿色回执；[v1118] bump 重置用户关闭标记 */
       ppRegenDoneAt=performance.now(); ppScheduleGraceRender();
+      try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
       ppRender();
     }catch(eRcptSet){}
     try{ if(typeof window.atShowToast==='function') window.atShowToast(msg); else console.info('[ppUpdatePipes] '+msg); }catch(eMsg){}

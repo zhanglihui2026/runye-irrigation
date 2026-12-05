@@ -1724,7 +1724,8 @@
 /* [v1115-bubble-send-design-label] 2026-12-05 用户截图箭头指向地图气泡绿色按钮（v1113 刚改为「分区与管路绘制」），再次要求改为「回传设计工具」。仍只改 runye-map-enhance.js #rymSendDesign 一处用户可见文案，id/绑定链不变；mod/online-map.js「// 回传地块绘制」注释是历史测试 indexOf 锚点保持原样。新增 tests/v1115_bubble_send_design.test.cjs 5 条回归锁（本测试持有版本串断言，v1114 测试的版本断言已按口径移交）。 */
 /* [v1116-stale-warning-grace] 2026-12-05 用户反馈「先转分区角度之后，有一段橙色文字一闪而过，那个要显示出来」。那段橙色文字 = v1052 右上「⚠ 管线为旧分区布局生成…」警示，v1112 绿色回执虽常驻但替换太快、警示原文仍读不到。实现（mod/plot-editor.js）：重算成功（自动链与手动「更新管路」/「主管转向」两条路径）后进入 6 秒宽限期（PP_STALE_GRACE_MS/ppRegenDoneAt/ppScheduleGraceRender）——期间 ppRender 继续画橙色警示原文，期满由定时器触发重绘换成绿色回执；宽限期内分区再变则警示合法接管（回执清空），发布成功（ppClearRegenReceipt）同时清宽限期与定时器。新增 tests/v1116_stale_warning_grace.test.cjs（现持有版本串断言）。 */
 /* [v1117-no-axis-hint] 2026-12-05 用户截图反馈「左下角这段文字取消吧，感觉没啥实际意义」：指「分区与管路」页左下 #tlWsOvLengths 覆盖层橙色行「布管方向：滴灌带纵向/横向敷设 · 主管支管垂直（全图统一）；N 个分区带长超单边铺设长度，已自动分段」（v416 引入，v1012 包进 #tlAxisHintGroup + __tlWsAxisHint 同源显示）。取消 = inline-09 不再生成该文字（SVG 与覆盖层一并停画），v1053「二级管线与当前分区不同代」红色警示保留（有操作指引的功能性提示）。新增 tests/v1117_no_axis_hint.test.cjs。 */
-const VERSION = 'v1117-no-axis-hint';
+/* [v1118-status-panel] 2026-12-05 用户截图反馈「左上角的橙色文字跟绿色文字是两个内容，互相重叠的，他俩合并到一起，在一个框内显示吧，始终在屏幕上，我如果不想看它可以关闭掉，点击顶部工具栏又可以调出来，就类似改径结果一样」。实现（mod/plot-editor.js）：v1052 橙色警示与 v1112 绿色回执从画布搬进同一个 DOM 面板 #ppStatusPanel（window.ppStatusPanel，样式对齐 v1097 改径结果面板），两段共存一框不再互相覆盖；有内容自动弹出、✕ 可关、工具栏 #ppStatusBtn（RyIcons status 图标）随时调出；签名不一致清回执逻辑搬进面板 refresh；v1116 宽限期两段并列显示，期满定时撤警示行。画布两段绘制（ppTopRightAvoidPx 避让 + 丸壳）整体退役。新增 tests/v1118_status_panel.test.cjs。 */
+const VERSION = 'v1118-status-panel';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

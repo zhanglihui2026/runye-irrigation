@@ -91,7 +91,9 @@
     cad:       '<rect x="4" y="4" width="16" height="16"/><path d="M8.2 16.2l3.8-7 3.8 7"/><path d="M10.1 13.6h3.8"/>',
     /* [v1111] 「改径结果」= 结果清单/剪贴板语义；与 sheet（生成施工图）区分，
        避免同图标。统一 24×24 网格 / 1.7px 圆头描边 / currentColor。 */
-    clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="1.8"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.5 9.5h7M8.5 13.5h7M8.5 17.5h4.5"/>'
+    clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="1.8"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.5 9.5h7M8.5 13.5h7M8.5 17.5h4.5"/>',
+    /* [v1118] 「重排状态」= 状态/信息圈语义（感叹号圆圈），与 clipboard（改径结果）区分 */
+    status: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5"/><path d="M12 7.8v.1"/>'
   };
 
   /* 按钮 id → 图标名（精确表，优先于标签正则）。
@@ -110,6 +112,8 @@
     tlWsFitValve:'valve', tlWsFitTee:'tee', tlWsFitElbow:'elbow', tlWsFitNode:'node',
     /* [v1111] 改径结果常驻按钮：原仅命中旧字形兜底 ↔/🔧，未挂 SVG ⇒ 空白方块 */
     tlCalRecallBtn:'clipboard',
+    /* [v1118] 重排状态面板开关（回执+警示合并面板） */
+    ppStatusBtn:'status',
     tlLineBtn:'line', tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',
     tlWsCalBtn:'diameter', tlWsMultiCalBtn:'diameter2', tlWsMultiClearBtn:'exitmulti',
     tlWsZoomIn:'zoomin', tlWsZoomOut:'zoomout', tlWsZoomFit:'fit', tlWsMultiBtn:'multi',

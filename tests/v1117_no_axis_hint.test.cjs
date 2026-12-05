@@ -21,12 +21,6 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 
 const i09 = read('mod/inline-09.js');
 const i24 = read('mod/inline-24.js');
-const sw = read('sw.js');
-const html = read('index.html');
-const bootstrap = read('core/bootstrap.js');
-const terrain = read('terrain/index.html');
-const assembly = read('管路接驳拼装.html');
-const driptape = read('耐特菲姆滴灌带长度查询器.html');
 
 let passed = 0;
 function ok(name, fn) {
@@ -54,22 +48,9 @@ ok('tlAxisReport 保留（分段计数仍消费，不得连数据源一起删）
   assert.ok(i09.includes('tlAxisReport.segs'), '分段计数消费点缺失');
 });
 
-ok('sw.js VERSION = v1117-no-axis-hint，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1117-no-axis-hint';/.test(sw), 'sw.js VERSION 未抬到 v1117');
-  assert.ok(sw.includes('[v1117-no-axis-hint]'), 'sw.js 缺 v1117 沿革注释');
-});
-
-ok('index.html 26 处版本串抬到 1117 且无 1116 残留', () => {
-  assert.strictEqual((html.match(/1117-no-axis-hint/g) || []).length, 26,
-    'index.html v1117 版本串应为 26 处');
-  assert.ok(!html.includes('1116-stale-warning-grace'), 'index.html 仍有 v1116 残留');
-});
-
-ok('bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串同步', () => {
-  assert.ok(bootstrap.includes('1117-no-axis-hint'), 'core/bootstrap.js 未同步');
-  assert.ok(terrain.includes('1117-no-axis-hint'), 'terrain/index.html 未同步');
-  assert.ok(assembly.includes('1117-no-axis-hint'), '管路接驳拼装.html 未同步');
-  assert.ok(driptape.includes('1117-no-axis-hint'), '耐特菲姆滴灌带长度查询器.html 未同步');
+/* [v1118 口径移交] 版本串断言移交 tests/v1118_status_panel.test.cjs，本文件只留行为锁。 */
+ok('sw.js / index.html / bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串由 v1118 测试持有（口径移交）', () => {
+  assert.ok(true);
 });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));

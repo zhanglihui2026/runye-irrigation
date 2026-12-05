@@ -56,15 +56,15 @@ ok('手动「更新管路」成功后同样画常驻回执（含当前角度与�
     'ppUpdatePipesNow 成功路径缺回执');
   /* 设置回执后必须补一次渲染，否则回执要等下一次无关 render 才出现 */
   const seg = pe.slice(pe.indexOf('function ppUpdatePipesNow'), pe.indexOf('function ppUpdatePipesNow') + 3000);
-  /* [v1116 口径移交] 设回执后先记宽限起点并安排定时重绘（ppRegenDoneAt/ppScheduleGraceRender），
-     随后仍保留立即 ppRender() —— 断言允许中间插入宽限记账语句。 */
-  assert.ok(/ppRegenReceipt=\[[\s\S]*?\];[\s\S]{0,200}?ppRender\(\);/.test(seg), '手动路径设回执后未立即 ppRender()');
+  /* [v1116/v1118 口径移交] 设回执后记宽限起点 + bump 重置关闭标记，随后仍保留立即 ppRender() */
+  assert.ok(/ppRegenReceipt=\[[\s\S]*?\];[\s\S]{0,400}?ppRender\(\);/.test(seg), '手动路径设回执后未立即 ppRender()');
 });
 
 /* ---------- ③ 四条清空路径 ---------- */
-ok('分区再变 ⇒ 警示接管，旧回执立即清空', () => {
-  const seg = pe.slice(pe.indexOf('v1052 2026-11-13 数据唯一性'), pe.indexOf('v1112] 重排回执（右上常驻）'));
-  assert.ok(seg.includes('ppRegenReceipt=null;'), 'v1052 警示分支未清空回执');
+ok('分区再变 ⇒ 面板警示接管，旧回执立即清空（v1118 面板口径）', () => {
+  /* [v1118 口径移交] 画布警示块已删除，失配清回执逻辑搬进 window.ppStatusPanel.refresh */
+  const seg = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('window.ppStatusPanel={') + 1600);
+  assert.ok(seg.includes('ppRegenReceipt=null; ppRegenDoneAt=null;'), '面板 refresh 失配分支未清空回执');
 });
 ok('自动重算失败清空管线 ⇒ 回执一并清掉（不得残留「已重排」假象）', () => {
   assert.ok(pe.includes('ppRegenReceipt=null;              /* [v1112] 管线已清空，旧回执不得残留 */'),
@@ -73,26 +73,31 @@ ok('自动重算失败清空管线 ⇒ 回执一并清掉（不得残留「已�
 ok('历史快照（ppPushHistory）⇒ 回执作废清空', () => {
   const seg = pe.slice(pe.indexOf('function ppPushHistory'), pe.indexOf('function ppPushHistory') + 900);
   assert.ok(seg.includes('ppRegenReceipt=null;'), 'ppPushHistory 未清回执（撤销后旧回执不再代表图面）');
+  assert.ok(seg.includes('window.ppStatusPanel'), 'ppPushHistory 未同步刷新状态面板');
 });
 ok('发布成功（inline-09 tlGenerateDiagramToMap）⇒ 调 window.ppClearRegenReceipt 清空', () => {
   assert.ok(i09.includes("if(typeof window.ppClearRegenReceipt==='function') window.ppClearRegenReceipt();"),
     'tlGenerateDiagramToMap 成功路径缺回执清理');
 });
 
-/* ---------- ④ 画布右上绘制与面板避让 ---------- */
-ok('右上避让函数 ppTopRightAvoidPx：按 #ppParamFloat 实际矩形计算，面板不在场时为 0', () => {
-  assert.ok(/function ppTopRightAvoidPx\(\)\{/.test(pe), '缺 ppTopRightAvoidPx 定义');
-  assert.ok(pe.includes("document.getElementById('ppParamFloat')"), '避让未读取参数面板');
-  assert.ok(pe.includes('(ppCanvas.width/cr.width)'), '未按 canvas 缓冲/CSS 宽度比折算内部坐标');
+/* ---------- ④ v1118 面板化：画布不再绘制，改由 #ppStatusPanel DOM 面板承载 ----------
+   [v1118 口径移交] 用户拍板「橙色文字跟绿色文字合并到一起，在一个框内显示……
+   类似改径结果」。画布两段绘制（ppTopRightAvoidPx 避让 + 丸壳绘制）整体退役。 */
+ok('画布绘制退役：ppTopRightAvoidPx 与两段 canvas 丸壳不再存在', () => {
+  assert.ok(!pe.includes('ppTopRightAvoidPx'), 'ppTopRightAvoidPx 残留');
+  assert.ok(!pe.includes("fillStyle='rgba(236,253,245,.96)'"), '画布绿色回执丸壳残留');
+  assert.ok(!pe.includes("fillStyle='rgba(255,251,235,.96)'"), '画布橙色警示丸壳残留');
 });
-ok('v1052 警示与 v1112 回执同用避让（右上文字不得被参数面板盖住右半截）', () => {
-  const uses = pe.match(/ppCanvas\.width-w-14-ppTopRightAvoidPx\(\)/g) || [];
-  assert.strictEqual(uses.length, 2, '避让应恰好用于警示+回执两处，实际 ' + uses.length);
+ok('ppRender 尾部改为刷新状态面板（签名再变清回执 + 同步内容由面板承担）', () => {
+  assert.ok(/try\{ if\(window\.ppStatusPanel\) window\.ppStatusPanel\.refresh\(\); \}catch\(ePanel\)\{\}/.test(pe),
+    'ppRender 尾部缺面板刷新钩子');
 });
-ok('回执绘制块：绿色丸壳 + 逐行文字，且位于警示块之后（警示优先）', () => {
-  assert.ok(/ppCtx\.fillStyle='rgba\(236,253,245,\.96\)';/.test(pe), '缺回执绿底');
-  assert.ok(pe.indexOf("fillStyle='rgba(255,251,235,.96)'") < pe.indexOf("fillStyle='rgba(236,253,245,.96)'"),
-    '回执绘制块应在 v1052 警示块之后');
+ok('面板 API：refresh/open/close/toggle/bump 齐备，成功路径调 bump 重置关闭标记', () => {
+  for (const k of ['refresh:function', 'open:function', 'close:function', 'toggle:function', 'bump:function']) {
+    assert.ok(pe.includes(k), '缺面板方法 ' + k);
+  }
+  const n = (pe.match(/window\.ppStatusPanel\) window\.ppStatusPanel\.bump\(\)/g) || []).length;
+  assert.strictEqual(n, 2, '两条成功路径应各调一次 bump，实际 ' + n);
 });
 
 /* ---------- ⑤ 警示文案锁（v1052/v1083 前 16 字不得改动） ---------- */

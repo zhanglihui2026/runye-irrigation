@@ -32,24 +32,32 @@ ok('宽限期常量与状态：PP_STALE_GRACE_MS=6000 / ppRegenDoneAt / ppSchedu
   assert.ok(pe.includes('var PP_STALE_GRACE_MS=6000, ppRegenDoneAt=null, ppGraceTimer=null;'), '宽限期声明缺失');
   assert.ok(pe.includes('function ppScheduleGraceRender(){'), '缺定时重排函数');
 });
-ok('签名一致但处于宽限期 ⇒ 继续画橙色警示原文（ppStaleGraceShow=true）', () => {
-  /* 宽限判定：inGrace = 签名一致 && 有回执 && 未超 PP_STALE_GRACE_MS */
-  assert.ok(/var inGrace=\(!mismatched&&ppRegenReceipt&&ppRegenDoneAt!=null&&\(performance\.now\(\)-ppRegenDoneAt\)<PP_STALE_GRACE_MS\);/.test(pe),
+ok('签名一致但处于宽限期 ⇒ 面板警示行与回执行并列（inGrace 判定，v1118 面板口径）', () => {
+  /* [v1118 口径移交] 宽限判定搬进 window.ppStatusPanel.refresh：inGrace = 有回执 && 未超期；
+     失配清回执也在 refresh 内（if(mismatched){ ppRegenReceipt=null; ... }）。 */
+  assert.ok(/var inGrace=\(ppRegenReceipt&&ppRegenDoneAt!=null&&\(performance\.now\(\)-ppRegenDoneAt\)<PP_STALE_GRACE_MS\);/.test(pe),
     '宽限期判定（inGrace）缺失');
-  /* 宽限期内必须落到警示绘制（不能只设标记就 return——实测曾因此整轮空白） */
-  assert.ok(/if\(!mismatched\)\{\s*ppStaleGraceShow=true;[\s\S]{0,120}?else\{[\s\S]{0,160}?ppRegenReceipt=null;/.test(pe),
-    '宽限/失配分流缺失（上方正则已同时锁定：清回执只发生在 else 失配分支）');
+  /* 失配必须落在面板 refresh 的回执清空（不能只算不画——实测曾因此整轮空白） */
+  assert.ok(/var mismatched=!!\(hasPipes&&gen&&cur&&cur!==gen\);\s*if\(mismatched\)\{\s*ppRegenReceipt=null; ppRegenDoneAt=null;/.test(pe),
+    '面板 refresh 缺失配清回执分流');
 });
-ok('宽限期内绿色回执让位（期满由定时重绘接管）', () => {
-  assert.ok(pe.includes('if(!ppRegenReceipt||ppStaleGraceShow)return;'), '回执块未让位');
+ok('宽限期警示与回执同框并列（面板两段共存，不再互相覆盖）', () => {
+  /* 警示行与回执行在同一个 refresh 里先后产出（warn 段 + lines 段） */
+  const seg = pe.slice(pe.indexOf('var warn=(mismatched||inGrace)'), pe.indexOf('if(body&&body.innerHTML!==h)'));
+  assert.ok(seg.includes('background:#fffbeb'), '面板警示段缺 amber 底色');
+  assert.ok(seg.includes('background:#ecfdf5'), '面板回执段缺 emerald 底色');
+});
+ok('宽限期满由定时器刷新面板（ppScheduleGraceRender → ppStatusPanel.refresh）', () => {
+  const seg = pe.slice(pe.indexOf('function ppScheduleGraceRender(){'), pe.indexOf('function ppScheduleGraceRender(){') + 400);
+  assert.ok(seg.includes('window.ppStatusPanel') && seg.includes('PP_STALE_GRACE_MS+150'), '期满定时未指向面板刷新');
 });
 ok('两条成功路径都记宽限起点并安排定时重绘', () => {
   const n = (pe.match(/ppRegenDoneAt=performance\.now\(\); ppScheduleGraceRender\(\);/g) || []).length;
   assert.strictEqual(n, 2, '自动链与手动路径应各记一次，实际 ' + n);
 });
-ok('发布成功清回执时同步清宽限期与定时器（避免发布后警示重现）', () => {
-  assert.ok(pe.includes('window.ppClearRegenReceipt=function(){ ppRegenReceipt=null; ppRegenDoneAt=null; if(ppGraceTimer){clearTimeout(ppGraceTimer);ppGraceTimer=null;} };'),
-    'ppClearRegenReceipt 未清宽限期');
+ok('发布成功清回执时同步清宽限期与定时器并刷新面板（避免发布后警示重现）', () => {
+  assert.ok(/window\.ppClearRegenReceipt=function\(\)\{[\s\S]{0,300}?ppRegenReceipt=null; ppRegenDoneAt=null;[\s\S]{0,300}?ppStatusPanel\) window\.ppStatusPanel\.refresh\(\);/.test(pe),
+    'ppClearRegenReceipt 未清宽限期或未刷新面板');
 });
 ok('v1052 警示文案前缀保持不变（历史测试锁依赖）', () => {
   assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"), 'v1052 警示文案被改动');
