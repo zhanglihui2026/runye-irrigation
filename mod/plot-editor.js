@@ -2879,7 +2879,9 @@
             +'background:#fff;border:1px solid #f59e0b;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);'
             +'padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
           b.innerHTML='<div style="display:flex;align-items:center;gap:6px">'
-            +'<b style="flex:1 1 auto;font-size:12.5px;color:#92400e">重排状态</b>'
+            /* [v1123 用户要求] 标题文字与「灌溉参数」悬浮面板（.ry-float-title）统一样式：
+               12px / #334155 / 不加粗。 */
+            +'<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">重排状态</b>'
             +'<button type="button" data-ppsp-close title="关闭（随时可从顶部工具栏「重排状态」再打开）">✕</button>'
             +'</div><div data-ppsp-body></div>';
           document.body.appendChild(b);

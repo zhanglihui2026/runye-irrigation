@@ -39,7 +39,8 @@ ok('面板内容只由状态决定：warn 仅在签名不一致时出现（无�
 ok('面板正文不加粗（font-weight 回归 normal，标题保持加粗与改径结果一致）', () => {
   const seg = pe.slice(pe.indexOf('var allLines=[]'), pe.indexOf('if(!hasContent)'));
   assert.ok(!seg.includes('font-weight:600'), '正文仍加粗');
-  assert.ok(pe.includes('<b style="flex:1 1 auto;font-size:12.5px;color:#92400e">重排状态</b>'), '标题行缺失（应保持加粗）');
+  /* [v1123 口径移交] 标题样式与灌溉参数面板统一（12px/#334155/不加粗） */
+  assert.ok(pe.includes('<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">重排状态</b>'), '标题行缺失');
 });
 
 ok('v1052 警示文案前缀保持不变（历史测试锁依赖）', () => {

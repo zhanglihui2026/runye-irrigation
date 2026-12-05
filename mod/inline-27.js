@@ -274,7 +274,9 @@
           + 'max-height:70vh;overflow:auto;background:#fff;border:1px solid #f59e0b;border-radius:8px;'
           + 'box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
         recallBox.innerHTML = '<div style="display:flex;align-items:center;gap:6px">'
-          + '<b style="flex:1 1 auto;font-size:12.5px;color:#92400e">改径结果</b>'
+          /* [v1123 用户要求] 标题文字与「灌溉参数」悬浮面板（.ry-float-title）统一样式：
+             12px / #334155 / 不加粗。 */
+          + '<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">改径结果</b>'
           + '<button type="button" data-tlcr-redraw title="让工作区重画一次：管上的 Ø/损失标注与右上角汇总条会一起恢复">在图上重画</button>'
           + '<button type="button" data-tlcr-close title="关闭（随时可从工具栏「📋 改径结果」再打开）">✕</button>'
           + '</div><div data-tlcr-body></div>';

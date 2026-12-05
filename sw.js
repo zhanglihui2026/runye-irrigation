@@ -1728,7 +1728,8 @@
 /* [v1119-panel-plain] 2026-12-05 用户反馈「就用一个面板显示好了，不要一个面板又套两个显示内容，这样看起来样式太多，太乱了」。实现：#ppStatusPanel 面板内嵌套的 amber/emerald 色底块取消，警示行（琥珀文字色）与回执行（正文色）统一平铺一框，语义靠 ⚠/✓ 前缀+文字色区分，一个框一套样式。v1118_status_panel.test.cjs/v1116 断言同步更新；新增 tests/v1119_panel_plain.test.cjs（持有版本串）。 */
 /* [v1120-panel-static] 2026-12-05 用户反馈「一直保持这个状态呀，不要过一会自己就切换成另外一个状态了……始终保持第一张图片那种状态有问题吗？逻辑上会有冲突吗？另外，里面的文字不要加粗」。处置：①v1116 宽限显示（6 秒并列+期满自动切换）整体退役——警示行「旧布局请重排」与回执行「已重排」同时常驻自相矛盾，面板内容改为只由当前状态决定、永不自动切换（重排成功⇒固定显示回执；签名不一致⇒显示警示并清旧回执）；②面板正文 font-weight 回归 normal，标题保持加粗。PP_STALE_GRACE_MS/ppRegenDoneAt/ppGraceTimer/ppScheduleGraceRender 全部移除。v1116 测试改退役锁、v1112/v1118 断言同步；新增 tests/v1120_panel_static.test.cjs（持有版本串）。 */
 /* [v1121-recall-icon] 2026-12-05 用户要求「顶部工具栏 改径结果 换个图标」：#tlCalRecallBtn 由 clipboard（v1111 剪贴板）换为 result（柱状对比图：基线+三根柱，语义=改径面板的每段口径/长度/损失前后对比 ↑↓）；clipboard 图形保留在 ICONS 备用。新增 tests/v1121_recall_icon.test.cjs（持版本串）；v1111 测试断言同步移交。 */
-const VERSION = 'v1121-recall-icon';
+/* [v1123-float-title] 2026-12-05 用户要求「改径重算 重排状态两个面板的标题文字跟灌溉参数面板的文字样式 大小统一」：#tlCalRecallPanel「改径结果」与 #ppStatusPanel「重排状态」的标题由 12.5px/#92400e/加粗 统一为 12px/#334155/不加粗（与 .ry-float-title「灌溉参数」标题同规格）。新增 tests/v1123_float_title.test.cjs（持版本串）；v1120/v1121 断言同步移交。 */
+const VERSION = 'v1123-float-title';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
