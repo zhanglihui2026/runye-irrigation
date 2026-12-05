@@ -6,7 +6,6 @@
     { "id": "bom", "path": "plugins/bom/" },
     { "id": "case-lib", "path": "plugins/case-lib/" },
     { "id": "hydraulics", "path": "plugins/hydraulics/" },
-    { "id": "ai-plan", "path": "plugins/ai-plan/" },
     { "id": "filter-system", "path": "plugins/filter-system/" },
     { "id": "material-list", "path": "plugins/material-list/" },
     { "id": "sys-view", "path": "plugins/sys-view/" },

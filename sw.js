@@ -1736,7 +1736,8 @@
 /* [v1129-receipt-two-rows] 2026-12-05 用户反馈「不是去掉第三行提示，是把前面两行改为一行」：重排状态面板回执最终口径 =「标题+条数」单行（恢复'支管）：主管 …'拼接）+「发布提示」行，共两行；v1128 的 520px 加宽保证第一行不再硬折行出「阀门\n8」孤字。tests/v1128_panel_two_lines.test.cjs 断言改锁两行最终口径（5 条）；tests/v1112 回执断言恢复单行格式。版本串断言自 v1126 起停写。 */
 /* [v1130-ws-tee-hidden] 2026-12-05 用户反馈「箭头指向的位置显示不对，应该是阀门，怎么是小方块呢…主管跟支管连接的位置是阀门才对」：统一工作区=二级画布（阀门，下层）+三级 SVG 克隆叠层（上层），M13 克隆时只透明化 data-tlvalve 组，三通/弯头方块留在叠层里 —— 与画布阀门重叠时压住阀门。修复：tl-workspace.js 克隆底图时把 data-junction-tee / data-junction-elbow-mark 一并 opacity=0，工作区由画布阀门唯一标识主管×支管连接；三级简图（图纸输出）不受影响（那里顺序本就方块先、阀门后）。v1127 修的是另一块画布（inline-29 块级图内部顺序），本版补上工作区叠层这一处。tests/v1130_ws_tee_hidden.test.cjs 3 条结构回归锁（版本串断言自 v1126 起停写）。 */
 /* [v1131-valve-auto-nodes] 2026-12-05 一期·阀门自动挂节点（用户拍板方案A）：每个分区级阀门在其主管锚点处自动持有 N-xx 节点（RyTlNodes.upsertAutoValveNodes 幂等 upsert，valveKey=阀门身份，fittings 恒空→材料零重复计）；每次管线生成/重算都跑（重排后节点跟着阀门走）；设计侧（工作区红点/简图节点层）跳过 autoValve 不画、不可点选；节点随既有发布链路传在线地图，地图端画特殊阀门标记（蓝底白闪电圆徽，不用普通紫色圆点），并作为总管连接节点参与 M14 连接判定——为二期「隐藏自动主管+手绘主管吸附阀门」打地基。tests/v1131_valve_auto_nodes.test.cjs 12 条（6 条功能+6 条结构，版本串断言自 v1126 起停写）。 */
-const VERSION = 'v1131-valve-auto-nodes';
+/* [v1132-smart-plan-detach] 2026-12-05 用户指令「智能规划先从主程序剥离吧，但是这个功能保留，后面我需要再增加」：入口摘除、业务全保留（v385/v805 惯例）——runye-nav.js 注释掉 ai-plan-legacy 导航条目（主程序 AI 面板本就 display:none，导航条目是唯一入口），plugins.json 摘除 ai-plan 壳插件注册（否则壳插件自行重建入口）；runye-ai-plan.js / plugins/ai-plan/ 业务零改动，?smart=1 独立窗口照常可用；恢复方法写在 runye-nav.js 注释里。tests/v1132_smart_plan_detach.test.cjs 4 条（版本串断言自 v1126 起停写）。 */
+const VERSION = 'v1132-smart-plan-detach';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

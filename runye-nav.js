@@ -41,7 +41,13 @@
     /* [v358] feat = 会员功能 key（见 runye-entitle.js 的 FEATURES）：
          ai-plan / online-map / zone-split / pipe-layout  → L1 注册会员（匿名试用也放行）
          hydraulic-check / pro-others                     → L2 高级会员 */
+    /* [v1132 2026-12-05 用户指令] 智能规划从主程序剥离（入口摘除，功能全保留）：
+       runye-ai-plan.js 在主程序本就 display:none（非 ?smart=1 页面），导航条目是唯一
+       入口；plugins.json 的 ai-plan 壳插件注册同步摘除。功能保留：?smart=1 独立窗口
+       与 runye-ai-plan.js 业务零改动。
+       要恢复：① 解开下行注释；② plugins.json 加回 { "id": "ai-plan", "path": "plugins/ai-plan/" }。
     { id: 'ai-plan-legacy', label: '智能规划', href: 'index.html?smart=1#pipePlanSection', win: 1, feat: 'ai-plan', title: '独立窗口打开：AI 对话规划（主窗口地块分区不受影响）' },
+    */
     /* [v391 2026-10-12 用户指令] 顶栏重排：智能规划第一（由 ai-plan 插件锚定在「地块绘制」
        之前实现）、地块绘制放到 在线地图 之前 —— 故本条提前并加 pre:1（与 v250 旧序对调）。 */
     /* [v402 2026-10-12 用户指令] 「文件」成为真顶层项（fileMenu:1，放「地块绘制」之前）：
