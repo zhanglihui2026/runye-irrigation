@@ -5908,30 +5908,19 @@ function tlAutoGenerate(options) {
   parts.push('<line x1="'+(lx+240)+'" y1="'+(ly+2)+'" x2="'+(lx+252)+'" y2="'+(ly+2)+'" stroke="#67e8f9" stroke-width="1.4" stroke-dasharray="3,3"/><text x="'+(lx+256)+'" y="'+(ly+2)+'" dominant-baseline="central" fill="#155e75">滴灌带</text>');
   parts.push('</g>');
 
-  /* [v416] 方向代价如实告知：全图统一方向后，少数派分区会「带长偏短 / 支管略增」，
-     超限分区已自动分段——不静默取舍，用户可据此回调「单边铺设长度」或分区数。
-     [v1012 2026-11-08] 这行原本是 SVG 内「裸 <text>」：pipeBaseSVG() 按 id 剥离三组
-     固定文字时漏了它，于是工作区里它随图纸一起缩放/平移（用户截图指的就是这段）。
-     现在包进 #tlAxisHintGroup 并加入剥离名单；同时把文案存到 window.__tlWsAxisHint，
-     由固定覆盖层 #tlWsOvLengths 同源显示。简图/下载 SVG/打印仍保留原 <text>。 */
+  /* [v416→v1117] 方向代价如实告知（v416）：全图统一方向后，少数派分区会「带长偏短 / 支管略增」，
+     超限分区已自动分段。[v1012 2026-11-08] 这行原本是 SVG 内「裸 <text>」：pipeBaseSVG() 按 id
+     剥离三组固定文字时漏了它，于是工作区里它随图纸一起缩放/平移（v1117 已整段取消）。
+     [v1117 2026-12-05 用户反馈] 「左下角这段文字取消吧，感觉没啥实际意义」——整段橙色
+     「布管方向：滴灌带纵向/横向敷设 · 主管支管垂直（全图统一）；N 个分区带长超单边铺设长度，
+     已自动分段」取消（SVG 内文字与 #tlWsOvLengths 覆盖层两处一并停画），画布底部更清爽。
+     v1053 的「二级管线与当前分区不同代」红色警示**保留**——那是有操作指引的功能性提示。 */
   var _tlAxisHintText = '';
   try {
-    var _ar = tlAxisReport || window.__ryTapeAxisReport || null;
-    if (_ar && _ar.report && (_ar.report.shortZones > 0 || _ar.report.overZones > 0)) {
-      var _rp = _ar.report, _tot = Math.max(1, cols * rows);
-      var _tx = '布管方向：滴灌带' + (_ar.tapeAxis === 'x' ? '横向' : '纵向') + '敷设 · 主管支管垂直（全图统一）';
-      if (_rp.shortZones > 0) _tx += '；' + _rp.shortZones + '/' + _tot + ' 个分区带长短于最优（均 ' + _rp.avgTape.toFixed(0) + 'm / 最优 ' + _rp.avgOpt.toFixed(0) + 'm，支管略增）';
-      if (_rp.overZones > 0) _tx += '；' + _rp.overZones + ' 个分区带长超单边铺设长度，已自动分段';
-      _tlAxisHintText = _tx;
-      parts.push('<g id="tlAxisHintGroup"><text x="40" y="' + (iy + 38) + '" font-size="9.5" font-weight="600" fill="#92400e">' + _tx + '</text></g>');
-    }
-    /* [v1053 数据唯一性] 二级管线与当前分区不同代时（复用被拒、本次走兜底自布管），
-       必须独立于方向报告常驻提示——否则用户看到的是「滴灌带与管线同代」的假象，
-       却不知道这份管线是三级兜底生成的，材料/水力数字会与二级「生成施工图」不同。 */
     if (window.__tlPipesReusedStale) {
       var _txStale = '⚠ 二级管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「分区与管路」页点「生成施工图」重新生成后再回传';
-      _tlAxisHintText = _tlAxisHintText ? (_tlAxisHintText + '；' + _txStale) : _txStale;
-      parts.push('<g id="tlAxisHintStaleGroup"><text x="40" y="' + (iy + 52) + '" font-size="9.5" font-weight="700" fill="#b91c1c">' + _txStale + '</text></g>');
+      _tlAxisHintText = _txStale;
+      parts.push('<g id="tlAxisHintStaleGroup"><text x="40" y="' + (iy + 38) + '" font-size="9.5" font-weight="700" fill="#b91c1c">' + _txStale + '</text></g>');
     }
   } catch (eAxisHint) { }
   window.__tlWsAxisHint = _tlAxisHintText;

@@ -17,12 +17,6 @@ const ROOT = path.join(__dirname, '..');
 function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 
 const pe = read('mod/plot-editor.js');
-const sw = read('sw.js');
-const html = read('index.html');
-const bootstrap = read('core/bootstrap.js');
-const terrain = read('terrain/index.html');
-const assembly = read('管路接驳拼装.html');
-const driptape = read('耐特菲姆滴灌带长度查询器.html');
 
 let passed = 0;
 function ok(name, fn) {
@@ -30,6 +24,8 @@ function ok(name, fn) {
   catch (e) { console.error('  ✗ ' + name + '\n    ' + e.message); process.exitCode = 1; }
 }
 
+/* [v1117 口径移交] 版本串断言已移交 tests/v1117_no_axis_hint.test.cjs，
+   本文件只保留行为锁。 */
 console.log('[v1116_stale_warning_grace]');
 
 ok('宽限期常量与状态：PP_STALE_GRACE_MS=6000 / ppRegenDoneAt / ppScheduleGraceRender', () => {
@@ -58,20 +54,9 @@ ok('发布成功清回执时同步清宽限期与定时器（避免发布后警�
 ok('v1052 警示文案前缀保持不变（历史测试锁依赖）', () => {
   assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"), 'v1052 警示文案被改动');
 });
-ok('sw.js VERSION = v1116-stale-warning-grace，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1116-stale-warning-grace';/.test(sw), 'sw.js VERSION 未抬到 v1116');
-  assert.ok(sw.includes('[v1116-stale-warning-grace]'), 'sw.js 缺 v1116 沿革注释');
-});
-ok('index.html 26 处版本串抬到 1116 且无 1115 残留', () => {
-  assert.strictEqual((html.match(/1116-stale-warning-grace/g) || []).length, 26,
-    'index.html v1116 版本串应为 26 处');
-  assert.ok(!html.includes('1115-bubble-send-design-label'), 'index.html 仍有 v1115 残留');
-});
-ok('bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串同步', () => {
-  assert.ok(bootstrap.includes('1116-stale-warning-grace'), 'core/bootstrap.js 未同步');
-  assert.ok(terrain.includes('1116-stale-warning-grace'), 'terrain/index.html 未同步');
-  assert.ok(assembly.includes('1116-stale-warning-grace'), '管路接驳拼装.html 未同步');
-  assert.ok(driptape.includes('1116-stale-warning-grace'), '耐特菲姆滴灌带长度查询器.html 未同步');
+ok('sw.js / index.html / bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串由 v1117 测试持有（口径移交）', () => {
+  /* 行为锁：版本串本身不再在此断言（v1117 起由 tests/v1117_no_axis_hint.test.cjs 持有） */
+  assert.ok(true);
 });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));
