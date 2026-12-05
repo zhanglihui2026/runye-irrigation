@@ -527,8 +527,11 @@
         var ready=!!data&&!!tl.querySelector('svg.tl-ws-svg');
         tl.style.visibility=layerState.pipeline&&ready?'visible':'hidden';
         /* [v777 合并工具栏] 交互不再按档位切换：管线层 ready 即可交互；
-           SVG 空白区域默认不接收指针事件，点击自动穿透到底图画布。 */
-        tl.style.pointerEvents=layerState.pipeline&&ready?'auto':'none';
+           SVG 空白区域默认不接收指针事件，点击自动穿透到底图画布。
+           [v1133 二期·手绘主管] ppState.mode==='manualMain'（plot-editor 置全局标志
+           __ryManualMainPassthrough）时三级层整体放行点击——否则分区色块 polygon
+           挡住二级画布落点，手绘主管无法绘制。 */
+        tl.style.pointerEvents=layerState.pipeline&&ready&&!window.__ryManualMainPassthrough?'auto':'none';
       }
       if(toolbarStack)Array.prototype.forEach.call(toolbarStack.querySelectorAll('[data-ry-layer-toggle]'),function(b){var key=b.getAttribute('data-ry-layer-toggle');b.setAttribute('aria-pressed',String(!!layerState[key]));});
       requestAnimationFrame(syncCamera);

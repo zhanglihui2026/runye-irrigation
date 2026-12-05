@@ -36,7 +36,9 @@ ok('ppState 初值含 mainDirRot:false（默认主管∥支管，老地块零迁
 
 /* ---------- ② 六条持久化通道 ---------- */
 ok('组槽 PP_SLOT_KEYS 与 ppBlankSlot 均带 mainDirRot', () => {
-  assert.ok(pe.includes("'zoneRotated','zoneAngleDeg','zoneAuto','couplerNodes','mainDirRot'];"), 'PP_SLOT_KEYS 未加');
+  /* [v1133 口径移交] PP_SLOT_KEYS 尾部新增 manualMeta（手绘主管注册表），
+     断言放宽为「mainDirRot 存在于键表」而非锁尾部字面量。 */
+  assert.ok(pe.includes("'couplerNodes','mainDirRot'"), 'PP_SLOT_KEYS 未加');
   assert.ok(pe.includes('couplerNodes:[],mainDirRot:false'), 'ppBlankSlot 未加');
 });
 ok('撤销链 ppCloneState / ppRestoreState 带 mainDirRot', () => {

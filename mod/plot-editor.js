@@ -44,6 +44,10 @@
     pickedPipe:null,
     hiddenPipes:{main:{},branch:{},subbranch:{}},
     pipeIds:{main:[],branch:[],subbranch:[]},
+    /* [v1133 二期·手绘主管] 手绘主管注册表：key=String(pipeId) → {anchors:[首,末], stale}。
+       折线本身保持纯数组（JSON.stringify 丢数组自定义属性，不能挂 __manual），元数据
+       走本对象随 PP_SLOT_KEYS/ppGetState/ppSetState 全链路持久化。 */
+    manualMeta:{},
     couplerNodes:[],
     nextPipeId:1,
     zoneRotated:false,
@@ -577,8 +581,11 @@
       return ppState.polyPts.map(function(point){return{x:Number(point.x),y:Number(point.y)};});
     },
     getPartitionSnapshot: function(){
+      /* [v1133 二期·手绘主管] 下游（三级复用/水力/材料/发布/在线地图）只消费有效主管集：
+         手绘主管完整参与；「隐藏自动主管」开启时自动主管不进任何下游（不回传地图）；
+         绑定断裂（manualMeta.stale）的手绘主管同样排除，画布红虚线警示。 */
       return ppCloneJSON({polyPts:ppState.polyPts,zoneAngleDeg:ppState.zoneAngleDeg,partitionCuts:ppState.partitionCuts,
-        cutSnap:ppState.cutSnap,cutOverrides:ppState.cutOverrides,mainPipes:ppState.mainPipes,
+        cutSnap:ppState.cutSnap,cutOverrides:ppState.cutOverrides,mainPipes:ppEffectiveMainPipes(),
         branchPipes:ppState.branchPipes,subBranchPipes:ppState.subBranchPipes,source:ppState.source,
         valves:ppState.valves,zoom:ppState.zoom,panX:ppState.panX,panY:ppState.panY,
         /* [v1053 数据唯一性] 生成时切割签名随管线走：三级 tlAutoGenerate 复用二级管线
@@ -980,7 +987,7 @@
    */
   var PP_SLOT_KEYS=['polyPts','mainPipes','branchPipes','subBranchPipes','source','valves',
     'pipeIds','nextPipeId','hiddenPipes','cutOverrides','cutSnap','partitionCuts','mergePreview','areaLocked',
-    'zoneRotated','zoneAngleDeg','zoneAuto','couplerNodes','mainDirRot'];
+    'zoneRotated','zoneAngleDeg','zoneAuto','couplerNodes','mainDirRot','manualMeta'];
   /* [v913-coupler-nodes] couplerNodes = 接驳节点参数（[{pipeKey:'m1', s:米}]，每主管至多 1 条）。
      s 以 tlDiagramData.mainPipes（世界米）折线为基准；四接入点（成员槽/提交检测/ppGetState/
      ppSetState）全部显式接线，事务/undo 零新代码（进 ppState 后由 preimage/after 自动覆盖）。
@@ -1323,7 +1330,7 @@
        不跟着切的话，切完仍停在被禁用的模式上，画面上看不出为什么点不动。 */
     if(mode==='whole'){ if(ppGroupEditBlocks(ppState.mode))ppState.mode='pickPipe'; }
     else { if(ppState.mode==='pickPipe')ppState.mode='main'; }
-    ppState.currentLine=[]; ppState.hoverPt=null; ppState.dragCut=null; ppState.hoverCut=null;
+    ppState.currentLine=[];ppState.currentSnap=[]; ppState.hoverPt=null; ppState.dragCut=null; ppState.hoverCut=null;
     if(mode==='whole') ppResetCutSnap('');
     ppUpdateTransform(); ppRender();
     ppSyncGroupEditUI();
@@ -2060,6 +2067,113 @@
     return !!(ppState.hiddenPipes&&ppState.hiddenPipes[group]&&ppState.hiddenPipes[group][key]);
   }
 
+  /* ===== [v1133 二期·手绘主管] =====
+     · 手绘主管 = mainPipes 里的**纯折线数组** + ppState.manualMeta 注册表
+       （key=String(pipeId)，value={anchors:[{vi,x,y}|null,{vi,x,y}|null], stale:false}）。
+       ★ 元数据不挂折线数组（__manual/__anchors 属性）：JSON.stringify 会丢弃数组的
+       自定义属性，ppGetState/存档/slot/撤销等所有 JSON 边界都会丢标记（探针实测：
+       mainPipes 总数 +1 而 manualN=0）。折线保持纯数组（全部既有消费方零改动），
+       元数据走 JSON 安全的对象注册表，经 PP_SLOT_KEYS/ppGetState/ppSetState 白名单
+       随存档/撤销/slot 全链路持久化。★ 依赖 pipeIds.main 与 mainPipes 索引对齐
+       （ppEnsurePipeIds 保证）；pipeId 全量重编的路径（重排/组态合并/存档裁剪）
+       必须同步 re-map 注册表。
+     · anchors 记录首末点吸附的阀门（vi=阀门序号，x/y=吸附时的阀门位置快照）——
+       分区重排后按锚点新旧位置做刚体重锚跟随。
+     · meta.stale=true = 绑定断裂（分区数变化导致锚点阀门消失），画红虚线警示、
+       不参与水力/发布，用户删除重画后恢复。
+     · 「隐藏自动主管」= hiddenPipes.main.__auto_all（特殊键）。语义：自动生成的主管
+       （不在 manualMeta 注册表的条目）退灰虚线、不参与水力/材料/发布；手绘主管不受影响。 */
+  function ppManualMetaMap(){ if(!ppState.manualMeta||typeof ppState.manualMeta!=='object'||Array.isArray(ppState.manualMeta))ppState.manualMeta={}; return ppState.manualMeta; }
+  function ppMainPipeIdAt(i){
+    var ids=ppState.pipeIds&&ppState.pipeIds.main;
+    return (ids&&ids[i]!=null)?String(ids[i]):null;
+  }
+  function ppIsManualMainAt(i){
+    var id=ppMainPipeIdAt(i),m=ppState.manualMeta;
+    return !!(id&&m&&m[id]);
+  }
+  function ppManualCount(){
+    var n=0;(ppState.mainPipes||[]).forEach(function(l,i){ if(l&&ppIsManualMainAt(i))n++; });
+    return n;
+  }
+  function ppAutoMainAllHidden(){
+    return !!(ppState.hiddenPipes&&ppState.hiddenPipes.main&&ppState.hiddenPipes.main.__auto_all);
+  }
+  /* 该主管条目当前是否处于「退灰」显示态（自动主管在 __auto_all 下、或单条遮蔽） */
+  function ppMainPipeDimmed(l,index){
+    if(l&&ppIsManualMainAt(index))return ppIsPipeHidden('main',index);
+    return ppIsPipeHidden('main',index)||ppAutoMainAllHidden();
+  }
+  /* 有效主管集 = 全部主管减去【__auto_all 下被排除的自动主管】与【绑定断裂的手绘主管】。
+     三级复用（getPartitionSnapshot）与水力/材料/发布都消费这份集合 —— 手绘主管完整
+     参与，隐藏的自动主管不出现在任何下游（含在线地图发布）。 */
+  function ppEffectiveMainPipes(){
+    var dimAuto=ppAutoMainAllHidden(),meta=ppState.manualMeta||{};
+    return (ppState.mainPipes||[]).filter(function(l,i){
+      if(!l)return false;
+      var id=ppMainPipeIdAt(i),mm=id?meta[id]:null;
+      if(mm&&mm.stale)return false;
+      if(dimAuto&&!mm)return false;
+      return true;
+    });
+  }
+  /* 落点吸附：最近阀门（世界米 ≤2m）。返回 {vi,x,y}（真实阀门世界坐标）或 null。
+     ★ 距离按「显示几何」里的阀门位置判定——阀门符号在图上有避让偏移
+     （ppGetPipeDisplayGeometry，用户看到的是偏移后的符号），吸附必须对
+     所见位置判定，否则用户点在阀门符号上却吸附不上（探针实测偏差 ~6m）。 */
+  function ppSnapValveAt(p,tolM){
+    var best=null,bd=Math.max(tolM||2,0.01);
+    var __disp=null;
+    try{ __disp=ppGetPipeDisplayGeometry(ppState.mainPipes,ppState.branchPipes,ppState.valves,ppGapM()); }catch(e){ __disp=null; }
+    (ppState.valves||[]).forEach(function(v,vi){
+      if(!v||!isFinite(v.x)||!isFinite(v.y))return;
+      var dv=(__disp&&__disp.valves&&__disp.valves[vi])?__disp.valves[vi]:v;
+      var d=Math.hypot(dv.x-p.x,dv.y-p.y);
+      if(d<bd){bd=d;best={vi:vi,x:v.x,y:v.y};}
+    });
+    return best;
+  }
+  /* 分区重排后的手绘主管重锚：按注册表 anchors 记录的阀门序号取新位置，
+     单锚=整条平移；双锚=相似变换（平移+旋转+等比，保形状跟随分区旋转）。 */
+  function ppManualMainRerender(){
+    var changed=false,meta=ppManualMetaMap();
+    (ppState.mainPipes||[]).forEach(function(l,i){
+      if(!l)return;
+      var id=ppMainPipeIdAt(i),mm=id?meta[id]:null;
+      if(!mm)return;
+      var an=(mm.anchors||[]).filter(function(a){return a&&isFinite(a.x)&&isFinite(a.y);});
+      if(!an.length){ if(mm.stale){mm.stale=false;changed=true;} return; }
+      if(an.some(function(a){return !ppState.valves||!ppState.valves[a.vi];})){
+        /* 分区数变化导致锚点阀门消失：标断裂警示，不盲移 */
+        if(!mm.stale){mm.stale=true;changed=true;}
+        return;
+      }
+      if(mm.stale){mm.stale=false;changed=true;}
+      function np(a){return ppState.valves[a.vi];}
+      if(an.length===1){
+        var dx=np(an[0]).x-an[0].x, dy=np(an[0]).y-an[0].y;
+        if(Math.abs(dx)<1e-9&&Math.abs(dy)<1e-9){an.forEach(function(a){a.x=np(a).x;a.y=np(a).y;});return;}
+        l.forEach(function(p){p.x+=dx;p.y+=dy;});
+      } else {
+        var a1=an[0],a2=an[1],q1=np(a1),q2=np(a2);
+        var vx=a2.x-a1.x,vy=a2.y-a1.y,vl=Math.hypot(vx,vy);
+        var wx=q2.x-q1.x,wy=q2.y-q1.y,wl=Math.hypot(wx,wy);
+        if(vl<1e-9||wl<1e-9){l.forEach(function(p){p.x+=q1.x-a1.x;p.y+=q1.y-a1.y;});}
+        else{
+          var s=wl/vl, cos=(vx*wx+vy*wy)/(vl*wl), sin=(vx*wy-vy*wx)/(vl*wl);
+          l.forEach(function(p){
+            var rx=p.x-a1.x, ry=p.y-a1.y;
+            p.x=q1.x+s*(rx*cos-ry*sin);
+            p.y=q1.y+s*(rx*sin+ry*cos);
+          });
+        }
+      }
+      an.forEach(function(a){a.x=np(a).x;a.y=np(a).y;});   /* 锚点快照同步到新位置 */
+      changed=true;
+    });
+    return changed;
+  }
+
   function ppTogglePipeHidden(pick){
     if(!pick)return;
     var group=pick.type==='main'?'main':pick.type==='subbranch'?'subbranch':'branch';
@@ -2087,7 +2201,7 @@
     }
     ppPickResult.style.display='flex';
     document.getElementById('ppPickType').textContent=pick.label;
-    document.getElementById('ppPickName').textContent='第 '+(pick.index+1)+' 条'+(ppIsPipeHidden(pick.type,pick.index)?'（已遮蔽）':'');
+    document.getElementById('ppPickName').textContent='第 '+(pick.index+1)+' 条'+((pick.type==='main'&&pick.index!=null&&ppIsManualMainAt(pick.index))?'（手绘）':'')+(ppIsPipeHidden(pick.type,pick.index)?'（已遮蔽）':'');
     document.getElementById('ppPickLength').textContent=pick.length.toFixed(1);
   }
 
@@ -2607,8 +2721,17 @@
       }catch(eAEOverlay){ __tlEffMains=ppState.mainPipes;__tlEffBranches=ppState.branchPipes;__tlHidMain={};__tlHidBranch={}; }
     })();
     var __ppDisplayGeometry=ppGetPipeDisplayGeometry(__tlEffMains,__tlEffBranches,ppState.valves,ppGapM());
+    /* [v1133 二期·手绘主管] 第一遍：先画自动主管（实线或 __auto_all 灰虚线），手绘条目
+       跳过；第二遍画手绘主管（实线加粗、绑定断裂红虚线）——保证手绘永远在自动主管之上。 */
     ppState.mainPipes.forEach(function(l,idx){
-      if(!ppIsPipeHidden('main',idx)&&!__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'#185FA5',4);
+      if(l&&ppIsManualMainAt(idx))return;   /* 手绘条目在第二遍画 */
+      if(!ppMainPipeDimmed(l,idx)&&!__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'#185FA5',4);
+    });
+    ppState.mainPipes.forEach(function(l,idx){
+      if(!(l&&ppIsManualMainAt(idx)))return;
+      var __mm=ppMainPipeIdAt(idx)?(ppState.manualMeta||{})[ppMainPipeIdAt(idx)]:null;
+      if(__mm&&__mm.stale)ppDrawLine(l,'#dc2626',3.5,[6,4]);   /* 绑定断裂：红虚线警示 */
+      else if(!ppIsPipeHidden('main',idx)&&!__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'#185FA5',5);
     });
     // Branch pipes
     ppState.branchPipes.forEach(function(l,idx){
@@ -2629,7 +2752,8 @@
       });
     }
     ppState.mainPipes.forEach(function(l,idx){
-      if(ppIsPipeHidden('main',idx)||__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'rgba(100,116,139,.55)',3,[7,5]);
+      if(l&&ppIsManualMainAt(idx))return;   /* [v1133] 手绘主管不在灰虚线层（断裂红虚线已在上面画过） */
+      if(ppMainPipeDimmed(l,idx)||__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'rgba(100,116,139,.55)',3,[7,5]);
     });
     ppState.branchPipes.forEach(function(l,idx){
       if(ppIsPipeHidden('branch',idx)||__tlHidBranch[idx])ppDrawLine(__ppDisplayGeometry.branch[idx]||l,'rgba(100,116,139,.48)',2,[7,5]);
@@ -2656,8 +2780,8 @@
 
     // Current line being drawn
     if(ppState.currentLine.length>0){
-      var c=ppState.mode==='main'?'#185FA5':ppState.mode==='branch'?'#16a34a':ppState.mode==='subbranch'?'#185FA5':'rgba(0,0,0,.35)';
-      var w=ppState.mode==='main'?4:ppState.mode==='branch'?2.5:ppState.mode==='subbranch'?2:1.5;
+      var c=ppState.mode==='main'?'#185FA5':ppState.mode==='branch'?'#16a34a':ppState.mode==='subbranch'?'#185FA5':ppState.mode==='manualMain'?'#185FA5':'rgba(0,0,0,.35)';
+      var w=ppState.mode==='main'?4:ppState.mode==='branch'?2.5:ppState.mode==='subbranch'?2:ppState.mode==='manualMain'?5:1.5;
       ppDrawLine(ppState.currentLine,c,w);
       // Vertices
       ppCtx.fillStyle=c;
@@ -2665,6 +2789,16 @@
         var p=ppToCanvas(pt.x,pt.y);
         ppCtx.beginPath();ppCtx.arc(p.x,p.y,3,0,Math.PI*2);ppCtx.fill();
       });
+      /* [v1133 手绘主管] 画线中吸附点画白芯蓝环提示（落在阀门上时） */
+      if(ppState.mode==='manualMain'&&ppState.currentSnap){
+        ppState.currentSnap.forEach(function(s){
+          if(!s)return;
+          var p=ppToCanvas(s.x,s.y);
+          ppCtx.beginPath();ppCtx.arc(p.x,p.y,7,0,Math.PI*2);
+          ppCtx.fillStyle='#185FA5';ppCtx.fill();
+          ppCtx.strokeStyle='#fff';ppCtx.lineWidth=2;ppCtx.stroke();
+        });
+      }
     }
 
     // Source
@@ -3391,8 +3525,24 @@
         /* [v304 2026-10-08 用户要求] 手动管线绘制禁用：v96 已隐藏绘制模式按钮，但默认 mode='main'
            时画布干净左键点击仍在此落管线点（右键撤点、双击/右键成线照旧），用户点选查看时屡屡误画。
            现对 main/branch/subbranch 三种落点全部拦截——「自动管路」生成的管线、调网格/平移缩放/
-           回退/双击地块进出 等交互均不经过此路径，零影响。恢复绘制：删掉下面这行 guard 即可。 */
+           回退/双击地块进出 等交互均不经过此路径，零影响。恢复绘制：删掉下面这行 guard 即可。
+           [v1133 二期] 手绘主管走独立模式 manualMain（显式按钮激活，不踩 v304 防误画拦截），
+           落点自动吸附 ≤2m 内最近的阀门；branch/subbranch 仍拦截。 */
         if(ppState.mode==='main'||ppState.mode==='branch'||ppState.mode==='subbranch'){ppMouseDownPos=null;return;}
+        if(ppState.mode==='manualMain'){
+          if(window.__runyeGroupEdit&&window.__runyeGroupEdit.active){ppMouseDownPos=null;return;}   /* 手绘主管仅单块态 */
+          if(!ppState.currentLine){ppState.currentLine=[];}
+          if(!ppState.currentSnap){ppState.currentSnap=[];}
+          ppPushHistory();
+          var mLinePt=ppToMeters(pos.x,pos.y);
+          var snap=ppSnapValveAt(mLinePt,2);   /* ≤2m 吸附阀门 */
+          if(snap){mLinePt={x:snap.x,y:snap.y};}
+          else{mLinePt=ppGetConstrainedPoint(mLinePt);}
+          ppState.currentLine.push(mLinePt);
+          ppState.currentSnap.push(snap);
+          ppRender();ppUpdateAutoPipeButton();
+          ppMouseDownPos=null;return;   /* 事务在收线（ppFinishCurrentLine push mainPipes 后） */
+        }
         ppPushHistory();
         var linePt=ppToMeters(pos.x,pos.y);
         linePt=ppGetConstrainedPoint(linePt);
@@ -3438,7 +3588,7 @@
     return !ppPointInPlot(world);
   }
   function ppExitToGroupPage(){
-    ppState.currentLine=[];ppState.hoverPt=null;ppState.hoverCut=null;
+    ppState.currentLine=[];ppState.currentSnap=[];ppState.hoverPt=null;ppState.hoverCut=null;
     ppRender();ppUpdateAutoPipeButton();
     return window.grBackFromPlotEdit()!==false;
   }
@@ -3467,7 +3617,52 @@
     if(ppState.mode==='main')ppAddPipe('main',ppState.currentLine);
     else if(ppState.mode==='branch')ppAddPipe('branch',ppState.currentLine);
     else if(ppState.mode==='subbranch')ppAddPipe('subbranch',ppState.currentLine);
+    else if(ppState.mode==='manualMain'){
+      /* [v1133 二期·手绘主管] 收线：折线保持纯数组，吸附绑定记进 manualMeta 注册表
+         （key=pipeId，value={anchors,stale}，JSON 安全随存档/撤销全链路持久化——
+         不挂数组属性，JSON.stringify 会丢弃数组自定义属性）。
+         首末点吸附信息供分区重排后的重锚跟随。 */
+      var mLine=ppState.currentLine.map(function(p){return{x:p.x,y:p.y};});
+      var mSnaps=(ppState.currentSnap||[]);
+      var manualPre=window.ppGetState?window.ppGetState():null;   /* preimage 必须在变更前捕获 */
+      ppAddPipe('main',mLine);
+      ppEnsurePipeIds('main');
+      var __mIdx=ppState.mainPipes.length-1,__mId=ppMainPipeIdAt(__mIdx);
+      if(__mId!=null)ppManualMetaMap()[__mId]={anchors:[mSnaps[0]||null,mSnaps[mSnaps.length-1]||null],stale:false};
+      var manualOK=true;
+      if(manualPre){
+        manualOK=ppCommitGroupMemberEdit(manualPre);
+        if(manualOK)manualOK=ppCommitSinglePlotEdit(manualPre,'manual-main-commit',true,true);
+      }
+      if(!manualOK){ppDiscardLatestHistoryEntry();ppState.currentSnap=[];return;}
+      var __mMeta=__mId!=null?ppManualMetaMap()[__mId]:null;
+      var snapped=__mMeta?(__mMeta.anchors.filter(Boolean)).length:0;
+      if(snapped<2&&typeof window.atShowToast==='function'){
+        try{window.atShowToast('手绘主管已保存：'+(snapped===0?'两端未吸附阀门（重排后不跟随），建议靠近阀门绘制':'一端已吸附阀门'));}catch(e){}
+      }
+    }
+    ppState.currentSnap=[];
   }
+  /* [v1133 二期·手绘主管] manualMain 模式下统一工作区的三级管线层（#tlWsContent，
+     v777 合并工作区把它叠在二级画布之上）必须放行点击——其分区色块 polygon 会拦截
+     mousedown，落点永远到不了 ppCanvas（探针实测 elementFromPoint 命中 polygon）。
+     只置 pointerEvents='none'：三级图保持可见（视觉参考不变），点击穿透到二级画布；
+     退出模式恢复 syncLayers（inline-18）写入的原值。同步置全局标志
+     __ryManualMainPassthrough，供 syncLayers 在图层开关重写 pointerEvents 时让路。 */
+  var __manualMainWsRestore=null;
+  function ppManualMainWsPassthrough(on){
+    window.__ryManualMainPassthrough=!!on;
+    var tl=document.getElementById('tlWsContent');
+    if(!tl)return;
+    if(on){
+      if(__manualMainWsRestore===null)__manualMainWsRestore=tl.style.pointerEvents||'';
+      tl.style.pointerEvents='none';
+    }else if(__manualMainWsRestore!==null){
+      tl.style.pointerEvents=__manualMainWsRestore;
+      __manualMainWsRestore=null;
+    }
+  }
+
   /* [v193] 模式切换的统一入口（原为模式按钮点击里的内联逻辑）。
      「总管」按钮是 .pp-btn-ghost.pp-ge-mode，不在 '#ppToolbar .pp-btn[data-mode]' 选择器里，
      原来的委托抓不到它 —— 抽成本函数后两条路径共用同一口径。 */
@@ -3478,7 +3673,8 @@
       return;
     }
     ppFinishCurrentLine();
-    ppState.currentLine=[];ppState.mode=mode;
+    ppState.currentLine=[];ppState.currentSnap=[];ppState.mode=mode;
+    ppManualMainWsPassthrough(mode==='manualMain');
     ppState.hoverCut=null;
     ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':'grab';
     ppUpdateAutoPipeButton();
@@ -3512,6 +3708,79 @@
   document.getElementById('ppLineOrtho').addEventListener('click',function(){
     ppSetLineDrawMode(ppState.lineDrawMode==='ortho'?'free':'ortho');
   });
+
+  /* ===== [v1133 二期·手绘主管]「隐藏自动主管」开关 =====
+     开启：有手绘主管才允许（否则发布出去就没有主管了）；自动主管退灰虚线、
+           从水力/材料/发布排除（ppEffectiveMainPipes 统一口径）。
+     关闭：有手绘主管时按用户拍板弹两步确认——「删除全部手绘主管并关闭」优先，
+           其次「保留共存」，都不选则什么都不做。 */
+  (function(){
+    var btn=document.getElementById('ppAutoMainBtn');
+    if(!btn)return;
+    function syncBtn(){
+      btn.setAttribute('aria-pressed',ppAutoMainAllHidden()?'true':'false');
+      btn.classList.toggle('active',ppAutoMainAllHidden());
+      try{
+        var lbl=ppAutoMainAllHidden()?'已隐藏自动主管':'隐藏自动主管';
+        if(window.RyIcons&&typeof window.RyIcons.setLabel==='function')window.RyIcons.setLabel(btn,lbl);
+        else btn.textContent=lbl;
+      }catch(eL){}
+    }
+    function setAutoAll(on){
+      var pre=window.ppGetState?window.ppGetState():null;
+      ppPushHistory();
+      if(on)ppState.hiddenPipes.main.__auto_all=true;
+      else delete ppState.hiddenPipes.main.__auto_all;
+      var ok=true;
+      if(pre){ok=ppCommitGroupMemberEdit(pre);if(ok)ok=ppCommitSinglePlotEdit(pre,'auto-main-hidden',true,true);}
+      if(!ok){ppDiscardLatestHistoryEntry();return false;}
+      ppRender();ppRefreshMaterials();
+      if(typeof window.ppRefreshDiagramIfVisible==='function')window.ppRefreshDiagramIfVisible();
+      syncBtn();
+      return true;
+    }
+    btn.addEventListener('click',function(){
+      if(!ppState.hiddenPipes)ppState.hiddenPipes={main:{},branch:{},subbranch:{}};
+      if(!ppState.hiddenPipes.main)ppState.hiddenPipes.main={};
+      if(!ppAutoMainAllHidden()){
+        if(!ppManualCount()){alert('请先用「手绘主管」模式绘制主管（靠近阀门自动吸附），再隐藏自动主管。否则发布出去的施工图会没有主管。');return;}
+        if(!window.__runyeGroupEdit||!window.__runyeGroupEdit.active){
+          if(!confirm('确认隐藏自动主管？\n\n· 自动主管将退为灰色虚线，不再参与水力计算、材料清单，也不再发布到在线地图；\n· 请用手绘主管模式画主管替代（端点靠近阀门自动吸附，分区重排后跟随阀门）。'))return;
+        }
+        setAutoAll(true);
+      } else {
+        var n=ppManualCount();
+        if(n>0){
+          if(confirm('关闭「隐藏自动主管」后，之前手绘的 '+n+' 条主管怎么办？\n\n【确定】= 删除全部手绘主管并关闭隐藏（恢复纯自动主管）')) {
+            /* 删全部手绘条目 + 关开关 */
+            var pre=window.ppGetState?window.ppGetState():null;
+            ppPushHistory();
+            for(var i=ppState.mainPipes.length-1;i>=0;i--){
+              if(ppIsManualMainAt(i)){
+                var __delId=ppMainPipeIdAt(i);
+                ppState.mainPipes.splice(i,1);
+                if(ppState.pipeIds&&ppState.pipeIds.main)ppState.pipeIds.main.splice(i,1);
+                if(__delId!=null)delete ppManualMetaMap()[__delId];
+              }
+            }
+            delete ppState.hiddenPipes.main.__auto_all;
+            ppEnsurePipeIds('main');
+            var ok=true;
+            if(pre){ok=ppCommitGroupMemberEdit(pre);if(ok)ok=ppCommitSinglePlotEdit(pre,'manual-main-remove-all',true,true);}
+            if(!ok){ppDiscardLatestHistoryEntry();return;}
+            ppRender();ppRefreshMaterials();
+            if(typeof window.ppRefreshDiagramIfVisible==='function')window.ppRefreshDiagramIfVisible();
+            syncBtn();
+            return;
+          }
+          if(confirm('保留手绘主管（与自动主管共存，水力按全部主管计算）并关闭隐藏？')){ setAutoAll(false); return; }
+          return;   /* 都不选 = 什么都不做 */
+        }
+        setAutoAll(false);
+      }
+    });
+    syncBtn();
+  })();
 
   // ===== Three-level pipeline legend update =====
   function ppUpdateLegend(isThree){
@@ -4104,12 +4373,23 @@
       }
       var mg = ppCollectGroupAllPipes();
       if(!mg)return false;
-      ppState.mainPipes = mg.main; ppState.branchPipes = mg.branch; ppState.subBranchPipes = mg.subbranch;
+      /* [v1133] 组态合并视图同样接回手绘主管条目（组态态无阀门数据，不做重锚）。
+         pipeIds 全量重编（nextPipeId=1）⇒ manualMeta 旧 key 全部作废，按新 id re-map。 */
+      var __savedManualMainGrp=[],__savedManualMetaGrp=[];
+      (ppState.mainPipes||[]).forEach(function(l,i){
+        if(l&&ppIsManualMainAt(i)){ var __gid=ppMainPipeIdAt(i); __savedManualMainGrp.push(l); __savedManualMetaGrp.push(__gid!=null?(ppState.manualMeta||{})[__gid]:null); }
+      });
+      ppState.mainPipes = mg.main.concat(__savedManualMainGrp); ppState.branchPipes = mg.branch; ppState.subBranchPipes = mg.subbranch;
       ppState.source = null; ppState.valves = []; ppState.couplerNodes=[];
       ppState.pipeIds = { main: [], branch: [], subbranch: [] }; ppState.nextPipeId = 1;
-      ppState.hiddenPipes = { main: {}, branch: {}, subbranch: {} };
-      ppState.currentLine = [];
+      ppState.hiddenPipes = { main: ppAutoMainAllHidden()?{__auto_all:true}:{}, branch: {}, subbranch: {} };
+      ppState.currentLine = []; ppState.currentSnap = [];
       ppEnsurePipeIds('main'); ppEnsurePipeIds('branch'); ppEnsurePipeIds('subbranch');
+      ppState.manualMeta={};
+      __savedManualMainGrp.forEach(function(l,k){
+        var __nid=ppMainPipeIdAt(mg.main.length+k);
+        if(__nid!=null&&__savedManualMetaGrp[k])ppState.manualMeta[__nid]=__savedManualMetaGrp[k];
+      });
       ppUpdatePickResult(null);
       ppResetCutSnap('');
       ppRender();
@@ -4146,7 +4426,14 @@
       return false;
     }
     var oldMainPipes=ppState.mainPipes;
-    ppState.mainPipes = r2.main;
+    /* [v1133 二期·手绘主管] 自动重算只覆盖自动生成的管线；手绘条目（manualMeta 注册）
+       先摘出，接回到新管线之后并按阀门锚点重锚跟随。pipeIds 全量重编 ⇒ 注册表旧 key
+       全部作废，按接回位置的新 pipeId re-map（key=pipeId，JSON 安全）。 */
+    var __savedManualMain=[],__savedManualMetaVals=[];
+    (ppState.mainPipes||[]).forEach(function(l,i){
+      if(l&&ppIsManualMainAt(i)){ var __oid=ppMainPipeIdAt(i); __savedManualMain.push(l); __savedManualMetaVals.push(__oid!=null?(ppState.manualMeta||{})[__oid]:null); }
+    });
+    ppState.mainPipes = r2.main.concat(__savedManualMain);
     ppState.branchPipes = r2.branch;
     ppState.subBranchPipes = r2.subbranch;
     ppState.valves = r2.valves;
@@ -4166,11 +4453,19 @@
         Math.abs(ppLineLen(oldMainPipes[i])-ppLineLen(r2.main[i]))<=0.1&&
         Number(node.s)<=ppLineLen(r2.main[i])+0.1;
     }):[];
-    ppState.currentLine = [];
-    ppState.hiddenPipes = { main: {}, branch: {}, subbranch: {} };
+    ppState.currentLine = []; ppState.currentSnap = [];
+    /* [v1133] 重排保留「隐藏自动主管」开关态（__auto_all 特殊键），只清普通单条遮蔽 */
+    ppState.hiddenPipes = { main: ppAutoMainAllHidden()?{__auto_all:true}:{}, branch: {}, subbranch: {} };
     ppState.pipeIds = { main: [], branch: [], subbranch: [] }; ppState.nextPipeId = 1;
     ppUpdatePickResult(null);
     ppEnsurePipeIds('main'); ppEnsurePipeIds('branch'); ppEnsurePipeIds('subbranch');
+    /* [v1133] 手绘主管注册表 re-map：id 全量重编，按接回位置（r2.main 尾部）新 id 重挂 */
+    ppState.manualMeta={};
+    __savedManualMain.forEach(function(l,k){
+      var __nid=ppMainPipeIdAt(r2.main.length+k);
+      if(__nid!=null&&__savedManualMetaVals[k])ppState.manualMeta[__nid]=__savedManualMetaVals[k];
+    });
+    ppManualMainRerender();   /* [v1133] 手绘主管按新阀门位置重锚跟随（绑定断裂标 stale 警示） */
     /* 与管线一起提交生成签名，避免恢复后把新管线当旧版反复重排。 */
     var previousPipeSig=ppState.__ppGenCutSig||null;
     ppState.__ppGenCutSig=ppCurrentCutSignature();
@@ -6170,6 +6465,9 @@
       /* [v1052 数据唯一性] 生成时切割签名随管线走存档：载入/恢复后画布警示与恢复链据此判定管线是否与当前分区同代。 */
       genCutSig:ppState.__ppGenCutSig||null,
       pipeIds:JSON.parse(JSON.stringify(ppState.pipeIds||{main:[],branch:[],subbranch:[]})),
+      /* [v1133 二期·手绘主管] 手绘主管注册表（key=pipeId → {anchors,stale}）。
+         对象注册表 JSON 安全；折线数组上的自定义属性会被 JSON.stringify 丢弃，故不挂折线。 */
+      manualMeta:JSON.parse(JSON.stringify(ppState.manualMeta||{})),
       nextPipeId:ppState.nextPipeId||1,
       partitionCuts:(function(){
         try{
@@ -6227,8 +6525,9 @@
   }
   window.ppGetMaterialStats=function(){
     var stats={mainLen:0,branchLen:0,hasPipes:false};
-    (ppState.mainPipes||[]).forEach(function(line,i){
-      if(ppIsPipeHidden('main',i))return;
+    /* [v1133 二期] 与 ppEffectiveMainPipes 同口径：__auto_all 排除的自动主管与绑定
+       断裂（__stale）的手绘主管不计材料；手绘主管正常计入。 */
+    (ppEffectiveMainPipes()||[]).forEach(function(line){
       stats.mainLen+=ppLineLen(line);
     });
     (ppState.branchPipes||[]).forEach(function(line,i){
@@ -6262,6 +6561,9 @@
     if(!Array.isArray(ppState.pipeIds.branch))ppState.pipeIds.branch=[];
     if(!Array.isArray(ppState.pipeIds.subbranch))ppState.pipeIds.subbranch=[];
     ppState.nextPipeId=saved.nextPipeId||1;
+    /* [v1133 二期·手绘主管] 注册表随存档恢复（旧存档无此字段自然回退空表）。 */
+    ppState.manualMeta=(saved.manualMeta&&typeof saved.manualMeta==='object'&&!Array.isArray(saved.manualMeta))
+      ?JSON.parse(JSON.stringify(saved.manualMeta)):{};
     ppState.partitionCuts=(saved.partitionCuts&&Array.isArray(saved.partitionCuts.x)&&Array.isArray(saved.partitionCuts.y))
       ?ppCloneJSON(saved.partitionCuts):null;
     ppState.hiddenPipes=JSON.parse(JSON.stringify(saved.hiddenPipes||{main:{},branch:{},subbranch:{}}));
