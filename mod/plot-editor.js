@@ -2786,7 +2786,10 @@
             try{
               var nm2=(ppState.mainPipes||[]).length,nb2=(ppState.branchPipes||[]).length,
                   ns2=(ppState.subBranchPipes||[]).length,nv2=(ppState.valves||[]).length;
-              ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
+              /* [v1128 用户要求「这个面板显示的文字改下，两行显示，现在这个面板加宽一些」]
+                 汇总与条数拆成两行：标题行 / 条数行 / 发布提示行，避免长行在面板内硬折行。 */
+              ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）',
+                              '主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
                               '确认无误后点顶部「生成施工图」发布到在线地图'];
               /* [v1118] bump 重置关闭标记（v1120 起无宽限期，面板内容只由状态决定） */
               try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
@@ -2875,7 +2878,7 @@
         if(!b){
           b=document.createElement('div');
           b.id='ppStatusPanel';
-          b.style.cssText='display:none;position:fixed;z-index:9998;width:min(430px,calc(100vw - 32px));'
+          b.style.cssText='display:none;position:fixed;z-index:9998;width:min(520px,calc(100vw - 32px));'
             +'background:#fff;border:1px solid #f59e0b;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);'
             +'padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
           b.innerHTML='<div style="display:flex;align-items:center;gap:6px">'
@@ -4292,7 +4295,9 @@
     /* [v1112 用户要求「让它停留在屏幕上」] 手动回执同样画成右上常驻绿色回执
        （此前只走 window.atShowToast——该通道在「分区与管路」页不可见），本次落到图面。 */
     try{
-      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
+      /* [v1128] 汇总与条数拆两行（同自动路径），避免长行硬折行 */
+      ppRegenReceipt=['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）',
+                      '主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
                       '确认无误后点顶部「生成施工图」同步到在线地图'];
       /* [v1118] bump 重置用户关闭标记（v1120 起无宽限期） */
       try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}

@@ -1732,7 +1732,8 @@
 /* [v1124-component-valve] 2026-12-05 用户要求「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种各样的组件，注意这个组件要进入清单统计」。实现：①组件注册表 RY_COMPONENTS（mod/inline-09.js，与 RY_VALVE 单一来源同处）——阀门组件 4 种样式（electric 电动阀=现状红⊗默认/ball 球阀/gate 闸阀/butterfly 蝶阀），ryValveCanvas/ryValveSVG 按 RY_COMPONENT_STYLE 分发，二级画布/三级简图/地图三处自动跟随；②样式选择全局持久化（localStorage runye_component_style，不进地块数据），工具栏新按钮 #ryComponentBtn（components 积木图标）→ ryComponentPanel 面板（改径结果同款外壳，样式预览点选）；③材料清单「分区电动阀」行名改为「分区+当前样式名」（autoFitRows zoneValve），数量/口径不变。新增 tests/v1124_component_valve.test.cjs（持版本串）。 */
 /* [v1126-electric-bolt] 2026-12-05 用户选定方案A「电动阀现状默认哪个 不好，换个样式表示」：electric 分支符号红⊗→红圈内白色闪电（canvas fill + SVG polygon 双分支）；原红⊗保留为新增样式「通用阀」（cross，逐字节=v1124 电动阀旧符号）；ryValveGlyph 增 styleOverride 参数修 v1124 面板预览全部渲染当前样式的缺陷（预览按本行样式）；材料清单 zoneValve 规格去「· 电动」后缀（inline-09 + runye-material-audit.js 两处）。测试不再断言具体版本串（并发山地会话 v1125-mountain-toolbar 占用共享工作区版本串，跳号 v1126）；结构回归锁 tests/v1126_electric_bolt.test.cjs 8 条。 */
 /* [v1127-valve-topmost] 2026-12-05 用户要求「调整一下图层，让阀门图标始终位于最上层，把主管上的小方块遮住」：mod/inline-29.js grRenderFittings 块级管路图绘制顺序由 斜管→阀门→三通方块（v671 方块最后画，压住落在主管上的阀门）改为 斜管→三通方块→阀门（阀门最后画=最上层；方块白框仍在线之上）。三级简图 SVG（inline-09）本就方块先、阀门后，一并锁防回退。tests/v1127_valve_topmost.test.cjs 3 条结构回归锁（版本串断言自 v1126 起停写）。 */
-const VERSION = 'v1127-valve-topmost';
+/* [v1128-panel-two-lines] 2026-12-05 用户要求「这个面板显示的文字改下，两行显示，现在这个面板加宽一些，这样就可以把文字两行都显示出来了」：重排状态面板（#ppStatusPanel）回执拆行——两条成功路径（自动重算/手动更新管路）的回执由「标题+条数挤一行」（长行在面板内硬折行出「阀门\n8」孤字）拆为 标题行/条数行/提示行 三行；面板宽度 min(430px→520px)。tests/v1128_panel_two_lines.test.cjs 5 条结构回归锁；tests/v1112 回执断言口径移交。版本串断言自 v1126 起停写。 */
+const VERSION = 'v1128-panel-two-lines';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
