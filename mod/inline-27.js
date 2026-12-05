@@ -295,6 +295,88 @@
     },
     toggle: function () { return this.isOpen() ? this.close() : this.open(); }
   };
+
+  /* [v1124 2026-12-05 用户要求] 「在顶部绘图工具栏放一个组件调出面板，将来我可能有
+     各种各样的组件」：面板列出 RY_COMPONENTS 注册表里的组件与样式（当前只有阀门
+     组件的 4 种样式），点选即全局生效（rySetComponentStyle → localStorage 持久化 →
+     二级画布 ppRender / 三级简图 / 地图简图三处共用 ryValveCanvas/ryValveSVG 自动
+     跟随），材料清单「分区××阀」行名同步。外壳与改径结果面板同款（白底/灰边/
+     投影/标题+✕）。将来新增组件：往 RY_COMPONENTS 挂新 kind 即自动出现在本面板。 */
+  var compBox = null;
+  function compBtnCss() {
+    return 'border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:1px 7px;'
+      + 'font:11px/1.6 system-ui,sans-serif;color:#475569;cursor:pointer';
+  }
+  function compRows() {
+    var comps = (typeof window !== 'undefined' && window.RY_COMPONENTS) ? window.RY_COMPONENTS : {};
+    var cur = (typeof window !== 'undefined' && window.RY_COMPONENT_STYLE) ? window.RY_COMPONENT_STYLE : {};
+    var h = '';
+    Object.keys(comps).forEach(function (kind) {
+      var comp = comps[kind];
+      h += '<div style="font-weight:600;color:#334155;margin:6px 0 2px">' + esc(comp.name) + '</div>';
+      comp.styles.forEach(function (st) {
+        var sel = (cur[kind] === st.id);
+        var glyph = '';
+        try {
+          if (kind === 'valve' && typeof window.ryValveGlyph === 'function') {
+            glyph = '<svg width="30" height="30" viewBox="-10 -10 20 20" aria-hidden="true">' + window.ryValveGlyph(null, 0, 0) + '</svg>';
+          }
+        } catch (eGlyph) { }
+        h += '<div data-comp-kind="' + kind + '" data-comp-style="' + esc(st.id) + '" style="display:flex;align-items:center;gap:8px;padding:4px 6px;margin:2px 0;cursor:pointer;border:1px solid '
+          + (sel ? '#2563eb' : '#e2e8f0') + ';background:' + (sel ? '#eff6ff' : '#fff') + ';border-radius:5px">'
+          + '<span style="flex:0 0 30px;display:inline-flex;justify-content:center">' + glyph + '</span>'
+          + '<span style="flex:1 1 auto;line-height:1.45"><b style="font-weight:600;color:#1f2937">' + esc(st.name) + '</b>'
+          + '<br><small style="color:#64748b">' + esc(st.desc || '') + '</small></span>'
+          + (sel ? '<span style="color:#2563eb;font-weight:600">✓ 当前</span>' : '')
+          + '</div>';
+      });
+    });
+    if (!h) h = '<div style="padding:2px 0 4px;color:#64748b">组件注册表为空。</div>';
+    return h;
+  }
+  window.ryComponentPanel = {
+    isOpen: function () { return !!(compBox && compBox.parentNode); },
+    refresh: function () {
+      if (!compBox) return;
+      var body = compBox.querySelector('[data-rycomp-body]');
+      if (body) body.innerHTML = compRows();
+    },
+    open: function () {
+      if (!compBox || !compBox.parentNode) {
+        compBox = document.createElement('div');
+        compBox.id = 'ryComponentPanel';
+        compBox.style.cssText = 'position:fixed;top:64px;right:16px;z-index:9998;width:min(290px,calc(100vw - 32px));'
+          + 'max-height:70vh;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;'
+          + 'box-shadow:0 10px 28px rgba(15,23,42,.18);padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
+        compBox.innerHTML = '<div style="display:flex;align-items:center;gap:6px">'
+          + '<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">组件</b>'
+          + '<button type="button" data-rycomp-close title="关闭（随时可从工具栏「组件」再打开）">✕</button>'
+          + '</div><div data-rycomp-body></div>'
+          + '<div style="margin-top:6px;color:#94a3b8;font-size:10.5px;line-height:1.5">'
+          + '点选样式即刻应用到画布 / 简图 / 地图三处，材料清单行名同步（数量口径不变）。将来新增组件会出现在本面板。</div>';
+        document.body.appendChild(compBox);
+        var cl = compBox.querySelector('[data-rycomp-close]');
+        if (cl) { cl.style.cssText = compBtnCss(); cl.addEventListener('click', function () { window.ryComponentPanel.close(); }); }
+        var body = compBox.querySelector('[data-rycomp-body]');
+        if (body) body.addEventListener('click', function (e) {
+          var row = e.target.closest ? e.target.closest('[data-comp-kind]') : null;
+          if (!row) return;
+          var kind = row.getAttribute('data-comp-kind'), st = row.getAttribute('data-comp-style');
+          if (typeof window.rySetComponentStyle === 'function' && window.rySetComponentStyle(kind, st)) {
+            window.ryComponentPanel.refresh();
+            try { if (typeof window.ppRender === 'function') window.ppRender(); } catch (eR) { }
+            try { if (window.RyDrawingWorkspace && window.RyDrawingWorkspace.rerenderKeepView) window.RyDrawingWorkspace.rerenderKeepView(); } catch (eW) { }
+          }
+        });
+      }
+      this.refresh();
+      return compBox;
+    },
+    close: function () {
+      if (compBox && compBox.parentNode) compBox.parentNode.removeChild(compBox);
+    },
+    toggle: function () { return this.isOpen() ? this.close() : this.open(); }
+  };
   function apply(view, pid, od) {
     var mod = window.RyTlWs;
     if (!mod) return;

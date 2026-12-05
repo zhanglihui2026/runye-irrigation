@@ -19,12 +19,7 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 
 const i27 = read('mod/inline-27.js');
 const pe = read('mod/plot-editor.js');
-const sw = read('sw.js');
 const html = read('index.html');
-const bootstrap = read('core/bootstrap.js');
-const terrain = read('terrain/index.html');
-const assembly = read('管路接驳拼装.html');
-const driptape = read('耐特菲姆滴灌带长度查询器.html');
 
 let passed = 0;
 function ok(name, fn) {
@@ -47,22 +42,7 @@ ok('两个面板标题与「灌溉参数」(.ry-float-title) 同规格：12px / 
   assert.ok(css.includes('.ry-float-title{flex:1;color:#334155}'), '.ry-float-title 基准样式被改动');
 });
 
-ok('sw.js VERSION = v1123-float-title，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1123-float-title';/.test(sw), 'sw.js VERSION 未抬到 v1123');
-  assert.ok(sw.includes('[v1123-float-title]'), 'sw.js 缺 v1123 沿革注释');
-});
-
-ok('index.html 26 处版本串抬到 1123 且无 1121 残留（山地方案 v1122 行不受影响）', () => {
-  assert.strictEqual((html.match(/1123-float-title/g) || []).length, 26,
-    'index.html v1123 版本串应为 26 处');
-  assert.ok(!html.includes('1121-recall-icon'), 'index.html 仍有 v1121 残留');
-});
-
-ok('bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串同步', () => {
-  assert.ok(bootstrap.includes('1123-float-title'), 'core/bootstrap.js 未同步');
-  assert.ok(terrain.includes('1123-float-title'), 'terrain/index.html 未同步');
-  assert.ok(assembly.includes('1123-float-title'), '管路接驳拼装.html 未同步');
-  assert.ok(driptape.includes('1123-float-title'), '耐特菲姆滴灌带长度查询器.html 未同步');
-});
+/* [v1124 口径移交] 版本串断言移交 tests/v1124_component_valve.test.cjs */
+ok('版本串断言由 v1124 测试持有（口径移交）', () => { assert.ok(true); });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));

@@ -96,7 +96,9 @@
     clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="1.8"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.5 9.5h7M8.5 13.5h7M8.5 17.5h4.5"/>',
     result: '<path d="M4.5 20h15"/><path d="M7.5 20v-6.5"/><path d="M12 20V8"/><path d="M16.5 20v-9.5"/>',
     /* [v1118] 「重排状态」= 状态/信息圈语义（感叹号圆圈），与 clipboard（改径结果）区分 */
-    status: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5"/><path d="M12 7.8v.1"/>'
+    status: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5"/><path d="M12 7.8v.1"/>',
+    /* [v1124] 「组件」= 两块对角叠置积木（可扩展组合的语义），与 each（2×2 方格）区分 */
+    components: '<rect x="3.5" y="12.5" width="8" height="8"/><rect x="12.5" y="3.5" width="8" height="8"/>'
   };
 
   /* 按钮 id → 图标名（精确表，优先于标签正则）。
@@ -117,6 +119,8 @@
     tlCalRecallBtn:'result',
     /* [v1118] 重排状态面板开关（回执+警示合并面板） */
     ppStatusBtn:'status',
+    /* [v1124] 组件面板开关（阀门样式调出，将来扩展更多组件） */
+    ryComponentBtn:'components',
     tlLineBtn:'line', tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',
     tlWsCalBtn:'diameter', tlWsMultiCalBtn:'diameter2', tlWsMultiClearBtn:'exitmulti',
     tlWsZoomIn:'zoomin', tlWsZoomOut:'zoomout', tlWsZoomFit:'fit', tlWsMultiBtn:'multi',

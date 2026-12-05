@@ -51,22 +51,105 @@ function clipPolyToRect(poly, x0, y0, x1, y1) { return window.RyZoneGeometry.cli
    修法：数值收敛到 window.RY_VALVE 单一来源，三处一律调用 ryValveSVG / ryValveCanvas。
    ============================================================================ */
 window.RY_VALVE = { r: 6.5, x: 3.6, xsw: 1.4, ring: 2, c: '#ef4444' };
-/* 红⊗阀门 → SVG 片段（圆 + 白描边 + 内叉）。坐标一律 toFixed(1)，
-   与各站点原先的取整口径一致 ⇒ 除尺寸数字外，输出字符串逐字节不变。 */
+/* [v1124 2026-12-05 用户要求] 「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件
+   可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种
+   各样的组件，注意这个组件要进入清单统计」。
+   组件注册表（将来加新组件就往 RY_COMPONENTS 里挂新 kind）：每个组件 = 名称 + 样式集；
+   当前选择存 window.RY_COMPONENT_STYLE（localStorage 'runye_component_style' 持久化，
+   全局偏好不进地块数据）——二级画布 / 三级简图 / 地图简图三处共用 ryValveCanvas /
+   ryValveSVG 单一来源，切样式三处自动跟随；材料清单「分区××阀」行名（autoFitRows
+   'zoneValve'）读 ryValveComponentName() 跟随所选样式，数量/口径口径不变。
+   默认样式 electric「电动阀」= 现状红⊗，旧图/旧清单完全兼容。 */
+window.RY_COMPONENTS = {
+  valve: {
+    name: '阀门',
+    styles: [
+      { id: 'electric',  name: '电动阀', desc: '红圈白叉（现状默认）' },
+      { id: 'ball',      name: '球阀',   desc: '红圈 + 中心白点' },
+      { id: 'gate',      name: '闸阀',   desc: '红圈 + 对顶三角' },
+      { id: 'butterfly', name: '蝶阀',   desc: '红圈 + 斜线横杠' }
+    ]
+  }
+};
+window.RY_COMPONENT_STYLE = { valve: 'electric' };
+try {
+  var _savedCs = JSON.parse(localStorage.getItem('runye_component_style') || '{}');
+  if (_savedCs && _savedCs.valve && (window.RY_COMPONENTS.valve.styles.some(function (st) { return st.id === _savedCs.valve; }))) {
+    window.RY_COMPONENT_STYLE.valve = _savedCs.valve;
+  }
+} catch (eCsLoad) { }
+window.rySetComponentStyle = function (kind, styleId) {
+  var comp = window.RY_COMPONENTS[kind];
+  if (!comp || !comp.styles.some(function (st) { return st.id === styleId; })) return false;
+  window.RY_COMPONENT_STYLE[kind] = styleId;
+  try { localStorage.setItem('runye_component_style', JSON.stringify(window.RY_COMPONENT_STYLE)); } catch (eCsSave) { }
+  return true;
+};
+window.ryValveComponentName = function (kind) {
+  kind = kind || 'valve';
+  var comp = window.RY_COMPONENTS[kind], cur = window.RY_COMPONENT_STYLE[kind];
+  var st = comp && comp.styles.filter(function (s) { return s.id === cur; })[0];
+  return st ? st.name : '阀门';
+};
+/* 样式内部符号（共用红圆底 + 白描边，内形按样式区分）：
+   electric 红⊗ / ball 中心白点 / gate 对顶三角 / butterfly 斜线+横杠。
+   ctx 传 canvas 2D 上下文走 canvas 分支；ctx 为 null 时返回 SVG 片段字符串。 */
+window.ryValveGlyph = function (ctx, x, y) {
+  var V = window.RY_VALVE, styleId = window.RY_COMPONENT_STYLE.valve || 'electric';
+  function svg(inner) { return inner; }
+  var s = '';
+  var disc = '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + V.r + '" fill="' + V.c + '" stroke="#fff" stroke-width="' + V.ring + '"/>';
+  var n = function (v) { return v.toFixed(1); };
+  if (ctx) {
+    ctx.fillStyle = V.c; ctx.beginPath(); ctx.arc(x, y, V.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = V.ring; ctx.stroke();
+    ctx.lineWidth = V.xsw;
+    /* [v1124] electric 分支保持旧实现像素口径（默认 butt 端帽）；其余样式用 round */
+    if (styleId === 'ball') {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = V.c;
+    }
+    else if (styleId === 'gate') {
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#fff'; ctx.beginPath();
+      ctx.moveTo(x - V.x, y - V.x * 0.72); ctx.lineTo(x - V.x, y + V.x * 0.72); ctx.lineTo(x, y);
+      ctx.lineTo(x + V.x, y + V.x * 0.72); ctx.lineTo(x + V.x, y - V.x * 0.72); ctx.lineTo(x, y);
+      ctx.closePath(); ctx.stroke(); ctx.lineCap = 'butt';
+    }
+    else if (styleId === 'butterfly') {
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#fff'; ctx.beginPath();
+      ctx.moveTo(x - V.x, y - V.x); ctx.lineTo(x + V.x, y + V.x);
+      ctx.moveTo(x - 1.5, y + 1.5); ctx.lineTo(x + 1.5, y - 1.5);
+      ctx.stroke(); ctx.lineCap = 'butt';
+    }
+    else {
+      ctx.strokeStyle = '#fff'; ctx.beginPath();
+      ctx.moveTo(x - V.x, y - V.x); ctx.lineTo(x + V.x, y + V.x);
+      ctx.moveTo(x + V.x, y - V.x); ctx.lineTo(x - V.x, y + V.x); ctx.stroke();
+    }
+    return null;
+  }
+  s = disc;
+  if (styleId === 'ball') {
+    s += '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="1.8" fill="#fff" stroke="none"/>';
+  } else if (styleId === 'gate') {
+    s += '<polygon points="' + n(x - V.x) + ',' + n(y - V.x * 0.72) + ' ' + n(x - V.x) + ',' + n(y + V.x * 0.72) + ' ' + n(x) + ',' + n(y) + '" fill="none" stroke="#fff" stroke-width="' + V.xsw + '" stroke-linejoin="round"/>'
+      + '<polygon points="' + n(x + V.x) + ',' + n(y + V.x * 0.72) + ' ' + n(x + V.x) + ',' + n(y - V.x * 0.72) + ' ' + n(x) + ',' + n(y) + '" fill="none" stroke="#fff" stroke-width="' + V.xsw + '" stroke-linejoin="round"/>';
+  } else if (styleId === 'butterfly') {
+    s += '<line x1="' + n(x - V.x) + '" y1="' + n(y - V.x) + '" x2="' + n(x + V.x) + '" y2="' + n(y + V.x) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>'
+      + '<line x1="' + n(x - 1.5) + '" y1="' + n(y + 1.5) + '" x2="' + n(x + 1.5) + '" y2="' + n(y - 1.5) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>';
+  } else {
+    s += '<line x1="' + n(x - V.x) + '" y1="' + n(y - V.x) + '" x2="' + n(x + V.x) + '" y2="' + n(y + V.x) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>'
+      + '<line x1="' + n(x + V.x) + '" y1="' + n(y - V.x) + '" x2="' + n(x - V.x) + '" y2="' + n(y + V.x) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>';
+  }
+  return s;
+};
 window.ryValveSVG = function (cx, cy) {
-  var V = window.RY_VALVE;
-  return '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + V.r + '" fill="' + V.c + '" stroke="#fff" stroke-width="' + V.ring + '"/>'
-    + '<line x1="' + (cx - V.x).toFixed(1) + '" y1="' + (cy - V.x).toFixed(1) + '" x2="' + (cx + V.x).toFixed(1) + '" y2="' + (cy + V.x).toFixed(1) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>'
-    + '<line x1="' + (cx + V.x).toFixed(1) + '" y1="' + (cy - V.x).toFixed(1) + '" x2="' + (cx - V.x).toFixed(1) + '" y2="' + (cy + V.x).toFixed(1) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>';
+  /* [v1124] 按当前组件样式分发（electric 分支输出与旧实现逐字节一致） */
+  return window.ryValveGlyph(null, cx, cy);
 };
 /* 同一枚阀门的 canvas 版（二级页编辑画布走 2D 上下文，不能拼 SVG 字符串） */
 window.ryValveCanvas = function (ctx, x, y) {
-  var V = window.RY_VALVE;
-  ctx.fillStyle = V.c; ctx.beginPath(); ctx.arc(x, y, V.r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = V.ring; ctx.stroke();
-  ctx.lineWidth = V.xsw;
-  ctx.beginPath(); ctx.moveTo(x - V.x, y - V.x); ctx.lineTo(x + V.x, y + V.x);
-  ctx.moveTo(x + V.x, y - V.x); ctx.lineTo(x - V.x, y + V.x); ctx.stroke();
+  window.ryValveGlyph(ctx, x, y);
 };
 window.tlZoneStep = window.tlZoneStep || { sig: '', x: {}, y: {} };
 function tlZoneGridSig(cuts) {
@@ -985,7 +1068,7 @@ function render() {
               </tr>
               ${autoFitRows('zoneTee','分区三通',zoneValveSpec,zoneTeeN)}
               ${autoFitRows('mainEndElbow','主管末端 90°弯头',zoneElbowSpec,zoneElbowN)}
-              ${autoFitRows('zoneValve','分区电动阀','Ø '+specBranchOd+' mm · 电动',zoneValveN)}
+              ${autoFitRows('zoneValve','分区'+((window.RY_COMPONENTS&&window.ryValveComponentName)?window.ryValveComponentName('valve'):'电动阀'),'Ø '+specBranchOd+' mm · 电动',zoneValveN)}
               ${autoFitRows('teeJoint','主管接入三通',teeSpec,teeN)}
               ${autoFitRows('frontValve','主管接入阀','Ø '+specMainOd+' mm',teeN)}
               ${nodeFitRows}
