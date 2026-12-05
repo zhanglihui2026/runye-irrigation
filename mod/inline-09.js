@@ -5952,7 +5952,7 @@ function tlAutoGenerate(options) {
         return best == null ? null : { atM: best, dist: Math.sqrt(bd) };
       }
       var valveNodeItems = [];
-      (ddVn.valves || []).forEach(function (v) {
+      (ddVn.valves || []).forEach(function (v, vi) {
         var axx = (v.ax != null && isFinite(Number(v.ax))) ? Number(v.ax) : Number(v.x);
         var ayy = (v.ay != null && isFinite(Number(v.ay))) ? Number(v.ay) : Number(v.y);
         if (!isFinite(axx) || !isFinite(ayy)) return;
@@ -5969,7 +5969,11 @@ function tlAutoGenerate(options) {
           }
         }
         if (!pid || !arc) return;
-        valveNodeItems.push({ valveKey: 'valve-' + pid, pid: pid, atM: arc.atM });
+        /* [v1133b] valveKey 必须用**阀门序号**做身份（valve-v<vi>）——不能用 pid：
+           同一条主管上可能有多个阀门（手绘主管场景一条线串全部阀门），
+           key=pid 会让 upsert 按 key 幂等合并只剩最后一个节点（探针实测 5 阀门仅剩 1）。
+           旧 key（valve-main-i）在下次 upsert 时自然被移除、新 key 新增，存档平滑迁移。 */
+        valveNodeItems.push({ valveKey: 'valve-v' + vi, pid: pid, atM: arc.atM });
       });
       window.RyTlNodes.upsertAutoValveNodes(valveNodeItems);
     }

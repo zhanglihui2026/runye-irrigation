@@ -120,7 +120,11 @@ const tn = read('tl-workspace/tl-nodes.js');
 ok('inline-09：管线生成/重算后按阀门锚点投影主管并幂等 upsert', () => {
   assert.ok(i09.includes("window.RyTlNodes.upsertAutoValveNodes(valveNodeItems)"), 'upsert 调用缺失');
   assert.ok(i09.includes("function tlValveArcAt("), '锚点弧长投影函数缺失');
-  assert.ok(i09.includes("valveKey: 'valve-' + pid"), 'valveKey 生成缺失');
+  /* [v1133b 口径移交] valveKey 必须用阀门序号（valve-v<vi>）做身份——旧 key='valve-'+pid
+     在同一条主管上有多个阀门时（手绘主管场景）key 冲突，upsert 幂等合并只剩最后一个
+     节点（探针实测 5 阀门仅剩 1）。负锁：不允许再按 pid 生成 valveKey。 */
+  assert.ok(i09.includes("valveKey: 'valve-v' + vi"), 'valveKey 生成缺失（须按阀门序号）');
+  assert.ok(!i09.includes("valveKey: 'valve-' + pid"), 'valveKey 不得按 pid 生成（同主管多阀门 key 冲突）');
   assert.ok(/v1131 一期·阀门自动挂节点/.test(i09), '挂接点注释缺失');
   /* 挂接点必须在 tlDiagramData 组装并校验之后（dd 就绪才能投影） */
   const hookIdx = i09.indexOf('阀门自动挂节点');
