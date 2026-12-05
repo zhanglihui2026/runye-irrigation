@@ -5,6 +5,8 @@
  *            放在智能规划前面。」
  * [v974] 地形模块已剥离为独立页（terrain/index.html，入口收进文件菜单），顶栏只剩
  *        多地块规划保持在分区与管路之后、智能规划之前。
+ * [v1132] 智能规划从主程序剥离（入口摘除、功能保留）：顶栏不再出现智能规划，
+ *        ②④ 两条断言移交为剥离锁；恢复走 runye-nav.js 注释里的两步方法。
  *
  * 为什么锁的是 runye-nav.js 的 ITEMS 而不是 DOM 断言：
  *   顶栏由 runye-nav.js 的 ITEMS 渲染（唯一出处），渲染规则是
@@ -61,13 +63,15 @@ test('① 多地块规划带 pre:1；地形模块不再上顶栏（v974 剥离�
   assert.equal(t, undefined, '地形模块不许再出现在顶栏 ITEMS 里（v974 已剥离）');
 });
 
-test('② 渲染后：分区与管路 → 多地块规划 → 智能规划', () => {
+test('② 渲染后：分区与管路 → 多地块规划（智能规划已于 v1132 剥离主程序）', () => {
   const iP = rendered.indexOf('分区与管路');
   const iG = rendered.indexOf('多地块规划');
   const iS = rendered.indexOf('智能规划');
-  assert.ok(iP >= 0 && iG >= 0 && iS >= 0, '三个入口都要在顶栏出现：' + rendered.join(' / '));
+  /* [v1132 口径移交] 智能规划入口摘除（用户指令「从主程序剥离，功能保留」），
+     顶栏不再出现；恢复须按 runye-nav.js 注释里的两步方法（导航条目+plugins.json）。 */
+  assert.ok(iP >= 0 && iG >= 0, '两个入口都要在顶栏出现：' + rendered.join(' / '));
   assert.ok(iG > iP, '多地块规划要在分区与管路之后');
-  assert.ok(iG < iS, '多地块规划要在智能规划之前');
+  assert.equal(iS, -1, '智能规划不许出现在顶栏（v1132 已剥离；要恢复走 runye-nav.js 注释流程）');
 });
 
 test('③ 不许因搬移产生重复入口（同一 label 只能出现一次）', () => {
@@ -76,8 +80,7 @@ test('③ 不许因搬移产生重复入口（同一 label 只能出现一次）
   assert.deepEqual(dup, [], '重复的导航项会渲染两个入口：' + dup.join(','));
 });
 
-test('④ 智能规划仍不带 pre（它排在 pre 组之后，是"分区/地形之后的第一项"）', () => {
+test('④ 智能规划保持剥离态（v1132 入口摘除、功能保留；不许被悄悄加回）', () => {
   const s = items.find(i => i.label === '智能规划');
-  assert.ok(s, 'ITEMS 里必须有智能规划');
-  assert.equal(s.pre, false, '智能规划一旦加了 pre:1 就会跑到文件/在线地图前面');
+  assert.equal(s, undefined, 'ITEMS 代码区不许有活着的智能规划条目（v1132 已剥离；恢复走注释流程+plugins.json 加回）');
 });
