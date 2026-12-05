@@ -41,11 +41,11 @@ ok('签名一致但处于宽限期 ⇒ 面板警示行与回执行并列（inGra
   assert.ok(/var mismatched=!!\(hasPipes&&gen&&cur&&cur!==gen\);\s*if\(mismatched\)\{\s*ppRegenReceipt=null; ppRegenDoneAt=null;/.test(pe),
     '面板 refresh 缺失配清回执分流');
 });
-ok('宽限期警示与回执同框并列（面板两段共存，不再互相覆盖）', () => {
-  /* 警示行与回执行在同一个 refresh 里先后产出（warn 段 + lines 段） */
+ok('宽限期警示与回执同框并列（统一平铺，不再互相覆盖）', () => {
+  /* 警示行与回执行在同一个 refresh 里先后产出（warn 行 + 回执行，[v1119] 统一平铺） */
   const seg = pe.slice(pe.indexOf('var warn=(mismatched||inGrace)'), pe.indexOf('if(body&&body.innerHTML!==h)'));
-  assert.ok(seg.includes('background:#fffbeb'), '面板警示段缺 amber 底色');
-  assert.ok(seg.includes('background:#ecfdf5'), '面板回执段缺 emerald 底色');
+  assert.ok(seg.includes('allLines'), '宽限期警示与回执未走同一平铺列表');
+  assert.ok(!seg.includes('background:#fffbeb') && !seg.includes('background:#ecfdf5'), '嵌套色底块残留');
 });
 ok('宽限期满由定时器刷新面板（ppScheduleGraceRender → ppStatusPanel.refresh）', () => {
   const seg = pe.slice(pe.indexOf('function ppScheduleGraceRender(){'), pe.indexOf('function ppScheduleGraceRender(){') + 400);

@@ -2849,10 +2849,11 @@
      点击顶部工具栏又可以调出来，就类似改径结果一样，显示面板的样式也跟改径结果一样」。
      实现：#ppStatusPanel DOM 面板（样式对齐 v1097「改径结果」：白底/琥珀边框/圆角/
      投影/标题行 + ✕），fixed 定位锚在 pp 画布左上（原两段画布文字的位置，随画布
-     矩形计算，画布不在场即隐藏）。内容两段共存一框：
-     - 警示行（橙，amber-50 底）：签名不一致（分区又变了）**或** v1116 宽限期内；
+     矩形计算，画布不在场即隐藏）。内容平铺一框（[v1119] 去掉嵌套色底块）：
+     - 警示行（琥珀文字色）：签名不一致（分区又变了）**或** v1116 宽限期内；
        签名不一致同时清空旧回执（原 v1112 警示分支行为搬进 refresh）。
-     - 回执行（绿，emerald-50 底）：ppRegenReceipt 逐行显示（v1112 两条成功路径设置）。
+     - 回执行（正文色）：ppRegenReceipt 逐行显示（v1112 两条成功路径设置）。
+     ⚠/✓ 前缀区分语义，一个框一套样式。
      显隐：有内容且未被用户 ✕ 关闭 ⇒ 自动显示（ppStatusDismissed）；bump() 在两条
      成功路径重置 dismissed（新一轮内容重新弹出）；无内容自动隐藏；工具栏
      #ppStatusBtn（index.html，onclick 调 toggle）随时开关。 */
@@ -2898,10 +2899,16 @@
           window.addEventListener('resize',function(){ try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eRz){} });
         }
         var body=b.querySelector('[data-ppsp-body]');
-        var h='';
-        if(warn) h+='<div style="margin-top:2px;padding:5px 8px;background:#fffbeb;border:1px solid rgba(217,119,6,.5);border-radius:6px;color:#92400e;font-weight:600;line-height:1.55">'+warn+'</div>';
-        if(lines.length) h+='<div style="margin-top:'+(warn?'6px':'2px')+';padding:5px 8px;background:#ecfdf5;border:1px solid rgba(22,163,74,.5);border-radius:6px;color:#166534;font-weight:600;line-height:1.55">'
-          +lines.map(function(s){ return '<div>'+s+'</div>'; }).join('')+'</div>';
+        /* [v1119 用户反馈「不要一个面板又套两个显示内容，样式太多太乱」] 去掉嵌套的
+           amber/emerald 色底块，所有行统一平铺：警示行用琥珀文字色、回执行用正文色，
+           一个框一套样式。⚠/✓ 前缀本身已区分语义，不再靠色块。 */
+        var allLines=[];
+        if(warn) allLines.push('<span style="color:#92400e">'+warn+'</span>');
+        lines.forEach(function(s){ allLines.push(s); });
+        if(allLines.length){
+          h='<div style="padding:2px 0 4px;color:#1f2937;font-weight:600;line-height:1.6">'
+            +allLines.map(function(s){ return '<div style="margin-top:3px">'+s+'</div>'; }).join('')+'</div>';
+        }
         if(!hasContent) h='<div style="padding:2px 0 4px;color:#64748b;line-height:1.6">暂无状态提示：生成或重排管线后，这里显示重排结果与过时警示。</div>';
         if(body&&body.innerHTML!==h) body.innerHTML=h;
         /* 锚定：随 pp 画布矩形定位；画布不在场（切页/折叠）⇒ 面板隐藏 */

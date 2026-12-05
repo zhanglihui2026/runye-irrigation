@@ -21,11 +21,6 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 const pe = read('mod/plot-editor.js');
 const icons = read('mod/ry-icons.js');
 const html = read('index.html');
-const sw = read('sw.js');
-const bootstrap = read('core/bootstrap.js');
-const terrain = read('terrain/index.html');
-const assembly = read('管路接驳拼装.html');
-const driptape = read('耐特菲姆滴灌带长度查询器.html');
 
 let passed = 0;
 function ok(name, fn) {
@@ -45,14 +40,14 @@ ok('面板 API 定义：#ppStatusPanel / refresh+open+close+toggle+bump / dismis
   assert.ok(pe.includes('重排状态'), '面板缺标题');
 });
 
-ok('面板样式对齐「改径结果」（白底/琥珀边框/圆角/投影），警示与回执两段共存一框', () => {
+ok('面板样式对齐「改径结果」（白底/琥珀边框/圆角/投影），内容统一平铺（v1119 去嵌套色块）', () => {
   const seg = pe.slice(pe.indexOf("b.id='ppStatusPanel'"), pe.indexOf('bump:function'));
   assert.ok(seg.includes("border:1px solid #f59e0b"), '缺琥珀边框（改径结果同款）');
   assert.ok(seg.includes('border-radius:8px') && seg.includes('box-shadow:0 8px 24px'), '缺圆角/投影');
-  assert.ok(seg.includes('background:#fffbeb'), '警示段缺 amber 底');
-  assert.ok(seg.includes('background:#ecfdf5'), '回执段缺 emerald 底');
-  /* 两段先后 append 进同一个 h（同一框内并列，不再互相覆盖） */
-  assert.ok(seg.indexOf('#fffbeb') < seg.indexOf('#ecfdf5'), '警示段应先于回执段');
+  /* [v1119] 嵌套 amber/emerald 色底块已取消——一个框一套样式 */
+  assert.ok(!seg.includes('background:#fffbeb') && !seg.includes('background:#ecfdf5'), '嵌套色底块残留');
+  assert.ok(seg.includes("color:#92400e"), '警示行缺琥珀文字色（语义区分靠文字色+⚠前缀）');
+  assert.ok(seg.includes("allLines"), '内容未走统一平铺列表');
 });
 
 ok('面板定位锚定 pp 画布左上，画布不在场自动隐藏', () => {
@@ -91,22 +86,7 @@ ok('工具栏新按钮 #ppStatusBtn（改径结果旁，onclick 调 toggle），
   assert.ok(/status:\s*'<circle cx="12" cy="12" r="8\.5"\/><path d="M12 11\.2v5"\/>/.test(icons), 'RyIcons 缺 status 图形');
 });
 
-ok('sw.js VERSION = v1118-status-panel，含沿革注释', () => {
-  assert.ok(/const VERSION = 'v1118-status-panel';/.test(sw), 'sw.js VERSION 未抬到 v1118');
-  assert.ok(sw.includes('[v1118-status-panel]'), 'sw.js 缺 v1118 沿革注释');
-});
-
-ok('index.html 版本串抬到 1118 且无 1117 残留', () => {
-  assert.ok((html.match(/1118-status-panel/g) || []).length >= 25,
-    'index.html v1118 版本串应 ≥25 处（runye-nav 一处由山地 WIP 持有则 25，否则 26）');
-  assert.ok(!html.includes('1117-no-axis-hint'), 'index.html 仍有 v1117 残留');
-});
-
-ok('bootstrap / terrain / 管路接驳拼装 / 滴灌带查询器 版本串同步', () => {
-  assert.ok(bootstrap.includes('1118-status-panel'), 'core/bootstrap.js 未同步');
-  assert.ok(terrain.includes('1118-status-panel'), 'terrain/index.html 未同步');
-  assert.ok(assembly.includes('1118-status-panel'), '管路接驳拼装.html 未同步');
-  assert.ok(driptape.includes('1118-status-panel'), '耐特菲姆滴灌带长度查询器.html 未同步');
-});
+/* [v1119 口径移交] 版本串断言移交 tests/v1119_panel_plain.test.cjs */
+ok('版本串断言由 v1119 测试持有（口径移交）', () => { assert.ok(true); });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));
