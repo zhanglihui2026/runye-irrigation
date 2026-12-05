@@ -39,6 +39,7 @@
     mode:'main',
     mainPipes:[],branchPipes:[],subBranchPipes:[],source:null,valves:[],
     currentLine:[],polyPts:[],transform:null,hoverPt:null,mouseWorld:null,lastSVG:null,
+    hoverSnap:null,   /* [v1135] manualMain 画线中：光标处的阀门吸附预览（与落点同函数同容差） */
     lineDrawMode:'free',
     pipeLevel:'two',
     pickedPipe:null,
@@ -2782,7 +2783,10 @@
     if(ppState.currentLine.length>0){
       var c=ppState.mode==='main'?'#185FA5':ppState.mode==='branch'?'#16a34a':ppState.mode==='subbranch'?'#185FA5':ppState.mode==='manualMain'?'#185FA5':'rgba(0,0,0,.35)';
       var w=ppState.mode==='main'?4:ppState.mode==='branch'?2.5:ppState.mode==='subbranch'?2:ppState.mode==='manualMain'?5:1.5;
-      ppDrawLine(ppState.currentLine,c,w);
+      /* [v1135] manualMain 传副本引用：避开 ppDrawLine 对 currentLine 的「自动延伸到
+         光标」内置行为（实线 draft）——延伸段由 v1135 橡皮筋虚线块负责（虚线=未落线，
+         与手绘总管 v852 同语义；实线延伸会把虚线盖住，且用户分不清已落/预览）。 */
+      ppDrawLine(ppState.mode==='manualMain'?ppState.currentLine.slice():ppState.currentLine,c,w);
       // Vertices
       ppCtx.fillStyle=c;
       ppState.currentLine.forEach(function(pt){
@@ -2823,6 +2827,32 @@
       window.ryValveCanvas(ppCtx,vp.x,vp.y);   /* v159：与总管×主管交接阀同规格（尺寸取自 window.RY_VALVE） */
     });
     }
+    /* [v1135 手绘主管·橡皮筋虚线+吸附高亮] 对齐在线地图手绘总管（v852）体验：
+       · 橡皮筋：已落末点 → 光标预览点的虚线（更细更淡），预览终点与真实落点
+         走同一口径（hoverSnap 命中=阀门位置，否则=正交/约束后位置）——
+         吸到哪虚线就跟到哪，落点不会和预览不一致（v852 原则：click 与 mousemove
+         必须走同一个 snap 函数，两边各写一份迟早漂移）；
+       · 吸附高亮：光标靠近阀门（≤2m）时在该阀门处画大号白芯蓝环——画在阀门
+         符号之上（本块在阀门 forEach 之后），画第一个点之前就有吸附感。 */
+    if(ppState.mode==='manualMain'&&ppState.hoverPt&&ppState.mouseWorld){
+      var __pvEnd=null;
+      if(ppState.hoverSnap)__pvEnd={x:ppState.hoverSnap.x,y:ppState.hoverSnap.y};
+      else __pvEnd=ppGetConstrainedPoint(ppState.mouseWorld);
+      if(ppState.currentLine.length>0&&__pvEnd){
+        var __pvLast=ppState.currentLine[ppState.currentLine.length-1];
+        ppDrawLine([__pvLast,__pvEnd],'rgba(24,95,165,.65)',2,[4,7]);
+      }
+      if(ppState.hoverSnap){
+        /* 圈画在**显示位置**的阀门符号上（阀门有避让偏移，用户看到的是偏移后的符号） */
+        var __hv=(window.__ryPipelineLayerVisible!==false&&__ppDisplayGeometry&&__ppDisplayGeometry.valves&&__ppDisplayGeometry.valves[ppState.hoverSnap.vi])||ppState.hoverSnap;
+        var __hp=ppToCanvas(__hv.x,__hv.y);
+        ppCtx.beginPath();ppCtx.arc(__hp.x,__hp.y,11,0,Math.PI*2);
+        ppCtx.fillStyle='rgba(255,255,255,.9)';ppCtx.fill();
+        ppCtx.strokeStyle='#185FA5';ppCtx.lineWidth=2.5;ppCtx.stroke();
+        ppCtx.beginPath();ppCtx.arc(__hp.x,__hp.y,16,0,Math.PI*2);
+        ppCtx.strokeStyle='rgba(24,95,165,.45)';ppCtx.lineWidth=1.5;ppCtx.stroke();
+      }
+    }
     ppCtx.restore();
 
     /* [v251 2026-10-06 用户要求] 画布左上那行操作提示（模式 / 快捷键说明）已取消 ——
@@ -2830,7 +2860,8 @@
        「快捷条下方该区域必须无文字」。 */
 
     // Length tooltip while drawing
-    if(ppState.currentLine.length>0&&ppState.hoverPt&&ppState.mouseWorld&&(ppState.mode==='main'||ppState.mode==='branch'||ppState.mode==='subbranch')){
+    /* [v1135] manualMain 同样显示段长/总长提示（画线中能看到长度，与手绘总管状态栏投影预览同语义） */
+    if(ppState.currentLine.length>0&&ppState.hoverPt&&ppState.mouseWorld&&(ppState.mode==='main'||ppState.mode==='branch'||ppState.mode==='subbranch'||ppState.mode==='manualMain')){
       var last=ppState.currentLine[ppState.currentLine.length-1];
       var mw=ppGetConstrainedPoint(ppState.mouseWorld);
       var segLen=ppLineLen([last,mw]);
@@ -3270,6 +3301,24 @@
     if(e.code==='Escape'&&ppCouplerPlacing&&(!document.activeElement||document.activeElement.tagName!=='INPUT')){
       ppCouplerSetPlacing(false);ppRender();
     }
+    /* [v1135 手绘主管] Esc：画线中有草稿→丢弃草稿；草稿已空→退出 manualMain 模式
+       （对齐在线地图手绘总管「Esc 取消」语义）。输入框聚焦时不抢。 */
+    if(e.code==='Escape'&&ppState.mode==='manualMain'&&(!document.activeElement||document.activeElement.tagName!=='INPUT')){
+      if(ppState.currentLine&&ppState.currentLine.length){
+        ppState.currentLine=[];ppState.currentSnap=[];
+        if(typeof tip==='function')tip('已丢弃手绘主管草稿；再按 Esc 退出手绘模式。');
+      }else{
+        ppSetMode('main');
+        if(typeof tip==='function')tip('已退出手绘主管模式。');
+      }
+      ppRender();
+    }
+    /* [v1135 手绘主管] 回车收线（对齐手绘总管「双击/回车完成」） */
+    if(e.code==='Enter'&&ppState.mode==='manualMain'&&ppState.currentLine.length>=2&&(!document.activeElement||document.activeElement.tagName!=='INPUT')){
+      ppFinishCurrentLine();
+      ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
+      ppRefreshMaterials();
+    }
     // Arrow keys for fine-tune in adjustCut mode
     if(ppState.mode==='adjustCut'&&!ppSpacePressed&&document.activeElement===document.body){
       var dir=null;
@@ -3281,7 +3330,7 @@
     }
   };
   var ppKeyUpHandler=function(e){
-    if(e.code==='Space'){ppSpacePressed=false;ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':'grab';}
+    if(e.code==='Space'){ppSpacePressed=false;ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab');}
   };
   document.addEventListener('keydown',ppKeyHandler);
   document.addEventListener('keyup',ppKeyUpHandler);
@@ -3397,6 +3446,10 @@
     }
     ppState.mouseWorld=ppToMeters(pos.x,pos.y);
     ppState.hoverPt=pos;
+    /* [v1135 手绘主管·吸附预览] 与落点走**同一个函数、同一容差**（online-map 手绘总管
+       v852 原则：click 真落点与 mousemove 预览各写一份迟早漂移——预览吸到了、落点
+       没吸上是最迷惑的 bug）。渲染层据此画橡皮筋终点与吸附高亮圈。 */
+    ppState.hoverSnap=ppState.mode==='manualMain'?ppSnapValveAt(ppState.mouseWorld,2):null;
     // 网格线悬停命中（调网格模式 / 未画线时的直接拖动）→ 光标提示
     if(ppCutDragReady()){
       var hit=ppHitTestCutLine(ppState.mouseWorld);
@@ -3405,6 +3458,7 @@
       ppCanvas.style.cursor=hit?(hit.axis==='x'?'ew-resize':'ns-resize'):(ppState.mode==='adjustCut'?'default':'grab');
     } else {
       ppState.hoverCut=null;
+      if(ppState.mode==='manualMain')ppCanvas.style.cursor='crosshair';
     }
     ppRender();
   });
@@ -3419,7 +3473,7 @@
       var ppMerged=(ppState.areaLocked&&!ppBmWasOk)?false:ppCommitMerge();
       ppState.dragCut=null;
       ppState.hoverCut=null;
-      ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':'grab';
+      ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab');
       ppMouseDownPos=null;
       var cutPreimage=ppCutDragPreimage,cutSinglePreimage=ppCutSinglePreimage;
       ppCutDragPreimage=null;ppCutSinglePreimage=null;
@@ -3564,7 +3618,7 @@
       if(typeof window.ppRefreshTLAfterCuts==='function')window.ppRefreshTLAfterCuts();
       if(ppMergedLeave&&typeof ppRefreshMaterials==='function')ppRefreshMaterials();
     }
-    if(ppState.isPanning){ppState.isPanning=false;ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':'grab';}
+    if(ppState.isPanning){ppState.isPanning=false;ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab');}
     ppMouseDownPos=null;ppRender();
   });
 
@@ -3606,7 +3660,12 @@
 
   // Right-click = undo last point (no context menu)
   ppCanvas.addEventListener('contextmenu',function(e){e.preventDefault();
-    if(ppState.currentLine.length>0){ppState.currentLine.pop();ppUpdatePickResult(null);ppRender();ppUpdateAutoPipeButton();}
+    /* [v1135] 右键撤点同步撤吸附记录（currentSnap 与 currentLine 同长，错位会导致收线锚点串位） */
+    if(ppState.currentLine.length>0){
+      ppState.currentLine.pop();
+      if(ppState.currentSnap&&ppState.currentSnap.length)ppState.currentSnap.pop();
+      ppUpdatePickResult(null);ppRender();ppUpdateAutoPipeButton();
+    }
   });
 
   /* [v193] 把「结束当前线段落到哪一类管线」抽出来 —— 原逻辑散在 dblclick 与模式按钮
@@ -3676,7 +3735,10 @@
     ppState.currentLine=[];ppState.currentSnap=[];ppState.mode=mode;
     ppManualMainWsPassthrough(mode==='manualMain');
     ppState.hoverCut=null;
-    ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':'grab';
+    ppState.hoverSnap=null;
+    ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab');
+    /* [v1135] 进入手绘主管给一句操作提示（对齐手绘总管 tip 语义：加什么点/怎么收线/怎么取消） */
+    if(mode==='manualMain'&&typeof tip==='function')tip('手绘主管：依次点击画布落点（靠近阀门白圈亮起即自动吸附）· 双击收线 · 右键撤点 · Esc 取消；手绘主管参与水力计算与材料清单。');
     ppUpdateAutoPipeButton();
     ppRefreshMaterials();
     if(ppState.mode!=='pickPipe'&&ppState.mode!=='maskPipe'&&ppState.mode!=='adjustCut')ppUpdatePickResult(null);
