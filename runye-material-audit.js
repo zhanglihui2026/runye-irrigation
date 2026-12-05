@@ -59,7 +59,8 @@
     if(mi<0||root.tlIsPipeHidden('main-'+mi))return;var mo=od('main-'+mi,'main'),bo=od(id,'branch');
     /* [v553] 末端弯头分区：主管末端 90°弯头（Ø 主管）+ 阀门，不再算分区三通 */
     if(v&&v.elbow){add('zoneElbow','Ø '+mo+' mm');}else{add('zoneTee','Ø '+mo+' × Ø '+bo+' mm');}
-    add('zoneValve','Ø '+bo+' mm · 电动');
+    /* [v1126] zoneValve 规格去掉「· 电动」后缀——行名已随组件样式（分区电动阀/球阀/…），后缀过时 */
+    add('zoneValve','Ø '+bo+' mm');
   });
   Object.keys(lines).forEach(function(k){var l=lines[k];if(nodeHidden({pid:'front',atM:l.near.atM}))return;add('teeJoint','Ø '+od('front','front')+' × Ø '+l.mo+' mm');add('frontValve','Ø '+l.mo+' mm');});return out;
  }

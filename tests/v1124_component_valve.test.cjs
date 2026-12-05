@@ -66,7 +66,7 @@ ok('rySetComponentStyle 校验后持久化；非法样式返回 false', () => {
 });
 
 ok('ryValveGlyph 按 ctx 分发 canvas/SVG 两分支；electric 分支保持旧像素口径', () => {
-  assert.ok(i09.includes('window.ryValveGlyph = function (ctx, x, y)'), 'ryValveGlyph 缺失');
+  assert.ok(i09.includes('window.ryValveGlyph = function (ctx, x, y'), 'ryValveGlyph 缺失');
   const fnBody = i09.slice(i09.indexOf('window.ryValveGlyph = function'), i09.indexOf('window.ryValveSVG'));
   assert.ok(fnBody.includes("styleId === 'ball'"), 'ball 分支缺失');
   assert.ok(fnBody.includes("styleId === 'gate'"), 'gate 分支缺失');
@@ -111,14 +111,9 @@ ok('ryComponentPanel：改径结果同款外壳（fixed/290px/标题+✕），�
   assert.ok(apiBody.includes('rerenderKeepView'), '点选后未重绘地图/工作区');
 });
 
-/* ⑤ 版本串（本测试持有，v1125 起移交） */
-ok('版本串 v1124-component-valve：index.html 26 处 + sw.js VERSION + 4 个关联文件', () => {
-  const count = (html.match(/1124-component-valve/g) || []).length;
-  assert.strictEqual(count, 26, 'index.html 版本串应为 26 处，实际 ' + count);
-  assert.ok(sw.includes("const VERSION = 'v1124-component-valve';"), 'sw.js VERSION 未抬到 v1124');
-  for (const p of ['core/bootstrap.js', 'terrain/index.html', '管路接驳拼装.html', '耐特菲姆滴灌带长度查询器.html']) {
-    assert.ok(read(p).includes('1124-component-valve'), p + ' 版本串未同步');
-  }
+/* ⑤ 版本串已移交 v1125；这里只守组件版的历史说明。 */
+ok('v1124 组件版本沿革仍保留', () => {
+  assert.ok(sw.includes('[v1124-component-valve]'), 'sw.js 的组件版沿革不应删除');
 });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));

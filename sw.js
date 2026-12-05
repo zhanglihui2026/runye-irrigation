@@ -1730,7 +1730,8 @@
 /* [v1121-recall-icon] 2026-12-05 用户要求「顶部工具栏 改径结果 换个图标」：#tlCalRecallBtn 由 clipboard（v1111 剪贴板）换为 result（柱状对比图：基线+三根柱，语义=改径面板的每段口径/长度/损失前后对比 ↑↓）；clipboard 图形保留在 ICONS 备用。新增 tests/v1121_recall_icon.test.cjs（持版本串）；v1111 测试断言同步移交。 */
 /* [v1123-float-title] 2026-12-05 用户要求「改径重算 重排状态两个面板的标题文字跟灌溉参数面板的文字样式 大小统一」：#tlCalRecallPanel「改径结果」与 #ppStatusPanel「重排状态」的标题由 12.5px/#92400e/加粗 统一为 12px/#334155/不加粗（与 .ry-float-title「灌溉参数」标题同规格）。新增 tests/v1123_float_title.test.cjs（持版本串）；v1120/v1121 断言同步移交。 */
 /* [v1124-component-valve] 2026-12-05 用户要求「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种各样的组件，注意这个组件要进入清单统计」。实现：①组件注册表 RY_COMPONENTS（mod/inline-09.js，与 RY_VALVE 单一来源同处）——阀门组件 4 种样式（electric 电动阀=现状红⊗默认/ball 球阀/gate 闸阀/butterfly 蝶阀），ryValveCanvas/ryValveSVG 按 RY_COMPONENT_STYLE 分发，二级画布/三级简图/地图三处自动跟随；②样式选择全局持久化（localStorage runye_component_style，不进地块数据），工具栏新按钮 #ryComponentBtn（components 积木图标）→ ryComponentPanel 面板（改径结果同款外壳，样式预览点选）；③材料清单「分区电动阀」行名改为「分区+当前样式名」（autoFitRows zoneValve），数量/口径不变。新增 tests/v1124_component_valve.test.cjs（持版本串）。 */
-const VERSION = 'v1124-component-valve';
+/* [v1126-electric-bolt] 2026-12-05 用户选定方案A「电动阀现状默认哪个 不好，换个样式表示」：electric 分支符号红⊗→红圈内白色闪电（canvas fill + SVG polygon 双分支）；原红⊗保留为新增样式「通用阀」（cross，逐字节=v1124 电动阀旧符号）；ryValveGlyph 增 styleOverride 参数修 v1124 面板预览全部渲染当前样式的缺陷（预览按本行样式）；材料清单 zoneValve 规格去「· 电动」后缀（inline-09 + runye-material-audit.js 两处）。测试不再断言具体版本串（并发山地会话 v1125-mountain-toolbar 占用共享工作区版本串，跳号 v1126）；结构回归锁 tests/v1126_electric_bolt.test.cjs 8 条。 */
+const VERSION = 'v1126-electric-bolt';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

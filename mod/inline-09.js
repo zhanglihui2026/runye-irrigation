@@ -58,16 +58,19 @@ window.RY_VALVE = { r: 6.5, x: 3.6, xsw: 1.4, ring: 2, c: '#ef4444' };
    当前选择存 window.RY_COMPONENT_STYLE（localStorage 'runye_component_style' 持久化，
    全局偏好不进地块数据）——二级画布 / 三级简图 / 地图简图三处共用 ryValveCanvas /
    ryValveSVG 单一来源，切样式三处自动跟随；材料清单「分区××阀」行名（autoFitRows
-   'zoneValve'）读 ryValveComponentName() 跟随所选样式，数量/口径口径不变。
-   默认样式 electric「电动阀」= 现状红⊗，旧图/旧清单完全兼容。 */
+   'zoneValve'）读 ryValveComponentName() 跟随所选样式，数量/口径不变。
+   [v1125 2026-12-05 用户选定方案A] 「电动阀现状默认哪个 不好，换个样式表示」：
+   电动阀符号由红⊗改为红圈内白色闪电（电的通用语义）；原红⊗保留为新增样式
+   「通用阀」（cross），符号逐字节不变，旧图观感不丢。 */
 window.RY_COMPONENTS = {
   valve: {
     name: '阀门',
     styles: [
-      { id: 'electric',  name: '电动阀', desc: '红圈白叉（现状默认）' },
+      { id: 'electric',  name: '电动阀', desc: '红圈白色闪电（电驱动）' },
       { id: 'ball',      name: '球阀',   desc: '红圈 + 中心白点' },
       { id: 'gate',      name: '闸阀',   desc: '红圈 + 对顶三角' },
-      { id: 'butterfly', name: '蝶阀',   desc: '红圈 + 斜线横杠' }
+      { id: 'butterfly', name: '蝶阀',   desc: '红圈 + 斜线横杠' },
+      { id: 'cross',     name: '通用阀', desc: '红圈白叉（原默认符号）' }
     ]
   }
 };
@@ -92,10 +95,12 @@ window.ryValveComponentName = function (kind) {
   return st ? st.name : '阀门';
 };
 /* 样式内部符号（共用红圆底 + 白描边，内形按样式区分）：
-   electric 红⊗ / ball 中心白点 / gate 对顶三角 / butterfly 斜线+横杠。
+   electric 白色闪电（v1125）/ ball 中心白点 / gate 对顶三角 / butterfly 斜线+横杠 /
+   cross 红⊗（v1124 原默认，保留为「通用阀」）。
    ctx 传 canvas 2D 上下文走 canvas 分支；ctx 为 null 时返回 SVG 片段字符串。 */
-window.ryValveGlyph = function (ctx, x, y) {
-  var V = window.RY_VALVE, styleId = window.RY_COMPONENT_STYLE.valve || 'electric';
+window.ryValveGlyph = function (ctx, x, y, styleOverride) {
+  /* [v1126] styleOverride：面板预览等场景按指定样式渲染，不读全局当前选择 */
+  var V = window.RY_VALVE, styleId = styleOverride || window.RY_COMPONENT_STYLE.valve || 'electric';
   function svg(inner) { return inner; }
   var s = '';
   var disc = '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + V.r + '" fill="' + V.c + '" stroke="#fff" stroke-width="' + V.ring + '"/>';
@@ -104,7 +109,8 @@ window.ryValveGlyph = function (ctx, x, y) {
     ctx.fillStyle = V.c; ctx.beginPath(); ctx.arc(x, y, V.r, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = V.ring; ctx.stroke();
     ctx.lineWidth = V.xsw;
-    /* [v1124] electric 分支保持旧实现像素口径（默认 butt 端帽）；其余样式用 round */
+    /* [v1125] electric 分支 = 白色闪电（用户选定方案A）；cross 分支保持 v1124 电动阀
+       旧实现像素口径（默认 butt 端帽），gate/butterfly 用 round */
     if (styleId === 'ball') {
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = V.c;
@@ -121,10 +127,17 @@ window.ryValveGlyph = function (ctx, x, y) {
       ctx.moveTo(x - 1.5, y + 1.5); ctx.lineTo(x + 1.5, y - 1.5);
       ctx.stroke(); ctx.lineCap = 'butt';
     }
-    else {
+    else if (styleId === 'cross') {
       ctx.strokeStyle = '#fff'; ctx.beginPath();
       ctx.moveTo(x - V.x, y - V.x); ctx.lineTo(x + V.x, y + V.x);
       ctx.moveTo(x + V.x, y - V.x); ctx.lineTo(x - V.x, y + V.x); ctx.stroke();
+    }
+    else {
+      ctx.fillStyle = '#fff'; ctx.beginPath();
+      ctx.moveTo(x + 0.9, y - 3.4); ctx.lineTo(x - 2.3, y + 0.6); ctx.lineTo(x - 0.3, y + 0.6);
+      ctx.lineTo(x - 0.9, y + 3.4); ctx.lineTo(x + 2.3, y - 0.6); ctx.lineTo(x + 0.3, y - 0.6);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = V.c;
     }
     return null;
   }
@@ -137,14 +150,16 @@ window.ryValveGlyph = function (ctx, x, y) {
   } else if (styleId === 'butterfly') {
     s += '<line x1="' + n(x - V.x) + '" y1="' + n(y - V.x) + '" x2="' + n(x + V.x) + '" y2="' + n(y + V.x) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>'
       + '<line x1="' + n(x - 1.5) + '" y1="' + n(y + 1.5) + '" x2="' + n(x + 1.5) + '" y2="' + n(y - 1.5) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>';
-  } else {
+  } else if (styleId === 'cross') {
     s += '<line x1="' + n(x - V.x) + '" y1="' + n(y - V.x) + '" x2="' + n(x + V.x) + '" y2="' + n(y + V.x) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>'
       + '<line x1="' + n(x + V.x) + '" y1="' + n(y - V.x) + '" x2="' + n(x - V.x) + '" y2="' + n(y + V.x) + '" stroke="#fff" stroke-width="' + V.xsw + '"/>';
+  } else {
+    s += '<polygon points="' + n(x + 0.9) + ',' + n(y - 3.4) + ' ' + n(x - 2.3) + ',' + n(y + 0.6) + ' ' + n(x - 0.3) + ',' + n(y + 0.6) + ' ' + n(x - 0.9) + ',' + n(y + 3.4) + ' ' + n(x + 2.3) + ',' + n(y - 0.6) + ' ' + n(x + 0.3) + ',' + n(y - 0.6) + '" fill="#fff" stroke="none"/>';
   }
   return s;
 };
 window.ryValveSVG = function (cx, cy) {
-  /* [v1124] 按当前组件样式分发（electric 分支输出与旧实现逐字节一致） */
+  /* [v1125] 按当前组件样式分发（cross 分支输出与 v1124 电动阀旧实现逐字节一致） */
   return window.ryValveGlyph(null, cx, cy);
 };
 /* 同一枚阀门的 canvas 版（二级页编辑画布走 2D 上下文，不能拼 SVG 字符串） */
@@ -1068,7 +1083,7 @@ function render() {
               </tr>
               ${autoFitRows('zoneTee','分区三通',zoneValveSpec,zoneTeeN)}
               ${autoFitRows('mainEndElbow','主管末端 90°弯头',zoneElbowSpec,zoneElbowN)}
-              ${autoFitRows('zoneValve','分区'+((window.RY_COMPONENTS&&window.ryValveComponentName)?window.ryValveComponentName('valve'):'电动阀'),'Ø '+specBranchOd+' mm · 电动',zoneValveN)}
+              ${autoFitRows('zoneValve','分区'+((window.RY_COMPONENTS&&window.ryValveComponentName)?window.ryValveComponentName('valve'):'电动阀'),'Ø '+specBranchOd+' mm',zoneValveN)}
               ${autoFitRows('teeJoint','主管接入三通',teeSpec,teeN)}
               ${autoFitRows('frontValve','主管接入阀','Ø '+specMainOd+' mm',teeN)}
               ${nodeFitRows}

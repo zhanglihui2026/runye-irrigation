@@ -319,7 +319,8 @@
         var glyph = '';
         try {
           if (kind === 'valve' && typeof window.ryValveGlyph === 'function') {
-            glyph = '<svg width="30" height="30" viewBox="-10 -10 20 20" aria-hidden="true">' + window.ryValveGlyph(null, 0, 0) + '</svg>';
+            /* [v1126] 预览按本行样式渲染（styleOverride），不随全局当前选择走 */
+            glyph = '<svg width="30" height="30" viewBox="-10 -10 20 20" aria-hidden="true">' + window.ryValveGlyph(null, 0, 0, st.id) + '</svg>';
           }
         } catch (eGlyph) { }
         h += '<div data-comp-kind="' + kind + '" data-comp-style="' + esc(st.id) + '" style="display:flex;align-items:center;gap:8px;padding:4px 6px;margin:2px 0;cursor:pointer;border:1px solid '
