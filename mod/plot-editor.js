@@ -3585,6 +3585,9 @@
         if(ppState.mode==='main'||ppState.mode==='branch'||ppState.mode==='subbranch'){ppMouseDownPos=null;return;}
         if(ppState.mode==='manualMain'){
           if(window.__runyeGroupEdit&&window.__runyeGroupEdit.active){ppMouseDownPos=null;return;}   /* 手绘主管仅单块态 */
+          /* [v1136] 接驳节点放置态激活时永不落手绘点（两态并存的兜底——
+             点空处没命中管线时不应意外给手绘草稿加折点） */
+          if(ppCouplerPlacing){ppMouseDownPos=null;return;}
           if(!ppState.currentLine){ppState.currentLine=[];}
           if(!ppState.currentSnap){ppState.currentSnap=[];}
           ppPushHistory();
@@ -3722,6 +3725,32 @@
     }
   }
 
+  /* ===== [v1136 统一工具互斥] =====
+     用户反馈：「我点击其他按钮时候应该自动切换其他按钮的功能，而不是一直停留在
+     手绘主管上，我点击节点按钮没有用……我应该是点击节点按钮，手绘主管按钮自动
+     停止，我切换不同按钮直接到不同功能，现在我没法在手绘主管上插入节点」。
+     管路工具组（节点/三通/弯头/阀门/划线按钮，v777 后常驻合并工具栏）与二级模式（ppState.mode，
+     含 manualMain）是两套并行状态，此前没有互斥：
+     · manualMain 激活时三级层 pointerEvents='none'（v1135 穿透）——点「节点」后点击
+       画布仍穿透到二级画布，全被手绘落点吞掉（节点插不上）；
+     · 工具态激活时点「手绘主管」→ 管线层仍收点击，手绘没反应。
+     统一口径：**切到任何一侧，另一侧自动退出**（用户拍板语义）。 */
+  function ppExitTlToolModes(){
+    try{
+      var W=window.RyTlWs;
+      if(W){
+        if(typeof W.setFitMode==='function')W.setFitMode(null);
+        if(typeof W.setLineMode==='function')W.setLineMode(null);
+      }
+    }catch(e){}
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#tlWsFitValve,#tlWsFitTee,#tlWsFitElbow,#tlWsFitNode,#tlLineBtn'):null;
+    if(!t)return;
+    if(ppState.mode==='manualMain')ppSetMode('main');   /* 手绘按钮自动停止（清草稿/关穿透） */
+    if(ppCouplerPlacing)ppCouplerSetPlacing(false);
+  },true);   /* capture：先于工具轨自身绑定执行，穿透先关闭，随后点画布必达管线层 */
+
   /* [v193] 模式切换的统一入口（原为模式按钮点击里的内联逻辑）。
      「总管」按钮是 .pp-btn-ghost.pp-ge-mode，不在 '#ppToolbar .pp-btn[data-mode]' 选择器里，
      原来的委托抓不到它 —— 抽成本函数后两条路径共用同一口径。 */
@@ -3736,6 +3765,12 @@
     ppManualMainWsPassthrough(mode==='manualMain');
     ppState.hoverCut=null;
     ppState.hoverSnap=null;
+    /* [v1136] 模式互斥：切换任何工具栏模式都退出接驳节点放置态（放置态与 ppState.mode
+       是两套并行开关，不互斥会出现「点节点按钮后画布还在手绘落点/旧模式行为」的混乱）。 */
+    if(ppCouplerPlacing)ppCouplerSetPlacing(false);
+    /* [v1136] 模式互斥（另一侧）：切二级模式同时退出三级管路工具组工具态（节点/三通/
+       弯头/阀门/划线）——否则点「手绘主管」后管线层仍收点击，手绘没反应。 */
+    ppExitTlToolModes();
     ppCanvas.style.cursor=ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab');
     /* [v1135] 进入手绘主管给一句操作提示（对齐手绘总管 tip 语义：加什么点/怎么收线/怎么取消） */
     if(mode==='manualMain'&&typeof tip==='function')tip('手绘主管：依次点击画布落点（靠近阀门白圈亮起即自动吸附）· 双击收线 · 右键撤点 · Esc 取消；手绘主管参与水力计算与材料清单。');
@@ -3863,6 +3898,9 @@
     var btn=document.getElementById('ppCouplerBtn');
     if(btn)btn.addEventListener('click',function(){
       if(ppIsGroupWhole()){if(typeof tip==='function')tip('成组地块请在拆组后调整接驳节点');return;}
+      /* [v1136] 模式互斥：开启接驳放置时若在手绘主管画线中，先退出手绘（清草稿回 main）
+         ——放置态与 ppState.mode 并行，不互斥会出现「点节点按钮没反应、还在手绘落点」。 */
+      if(!ppCouplerPlacing&&ppState.mode==='manualMain')ppSetMode('main');
       ppCouplerSetPlacing(!ppCouplerPlacing);
       if(!ppCouplerPlacing){ppCouplerSelected=null;ppRender();}
     });
