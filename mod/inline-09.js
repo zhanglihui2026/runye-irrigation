@@ -6462,7 +6462,27 @@ function tlAutoGenerate(options) {
         /* [v1084 阀门归属] tier 显式标层级：自动阀门是「分区级」（每个分区一个、锚分区中心、
            mi=主管序号）；三级页手工插入的阀门/三通走下面的 fittings，标「管段级」。
            以前只有 {ll,anchorLL,mi}，地图端无法区分层级，只能靠几何猜。 */
-        routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:Number.isFinite(Number(v.mi))?Number(v.mi):i,tier:'zone'});
+        /* [v1139] 阀门归属主管：主管手绘化后阀门不再自带 mi（分区生成 out.main=[]），
+           旧兜底 mi=i 是「每分区一根主管」时代的巧合口径——只剩一条手绘主管时
+           i≥1 全部越界，发布校验必拒（用户实测「寻路快照不完整/不同步」）。
+           显式合法 mi 直用；否则按锚点（无锚点用阀位）就近归属到当前主管。 */
+        var __vMi=Number(v.mi);
+        var __vMiOut=(Number.isInteger(__vMi)&&__vMi>=0&&__vMi<routeMainWorld.length)?__vMi
+          :(function(){
+            var ref=(v.ax!=null&&v.ay!=null)?{x:v.ax,y:v.ay}:v;
+            var best=0,bd=Infinity;
+            routeMainWorld.forEach(function(line,miCand){
+              for(var j=0;j+1<line.length;j++){
+                var a=line[j],b2=line[j+1],dx=b2.x-a.x,dy=b2.y-a.y;
+                var L2=dx*dx+dy*dy;
+                var t=L2>0?((ref.x-a.x)*dx+(ref.y-a.y)*dy)/L2:0;t=t<0?0:(t>1?1:t);
+                var ex=ref.x-(a.x+dx*t),ey=ref.y-(a.y+dy*t),d2=ex*ex+ey*ey;
+                if(d2<bd){bd=d2;best=miCand;}
+              }
+            });
+            return routeMainWorld.length?best:0;
+          })();
+        routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,tier:'zone'});
       });
       /* [v1084 阀门/三通归属进快照] 三级页插入的配件（RyTlAutoEdits.fits）本身就是
          「管线 pid + 桩号 atM」的**精确归属**，却在 v1083 之前从未发布 —— 地图端只能靠
@@ -6507,11 +6527,18 @@ function tlAutoGenerate(options) {
         routeGeometry.segTrunk=[];publishDd.segTrunk.points.forEach(function(p){var ll=p2ll(p);if(!ll)throw new Error('段总管坐标无效');routeGeometry.segTrunk.push(ll);});
       }
       var publishedNodes=[];
+      var __skippedNodes=[];
       if(publishNodes&&typeof publishNodes.list==='function'){
         (publishNodes.list()||[]).forEach(function(node){
           if(!node||!/^((main|branch))-\d+$/.test(String(node.pid||'')))return;
           var m=/^(main|branch)-(\d+)$/.exec(String(node.pid)),idx=Number(m[2]);
-          if((m[1]==='main'?idx>=(publishDd.mainPipes||[]).length:idx>=(publishDd.branchPipes||[]).length))throw new Error('施工节点所属管线不存在：'+node.id);
+          /* [v1139] 节点所属管线已不存在（旧自动主管时代的遗留节点）：跳过不阻断发布，
+             与配件发布的「宽容失败」同口径——发布是定稿动作，不能因悬空节点卡死；
+             route.nodes 与 publishedNodes.items 用同一份过滤清单，快照天然一致。 */
+          if((m[1]==='main'?idx>=(publishDd.mainPipes||[]).length:idx>=(publishDd.branchPipes||[]).length)){
+            __skippedNodes.push(String(node.id||'?'));
+            return;
+          }
           var point;try{point=publishEdits.pointAt(node.pid,publishDd,Number(node.atM));}catch(ePoint){throw new Error('施工节点无法投影：'+node.id);}
           var ll=point&&p2ll(point);if(!ll||!isFinite(ll[0])||!isFinite(ll[1]))throw new Error('施工节点坐标无效：'+node.id);
           var isMain=m[1]==='main',sourceLine=isMain?routeMainWorld[idx]:routeBranchWorld[idx],shownLine=isMain?(routeDisplay.main||[])[idx]:(routeDisplay.branch||[])[idx];
@@ -6523,6 +6550,10 @@ function tlAutoGenerate(options) {
           var frozen={id:String(node.id||''),pid:String(node.pid),atM:Number(node.atM)||0,lat:ll[0],lng:ll[1],displayLat:displayLL[0],displayLng:displayLL[1],autoValve:!!node.autoValve,valveKey:node.valveKey?String(node.valveKey):null};
           publishedNodes.push(frozen);routeGeometry.nodes.push({id:frozen.id,pid:frozen.pid,mi:idx,kind:m[1],ll:[ll[0],ll[1]],displayLL:[displayLL[0],displayLL[1]],autoValve:!!node.autoValve});
         });
+      }
+      if(__skippedNodes.length){
+        console.warn('[publish] 节点所属管线已不存在，未随本次发布：',__skippedNodes.join('、'));
+        try{if(window.atShowToast)window.atShowToast('节点 '+__skippedNodes.join('、')+' 所在管线已不存在，未随本次发布；如需要请在设计页对应管线上重新插入。');}catch(eToastSkip){}
       }
       pendingMapNetwork.publishedNodes={version:2,geometrySig:publishGeometrySig,items:publishedNodes};
       pendingMapNetwork.routeGeometry=routeGeometry;

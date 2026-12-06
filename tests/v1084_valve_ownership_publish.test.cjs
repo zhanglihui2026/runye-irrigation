@@ -38,7 +38,9 @@ const html = read('index.html');
 /* 锁1：发布侧 —— 归属与层级 */
 ok(in09.includes('valves:[],nodes:[],fittings:[],segTrunk:null'),
   '[v1084] routeGeometry 快照带 fittings 字段（形状稳定，老读方不受影响）');
-ok(in09.includes("routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:Number.isFinite(Number(v.mi))?Number(v.mi):i,tier:'zone'})"),
+/* [v1139 口径移交] 阀门 mi 兜底改为就近归属当前主管（主管手绘化后阀门不再自带 mi，
+   旧 mi=i 兜底在只剩一条手绘主管时越界必拒发布）；tier:'zone' 层级锁保留。 */
+ok(in09.includes("routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,tier:'zone'})"),
   '[v1084] 分区阀门显式标 tier=zone');
 ok(in09.includes("if(publishEdits&&typeof publishEdits.fitsList==='function')"),
   '[v1084] 三级配件经 RyTlAutoEdits.fitsList 逐件发布');
