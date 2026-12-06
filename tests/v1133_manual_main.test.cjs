@@ -15,7 +15,7 @@
      pipeId 全量重编的路径（重排/组态合并）必须 re-map 注册表；
    · 吸附按「显示几何」阀门位置判定（阀门符号有避让偏移，用户点的是偏移后
      的符号——ppSnapValveAt 用 ppGetPipeDisplayGeometry 的 valves 判距离）；
-   · 「隐藏自动主管」= hiddenPipes.main.__auto_all 特殊键；有效主管集
+   · [v1138] 主管一律手绘：分区生成不输出自动主管，有效主管集只认注册表条目；
      ppEffectiveMainPipes 是水力/材料/发布（getPartitionSnapshot）统一口径；
    · 分区重排：手绘条目先摘出→自动重算→接回→按锚点刚体重锚（单锚平移/
      双锚相似变换）；锚点阀门消失=绑定断裂（meta.stale 红虚线警示，不参与）；
@@ -49,7 +49,8 @@ ok('手绘注册表：manualMeta（key=pipeId → {anchors,stale}），折线保
   assert.ok(pe.includes('function ppManualMetaMap()'), '注册表访问器缺失');
   assert.ok(pe.includes('function ppIsManualMainAt(i)'), '按索引判定缺失');
   /* 收线：注册按新条目 pipeId（不挂数组属性） */
-  assert.ok(/if\(__mId!=null\)ppManualMetaMap\(\)\[__mId\]=\{anchors:\[mSnaps\[0\]\|\|null,mSnaps\[mSnaps\.length-1\]\|\|null\],stale:false\}/.test(pe), '收线未注册 anchors');
+  assert.ok(pe.includes('points:mSnaps.map(function(a,pi)'), '收线未注册全部阀门吸附点');
+  assert.ok(pe.includes('zoneAngleDeg:ppZoneAngle()};'), '收线未记录分区角度');
   /* 元数据不挂折线数组（JSON.stringify 丢数组自定义属性） */
   assert.ok(!pe.includes('mLine.__manual=true'), '折线上挂 __manual（JSON 边界会丢）');
 });
@@ -60,20 +61,18 @@ ok('持久化白名单：PP_SLOT_KEYS / ppGetState / ppSetState 全接 manualMet
   assert.ok(/ppState\.manualMeta=\(saved\.manualMeta&&typeof saved\.manualMeta==='object'&&!Array\.isArray\(saved\.manualMeta\)\)/.test(pe), 'ppSetState 未接');
 });
 
-ok('有效主管集：ppEffectiveMainPipes 排除 __auto_all 自动主管与 stale 断链手绘', () => {
+ok('有效主管集：只保留未断链的手绘主管', () => {
   assert.ok(pe.includes('function ppEffectiveMainPipes()'), 'ppEffectiveMainPipes 缺失');
   const seg = pe.slice(pe.indexOf('function ppEffectiveMainPipes()'), pe.indexOf('function ppEffectiveMainPipes()') + 1200);
-  assert.ok(seg.includes('mm.stale') && seg.includes('ppAutoMainAllHidden()'), '过滤口径不完整');
+  assert.ok(seg.includes('if(!mm)return false') && seg.includes('mm.stale'), '过滤口径不完整');
   /* 统一消费面：材料统计与三级复用快照都走有效集 */
   assert.ok(pe.includes('ppEffectiveMainPipes()||[]).forEach'), '材料统计未走有效集');
   assert.ok(/mainPipes:ppEffectiveMainPipes\(\)/.test(pe), 'getPartitionSnapshot 未走有效集');
 });
 
-ok('隐藏自动主管：hiddenPipes.main.__auto_all 特殊键 + 开关按钮', () => {
-  assert.ok(pe.includes('__auto_all=true'), '开启路径缺失');
-  assert.ok(pe.includes('delete ppState.hiddenPipes.main.__auto_all'), '关闭路径缺失');
-  assert.ok(pe.includes('function ppAutoMainAllHidden()'), '状态读取缺失');
-  assert.ok(idx.includes('id="ppAutoMainBtn"'), '开关按钮缺失');
+ok('自动主管入口取消，手绘主管保留', () => {
+  assert.ok(!idx.includes('id="ppAutoMainBtn"'), '旧隐藏自动主管开关仍在');
+  assert.ok(!idx.includes('id="ppMainDirBtn"'), '旧自动主管转向按钮仍在');
   assert.ok(idx.includes('data-mode="manualMain"'), '手绘主管按钮缺失');
 });
 
@@ -128,20 +127,18 @@ ok('断链警示：stale 手绘画红虚线、不进有效集', () => {
   assert.ok(pe.includes("if(__mm&&__mm.stale)ppDrawLine(l,'#dc2626',3.5,[6,4])"), '红虚线绘制缺失');
 });
 
-ok('隐藏态跨重排保留：重排清空 hiddenPipes 时保留 __auto_all', () => {
-  assert.ok(/ppState\.hiddenPipes = \{ main: ppAutoMainAllHidden\(\)\?\{__auto_all:true\}:\{\}/.test(pe), '重排未保留 __auto_all');
+ok('分区生成不输出自动主管', () => {
+  assert.ok(pe.includes('out.main=[];   /* 分区只自动生成支管和阀门'), '生成器仍输出自动主管');
 });
 
-ok('关闭提示：有手绘主管时两步确认（删除优先/共存其次），删除同步清注册表', () => {
-  const seg = pe.slice(pe.indexOf("[v1133 二期·手绘主管]「隐藏自动主管」开关"), pe.indexOf("[v1133 二期·手绘主管]「隐藏自动主管」开关") + 3200);
-  assert.ok(seg.includes('删除全部手绘主管并关闭隐藏'), '删除确认缺失');
-  assert.ok(seg.includes('保留手绘主管（与自动主管共存'), '共存确认缺失');
-  assert.ok(seg.includes('ppIsManualMainAt(i)'), '删除循环未按注册表过滤');
-  assert.ok(seg.includes('delete ppManualMetaMap()[__delId]'), '删除未清注册表');
+ok('收线立即刷新三级几何供节点工具命中', () => {
+  const seg = pe.slice(pe.indexOf('function ppFinishCurrentLine()'), pe.indexOf('function ppFinishCurrentLine()') + 2600);
+  assert.ok(seg.includes("window.ppRefreshTLAfterCuts();"), '收线后三级管线快照未刷新');
+  assert.ok(seg.includes('window.RyTlWs.render(wsCtn,window.tlDiagramData)'), '节点工作区仍持有旧几何');
 });
 
-ok('画布分层：手绘主管第二遍画（盖在自动主管上），吸附点白芯蓝环提示', () => {
-  assert.ok(/if\(l&&ppIsManualMainAt\(idx\)\)return;   \/\* 手绘条目在第二遍画 \*\//.test(pe), '首遍未跳过手绘条目');
+ok('画布仅绘制手绘主管，吸附点白芯蓝环提示', () => {
+  assert.ok(pe.includes("if(!(l&&ppIsManualMainAt(idx)))return;"), '手绘主管绘制过滤缺失');
   assert.ok(pe.includes("ppCtx.arc(p.x,p.y,7,0,Math.PI*2)"), '吸附视觉提示缺失');
 });
 

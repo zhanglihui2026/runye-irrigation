@@ -5918,11 +5918,16 @@ function tlAutoGenerate(options) {
     frontPipe: null,
     sourcePos: null };
   r = computeThreeLevel();
+  /* [v1138] 主管一律手绘（分区生成 out.main=[]）：画手绘主管之前 dd.mainPipes=[]
+     是合法状态，不得因此判「数据不完整」——否则每次三级同步（含分区初生成）
+     都在此抛错，支管/阀门/滴灌带图层也刷不动（v1138 探针实测）。完整性改判
+     「主+支至少有一类」；发布侧「没有管线成果」的 fail-closed 仍由
+     tlGenerateDiagramToMap 的 ppShare.mainPipes.length 预检把守。 */
   if(!r||!window.tlDiagramData||!window.tlDiagramData.generatedAt||
       !Array.isArray(r.zoneAreas)||r.zoneAreas.length!==totalZones||
       !Array.isArray(window.tlDiagramData.zoneAreasM2)||window.tlDiagramData.zoneAreasM2.length!==r.zoneAreas.length||
       r.zoneAreas.some(function(area,i){return Math.abs(Number(area)-Number(window.tlDiagramData.zoneAreasM2[i]))>Math.max(1e-7,Math.abs(Number(area))*1e-12);})||
-      !window.tlDiagramData.mainPipes||!window.tlDiagramData.mainPipes.length||
+      !window.tlDiagramData.mainPipes||
       !window.tlDiagramData.branchPipes||!window.tlDiagramData.branchPipes.length){
     throw new Error('当前施工图数据不完整，未发布到在线地图');
   }
