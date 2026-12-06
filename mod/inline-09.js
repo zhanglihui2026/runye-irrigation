@@ -6482,7 +6482,10 @@ function tlAutoGenerate(options) {
             });
             return routeMainWorld.length?best:0;
           })();
-        routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,tier:'zone'});
+        /* [v1140 zi=分区号] mi 只表示「阀门接哪根主管」（主管手绘化后按几何就近归属，
+           多个阀门可同为 0），不能再当分区号用——地图轮灌演示按 zi 找分区阀门、
+           按分区→主管映射建水路，两者语义彻底分离。 */
+        routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,zi:i,tier:'zone'});
       });
       /* [v1084 阀门/三通归属进快照] 三级页插入的配件（RyTlAutoEdits.fits）本身就是
          「管线 pid + 桩号 atM」的**精确归属**，却在 v1083 之前从未发布 —— 地图端只能靠

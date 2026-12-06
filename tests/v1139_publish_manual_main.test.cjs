@@ -37,7 +37,8 @@ ok('阀门 mi 兜底改为就近归属当前主管（不再用阀门序号 i）'
   const seg = i09.slice(i09.indexOf('[v1139] 阀门归属主管'), i09.indexOf('[v1139] 阀门归属主管') + 1500);
   assert.ok(seg.includes('Number.isInteger(__vMi)&&__vMi>=0&&__vMi<routeMainWorld.length'), '显式合法 mi 未直用');
   assert.ok(seg.includes("ref=(v.ax!=null&&v.ay!=null)?{x:v.ax,y:v.ay}:v"), '就近归属未优先锚点');
-  assert.ok(seg.includes('routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,tier:\'zone\'})'), 'route 阀门未写归属 mi');
+  /* [v1140 口径移交] push 行带 zi:i（分区号），mi 只表示接哪根主管 */
+  assert.ok(seg.includes('routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,zi:i,tier:\'zone\'})'), 'route 阀门未写归属 mi');
   assert.ok(!seg.includes('mi:Number.isFinite(Number(v.mi))?Number(v.mi):i'), '旧阀门序号兜底残留');
 });
 

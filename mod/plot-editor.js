@@ -2301,6 +2301,9 @@
   function ppCutDragReady(){
     if(ppState.mode==='adjustCut')return true;
     if(ppState.mode==='pickPipe'||ppState.mode==='maskPipe'||ppState.mode==='source'||ppState.mode==='valve')return false;
+    /* [v1139b] 手绘主管模式排除切割拖拽：否则网格线悬停命中把光标改回 grab（用户实测
+       「手绘主管时鼠标是小手不是十字」），且点击网格线附近会误触拖拽分区线、吞掉落点。 */
+    if(ppState.mode==='manualMain')return false;
     return ppState.currentLine.length===0;
   }
 
@@ -3242,7 +3245,8 @@
     ppCouplerPlacing=!!on;
     var btn=document.getElementById('ppCouplerBtn');
     if(btn)btn.classList.toggle('active',ppCouplerPlacing);
-    ppCanvas.style.cursor=ppCouplerPlacing?'crosshair':'grab';
+    /* [v1139b] 退出放置态恢复当前模式光标（manualMain=十字），不再无脑 grab */
+    ppCanvas.style.cursor=ppCouplerPlacing?'crosshair':(ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab'));
     var panel=document.getElementById('ppCouplerPanel');
     if(panel)panel.style.display=ppCouplerPlacing?'block':'none';
     if(ppCouplerPlacing&&!ppIsGroupWhole()&&typeof tip==='function')tip('接驳节点：点击主管线放置或选中节点，拖动调整，Esc 退出');
@@ -3505,7 +3509,7 @@
     if(ppState.dragCoupler){
       ppState.dragCoupler=null;
       ppMouseDownPos=null;
-      ppCanvas.style.cursor=ppCouplerPlacing?'crosshair':'grab';
+      ppCanvas.style.cursor=ppCouplerPlacing?'crosshair':(ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab'));
       var cpPreimage=ppCouplerPreimage,cpSingle=ppCouplerSinglePreimage;
       ppCouplerPreimage=null;ppCouplerSinglePreimage=null;
       if(ppIsGroupWhole()){ppRender();return;}
@@ -3524,7 +3528,7 @@
       return;
     }
     if(ppState.isPanning){
-      ppState.isPanning=false;ppCanvas.style.cursor=ppSpacePressed?'grab':(ppState.mode==='adjustCut'?'default':'grab');
+      ppState.isPanning=false;ppCanvas.style.cursor=ppSpacePressed?'grab':(ppState.mode==='adjustCut'?'default':(ppState.mode==='manualMain'?'crosshair':'grab'));
       ppMouseDownPos=null;return;
     }
     // Was a clean click (no drag)

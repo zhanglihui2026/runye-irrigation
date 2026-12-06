@@ -43,7 +43,8 @@ ok(/mD\.lat\*\(1-t\)\+bD\.lat\*t/.test(demo),
   '[v1084f] 分水段按点序混合「主管位移→支管位移」，不是整段用一个偏移');
 ok(/shownPoints=seg\.points\.map\(shiftToShown\)/.test(demo),
   '[v1084f] trunk/segment 段逐点走 toShown');
-ok(/var vll=shiftToBranchDisplay\(d,v\.mi,v\.ll\)\|\|v\.ll;/.test(demo),
+/* [v1140 口径移交] 支管索引=分区号，阀门走 valveZiOf（旧码传 v.mi 是索引对位耦合） */
+ok(/var vll=shiftToBranchDisplay\(d,vz,v\.ll\)\|\|v\.ll;/.test(demo),
   '[v1084f] 阀门图标画在支管显示副本上');
 ok(/var sll=shiftToShown\(d\.sourceLL\);/.test(demo),
   '[v1084f] 水源/蓄水池走显示位');
@@ -97,7 +98,8 @@ ok(r4.some(s => s.key.indexOf('branch:') === 0 && s.lenM > 5),
   '[v1084f] 支管段有实际长度（不是零长切口）');
 
 /* ---------- C. [v1084g] 阀门是支管唯一进水口 + 支管整段流动 ---------- */
-ok(/valveOnOwnMain\[v\.mi\]=1/.test(demo), '[v1084g] 能识别「阀门落在自己主管上」的区');
+/* [v1140 口径移交] 记键改分区号：消费处（支管打洞守卫）的键都是分区下标 */
+ok(/valveOnOwnMain\[valveZiOf\(v\)\]=1/.test(demo), '[v1084g] 能识别「阀门落在自己主管上」的区');
 ok(/Object\.keys\(branchLines\)\.forEach\(function\(bk\)\{[\s\S]{0,120}?if\(valveOnOwnMain\[bk\]\)return;/.test(demo),
   '[v1084h] 有阀门的区：支管两端一律不打洞（阀门是唯一进水口）');
 ok(/if\(o\.kind==='branch'&&valveOnOwnMain\[o\.index\]\)return;/.test(demo),

@@ -67,6 +67,66 @@
     if (manual && manual.length) return manual.length;
     return Math.max(1, Math.ceil(total / Math.max(1, nPer || 1)));
   }
+  /* [v1140 轮灌演示几何化重映射] 主管全面手绘化后「主管 i ↔ 分区 i」不再成立：
+     用户画几根主管、每根服务哪些分区只能靠几何判定。此前引擎整体建立在索引对位上
+     —— `byMain[i]`（分区按索引取主管）、`v.mi===i`（按 mi 找分区阀门）、
+     `groupOf(v.mi)===g`（阀门开闭）—— 8 分区画 4 根主管时 zi≥4 全部「没有主管管段」
+     被跳过（用户实测「8 个分区只演示 4 个」），分区高亮/阀门开闭跟着错乱。
+     修法三层：① 发布侧阀门带 zi（inline-09，分区号=生成序）；② collect 建
+     mainOfZone[zi]=分区→主管下标（几何就近归属，见下）；③ 所有索引消费点改走
+     zi / mainOfZone，旧快照（无 zi）回退 mi 兼容。 */
+  /* 阀门所属分区号：新快照带 zi（发布侧=分区生成序）；旧快照无 zi 时回退 mi
+     （旧世界「每分区一根主管」，mi 即分区号，行为与 v1139 前完全一致）。 */
+  function valveZiOf(v) {
+    if (!v) return -1;
+    var z = Number(v.zi);
+    if (v.zi != null && isFinite(z) && z >= 0) return z;
+    var m = Number(v.mi);
+    return (isFinite(m) && m >= 0) ? m : -1;
+  }
+  /* 分区 zi → 主管下标映射（纯函数，Node 单测锁）。
+     对每个分区取参照点：分区阀门锚点优先（valveZiOf(v)===zi），其次支管首端；
+     用 point-to-segment（局部米坐标）求到各主管的最近距离，取最近者。
+     无主管 / 无参照点记 null —— 上层把它当作「该区没有主管管段」正常诊断。 */
+  function buildMainOfZone(mainsLL, branchLL, valves, zoneTotal) {
+    var out = [];
+    var n = Math.max(0, zoneTotal || (branchLL || []).length);
+    function toXY(p, cos) { return { x: p.lng * 111320 * cos, y: p.lat * 110540 }; }
+    function distToLine(line, q) {
+      var best = Infinity;
+      for (var i = 0; i + 1 < line.length; i++) {
+        var a = line[i], b = line[i + 1], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+        var t = L2 > 0 ? ((q.x - a.x) * dx + (q.y - a.y) * dy) / L2 : 0;
+        t = t < 0 ? 0 : (t > 1 ? 1 : t);
+        var ex = q.x - (a.x + dx * t), ey = q.y - (a.y + dy * t);
+        var d2 = ex * ex + ey * ey;
+        if (d2 < best) best = d2;
+      }
+      return best;   /* 平方距离足够比大小 */
+    }
+    for (var zi = 0; zi < n; zi++) {
+      var ref = null;
+      (valves || []).forEach(function (v) {
+        if (ref || !v) return;
+        if (valveZiOf(v) !== zi) return;
+        ref = (v.anchorLL && isFinite(v.anchorLL.lat)) ? v.anchorLL : (v.ll && isFinite(v.ll.lat) ? v.ll : null);
+      });
+      if (!ref) {
+        var br = (branchLL || [])[zi];
+        if (Array.isArray(br) && br.length && br[0] && isFinite(br[0].lat)) ref = br[0];
+      }
+      if (!ref) { out.push(null); continue; }
+      var cos = Math.max(.01, Math.cos(ref.lat * Math.PI / 180));
+      var q = toXY(ref, cos), best = -1, bd = Infinity;
+      (mainsLL || []).forEach(function (lineRaw, mi) {
+        if (!Array.isArray(lineRaw) || lineRaw.length < 2 || !isFinite(lineRaw[0].lat)) return;
+        var d2 = distToLine(lineRaw.map(function (p) { return toXY(p, cos); }), q);
+        if (d2 < bd) { bd = d2; best = mi; }
+      });
+      out.push(best >= 0 ? best : null);
+    }
+    return out;
+  }
   /* 将三级施工节点 N-xx 投影为在线地图的轮灌入口点。
      pid=main-i / branch-i，atM 沿工作区有效管线弧长；支管节点归属同索引分区。 */
   function collectWorkspaceNodes(dd, list, pointAt, toLL) {
@@ -141,7 +201,11 @@
       };
     }
     for (var zi = 0; zi < total; zi++) {
-      var poly = polyOf[zi], br = (d.branchLL || [])[zi], mn = (d.mainsLL || [])[zi];
+      var poly = polyOf[zi], br = (d.branchLL || [])[zi];
+      /* [v1140] 本区主管按 mainOfZone 几何归属取（主管手绘化后主管下标≠分区号）；
+         注入数据/旧快照无映射字段时回退 mainsLL[zi]（旧行为）。 */
+      var mo = d.mainOfZone ? d.mainOfZone[zi] : zi;
+      var mn = (d.mainsLL || [])[mo];
       if (!poly || poly.length < 3 || !br || br.length < 2 || !mn || mn.length < 2) {
         rows.push({ zi: zi, skip: !poly ? '缺分区框' : (!br ? '缺支管' : '缺主管') });
         continue;
@@ -154,7 +218,8 @@
       row.lateralSigned = bm.lateralSigned;
       row.branchLen = bm.len;
       var v = null;
-      (d.valves || []).forEach(function (x) { if (!v && x && Number(x.mi) === zi) v = x; });
+      /* [v1140] 分区阀门按 valveZiOf 找（zi 优先，旧快照回退 mi） */
+      (d.valves || []).forEach(function (x) { if (!v && x && valveZiOf(x) === zi) v = x; });
       if (v && (v.anchorLL || v.ll)) {
         var sV = bm.sOf(pr(v.anchorLL || v.ll));
         row.valveS = sV;
@@ -248,7 +313,9 @@
     rg.branches.forEach(function (l) { var q = line(l); if (q) branches.push(q); });
     (rg.valves || []).forEach(function (v) {
       var q = v && readLL(v.ll), a = v && readLL(v.anchorLL);
-      if (q) valves.push({ ll: q, anchorLL: a, mi: Number(v.mi) });
+      if (q) valves.push({ ll: q, anchorLL: a, mi: Number(v.mi),
+        /* [v1140] 透传分区号（旧快照无 zi 时 valveZiOf 回退 mi） */
+        zi: (v.zi != null && isFinite(Number(v.zi))) ? Number(v.zi) : null });
     });
     var polys = [];
     (net.partitions || []).forEach(function (z) {
@@ -258,6 +325,8 @@
     });
     return {
       mainsLL: mains, branchLL: branches, valves: valves, zonePolygons: polys,
+      /* [v1140] 诊断通道同样带分区→主管映射，审计行的「本区主管」口径与演示一致 */
+      mainOfZone: buildMainOfZone(mains, branches, valves, branches.length),
       total: Math.max(mains.length, branches.length, polys.length),
       /* 两代几何是否明显不同代：数量对不上就直接说，别让人对着偏移量猜 */
       counts: { mains: mains.length, branches: branches.length, zones: polys.length,
@@ -441,21 +510,39 @@
         }
       }
       mainReach.forEach(function(reachable,mi){if(reachable)perMain[mi]=0;});
+      /* [v1140] 逐组判定改按分区走：perMain 下标是主管下标，而组是按分区划的——
+         旧码 `perMain[zi]` 隐含「分区 i = 主管 i」，主管手绘化后不成立。
+         提供 mainOfZone（分区→主管映射，长度=分区数）时按映射取；缺席回退旧口径
+         （映射不存在 ⇒ 分区 i 视作主管 i），既有行为一字不改。 */
+      var zoneTotal=(Array.isArray(o.mainOfZone)&&o.mainOfZone.length)?o.mainOfZone.length:perMain.length;
+      function perZoneMain(zi){
+        if(Array.isArray(o.mainOfZone)&&o.mainOfZone.length){
+          var mzi=o.mainOfZone[zi];
+          return (mzi>=0&&mzi<perMain.length)?perMain[mzi]:Infinity;
+        }
+        return perMain[zi];
+      }
       var broken = [];
       for (var g = 0; g < o.groups; g++) {
         var gMin = Infinity;
-        for (var zi = 0; zi < perMain.length; zi++) {
-          if (o.groupOfZi(zi) === g && perMain[zi] < gMin) gMin = perMain[zi];
+        for (var zi = 0; zi < zoneTotal; zi++) {
+          if (o.groupOfZi(zi) === g) {
+            var pmz = perZoneMain(zi);
+            if (pmz < gMin) gMin = pmz;
+          }
         }
         if (!(gMin <= tol)) broken.push(g);
       }
       if (broken.length) {
         /* [v919] 断组对应的主管索引（去重）：宿主在地图上把这些主管线画红，
-           用户直接看到「哪几根还没接」，不用对着组号猜。 */
+           用户直接看到「哪几根还没接」，不用对着组号猜。
+           [v1140] 下标走 mainOfZone 映射（断的是主管，不是分区）。 */
         var brokenMains = [];
-        for (var zi2 = 0; zi2 < perMain.length; zi2++) {
-          if (perMain[zi2] > tol && broken.indexOf(o.groupOfZi(zi2)) > -1 &&
-              brokenMains.indexOf(zi2) === -1) brokenMains.push(zi2);
+        for (var zi2 = 0; zi2 < zoneTotal; zi2++) {
+          var mi2 = (Array.isArray(o.mainOfZone)&&o.mainOfZone.length) ? o.mainOfZone[zi2] : zi2;
+          if (!(mi2 >= 0) || mi2 >= perMain.length) continue;
+          if (perMain[mi2] > tol && broken.indexOf(o.groupOfZi(zi2)) > -1 &&
+              brokenMains.indexOf(mi2) === -1) brokenMains.push(mi2);
         }
         return { ok: false, code: 'partial', minM: minMainDistance, brokenGroups: broken, brokenMains: brokenMains };
       }
@@ -478,8 +565,19 @@
   function entrancesOf(d, g) {
     if (!d || !Array.isArray(d.nodesLL)) return [];
     var gof = d.groupOfZi || function (zi) { return groupOf(zi, d.manual, d.nPer); };
+    /* [v1140] 节点归属按「该主管服务的分区组」判：n.mi 是主管下标，主管手绘化后
+       一根主管可服务多个分区（跨组/同组都可能）。查 mainOfZone 反查该主管服务的
+       分区里是否有属于本组的；旧快照无映射时回退旧口径 gof(n.mi)===g。 */
+    var moz = (d && Array.isArray(d.mainOfZone)) ? d.mainOfZone : null;
     return d.nodesLL.filter(function (n) {
-      return n && n.ll && (n.mi >= 0) && gof(n.mi) === g;
+      if (!n || !n.ll || !(n.mi >= 0)) return false;
+      if (moz) {
+        for (var zi = 0; zi < moz.length; zi++) {
+          if (moz[zi] === n.mi && gof(zi) === g) return true;
+        }
+        return false;
+      }
+      return gof(n.mi) === g;
     });
   }
 
@@ -590,7 +688,11 @@
        旧快照缺少显示副本时逐线回退到实体几何。 */
     displayMainsLL=mainsLL.map(function(line,i){return snapshotLine((routeGeometry.displayMains||[])[i])||line;});
     displayBranchLL=branchLL.map(function(line,i){return snapshotLine((routeGeometry.displayBranches||[])[i])||line;});
-    routeGeometry.valves.forEach(function(v){if(!v)return;var ll=readLL(v.ll),anchor=readLL(v.anchorLL);if(ll)valves.push({ll:ll,anchorLL:anchor,mi:Number(v.mi),tier:String(v.tier||'zone')});});
+    /* [v1140] 阀门透传 zi（分区号）——mi 只表示接哪根主管（手绘化后按几何就近归属，
+       多个阀门可同为 0），分区归属一律走 valveZiOf：zi 优先、旧快照回退 mi。 */
+    routeGeometry.valves.forEach(function(v){if(!v)return;var ll=readLL(v.ll),anchor=readLL(v.anchorLL);
+      if(ll)valves.push({ll:ll,anchorLL:anchor,mi:Number(v.mi),
+        zi:(v.zi!=null&&isFinite(Number(v.zi)))?Number(v.zi):null,tier:String(v.tier||'zone')});});
     /* [v1084 阀门/三通归属] 三级页插入的配件按「所属管线 + 桩号」读入：这是精确归属，
        不靠几何容差。老快照没有 fittings 字段 ⇒ 空数组，行为与 v1083 一致。
        逐件宽容：坐标或管线信息不全就跳过这一件，不阻断演示（宁可少一个节点，
@@ -631,13 +733,19 @@
     }
     var trunkLL=[];
     trunkLinesLL.forEach(function(line){trunkLL=trunkLL.concat(line);});
-    var total = mainsLL.length;
-    if(total!==routeGeometry.mains.length||branchLL.length!==routeGeometry.branches.length||
-        total!==(dd.mainPipes||[]).length||branchLL.length!==(dd.branchPipes||[]).length){
+    /* [v1140] 分区总数 = 支管数（每分区一根支管），不再取主管数——主管手绘化后
+       主管数量≠分区数量（用户 8 分区画 4 根主管，旧口径 total=4 直接砍掉一半演示区）。
+       主管数量校验单独走，口径不变。 */
+    var total = branchLL.length;
+    if(mainsLL.length!==routeGeometry.mains.length||branchLL.length!==routeGeometry.branches.length||
+        mainsLL.length!==(dd.mainPipes||[]).length||branchLL.length!==(dd.branchPipes||[]).length){
       collectBlockReason='同版快照中的主管/支管数量不完整，请重新生成施工图后再演示。';
       return null;
     }
     if (!total) return null;
+    /* [v1140] 分区→主管几何归属映射：手绘主管不再与分区一一对应，此后所有
+       「本区主管」一律查这张表（mainOfZone[zi]），禁止再按索引对位取主管。 */
+    var mainOfZone = buildMainOfZone(mainsLL, branchLL, valves, total);
     /* 分区面只负责地图着色，不是水力路径/流量/扬程输入。
        只有整套发布分区轮廓与生成管线区号一一对应时才显示；缺失、重复或错号时
        隐去分区面，但继续用已核验的管网几何执行后续闭环校验与动画。 */
@@ -654,7 +762,7 @@
     var placement = null;
     try {
       placement = placementAudit({ zonePolygons: zonePolygons, mainsLL: mainsLL, branchLL: branchLL,
-        valves: valves, total: total }).verdict;
+        valves: valves, total: total, mainOfZone: mainOfZone }).verdict;
       if (placement && placement.systematic && !placementWarned) {
         placementWarned = true;
         try {
@@ -669,6 +777,7 @@
       fittings: fittings,
       couplersLL: couplersLL, segLL: segLL, trunkLL: trunkLL, trunkLinesLL: trunkLinesLL,
       nodesLL: nodesLL, zonePolygons:zonePolygons, sourceLL:sourceLL, placement: placement,
+      mainOfZone: mainOfZone,
       manual: manual, nPer: dd.combinedN || 1, total: total,
       gCount: groupCount(total, manual, dd.combinedN || 1)
     };
@@ -691,7 +800,9 @@
     a.push(line(d.segLL));
     a.push((d.couplersLL || []).map(p2).join(';'));
     a.push((d.nodesLL || []).map(function (n) { return n.kind + ':' + n.mi + ':' + p2(n.ll); }).join(';'));
-    a.push((d.valves || []).map(function (v) { return v.mi + ':' + p2(v.ll); }).join(';'));
+    /* [v1140] 阀门 zi 与分区→主管映射进签名：重生成后映射变了必须重算 */
+    a.push((d.valves || []).map(function (v) { return v.mi + ':' + (v.zi == null ? '-' : v.zi) + ':' + p2(v.ll); }).join(';'));
+    a.push((d.mainOfZone || []).map(function (m) { return m == null ? 'x' : String(m); }).join(';'));
     /* zonePolygons are display-only and are not read by validateConnection. */
     a.push(String(d.total) + ':' + String(d.nPer) + ':' + String(d.gCount));
     a.push(d.manual ? JSON.stringify(d.manual) : '-');
@@ -716,7 +827,9 @@
       nodesLL: d.nodesLL,
       strictNodeEntry: true,
       groupOfZi: function (zi) { return groupOf(zi, d.manual, d.nPer); },
-      groups: d.gCount
+      groups: d.gCount,
+      /* [v1140] 分区→主管几何映射：逐组可达性按分区判定（见 validateConnection） */
+      mainOfZone: d.mainOfZone || null
     });
     lastValidationSig = sig;
     lastValidation = v;
@@ -999,12 +1112,14 @@
        ⇒ 支管只亮一半（用户实测「支管要全部水流」正是这条）。
        v1084h 修正：当初只堵「本区支管 ↔ 本区主管」这一对是想保住 v1073 的跨区借道，
        但实测证明**跨区那几个洞才是真凶**（见下方 v1084h 注释）。 */
+    /* [v1140] 记键改为分区号（valveZiOf）：消费处（支管打洞守卫）的键都是分区下标，
+       旧码用 v.mi 记键隐含「主管 i = 分区 i」，手绘化后两者分离。 */
     var valveOnOwnMain={};
     (d.valves||[]).forEach(function(v){
       if(!v||!(v.mi>=0)||!v.ll)return;
       var mo=byMain[v.mi];if(!mo)return;
       var vpt=v.anchorLL||v.ll;
-      if(project(mo,vpt).d<=NODE_ATTACH_EPS_M)valveOnOwnMain[v.mi]=1;
+      if(project(mo,vpt).d<=NODE_ATTACH_EPS_M)valveOnOwnMain[valveZiOf(v)]=1;
     });
 
     /* [v1073] 支管端点直连：带状/列状布局里，相邻行的支管首尾相接、支管端点顶到
@@ -1063,14 +1178,20 @@
        and branch centerlines are parallel and separated. */
     var targets=[],feeds=[],zoneBranch={};
     activeZones.forEach(function(i){
-      var main=byMain[i],branch=branchLines[i];
+      /* [v1140] 本区主管按 mainOfZone 几何归属取（主管手绘化后主管下标≠分区号）；
+         映射存在但该区归属 null ⇒ 本区确实没有主管（诊断「没有主管管段」）；
+         映射整体缺席（旧快照）才回退 byMain[i] 与旧行为一致。 */
+      var main=null;
+      if(d.mainOfZone){main=(d.mainOfZone[i]>=0)?byMain[d.mainOfZone[i]]:null;}
+      else main=byMain[i];
+      var branch=branchLines[i];
       /* [v1084 诊断] 以前这几条分支都是静默 return：某个分区少一根管、少一个阀门、
          阀门锚点没落在主管上，图里就少一个目标点，最后只报「未覆盖所有分区支管」——
          用户面对 36 个区根本查不出是哪个区、缺什么。现在逐条记原因。 */
       if(!main){diag.zones.push({zi:i,reason:'没有主管管段'});return;}
       if(!branch){diag.zones.push({zi:i,reason:'没有支管管段'});return;}
-      var valve=null;(d.valves||[]).some(function(v){if(v&&v.mi===i&&v.ll){valve=v;return true;}return false;});
-      if(!valve){diag.zones.push({zi:i,reason:'没有分区阀门（阀门数组里缺 mi='+i+'）'});return;}
+      var valve=null;(d.valves||[]).some(function(v){if(v&&valveZiOf(v)===i&&v.ll){valve=v;return true;}return false;});
+      if(!valve){diag.zones.push({zi:i,reason:'没有分区阀门（阀门数组里缺 zi='+i+'）'});return;}
       var valveProj=project(branch,valve.ll);
       var valvePoint=at(branch,valveProj.s),mainJoin=valve.anchorLL||valvePoint;
       var mainProj=project(main,mainJoin);
@@ -1323,11 +1444,15 @@
       }));
     });
     d.valves.forEach(function (v) {
-      var on = (v.mi >= 0) && (groupOf(v.mi, d.manual, d.nPer) === g);
+      /* [v1140] 开闭按阀门所属分区（valveZiOf：zi 优先、旧快照回退 mi）判——
+         旧码 groupOf(v.mi) 在主管手绘化后必然错乱（多阀门同 mi，mi 又≠分区号）。 */
+      var vz = valveZiOf(v);
+      var on = (vz >= 0) && (groupOf(vz, d.manual, d.nPer) === g);
       var cls=on?'is-open':'is-closed',iconHtml='<span class="mapflow-valve '+cls+'" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="mapflow-valve-ring" cx="12" cy="12" r="10"/><path class="mapflow-valve-pipe" d="M1 12h6m10 0h6"/><path class="mapflow-valve-body" d="M7 7l5 5-5 5zm10 0l-5 5 5 5z"/><g class="mapflow-valve-handle"><path d="M12 7V1.5M8 1.5h8"/></g></svg></span>';
       /* [v1084f] 阀门挂在支管上 ⇒ 画在该支管的显示副本上（以前直接用实体坐标，
-         整排阀门比可见支管偏半个间距，用户看到的就是"图标没落在管线上"）。 */
-      var vll=shiftToBranchDisplay(d,v.mi,v.ll)||v.ll;
+         整排阀门比可见支管偏半个间距，用户看到的就是"图标没落在管线上"）。
+         [v1140] 支管索引=分区号，传 valveZiOf（旧码传 v.mi 是索引对位时代的耦合）。 */
+      var vll=shiftToBranchDisplay(d,vz,v.ll)||v.ll;
       ly.addLayer(window.L.marker([vll.lat,vll.lng],{
         icon:window.L.divIcon({className:'mapflow-valve-icon',html:iconHtml,iconSize:[24,24],iconAnchor:[12,12]}),
         keyboard:false,interactive:false,zIndexOffset:1200
@@ -2007,6 +2132,8 @@
     },
     /* 纯函数导出（Node 单测） */
     groupOf: groupOf, groupCount: groupCount, validateConnection: validateConnection,
+    /* [v1140] 纯函数出口（Node 单测锁）：阀门分区号 + 分区→主管几何映射 */
+    valveZiOf: valveZiOf, buildMainOfZone: buildMainOfZone,
     entrancesOf: entrancesOf, collectWorkspaceNodes: collectWorkspaceNodes,
     /* [v1019] 寻路引擎纯函数导出（单测/探针用合成数据直测，不经 collect/ctx） */
     buildRoutes: buildFlowRoutes,

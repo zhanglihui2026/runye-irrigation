@@ -38,9 +38,9 @@ const html = read('index.html');
 /* 锁1：发布侧 —— 归属与层级 */
 ok(in09.includes('valves:[],nodes:[],fittings:[],segTrunk:null'),
   '[v1084] routeGeometry 快照带 fittings 字段（形状稳定，老读方不受影响）');
-/* [v1139 口径移交] 阀门 mi 兜底改为就近归属当前主管（主管手绘化后阀门不再自带 mi，
-   旧 mi=i 兜底在只剩一条手绘主管时越界必拒发布）；tier:'zone' 层级锁保留。 */
-ok(in09.includes("routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,tier:'zone'})"),
+/* [v1140 口径移交] 阀门发布带 zi=分区号（v1139 的 mi 就近归属语义保留：mi 只表示
+   接哪根主管，分区归属走 zi）；tier:'zone' 层级锁保留。 */
+ok(in09.includes("routeGeometry.valves.push({ll:ll,anchorLL:anchor,mi:__vMiOut,zi:i,tier:'zone'})"),
   '[v1084] 分区阀门显式标 tier=zone');
 ok(in09.includes("if(publishEdits&&typeof publishEdits.fitsList==='function')"),
   '[v1084] 三级配件经 RyTlAutoEdits.fitsList 逐件发布');
@@ -64,8 +64,9 @@ ok(demo.includes('var dup=o.cuts.some(function(c){return Math.abs(c.s-s)<=FIT_DE
 /* 锁3：诊断 —— 静默分支全部改成带原因 */
 ok(demo.includes("diag.zones.push({zi:i,reason:'没有主管管段'})"), '[v1084] 缺主管 → 记录原因');
 ok(demo.includes("diag.zones.push({zi:i,reason:'没有支管管段'})"), '[v1084] 缺支管 → 记录原因');
-ok(demo.includes("diag.zones.push({zi:i,reason:'没有分区阀门（阀门数组里缺 mi='"),
-  '[v1084] 缺分区阀门 → 记录原因（并指出缺的是哪个 mi）');
+/* [v1140 口径移交] 分区阀门归属走 zi（mi 只表示接哪根主管，不再当分区号用）。 */
+ok(demo.includes("diag.zones.push({zi:i,reason:'没有分区阀门（阀门数组里缺 zi='"),
+  '[v1084] 缺分区阀门 → 记录原因（并指出缺的是哪个 zi）');
 ok(demo.includes("reason:'阀门/锚点不在本区主管上（垂距 '"),
   '[v1084] 阀门锚点不在主管上 → 记录垂距米数');
 ok(demo.includes("reason:'水路走不到支管端（图在总管/主管/阀门处断开）'"),
