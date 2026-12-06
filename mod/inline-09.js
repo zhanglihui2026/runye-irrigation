@@ -2534,7 +2534,14 @@ window.tlMapGroupHydraulicsOf = function (zoneIndexes, opts) {
           });
         }
         return out;
-      }).filter(function (z) { return z.flow > 0 && z.main > 0; });
+      /* [v1141] 只按 flow>0 过滤，不再要求 main>0——「分区路径在 wp.zones 里」=
+         演示引擎对该区成路成功（与轮灌动画同一覆盖判据），主链长为 0 是合法拓扑：
+         总管取水点恰好落在该区支管进水点（阀门馈入点）上，水直接从总管节点进支管、
+         不经过任何主管段。旧口径把它整区丢弃 ⇒ 该组退估算 ⇒ tlHeadCapAdvice 的
+         evalAll 见 estimated 直接放弃（用户实测「动画演示成功、扬程反推却报
+         存在缺失或估算的分区路径」）。pipe-path-loss 对 main=0/空 mainSegs 的
+         主管损失就是 0，物理正确。 */
+      }).filter(function (z) { return z.flow > 0; });
       if (!calcZones.length) calcZones = null;
     }
     var pathZones = calcZones
@@ -2748,18 +2755,30 @@ window.tlHeadCapAdvice = function (limit, groups) {
     lengths[pid] = pid === 'front' ? Math.max(1, Number(r.frontLenMap) || Number(r.frontLenUsed) || 1)
       : Math.max(1, pts ? AE.polylineLen(pts) : 1);
   });
+  /* [v1141] evalAll 失败不再裸返回 null：收集「哪些组的分区路径缺失或为估算口径」，
+     报错文案直接点名分区号（用户不必对着一句笼统报错猜是哪个区出的问题）。
+     估算链结果自带 missing（缺路径的分区号集）；连估算链都没返回时按整组成员算。 */
   function evalAll(candidate) {
-    var worst = -Infinity, results = [];
+    var worst = -Infinity, results = [], badZones = [];
     for (var gi = 0; gi < groups.length; gi++) {
       var x = window.tlMapGroupHydraulicsOf(groups[gi], { groups: groups, baseResult: r, sharedPick: sharedPick, calibers: candidate });
-      if (!x || x.estimated || !Array.isArray(x.zones) || !x.zones.length || !isFinite(x.head)) return null;
+      if (!x || x.estimated || !Array.isArray(x.zones) || !x.zones.length || !isFinite(x.head)) {
+        ((x && Array.isArray(x.missing) && x.missing.length) ? x.missing : groups[gi]).forEach(function (zi) {
+          var n = Number(zi);
+          if (isFinite(n) && n >= 0 && badZones.indexOf(n) < 0) badZones.push(n);
+        });
+        continue;
+      }
       results.push(x);
       worst = Math.max(worst, x.head);
     }
-    return { head: worst, results: results };
+    if (badZones.length) return { ok: false, badZones: badZones.sort(function (a, b) { return a - b; }) };
+    return { ok: true, head: worst, results: results };
   }
   var before = evalAll(base), current = Object.assign({}, base), state = before;
-  if (!before) return { ok: false, reason: '存在缺失或估算的分区路径，无法可靠反推' };
+  if (!before.ok) return { ok: false, reason: '存在缺失或估算的分区路径（' +
+    before.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') +
+    '），无法可靠反推；请回「分区与管路」重新生成施工图并回传地图后再试' };
   /* 未逐段确认的主管由路径复核选档决定，不能仍按较细的设计代表档做层级判断。 */
   var mainFloor = 0, branchFloor = 0;
   before.results.forEach(function (result) {
@@ -2805,7 +2824,8 @@ window.tlHeadCapAdvice = function (limit, groups) {
   }, 0); }
   current = ordered(current);
   state = evalAll(current);
-  if (!state) return { ok: false, reason: '管径层级校验后的水力路径不可用' };
+  if (!state.ok) return { ok: false, reason: '管径层级校验后的水力路径不可用（涉及 ' +
+    state.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') + '）' };
   var steps = 0;
   while (state.head > limit + 0.001 && steps++ < pids.length * PE_OD_SERIES.length) {
     var best = null;
