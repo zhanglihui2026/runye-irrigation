@@ -5348,3 +5348,15 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
   background:#fcebeb;color:#a32d2d;font-size:12px;cursor:pointer;
 }
 #ppCanvasWrap #ppCouplerPanel .pp-coupler-remove:hover{background:#f7c1c1}
+
+/* [v1143 需求 D 用户原话「手绘主管的按钮换一个样式」] 手绘主管专属强调样式：
+   蓝系描边实感（与主管线 #185FA5 同色系），常驻可辨主管绘制入口；
+   active 态（绘制中）深蓝实底白字，与工具栏 .active 高亮口径同源。
+   三层 id 特异性压过 4665 的 #pipePlanSection #ppToolbar>.pp-btn.active 通用高亮。 */
+#pipePlanSection #ppToolbar>.pp-btn-main-draw{
+  background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #93c5fd!important;font-weight:600;
+}
+#pipePlanSection #ppToolbar>.pp-btn-main-draw:hover{background:#dbeafe!important}
+#pipePlanSection #ppToolbar>.pp-btn-main-draw.active{
+  background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;
+}

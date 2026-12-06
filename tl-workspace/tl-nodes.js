@@ -5,7 +5,9 @@
  *           我点击两个节点之后，可以将两个节点连起来。」
  *
  * 设计：
- * · 数据（本模块）：nodes=[{id,pid,atM,fittings:{tee,valve,elbow45,elbow90},autoValve?,valveKey?}]；
+ * · 数据（本模块）：nodes=[{id,pid,atM,fittings:{tee,valve,elbow45,elbow90,reducer},autoValve?,valveKey?}]；
+ *   [v1143 需求②] fittings 增 reducer（变径）键：在线地图节点下拉可插入带该标记的节点，
+ *   面板勾选/工程量 bom()/材料清单「变径（节点）」行随 FITS 遍历自动涵盖；
  *   links=[{id,a,b,pid}]（a/b=节点 id，连线只在同一根管道上的两节点间）。
  *   localStorage runye_tlNodes_v1 独立键 —— 不动 AE 红线（不进水力计算）；
  *   几何签名同 AE 口径（frontPipe/mainPipes/branchPipes/valves/poly JSON），签名不符不恢复。
@@ -26,7 +28,10 @@
     { k: 'tee', label: '三通' },
     { k: 'valve', label: '阀门' },
     { k: 'elbow45', label: '45°弯头' },
-    { k: 'elbow90', label: '90°弯头' }
+    { k: 'elbow90', label: '90°弯头' },
+    /* [v1143 需求② 用户确认「理解对，就这样做」] 变径进下拉菜单：插入带变径标记的节点，
+       材料清单「变径（节点）」行改为显式计数优先（派生口径保留作兜底，见 inline-09）。 */
+    { k: 'reducer', label: '变径' }
   ];
 
   var nodes = [];            // [{id:'N-01', pid, atM, fittings:{}}]
@@ -89,10 +94,12 @@
     for (var i = 0; i < nodes.length; i++) if (nodes[i].id === id) return copy(nodes[i]);
     return null;
   }
-  function addAt(pid, atM) {
+  /* [v1143 需求②] 第三参 initFits：插入时预置配件计数（如 {tee:1}），经 sanitizeFittings
+     白名单清洗（非法键丢弃/负数截 0）；两参调用行为逐字节不变。 */
+  function addAt(pid, atM, initFits) {
     ensureRestored();
     if (!PID_RE.test(String(pid || '')) || !isFinite(atM)) return null;
-    var nd = { id: 'N-' + pad2(++seq.n), pid: pid, atM: Math.round(atM * 10) / 10, fittings: {} };
+    var nd = { id: 'N-' + pad2(++seq.n), pid: pid, atM: Math.round(atM * 10) / 10, fittings: initFits ? sanitizeFittings(initFits) : {} };
     nodes.push(nd);
     notify({ action: 'addNode', id: nd.id });
     return copy(nd);

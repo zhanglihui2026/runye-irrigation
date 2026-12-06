@@ -766,7 +766,7 @@
           <button class="mdt-btn" id="btnPlaceReservoir" type="button" aria-pressed="false"
                   title="蓄水池：点击后在地图中放置蓄水池；放置后可拖动调整，开启捕捉时会吸附到附近节点">蓄水池</button>
           <button class="mdt-btn" id="btnPlaceNode" type="button" aria-pressed="false"
-                  title="绘制节点：点击后再点主管或支管，节点会吸附到管线上并同步到分区与管路页；按 Esc 退出">绘制节点</button>
+                  title="绘制节点：点按钮弹出下拉菜单，选「节点」或配件（三通/弯头90°/45°弯头/阀门/变径）后再点主管或支管，节点会吸附到管线上并同步到分区与管路页，配件计数自动进材料清单；按 Esc 退出">绘制节点</button>
           <button class="mdt-btn" id="btnMeasure" aria-pressed="false"
                   title="测距：点击地图逐点打点，紫色虚线显示累计距离，双击结束（只量不存）">测距</button>
           <button class="mdt-btn" id="btnClear"
@@ -923,9 +923,16 @@
          注：v96 那批「主管/支管/横竖锁定/水源」四个仍然隐藏（手工画线不进水力计算，见上条注释）。 -->
     <button class="pp-btn" data-mode="valve">阀门</button>
     <button class="pp-btn" data-mode="maskPipe">遮蔽管线</button>
-    <!-- 主管由用户手绘；分区只自动生成支管、滴灌带与阀门。 -->
-    <button class="pp-btn" data-mode="manualMain" id="ppManualMainBtn"
+    <!-- 主管由用户手绘；分区只自动生成支管、滴灌带与阀门。
+         [v1143 需求 D 用户原话「手绘主管的按钮换一个样式，顶部工具栏增加 主管编辑按钮，
+         手绘的主管可以手动编辑」] ① 手绘主管按钮换专属强调样式（.pp-btn-main-draw，
+         蓝底描边、与主管线 #185FA5 同色系，一眼可辨主管绘制入口）；
+         ② 新增「主管编辑」按钮（data-mode="editMain"）：进入编辑态后手绘主管显示顶点
+         手柄，拖动手柄调整折线（靠近阀门自动吸附），落定即存并保持重锚/材料/水力同步。 -->
+    <button class="pp-btn pp-btn-main-draw" data-mode="manualMain" id="ppManualMainBtn"
             title="手绘主管：点击画布落点绘制主管折线（靠近阀门自动吸附），双击/右键收线；手绘主管参与水力计算与材料清单，并随「生成施工图」发布到在线地图">手绘主管</button>
+    <button class="pp-btn" data-mode="editMain" id="ppMainEditBtn"
+            title="主管编辑：进入后每条手绘主管显示顶点手柄，拖动手柄调整主管走向（靠近阀门自动吸附，松手保存）；再点一次或按 Esc 退出">主管编辑</button>
     <button class="pp-btn" data-mode="adjustCut" title="拖动分区线调整分区；把一条线拖到相邻线上松手即可合并分区（分区数随之减少），误操作可用「回退」撤销">调网格</button>
     <button class="pp-btn-ghost" id="ppResetCuts" title="恢复系统默认分区线位置（撤销所有拖动与合并）">重置网格</button>
     <!-- 任务K（2026-09-26）：分区面积锁定按钮。开启后拖动/微调网格线只整体平移分区，各区面积不变；合并/重置/重新分区/旋转会先自动解锁 -->
@@ -1324,6 +1331,9 @@
   <div class="pp-body">
   <aside class="pp-side" id="tlSide">
   <!-- [v1096 2026-11-16 用户红框「红框中的内容，现在看也没啥用了，我们用扬程反推了」]
+       ★ [v1143] 本条隐藏已解除（见下方 #tlPlanResHost 处的 v1143 注释）——需求③
+         「取消但保留改管径入口」：三级工具栏分组取消后，#tlPlanBar2 回归三级页左栏，
+         三个管径下拉就是改管径入口。以下 v1096 历史注释保留备查。
        三级「水力计算结果」整条（#tlPlanBar2）取消显示。理由不是数字错，是**口径已经有主了**：
        管径与流速现在由在线地图「扬程反推 + 轮灌卡 + 损失拆分」给出，这里再把「设计值 / 改径重算」
        两列并排一遍，读的人得自己判断哪一列才是当前生效的口径；而「改径重算」那列正是反推
@@ -1339,7 +1349,12 @@
          会压掉任何内联/属性级的隐藏（实测：inline display:none 生效但计算值仍是 block、块高 220px）。
          宿主 div 不带 .pp-plan-bar 类 ⇒ 没有 !important 规则认领它，display:none 说得上话。
        要恢复：删掉下面宿主的 hidden + style 两个属性即可，块内 DOM 与顺序逐字原样。 -->
-  <div id="tlPlanResHost" hidden style="display:none">
+  <!-- [v1143] v1096 隐藏解除（需求③「取消但保留改管径入口」）：#tlPlanBar2 重新可见。
+       v1096 当时的隐藏理由是「设计值/改径重算两列并排口径打架」，用户其后明确要保留
+       改管径入口（三级页不再有工具栏分组可放），遂按 v1096 注释预留的恢复路径整条释放：
+       删宿主 hidden + style 两个属性，块内 DOM 与顺序逐字原样。ppResCollapse（plot-editor.js）
+       一直在给本栏挂 pp-res-head/绑折叠，「水力计算结果 ▾」标题条机制即恢复即用。 -->
+  <div id="tlPlanResHost">
   <div class="pp-plan-bar pp-plan-bar-result tl-plan-result" id="tlPlanBar2">
     <!-- ★ v109 关键发现（2026-09-22）：三级页切 tab 时本栏随 #tlSide 被**搬移**进 CAD 侧栏
          #ryCadGrpTl —— 失去 #tlPipePlanSection 祖先后，v107 挂该前缀的列布局规则全部失效
@@ -2257,10 +2272,13 @@
       <summary>二级 · 地块与灌溉参数<button type="button" id="ryCadGrpPipeSet" title="打开「设置 · 灌溉参数」：保存/管理灌溉方案；面板参数可直接微调（只改当前地块与分区，不回写已存方案）" class="ry-cad-set-btn">设置</button></summary>
       <div class="ry-cad-grp-body" data-pp="pipePlanSection" data-host="ppSide"></div>
     </details>
-    <details class="ry-cad-grp" id="ryCadGrpTl">
-      <summary>三级 · 管网参数 / 生成与输出</summary>
-      <div class="ry-cad-grp-body" data-pp="tlPipePlanSection" data-host="tlSide"></div>
-    </details>
+    <!-- [v1143 需求③ 用户原话「现在看三级管网参数这个工具栏没什么用了，取消吧」（确认：取消但保留改管径入口）]
+         #ryCadGrpTl「三级 · 管网参数 / 生成与输出」分组整组取消。该组经 v858（#tlPlanBar 搬演示组）
+         与 v1096（水力结果条隐藏）两轮瘦身后就只剩隐藏残留，展开后是空组——正是用户看到的「没什么用」。
+         处置：① 本 details 块删除；② ry-cad-toolbar.js HOSTS 移除 tlPipePlanSection 条目
+         （#tlSide 不再搬进工具栏，常驻三级页左栏）；③ v1096 隐藏的 #tlPlanBar2 释放为可见
+         （官方预留恢复路径），三个管径下拉 tlCalSelFront/Main/Branch 即「改管径入口」，
+         随「水力计算结果 ▾」标题条折叠机制（ppResCollapse）一起回归。 -->
     <!-- [v649 2026-10-21 用户要求] 多地块规划页纳入同一套左工具栏。
          用户原话：「多地块规划页面的布局乱了，左侧应该跟二级 三级一样，是工具栏」。
          此前 #grSide 原样躺在 .pp-body 第一列，但该页的 .pp-body 只有 grid-column

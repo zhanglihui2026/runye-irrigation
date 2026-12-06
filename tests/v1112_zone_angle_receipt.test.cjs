@@ -53,12 +53,14 @@ ok('自动重算成功后设置常驻回执（标题+条数单行+发布提示�
   assert.ok(pe.includes("'确认无误后点顶部「生成施工图」发布到在线地图']"), '缺第二行发布提示');
 });
 ok('手动「更新管路」成功后同样画常驻回执（含当前角度与主管方向）', () => {
-  assert.ok(/ppRegenReceipt=\['✓ 管路已按当前分区角度 '\+ppZoneAngle\(\)\+'° 重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '/.test(pe),
+  /* [v1143 口径移交] 手动路径回执改三元（清空口径/常规口径），拆两条独立断言避免长距离正则脆弱 */
+  assert.ok(/ppRegenReceipt=\(__clearedManual>0\)\s*\n?\s*\?\['✓ 分区参数已变化/.test(pe) &&
+    /:\['✓ 管路已按当前分区角度 '\+ppZoneAngle\(\)\+'° 重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '/.test(pe),
     'ppUpdatePipesNow 成功路径缺回执');
   /* 设置回执后必须补一次渲染，否则回执要等下一次无关 render 才出现 */
   const seg = pe.slice(pe.indexOf('function ppUpdatePipesNow'), pe.indexOf('function ppUpdatePipesNow') + 3000);
   /* [v1116/v1118 口径移交] 设回执后记宽限起点 + bump 重置关闭标记，随后仍保留立即 ppRender() */
-  assert.ok(/ppRegenReceipt=\[[\s\S]*?\];[\s\S]{0,400}?ppRender\(\);/.test(seg), '手动路径设回执后未立即 ppRender()');
+  assert.ok(/ppRegenReceipt=\(__clearedManual>0\)[\s\S]{0,500}?\];[\s\S]{0,400}?ppRender\(\);/.test(seg), '手动路径设回执后未立即 ppRender()'); /* [v1143 口径移交] 三元回执同样以 ]; 结尾 */
 });
 
 /* ---------- ③ 四条清空路径 ---------- */

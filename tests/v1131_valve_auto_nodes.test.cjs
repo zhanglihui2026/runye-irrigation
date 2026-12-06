@@ -103,9 +103,9 @@ ok('材料零重复计：阀门节点 fittings 恒空 → bom() 不受影响', (
     { valveKey: 'valve-main-1', pid: 'main-1', atM: 4 },
   ]);
   const b = RyTlNodes.bom();
-  assert.deepStrictEqual(b, { tee: 0, valve: 0, elbow45: 0, elbow90: 0 }, '阀门节点不得贡献配件工程量');
+  assert.deepStrictEqual(b, { tee: 0, valve: 0, elbow45: 0, elbow90: 0, reducer: 0 }, '阀门节点不得贡献配件工程量'); /* [v1143 口径移交] FITS 增 reducer */
   RyTlNodes.setFittings(RyTlNodes.list().find(n => !n.autoValve) ? RyTlNodes.list().find(n => !n.autoValve).id : 'N-99', {});
-  assert.deepStrictEqual(RyTlNodes.bom(), { tee: 0, valve: 0, elbow45: 0, elbow90: 0 });
+  assert.deepStrictEqual(RyTlNodes.bom(), { tee: 0, valve: 0, elbow45: 0, elbow90: 0, reducer: 0 }); /* [v1143 口径移交] */
 });
 
 RyTlNodes.reset();
@@ -134,7 +134,7 @@ ok('inline-09：管线生成/重算后按阀门锚点投影主管并幂等 upser
 });
 
 ok('inline-09：发布冻结块透传 autoValve/valveKey 到 publishedNodes 与 routeGeometry.nodes', () => {
-  assert.ok(/var frozen=\{id:String\(node\.id\|\|''\),pid:String\(node\.pid\),atM:Number\(node\.atM\)\|\|0,lat:ll\[0\],lng:ll\[1\],displayLat:displayLL\[0\],displayLng:displayLL\[1\],autoValve:!!node\.autoValve,valveKey:node\.valveKey\?String\(node\.valveKey\):null\};/.test(i09), 'frozen 未透传 autoValve/valveKey');
+  assert.ok(/var frozen=\{id:String\(node\.id\|\|''\),pid:String\(node\.pid\),atM:Number\(node\.atM\)\|\|0,lat:ll\[0\],lng:ll\[1\],displayLat:displayLL\[0\],displayLng:displayLL\[1\],autoValve:!!node\.autoValve,valveKey:node\.valveKey\?String\(node\.valveKey\):null,[\s\S]{0,220}?fittings:/.test(i09), 'frozen 未透传 autoValve/valveKey'); /* [v1143 口径移交] frozen 尾部增 fittings 透传 */
   assert.ok(/displayLL:\[displayLL\[0\],displayLL\[1\]\],autoValve:!!node\.autoValve\}\);/.test(i09), 'routeGeometry.nodes 未透传 autoValve');
 });
 

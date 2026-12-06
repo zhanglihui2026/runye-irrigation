@@ -757,10 +757,39 @@
         return Math.round(sw / sl * 10) / 10;
       } catch (eOd) { return designOd; }
     }
+    /* [v1143] 显示口径：档位区间。加权均值（figOd）会算出 130.8 这种 PE 档位里
+       不存在的「假规格」（用户实测：支管被改成多个不同档后左下角显示 Ø 130.8 mm，
+       实为 Ø110/Ø160 混合加权），改显真实档位区间「110~160」。
+       口径：逐管取有效档 = cals[pid] || designOd（未改径管按设计档计入，反映真实
+       档位谱；与 figOd「只平均改过径的管」不同——区间必须覆盖全部管），跳过遮蔽管；
+       无管 → 设计档；单档 → 该档；多档 → min~max。ods 数值口径保持不变（材料清单
+       规格文案/系统图/水力页等既有消费方零感知）。 */
+    function figOdTxt(kind, designOd) {
+      try {
+        var AE = window.RyTlAutoEdits;
+        if (!AE || !AE.calibersMap || !d) return String(designOd);
+        var cals = AE.calibersMap() || {}, pids = [], i;
+        if (kind === 'front') { pids.push('front'); }
+        else {
+          var arr = (kind === 'main') ? d.mainPipes : d.branchPipes;
+          if (arr) for (i = 0; i < arr.length; i++) pids.push(kind + '-' + i);
+        }
+        var vals = [];
+        for (i = 0; i < pids.length; i++) {
+          if (window.tlIsPipeHidden(pids[i])) continue;
+          var od = Number(cals[pids[i]] || designOd);
+          if (isFinite(od) && od > 0 && vals.indexOf(od) < 0) vals.push(od);
+        }
+        if (!vals.length) return String(designOd);
+        vals.sort(function (a, b) { return a - b; });
+        return (vals[0] === vals[vals.length - 1]) ? String(vals[0]) : (vals[0] + '~' + vals[vals.length - 1]);
+      } catch (eOdT) { return String(designOd); }
+    }
     function fmtLen(v) { if (!isFinite(v)) return '—'; var f = Math.pow(10, 1); return (Math.round(v * f) / f).toFixed(1); }
     function f1(v) { return isFinite(v) ? (Math.round(v * 10) / 10).toFixed(1) : null; }
     function barTxt(id) { var el = document.getElementById(id); return el ? el.textContent : ''; }
     var ods = { front: figOd('front', r.frontPipe.od), main: figOd('main', r.mainPipe.od), branch: figOd('branch', r.branchPipe.od) };
+    var odsTxt = { front: figOdTxt('front', r.frontPipe.od), main: figOdTxt('main', r.mainPipe.od), branch: figOdTxt('branch', r.branchPipe.od) };
     var pump = {
       flow: f1(r.combinedFlow) !== null ? f1(r.combinedFlow) + ' m³/h' : barTxt('tlPlanPumpFlow'),
       head: f1(r.pumpHead) !== null ? f1(r.pumpHead) + ' m' : barTxt('tlPlanPumpHead'),
@@ -817,11 +846,11 @@
     if (lF === null) lF = r.frontLenUsed;
     if (lM === null) lM = r.mainLenUsed;
     if (lB === null) lB = r.branchLenUsed;
-    var l1 = '总管 Ø ' + ods.front + ' mm · ' + fmtLen(lF) + ' m · 主管 Ø ' + ods.main + ' mm · ' + fmtLen(lM) + ' m · 支管 Ø ' + ods.branch + ' mm · ' + fmtLen(lB) + ' m';
+    var l1 = '总管 Ø ' + odsTxt.front + ' mm · ' + fmtLen(lF) + ' m · 主管 Ø ' + odsTxt.main + ' mm · ' + fmtLen(lM) + ' m · 支管 Ø ' + odsTxt.branch + ' mm · ' + fmtLen(lB) + ' m';
     var l2 = '联合灌溉 ' + (typeof tlGetZoneCount === 'function' ? tlGetZoneCount() : (r.zoneCount || 1)) + '区 · 水泵 ' + pump.flow + ' · ' + pump.head + ' · 轴功率 ' + pump.power + ' · 建议电机 ' + pump.motor;
     /* v142：lens = 总/主/支管全地块实际长度（plotLen 统计，无图面退回 r.*LenUsed）——
        材料清单页从三级简图口径取数用；加法扩展，既有消费方（lines/ods/pump）零感知。 */
-    return { lines: [l1, l2], ods: ods, pump: pump, lens: { front: lF, main: lM, branch: lB } };
+    return { lines: [l1, l2], ods: ods, odsTxt: odsTxt, pump: pump, lens: { front: lF, main: lM, branch: lB } };
   };
   /* [v307 2026-10-08 用户反馈「改径结果未传递给水力计算页」] 把管路规划页最新改径结果
      （管径三项+扬程）同步进 localStorage 快照 runye_hydraulic_design_v1——水力计算页

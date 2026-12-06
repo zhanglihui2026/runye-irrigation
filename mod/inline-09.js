@@ -958,8 +958,12 @@ function render() {
           if (nV > 0) ndBump('valve', '阀门（节点）', 'Ø ' + hostOd + ' mm', nV);
           if (n45 > 0) ndBump('elbow45', '45°弯头（节点）', 'Ø ' + hostOd + ' mm', n45);
           if (n90 > 0) ndBump('elbow90', '90°弯头（节点）', 'Ø ' + hostOd + ' mm', n90);
-          /* 变径：主管节点 + 总/主管径不同 + 有弯头/阀门（连接件）→ 每节点补 1 套 */
-          if (role === 'main' && Math.abs(Number(nd.atM)||0)<0.01 && Number(rrMat.frontPipe.od)!==Number(hostOd) && (nV+n45+n90)>0) {
+          /* [v1143 需求②] 变径显式计数优先（fittings.reducer，节点下拉可插入带该标记的节点）；
+             派生口径（主管节点 + 总/主管径不同 + 有弯头/阀门连接件 → 每节点补 1 套）
+             保留作兜底，但仅在未显式标注时生效——显式与派生并存会双计。 */
+          if ((f.reducer || 0) > 0) {
+            ndBump('reducer', '变径（节点）', 'Ø ' + hostOd + ' mm', f.reducer);
+          } else if (role === 'main' && Math.abs(Number(nd.atM)||0)<0.01 && Number(rrMat.frontPipe.od)!==Number(hostOd) && (nV+n45+n90)>0) {
             ndBump('reducer', '变径（节点）', 'Ø ' + rrMat.frontPipe.od + ' → Ø ' + hostOd + ' mm', 1);
           }
         });
@@ -6570,7 +6574,10 @@ function tlAutoGenerate(options) {
             ?routePointAt(shownLine,Math.max(0,Math.min(1,(Number(node.atM)||0)/sourceLength))*shownLength):null;
           var shownLL=shownPoint&&p2ll(shownPoint);
           var displayLL=(shownLL&&isFinite(Number(shownLL[0]))&&isFinite(Number(shownLL[1])))?shownLL:ll;
-          var frozen={id:String(node.id||''),pid:String(node.pid),atM:Number(node.atM)||0,lat:ll[0],lng:ll[1],displayLat:displayLL[0],displayLng:displayLL[1],autoValve:!!node.autoValve,valveKey:node.valveKey?String(node.valveKey):null};
+          /* [v1143 需求②] 配件计数透传到发布快照：地图侧节点提示可显示配件摘要。
+             旧快照无此字段 ⇒ 地图端按空对象处理，行为不变。 */
+          var frozen={id:String(node.id||''),pid:String(node.pid),atM:Number(node.atM)||0,lat:ll[0],lng:ll[1],displayLat:displayLL[0],displayLng:displayLL[1],autoValve:!!node.autoValve,valveKey:node.valveKey?String(node.valveKey):null,
+            fittings:(node.fittings&&typeof node.fittings==='object'&&!Array.isArray(node.fittings))?JSON.parse(JSON.stringify(node.fittings)):null};
           publishedNodes.push(frozen);routeGeometry.nodes.push({id:frozen.id,pid:frozen.pid,mi:idx,kind:m[1],ll:[ll[0],ll[1]],displayLL:[displayLL[0],displayLL[1]],autoValve:!!node.autoValve});
         });
       }

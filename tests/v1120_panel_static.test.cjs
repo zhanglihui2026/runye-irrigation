@@ -50,7 +50,8 @@ ok('v1052 警示文案前缀保持不变（历史测试锁依赖）', () => {
 ok('两条成功路径仍设回执并调 bump（无宽限记账）', () => {
   const n = (pe.match(/window\.ppStatusPanel\) window\.ppStatusPanel\.bump\(\)/g) || []).length;
   assert.strictEqual(n, 2, 'bump 应恰 2 处，实际 ' + n);
-  assert.ok((pe.match(/ppRegenReceipt=\['✓ /g) || []).length === 2, '两条成功路径设回执缺失');
+  /* [v1143 口径移交] 手动路径回执改三元（清空口径/常规口径）——✓ 文案分支共 3 处（自动 1 + 三元 2） */
+  assert.ok((pe.match(/ppRegenReceipt=\['✓ /g) || []).length === 1 && (pe.match(/\?\['✓ 分区参数已变化/g) || []).length === 1 && (pe.match(/:\['✓ 管路已按当前分区角度/g) || []).length === 1, '两条成功路径设回执缺失');
 });
 
 /* [v1121 口径移交] 版本串断言移交 tests/v1121_recall_icon.test.cjs */

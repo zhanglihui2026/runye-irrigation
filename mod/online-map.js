@@ -202,6 +202,22 @@
   var currentMapPlotId=null;
   var reservoirPlaceMode=false;
   var nodePlaceMode=false;
+  /* [v1143 需求② 用户确认「理解对，就这样做」] 节点下拉配件类型：
+     null = 普通节点（原行为）；'tee'/'elbow90'/'elbow45'/'valve'/'reducer' = 插入带该
+     配件标记的节点（RyTlNodes.addAt 第三参预置 fittings，材料清单/面板/工程量自动涵盖）。 */
+  var nodePlaceFit=null;
+  var NODE_FIT_OPTIONS=[
+    {k:null,     label:'节点',       hint:'普通施工节点，不带配件标记'},
+    {k:'tee',    label:'三通',       hint:'插入带三通标记的节点（材料清单计入「三通（节点）」）'},
+    {k:'elbow90',label:'弯头（90°）',hint:'插入带 90°弯头标记的节点'},
+    {k:'elbow45',label:'45°弯头',    hint:'插入带 45°弯头标记的节点'},
+    {k:'valve',  label:'阀门',       hint:'插入带阀门标记的节点'},
+    {k:'reducer',label:'变径',       hint:'插入带变径标记的节点（材料清单计入「变径（节点）」）'}
+  ];
+  function nodeFitLabel(k){
+    for(var i=0;i<NODE_FIT_OPTIONS.length;i++){ if(NODE_FIT_OPTIONS[i].k===k)return NODE_FIT_OPTIONS[i].label; }
+    return '';
+  }
   var reservoirMarkerLayer=L.layerGroup().addTo(map);
   var reservoirMarker=null;
   /* ===== [v831] 总管绘制状态（多干线） =====
@@ -624,8 +640,10 @@
     if(nodePlaceMode){
       var placed=placeSharedNodeAt(e);
       if(placed){
+        /* [v1143 需求②] 先取配件名再退出（setNodePlaceMode(false) 会复位 nodePlaceFit）。 */
+        var __fitLbl=nodePlaceFit?nodeFitLabel(nodePlaceFit):null;
         setNodePlaceMode(false);
-        tip('已创建 '+placed.id+'（'+placed.name+'，桩号 '+placed.atM.toFixed(1)+' m）；分区与管路页和在线地图共用此节点。');
+        tip('已创建 '+placed.id+(__fitLbl?('（'+__fitLbl+'）'):'')+'（'+placed.name+'，桩号 '+placed.atM.toFixed(1)+' m）；分区与管路页和在线地图共用此节点'+(__fitLbl?'，材料清单已计入对应配件':'')+'。');
       }
       return;
     }
@@ -1260,19 +1278,65 @@
     (Array.isArray(dd.branchPipes)?dd.branchPipes:[]).forEach(function(line,i){if(Array.isArray(line)&&line.length>1)consider('branch-'+i);});
     if(!best){tip('当前施工图没有可放置节点的主管或支管。');return null;}
     if(best.dist>14){tip('请点击主管或支管线上（吸附范围 14 像素）；未创建节点。');return null;}
-    var node=N.addAt(best.pid,best.atM);
+    /* [v1143 需求②] 下拉选中的配件类型随节点预置（addAt 第三参经 sanitizeFittings
+       白名单清洗）；普通节点 initFits=null，行为与旧版逐字节一致。 */
+    var __initFits=null;
+    if(nodePlaceFit){__initFits={};__initFits[nodePlaceFit]=1;}
+    var node=N.addAt(best.pid,best.atM,__initFits);
     if(!node){tip('节点创建失败，施工图状态可能已变化；未写入节点。');return null;}
     try{refreshSnapTargets();}catch(errRefresh){}
     try{if(window.RyMapFlowDemo&&typeof window.RyMapFlowDemo.refresh==='function')window.RyMapFlowDemo.refresh();}catch(errDemoRefresh){}
     return {id:node.id,pid:best.pid,atM:Number(node.atM),name:A.pipeName?A.pipeName(best.pid):best.pid};
   }
 
-  function setNodePlaceMode(on){
-    nodePlaceMode=!!on;
+  /* [v1143 需求②] 节点按钮下拉菜单：节点 / 三通 / 弯头（90°）/ 45°弯头 / 阀门 / 变径。
+     fixed 定位（.mdt-group 是透明排版盒、无定位上下文）；document 级点击关闭
+     （Leaflet 地图 click 也会冒泡到 document ⇒ 点地图同样收起）。 */
+  var nodeFitMenu=null;
+  function buildNodeFitMenu(){
+    if(nodeFitMenu)return nodeFitMenu;
+    nodeFitMenu=document.createElement('div');
+    nodeFitMenu.id='nodeFitMenu';
+    nodeFitMenu.style.cssText='position:fixed;z-index:64000;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,.18);padding:4px;display:none;min-width:132px';
+    NODE_FIT_OPTIONS.forEach(function(o){
+      var b=document.createElement('button');
+      b.type='button';
+      b.textContent=o.label;
+      b.title=o.hint;
+      b.style.cssText='display:block;width:100%;text-align:left;padding:6px 10px;border:0;background:none;cursor:pointer;font-size:12px;color:#334155;border-radius:4px;white-space:nowrap';
+      b.onmouseenter=function(){b.style.background='#eff6ff';};
+      b.onmouseleave=function(){b.style.background='none';};
+      b.onclick=function(ev){
+        if(ev&&ev.stopPropagation)ev.stopPropagation();
+        hideNodeFitMenu();
+        setNodePlaceMode(true,o.k);
+      };
+      nodeFitMenu.appendChild(b);
+    });
+    return nodeFitMenu;
+  }
+  function showNodeFitMenu(){
     var btn=document.getElementById('btnPlaceNode');
-    if(btn){btn.classList.toggle('btn-on',nodePlaceMode);btn.setAttribute('aria-pressed',nodePlaceMode?'true':'false');setBtnLabel(btn,nodePlaceMode?'点击管线放置…':'绘制节点');}
+    if(!btn)return;
+    var m=buildNodeFitMenu();
+    var r=btn.getBoundingClientRect();
+    m.style.left=r.left+'px';
+    m.style.top=Math.min(r.bottom+2, (window.innerHeight||800)-320)+'px';
+    m.style.display='block';
+  }
+  function hideNodeFitMenu(){ if(nodeFitMenu)nodeFitMenu.style.display='none'; }
+  document.addEventListener('click', function(){ hideNodeFitMenu(); });
+
+  function setNodePlaceMode(on, fit){
+    nodePlaceMode=!!on;
+    /* [v1143 需求②] 配件类型：进入时按第二参设定；退出（任何路径：Esc/切工具/放置完成）
+       一律复位 null —— 各处既有互斥调用 setNodePlaceMode(false) 零改动即复位。 */
+    nodePlaceFit=nodePlaceMode?(fit||null):null;
+    var btn=document.getElementById('btnPlaceNode');
+    if(btn){btn.classList.toggle('btn-on',nodePlaceMode);btn.setAttribute('aria-pressed',nodePlaceMode?'true':'false');
+      setBtnLabel(btn,nodePlaceMode?(nodePlaceFit?('放'+nodeFitLabel(nodePlaceFit)+'…'):'点击管线放置…'):'绘制节点');}
     map.getContainer().classList.toggle('placing-node',nodePlaceMode);
-    if(!nodePlaceMode){map.dragging.enable();return;}
+    if(!nodePlaceMode){map.dragging.enable();hideNodeFitMenu();return;}
     if(drawing)setDrawing(false);
     if(measuring)finishMeasure();
     if(addMode)setAddMode(false);
@@ -1280,7 +1344,7 @@
     if(trunkMode!=='idle')setTrunkMode('idle');
     if(!currentMapPlotId){setNodePlaceMode(false);tip('请先在地图中选中并保存一个地块，再绘制施工节点。');return;}
     map.dragging.disable();
-    tip('点击施工图主管或支管放置节点；节点会沿用分区与管路页的同一份节点数据。按 Esc 退出。');
+    tip('点击主管或支管放置'+(nodePlaceFit?('「'+nodeFitLabel(nodePlaceFit)+'」配件节点'):'节点')+'；节点会沿用分区与管路页的同一份节点数据，配件计数自动进材料清单。按 Esc 退出。');
   }
 
   /* 分区网格交点数上限：nearest() 每帧对全部候选做一次投影，
@@ -1307,7 +1371,15 @@
          displayLat/displayLng 仅为兼容旧快照保留字段（不再参与命中）。 */
       out.items.push({lat:lat,lng:lng,displayLat:isFinite(Number(n.displayLat))?Number(n.displayLat):lat,
         displayLng:isFinite(Number(n.displayLng))?Number(n.displayLng):lng,atM:isFinite(atM)?atM:0,
-        label:(n.autoValve?'阀门节点 ':'施工节点 ')+String(n.id||'')+' · '+String(n.pid||'')+' · 桩号 '+(Math.round((isFinite(atM)?atM:0)*10)/10)+'m',
+        /* [v1143 需求②] 提示带配件摘要（fittings 随 v1143 发布快照透传；旧快照无字段
+           ⇒ 摘要空串，行为不变）。键名顺序与 tl-nodes FITS 一致。 */
+        label:(function(){
+          var ft=n.fittings,FITS_ORDER=[['tee','三通'],['valve','阀门'],['elbow45','45°弯头'],['elbow90','90°弯头'],['reducer','变径']],parts=[];
+          if(ft&&typeof ft==='object'&&!Array.isArray(ft)){
+            FITS_ORDER.forEach(function(p){ var c=Number(ft[p[0]])||0; if(c>0)parts.push(p[1]+'×'+c); });
+          }
+          return (n.autoValve?'阀门节点 ':'施工节点 ')+String(n.id||'')+(parts.length?('（'+parts.join('、')+'）'):'')+' · '+String(n.pid||'')+' · 桩号 '+(Math.round((isFinite(atM)?atM:0)*10)/10)+'m';
+        })(),
         nodeId:String(n.id||''),pid:String(n.pid||''),stale:!!net.needsReplan,
         autoValve:!!n.autoValve,valveKey:n.valveKey?String(n.valveKey):null});
     });
@@ -1782,7 +1854,15 @@
   var reservoirBtn=document.getElementById('btnPlaceReservoir');
   if(reservoirBtn)reservoirBtn.onclick=function(){setReservoirPlaceMode(!reservoirPlaceMode);};
   var nodeBtn=document.getElementById('btnPlaceNode');
-  if(nodeBtn)nodeBtn.onclick=function(){setNodePlaceMode(!nodePlaceMode);};
+  /* [v1143 需求②] 点按钮=弹下拉菜单（节点/三通/弯头90°/45°弯头/阀门/变径）；
+     放置中再点按钮=退出（原「再点一次退出」语义保留）。stopPropagation 防 document
+     级关闭监听把刚弹出的菜单立即收掉。 */
+  if(nodeBtn)nodeBtn.onclick=function(ev){
+    if(ev&&ev.stopPropagation)ev.stopPropagation();
+    if(nodePlaceMode){setNodePlaceMode(false);return;}
+    hideNodeFitMenu();
+    showNodeFitMenu();
+  };
   var finishTrunkBtn=document.getElementById('btnFinishTrunk');
   if(finishTrunkBtn)finishTrunkBtn.onclick=function(){commitTrunkDraft();};
   var undoTrunkBtn=document.getElementById('btnUndoTrunk');
@@ -2666,8 +2746,12 @@
   }
   document.addEventListener('keydown', function(e){
     if(e.defaultPrevented) return;
-    if(e.key==='Escape'&&nodePlaceMode&&mapSectionVisible()){
-      setNodePlaceMode(false);tip('已退出施工节点绘制。');e.preventDefault();return;
+    if(e.key==='Escape'&&mapSectionVisible()){
+      /* [v1143 需求②] 菜单开着：Esc 只收菜单；放置中：Esc 退出放置（原行为）。 */
+      if(nodeFitMenu&&nodeFitMenu.style.display!=='none'){hideNodeFitMenu();e.preventDefault();return;}
+      if(nodePlaceMode){
+        setNodePlaceMode(false);tip('已退出施工节点绘制。');e.preventDefault();return;
+      }
     }
     /* [v834] 撤销 / 重做必须先于「带修饰键就早退」那一行，否则永远进不来。
        ★ 输入框里**不接管**：那里 Ctrl+Z 是浏览器原生的文本撤销，抢过来用户就打不了字，

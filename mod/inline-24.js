@@ -356,8 +356,10 @@
         var r=(typeof window.computeThreeLevel==='function')?window.computeThreeLevel():null;
         var pl=(r&&typeof window.tlFigParamLines==='function')?window.tlFigParamLines(r):null;
         function f1(v){ var n=Number(v); return (v!==null&&v!==undefined&&v!==''&&isFinite(n))?n.toFixed(1):'—'; }
-        var odM=pl?pl.ods.main:(r&&r.mainPipe?r.mainPipe.od:'—');
-        var odB=pl?pl.ods.branch:(r&&r.branchPipe?r.branchPipe.od:'—');
+        /* [v1143] 管径显示改 odsTxt 档位区间口径（混合改径显「110~160」而非加权均值
+           130.8 假规格；单一档/无改径输出与旧口径一致）。ods 数值口径保留给材料清单等。 */
+        var odM=pl?pl.odsTxt.main:(r&&r.mainPipe?r.mainPipe.od:'—');
+        var odB=pl?pl.odsTxt.branch:(r&&r.branchPipe?r.branchPipe.od:'—');
         var lM=pl?pl.lens.main:(r?r.mainLenUsed:null);
         var lB=pl?pl.lens.branch:(r?r.branchLenUsed:null);
         html='<div>主管 Ø '+odM+' mm · '+f1(lM)+' m</div>'

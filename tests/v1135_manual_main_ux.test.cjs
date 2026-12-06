@@ -30,7 +30,7 @@ function ok(name, fn) {
 console.log('[v1135_manual_main_ux]');
 
 ok('吸附预览与落点同函数同容差：mousemove 算 hoverSnap=ppSnapValveAt(…,2)', () => {
-  assert.ok(pe.includes("ppState.hoverSnap=ppState.mode==='manualMain'?ppSnapValveAt(ppState.mouseWorld,2):null;"), 'mousemove 未走与落点同一个吸附函数');
+  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapValveAt(ppState.mouseWorld,2):null"), 'mousemove 未走与落点同一个吸附函数');
   assert.ok(pe.includes('hoverSnap:null,   /* [v1135]'), 'ppState 初值缺 hoverSnap');
   assert.ok(/ppState\.hoverCut=null;\s*\n?\s*ppState\.hoverSnap=null;/.test(pe), 'ppSetMode 未清 hoverSnap');
 });
@@ -68,7 +68,7 @@ ok('右键撤点同步撤吸附记录（currentSnap 与 currentLine 同长）', 
 
 ok('进入模式提示 + crosshair 光标 + 段长/总长提示', () => {
   assert.ok(pe.includes("if(mode==='manualMain'&&typeof tip==='function')tip('手绘主管：依次点击画布落点"), '进入模式 tip 缺失');
-  assert.ok(/ppState\.mode==='manualMain'\?'crosshair':'grab'/.test(pe), 'crosshair 光标缺失');
+  assert.ok(/ppState\.mode==='manualMain'\?'crosshair':\(ppState\.mode==='editMain'\?'default':'grab'\)/.test(pe), 'crosshair 光标缺失');
   assert.ok(/\(ppState\.mode==='main'\|\|ppState\.mode==='branch'\|\|ppState\.mode==='subbranch'\|\|ppState\.mode==='manualMain'\)/.test(pe), '长度提示未覆盖 manualMain');
 });
 
