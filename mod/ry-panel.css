@@ -498,6 +498,14 @@ body.ry-tool :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-to
    本例外的只有黑底计算式条 #ppCalcDetail（结果展示，保留 10~11.5px 层次）。 */
 :is(#pipePlanSection,#grPipeSection,
     #ryCadSide [data-pp="pipePlanSection"],#ryCadSide [data-pp="grPipeSection"]) .pp-side .pp-plan-label{ font-size:11px;line-height:1.3;color:var(--ry-s-600,#475569); }
+/* [v1142] .pp-plan-bar 自身 13px（style-01.css 主区口径）漏进工具栏：「面积成组」等
+   行内直接文字继承 13px，比同栏 11px 正文大两级、与顶部导航栏（13px）持平——
+   用户口径「工具栏文字不能大于导航栏」，且窄栏里 13px 混在 11px 正文里很突兀。
+   作用域=整个 #ryCadSide（该行经 ry-cad-toolbar 搬进 #ryCadGrpDemo，不在 .pp-side
+   里，按容器压会漏）。行内文字压回 11px 与 .pp-plan-label 同级；input/select 已有
+   11px/12px 专属规则不受影响。 */
+#ryCadSide .pp-plan-bar{ font-size:11px; }
+#ryCadSide .pp-plan-item{ font-size:11px; }
 :is(#pipePlanSection,#grPipeSection,
     #ryCadSide [data-pp="pipePlanSection"],#ryCadSide [data-pp="grPipeSection"]) .pp-side .pp-plan-val{
   font-size:11px;font-weight:400;color:var(--ry-s-800,#1e293b);   /* [v609] 600→400：用户 2026-10-20「4.44 那个数值不用加粗」，层级改由字色承担 */
