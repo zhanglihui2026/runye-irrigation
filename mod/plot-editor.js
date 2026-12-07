@@ -4642,7 +4642,24 @@
     var oldMainPipes=ppState.mainPipes;
     /* [v1133 二期·手绘主管] 自动重算只覆盖自动生成的管线；手绘条目（manualMeta 注册）
        先摘出，接回到新管线之后并按阀门锚点重锚跟随。pipeIds 全量重编 ⇒ 注册表旧 key
-       全部作废，按接回位置的新 pipeId re-map（key=pipeId，JSON 安全）。 */
+       全部作废，按接回位置的新 pipeId re-map（key=pipeId，JSON 安全）。
+       [v1145 需求① 用户实测反馈「我调整了分区面积，结果我原来的手绘主管就乱了，
+       按说分区面积调整之后，手绘的主管应该清空才对」] 清空时机前移到重排本身：
+       分区签名（去 mainRot）与手绘主管收线基准不同 ⇒ 面积/区块数/角度已变化，
+       刚体「旋转+平移」重锚跟随在阀门整体重排后必然错位（=用户看到的「乱」），
+       此刻直接清空手绘主管（含挂管节点/遮蔽键）+toast 提示重画，不再保留；
+       签名相同（主管转向 ∥/⊥、仅管线几何重生成）才保留重锚跟随。
+       window.__ppManualClearedByRegen 供「更新管路」回执换清空口径（消费即清零）。 */
+    var __manualSigCur=(typeof ppManualZoneSigCur==='function')?ppManualZoneSigCur():null;
+    var __manualSigStale=ppManualCount()>0&&ppManualZoneSigBase&&__manualSigCur&&__manualSigCur!==ppManualZoneSigBase;
+    if(__manualSigStale){
+      var __nCleared=ppClearManualMainsAll();
+      try{ window.__ppManualClearedByRegen=__nCleared; }catch(eFlag1){}
+      try{
+        if(typeof window.atShowToast==='function')window.atShowToast('分区参数（面积/区块数/角度）已变化：原 '+__nCleared+' 条手绘主管已自动清空，请在地图上重新绘制');
+        else if(typeof tip==='function')tip('分区参数已变化：原 '+__nCleared+' 条手绘主管已自动清空，请重新绘制');
+      }catch(eToast1){}
+    }
     var __savedManualMain=[],__savedManualMetaVals=[];
     (ppState.mainPipes||[]).forEach(function(l,i){
       if(l&&ppIsManualMainAt(i)){ var __oid=ppMainPipeIdAt(i); __savedManualMain.push(l); __savedManualMetaVals.push(__oid!=null?(ppState.manualMeta||{})[__oid]:null); }
@@ -4788,19 +4805,13 @@
       return false;
     }
     ppAutoRegenFailSig=null;          /* 手动成功即解除冷却，后续自动链恢复 */
-    /* [v1143 需求①] 分区参数变化检测（触发时机=用户拍板的「点击更新管路之后」）：
-       当前分区签名去 mainRot 后与手绘主管收线基准不同 ⇒ 分区面积/区块数/角度等
-       已变化 ⇒ 手绘主管自动清空（v1138 后主管一律手绘，节点随管清）+回执提示重画；
-       未变化 ⇒ 保留（ppAutoGeneratePipes 内已按阀门重锚跟随）并规范化基准。 */
-    var __clearedManual=0;
+    /* [v1145 需求①] 清空判定已下沉到 ppAutoGeneratePipes（重排入口，自动链同样生效——
+       用户实测「调整分区面积后手绘主管乱了」：面积变化下刚体重锚必然错位，重排时
+       就该清空，不等点更新管路）。这里只消费清空标志换回执口径，并规范化基准。 */
+    var __clearedManual=Number(window.__ppManualClearedByRegen)||0;
+    try{ window.__ppManualClearedByRegen=0; }catch(eFlag2){}
     try{
-      var __sigNow=ppManualZoneSigCur();
-      if(ppManualCount()>0&&ppManualZoneSigBase&&__sigNow&&__sigNow!==ppManualZoneSigBase){
-        __clearedManual=ppClearManualMainsAll();
-        ppRender();
-      }else if(ppManualCount()>0){
-        ppManualZoneSigBase=__sigNow;
-      }
+      if(__clearedManual<=0&&ppManualCount()>0)ppManualZoneSigBase=ppManualZoneSigCur();
     }catch(eSig1){ }
     /* [v1114 实测修复] 手动重排后同步刷新三级图层：tlAutoGenerate 原本只挂在
        400ms 防抖自动链的尾部（本文件 ppRender 尾部定时器路径），「更新管路」与

@@ -69,9 +69,13 @@ ok(/if\(ppState\.hiddenPipes&&ppState\.hiddenPipes\.main\)ppState\.hiddenPipes\.
 has(pe, 'var ppManualZoneSigBase=null;', 'C7 基准变量');
 has(pe, 'function ppManualZoneSigCur(){', 'C7 签名函数');
 ok(/String\(s\)\.replace\(\/\\\|mainRot=\[01\]\$\/,''\)/.test(pe), 'C7 去 mainRot（主管转向不算分区参数变化）');
-ok(/ppManualCount\(\)>0&&ppManualZoneSigBase&&__sigNow&&__sigNow!==ppManualZoneSigBase/.test(pe), 'C8 ppUpdatePipesNow 签名对比');
-ok(/__clearedManual=ppClearManualMainsAll\(\);/.test(pe), 'C8 变化即清');
-ok(/ppManualZoneSigBase=ppManualZoneSigCur\(\);\s*$|ppManualZoneSigBase=ppManualZoneSigCur\(\);\s*\/\*\s*\[v1143 需求①\]/m.test(pe), 'C8 收线处记录基准');
+/* [v1145 口径移交] 清空判定下沉到 ppAutoGeneratePipes（用户实测：改分区面积后手绘主管
+   被刚体重锚跟到错位=「乱」——清空时机前移到重排本身，不等点更新管路） */
+ok(/__manualSigStale=ppManualCount\(\)>0&&ppManualZoneSigBase&&__manualSigCur&&__manualSigCur!==ppManualZoneSigBase/.test(pe), 'C8 重排入口签名对比（去 mainRot）');
+ok(/if\(__manualSigStale\)\{\s*\n\s*var __nCleared=ppClearManualMainsAll\(\);/.test(pe), 'C8 变化即清（重排时）');
+ok(/window\.__ppManualClearedByRegen=__nCleared;/.test(pe), 'C8 清空标志供回执消费');
+ok(/var __clearedManual=Number\(window\.__ppManualClearedByRegen\)\|\|0;/.test(pe), 'C8 ppUpdatePipesNow 消费标志');
+ok(/ppManualZoneSigBase=ppManualZoneSigCur\(\);/.test(pe), 'C8 收线处记录基准');
 has(pe, "ppRegenReceipt=(__clearedManual>0)", 'C8 清空回执换口径');
 has(pe, "var __clrNote=(__clearedManual>0)?('分区参数已变化：原 '+__clearedManual+' 条手绘主管已自动清空", 'C8 toast 提示');
 
