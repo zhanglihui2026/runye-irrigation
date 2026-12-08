@@ -1554,14 +1554,17 @@
          ★ 四个选项保留原 id（#tlWsFitTee/#tlWsFitElbow/#tlWsFitValve/#tlWsFitNode）——
            页面接线（mod/inline-24.js FIT_BTNS）与 verify_ry_tool 字面零改动；
            阀门随本次整合恢复（v824 曾因「与分区组阀门重复」删除，当时那条路径是死键，
-           现在菜单内由用户显式选择，语义清晰不再重复）。 -->
+           现在菜单内由用户显式选择，语义清晰不再重复）。
+         ★ 口径（tl-workspace.js 红线，别在文案里许愿）：四类配件插入都只写共享 AE/EP 层
+           ——图面标注，不进水力计算、不进材料清单；进工程量的是「节点」面板里勾选的配件
+           （RyMaterialAudit.nodeFittingBuckets 读 RyTlNodes）。 -->
     <span class="tl-ws-fitmenu-wrap">
       <button class="tl-ws-btn" id="tlWsFitMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="配件 ▾ · 点本按钮向下展开菜单，选择三通/弯头/阀门/节点后再点管线即在该处插入（弯头自动吸附最近拐角/端头）">配件 ▾</button>
     </span>
     <div class="tl-ws-fitmenu" id="tlWsFitMenuList" role="menu" aria-label="配件选择" hidden>
       <button class="tl-ws-fitmenu-item" id="tlWsFitTee" type="button" role="menuitem" aria-pressed="false" data-fit="tee" title="三通：选择后点管线上的位置即插入（自动/手工管线都支持）">三通</button>
       <button class="tl-ws-fitmenu-item" id="tlWsFitElbow" type="button" role="menuitem" aria-pressed="false" data-fit="elbow" title="弯头：选择后点击管线，自动吸附到最近的拐角/端头">弯头</button>
-      <button class="tl-ws-fitmenu-item" id="tlWsFitValve" type="button" role="menuitem" aria-pressed="false" data-fit="valve" title="阀门：选择后点管线上的位置即插入，阀门符号计入材料清单">阀门</button>
+      <button class="tl-ws-fitmenu-item" id="tlWsFitValve" type="button" role="menuitem" aria-pressed="false" data-fit="valve" title="阀门：选择后点管线上的位置即插入（自动/手工管线都支持）">阀门</button>
       <button class="tl-ws-fitmenu-item" id="tlWsFitNode" type="button" role="menuitem" aria-pressed="false" data-fit="node" title="节点（配件组合）：选择后点管线即插入节点圆点；点节点弹面板勾选配件组合（三通/阀门/45°弯头/90°弯头/变径），两节点可连线，配件按数量计入工程量">节点（配件组合）</button>
     </div>
     <button class="tl-ws-btn" id="tlLineBtn" type="button" aria-pressed="false" onclick="RyTlWs.toggleLineMode()" title="划线（新增）：进入后在节点圆点(N-##)上按住，拖到另一节点松手即生成连接线（自动吸附节点，不区分主管/支管/总管）；松手后弹出管径面板选直径；再点本按钮或 Esc 退出">划线</button>
