@@ -1104,6 +1104,8 @@
     /* 自动分区位置也作为成员设计快照保存。重新成组后按当前成员尺寸重建签名，
        让原有的内部切割线位置优先于组级外框重新计算出来的默认网格。 */
     ppApplySavedPartitionCuts();
+    /* [v1150] 块/存档应用入口洗旧自动主管（组态逐块切换、canonical 投影回流同款） */
+    try{ ppSanitizeLegacyMains(); }catch(eSan1){ }
   }
   function ppBlankSlot(polyPts){
     return {
@@ -2157,6 +2159,54 @@
     ppManualZoneSigBase=null;
     return n;
   }
+  /* [v1150 存档入口洗主管（用户「一直没改对」收口）] v1138 退役自动主管此前只落到
+     「生成不产（out.main=[]）+ 绘制/水位/材料消费过滤」；存档加载（ppSetState /
+     ppApplySlot）与组态 canonical 投影仍把旧自动主管原样载入 ppState——画面蓝线、
+     重排回执「主管 4」、材料/水力残留都从这两个入口进来（消费端逐处拦截治不干净）。
+     本函数在**数据入口**统一洗：mainPipes 只留 manualMeta 注册条目（无注册=旧自动
+     主管，丢弃）；pipeIds.main 重建、meta 按新 id 重挂（与重排接回同款 re-map）；
+     主管遮蔽键清空（旧 m* 键与新线不再对应）；m* 挂管节点过滤。返回清除条数
+     （0=全合规未动，保证幂等）。 */
+  function ppSanitizeLegacyMains(){
+    var mains=ppState.mainPipes||[];
+    if(!mains.length)return 0;
+    var meta=ppState.manualMeta||{},ids=(ppState.pipeIds&&ppState.pipeIds.main)||[];
+    var keep=[],keepMeta=[];
+    for(var i=0;i<mains.length;i++){
+      var l=mains[i];
+      if(!l||!l.length)continue;
+      var id=String(ids[i]||''),mm=id?meta[id]:null;
+      if(!mm)continue;                       /* 无手绘注册 = 旧自动主管 */
+      keep.push(l);keepMeta.push(mm);
+    }
+    if(keep.length===mains.length)return 0;  /* 全合规：幂等不动 */
+    var nCleared=mains.length-keep.length;
+    ppState.mainPipes=keep;
+    ppState.pipeIds.main=[];
+    ppState.manualMeta={};
+    ppEnsurePipeIds('main');
+    keep.forEach(function(l,k){
+      var nid=ppMainPipeIdAt(k);
+      if(nid!=null&&keepMeta[k])ppState.manualMeta[nid]=keepMeta[k];
+    });
+    /* 主管身份键全量重编：旧遮蔽键（m*）与新管线失配，整组清空更安全 */
+    if(ppState.hiddenPipes&&ppState.hiddenPipes.main)ppState.hiddenPipes.main={};
+    ppState.couplerNodes=(ppState.couplerNodes||[]).filter(function(nd){
+      return !/^m[1-9][0-9]*$/.test(String((nd&&nd.pipeKey)||''));
+    });
+    return nCleared;
+  }
+  /* 显式「清空全部主管」入口（用户维护动作）：清空手绘注册 + 旧自动主管残留 +
+     主管遮蔽键 + 挂管节点，回执提示条数。暴露给工具栏按钮与排障探针。 */
+  window.ppClearAllMainsNow=function(){
+    var before=(ppState.mainPipes||[]).length;
+    ppClearManualMainsAll();
+    try{ ppRender(); }catch(eR0){}
+    try{ ppRefreshMaterials(); }catch(eR1){}
+    try{ if(typeof window.ppRefreshDiagramIfVisible==='function')window.ppRefreshDiagramIfVisible(); }catch(eR2){}
+    if(typeof window.atShowToast==='function')window.atShowToast('已清空全部主管 '+before+' 条（含旧存档遗留），可在图上重新手绘');
+    return before;
+  };
   /* ═══ [v1143 需求 D 用户原话「顶部工具栏增加 主管编辑按钮，手绘的主管可以手动编辑」] ═══
      editMain 模式：每条手绘主管（注册表条目）显示顶点手柄，拖动手柄调整折线。
      · 命中：手柄圆心与鼠标的**显示像素**距离 ≤10px（缩放无关手势，与 trunkDistPx 同原则）。
@@ -4899,6 +4949,20 @@
       ppUpdatePipesNow();
     });
   })();
+  /* [v1150] 「清空主管」维护按钮（绑定判空，v804 同款坑防护） */
+  (function(){
+    var btnClear=document.getElementById('ppClearAllMains');
+    if(!btnClear)return;
+    btnClear.addEventListener('click',function(){
+      var n=(ppState.mainPipes||[]).length;
+      if(!n){ if(typeof window.atShowToast==='function')window.atShowToast('图上没有主管可清空'); return; }
+      ppPushHistory();            /* 可撤销 */
+      window.ppClearAllMainsNow();
+      ppUpdateAutoPipeButton();
+      if(typeof updatePlan==='function')updatePlan();
+      ppUpdateTransform();
+    });
+  })();
   /* [v804 取消「重新分区」按钮] 分区角度输入/↻+90° 均实时自动重算（ppApplyZoneAngle），
      手动驱动按钮冗余，按钮已删（index.html）。此处原 click 绑定无判空，必须随按钮
      一起移除，否则脚本加载即抛 TypeError 断掉整个编辑器初始化。
@@ -6842,6 +6906,9 @@
     ppEnsurePipeIds('branch');
     ppEnsurePipeIds('subbranch');
     ppNormalizeHiddenPipes();
+    /* [v1150] 存档入口洗旧自动主管：只留带手绘注册的条目（无注册=旧存档遗留/投影回流），
+       画面/统计/材料从载入即干净——不再依赖用户点「更新管路」或逐消费端过滤。 */
+    try{ ppSanitizeLegacyMains(); }catch(eSan0){ }
     ppUpdatePickResult(null);
     ppUpdateLegend(false);
     ppState.lineDrawMode=saved.lineDrawMode==='ortho'?'ortho':'free';
