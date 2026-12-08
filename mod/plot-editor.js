@@ -2147,6 +2147,33 @@
      注册表（manualMeta）+主管折线（mainPipes）+pipeIds.main+挂主管节点
      （couplerNodes 的 pipeKey 全为 m*，v913 接驳节点只挂主管）+主管遮蔽键一并清。
      返回清除的手绘主管条数。 */
+  /* [v1151 用户要求「点击清空主管按钮之后，主管上的节点也应同步清除」] 主管删除后
+     挂在其上的节点/配件必须一起走——否则图上留下孤立的三通/弯头/阀门符号（数据在
+     RyTlNodes/AE 里仍按 main-N 挂载，管线消失就成「无主符号」）。清两套：
+     ① 三级节点 RyTlNodes（含 v1131 自动阀门节点）：pid=main-N 全部 removeNode
+        （函数内部级联删关联连线 links）；② 图面配件 AE.fits：pid=main-N 全部
+        removeFitting。都按 pid 判定，front/branch 不受影响。返回 {nodes,fits} 条数。 */
+  function ppClearMainAttachedNodes(){
+    var nN=0,nF=0;
+    try{
+      var TN=window.RyTlNodes;
+      if(TN&&typeof TN.list==='function'&&typeof TN.removeNode==='function'){
+        (TN.list()||[]).filter(function(nd){return /^main-\d+$/.test(String((nd&&nd.pid)||''));})
+          .forEach(function(nd){ try{ if(TN.removeNode(nd.id))nN++; }catch(eN0){} });
+      }
+    }catch(eN1){ try{ console.warn('[ppClearMains] 节点清理失败',eN1); }catch(eN2){} }
+    try{
+      var AE=window.RyTlAutoEdits;
+      if(AE&&typeof AE.fitsList==='function'&&typeof AE.removeFitting==='function'){
+        (AE.fitsList()||[]).filter(function(f){return /^main-\d+$/.test(String((f&&f.pid)||''));})
+          .map(function(f){return f.id;})
+          .forEach(function(id){ try{ if(AE.removeFitting(id))nF++; }catch(eF0){} });
+      }
+    }catch(eF1){ try{ console.warn('[ppClearMains] 配件清理失败',eF1); }catch(eF2){} }
+    return {nodes:nN,fits:nF};
+  }
+  /* 清空主管（手绘注册 + 旧存档遗留 + 主管遮蔽键 + 接驳节点 + 挂管节点/配件）。
+     返回清除的手绘主管条数；节点/配件条数挂在 window.__ppClearedMainNodes 供回执读。 */
   function ppClearManualMainsAll(){
     var n=ppManualCount();
     ppState.mainPipes=[];
@@ -2156,6 +2183,9 @@
       return nd && !/^m[1-9][0-9]*$/.test(String(nd.pipeKey||''));
     });
     if(ppState.hiddenPipes&&ppState.hiddenPipes.main)ppState.hiddenPipes.main={};
+    /* [v1151] 挂管节点/配件同步清除（用户要求）：主管没了，main-* 符号一并走 */
+    var pr=ppClearMainAttachedNodes();
+    try{ window.__ppClearedMainNodes={nodes:pr.nodes,fits:pr.fits}; }catch(eRec){}
     ppManualZoneSigBase=null;
     return n;
   }
@@ -2197,14 +2227,21 @@
     return nCleared;
   }
   /* 显式「清空全部主管」入口（用户维护动作）：清空手绘注册 + 旧自动主管残留 +
-     主管遮蔽键 + 挂管节点，回执提示条数。暴露给工具栏按钮与排障探针。 */
+     主管遮蔽键 + 接驳节点 + 挂管节点/配件（v1151），回执提示条数。暴露给工具栏按钮。 */
   window.ppClearAllMainsNow=function(){
     var before=(ppState.mainPipes||[]).length;
     ppClearManualMainsAll();
+    var clr=window.__ppClearedMainNodes||{nodes:0,fits:0};
+    try{ window.__ppClearedMainNodes=null; }catch(eClr){}
+    /* 三级快照同步（v1151）：与「更新管路」同款完整刷新（简图 + tlAutoGenerate 按
+       ppShare=有效集重建 dd.mainPipes + 结果栏），否则克隆底图仍画旧主管、节点层残留。 */
+    try{ ppRefreshTLAfterCuts(); }catch(eTL0){}
     try{ ppRender(); }catch(eR0){}
     try{ ppRefreshMaterials(); }catch(eR1){}
-    try{ if(typeof window.ppRefreshDiagramIfVisible==='function')window.ppRefreshDiagramIfVisible(); }catch(eR2){}
-    if(typeof window.atShowToast==='function')window.atShowToast('已清空全部主管 '+before+' 条（含旧存档遗留），可在图上重新手绘');
+    var msg='已清空全部主管 '+before+' 条';
+    if(clr.nodes||clr.fits)msg+='、挂管节点 '+clr.nodes+' 个、配件 '+clr.fits+' 个';
+    msg+='（可撤销），可在图上重新手绘';
+    if(typeof window.atShowToast==='function')window.atShowToast(msg);
     return before;
   };
   /* ═══ [v1143 需求 D 用户原话「顶部工具栏增加 主管编辑按钮，手绘的主管可以手动编辑」] ═══
