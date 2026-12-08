@@ -81,8 +81,8 @@ ok('旋转只改主管：滴灌带/支管生成代码路径未动（tapeAxisOf�
 ok('切割签名追加 |mainRot=1 ⇒ 切换即触发自动重算与旧代警示', () => {
   assert.ok(pe.includes("+'|pipeEnds=zone-edge-v1|pipeFrame=rotated-zone-v2'+(ppState.mainDirRot?'|mainRot=1':'');"), '签名未含 mainRot');
 });
-ok('快捷条新按钮 #ppMainDirBtn 存在且绑定判空（v804 同款坑防护）', () => {
-  assert.ok(read('index.html').includes('id="ppMainDirBtn"'), 'index.html 缺按钮');
+ok('自动主管转向入口已取消，历史绑定仍判空', () => {
+  assert.ok(!read('index.html').includes('id="ppMainDirBtn"'), '旧自动主管转向按钮仍在');
   assert.ok(/var btn=document\.getElementById\('ppMainDirBtn'\);\n    if\(!btn\)return;/.test(pe), '绑定未判空');
   assert.ok(pe.includes("btn.textContent=rot?'主管⊥支管':'主管∥支管';"), '按钮文案未随状态切换');
   assert.ok(pe.includes('ppUpdatePipesNow();       /* 确定性重排 + 常驻回执，不推地图 */'), '切换未走确定重排路径');

@@ -22,10 +22,10 @@ const live = strip(src);
 test('① 空结果保护：重建一根不剩时按失败处理，清空自动管线（v1057 M13 反转）', () => {
   assert.ok(live.includes('var prevMainCount=(ppState.mainPipes||[]).length;'),
     '重建前必须记录原主管数量');
-  assert.ok(live.includes("if(!r2.main.length && !r2.branch.length && prevMainCount>0)"),
-    '空结果守卫必须存在（主/支管全空且原有管线非零）');
+  assert.ok(live.includes("if(!r2.branch.length && prevMainCount>0)"),
+    '空结果守卫必须存在（自动支管全空且原有管线非零）');
   /* 守卫内必须丢弃历史 + 清空自动管线 + 显式 alert + return false */
-  const guardPos = live.indexOf("if(!r2.main.length && !r2.branch.length && prevMainCount>0)");
+  const guardPos = live.indexOf("if(!r2.branch.length && prevMainCount>0)");
   const guardSeg = live.slice(guardPos, guardPos + 900);
   assert.ok(guardSeg.includes('ppDiscardLatestHistoryEntry()'), '必须丢弃本次历史');
   assert.ok(guardSeg.includes('ppState.mainPipes=[];ppState.branchPipes=[];ppState.subBranchPipes=[];'),

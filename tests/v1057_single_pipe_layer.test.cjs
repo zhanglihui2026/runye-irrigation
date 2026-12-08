@@ -37,7 +37,7 @@ function ok(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } el
   ok('支管绘制并入三级遮蔽态 __tlHidBranch', /!ppIsPipeHidden\('branch',idx\)&&!__tlHidBranch\[idx\]/.test(pe));
   /* [v1133 口径移交] 灰虚线循环改用 ppMainPipeDimmed 统一口径（自动主管 __auto_all
      与单条遮蔽同走灰虚线；手绘条目不在灰虚线层），__tlHidMain 并入语义不变。 */
-  ok('遮蔽灰虚线循环并入 __tlHid（main）', /ppMainPipeDimmed\(l,idx\)\|\|__tlHidMain\[idx\]\)ppDrawLine/.test(pe));
+  ok('旧自动主管灰虚线不再绘制', !/ppMainPipeDimmed\(l,idx\)\|\|__tlHidMain\[idx\]\)ppDrawLine/.test(pe));
 
   console.log('— ② 渲染消费 AE 覆盖（渲染口径）—');
   ok('同代守卫：dd.mainPipes.length 与二级一致才消费', /dd\.mainPipes\.length!==\(ppState\.mainPipes\|\|\[\]\)\.length\)return;/.test(pe));
