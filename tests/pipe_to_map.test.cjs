@@ -91,6 +91,10 @@ test('⑧ 角度输入只做轻量预览，不再置脏管线重建（v1051 数�
     '输入预览仍保持轻量，不在每个键入事件提交设计事务');
 });
 
+/* [v1153 口径移交] 原用例用「canonical 里塞一条 runtime 完全没有的主管」来证明 network 防线非空转。
+   但 v1153 起这类**无注册**主管被判定为 v1138 之前的旧版自动主管残留（v1150 加载即洗），
+   比对前两侧一并剔除（否则旧存档改任一分区参数都被 fail-closed 拦下并清空管线，用户实测弹窗）。
+   防线改为只对**手绘主管**（运行时 manualMeta 有注册）生效 ⇒ 本用例把漂移的那条换成已注册的 m1。 */
 test('⑨ 分区预像漂移可由当前角度提交修复，管网预像漂移仍拒绝', () => {
   const vm = require('node:vm');
   const ctx = { console, JSON };
@@ -102,7 +106,9 @@ test('⑨ 分区预像漂移可由当前角度提交修复，管网预像漂移�
   const commit = i12.slice(i12.indexOf('window.ryCommitSinglePlotL2Snapshot='), i12.indexOf('function singlePlotCanonical('));
   vm.runInContext(commit, ctx);
   const poly = [{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}];
-  const before = {polyPts:poly,zoneAngleDeg:2,mainPipes:[]};
+  const before = {polyPts:poly,zoneAngleDeg:2,mainPipes:[],
+    /* [v1153] m1 是运行时的手绘主管注册：canonical 侧同 id 的主管仍在防线内 */
+    pipeIds:{main:['m1'],branch:[],subbranch:[]},manualMeta:{m1:{anchors:[],points:[]}}};
   const after = {polyPts:poly,zoneAngleDeg:2,mainPipes:[[{x:0,y:20},{x:100,y:20}]]};
   const seed = ctx.RyDrawingDesignLegacyAdapter.fromProjectSnapshot(
     {currentPlotId:'p',measuredPolygon:poly,pipePlan:before},
@@ -116,6 +122,7 @@ test('⑨ 分区预像漂移可由当前角度提交修复，管网预像漂移�
   assert.equal(ctx.__runyeSingleCanonicalDesign.plots[0].network.mainPipes.length, 1);
   ctx.__runyeSingleCanonicalDesign = JSON.parse(JSON.stringify(seed.design));
   ctx.__runyeSingleCanonicalDesign.plots[0].network.mainPipes = [[{x:1,y:1},{x:2,y:2}]];
+  ctx.__runyeSingleCanonicalDesign.plots[0].network.ids.main = ['m1'];   /* [v1153] 有注册 ⇒ 仍拦 */
   assert.equal(ctx.ryCommitSinglePlotL2Snapshot(before, after), false);
   assert.match(ctx.__runyeSingleL2CommitFailure, /network/);
 });

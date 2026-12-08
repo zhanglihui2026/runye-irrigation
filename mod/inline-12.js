@@ -159,10 +159,41 @@
        用 partitionCuts 重建 ⇒ x=[]；保存链无手动线 ⇒ x=null）是保存→恢复 round-trip
        的表示差异，不算内容变化——否则档案恢复后每次 commit（旋转分区角度、生成管线）
        都被 fail-closed 拒绝且无用户提示（探针实测：管线几何原地不动、三级图不生成）。 */
-    function comparable(plot){
-      if(!plot) return '';
+    /* [v1153 用户实测弹窗「分区变化后自动布管未完成：当前画布与规范设计不一致：partition、network」]
+       根因：主管手绘化（v1138）后 network.mainPipes 有两种来源 —— 用户在图上手绘的（运行时
+       manualMeta 有注册）与旧版自动生成的（无注册，v1150 起**加载即洗掉**：ppSanitizeLegacyMains
+       同时重建 pipeIds.main、清 hiddenPipes.main）。旧存档的**规范设计**里仍留着那批自动主管
+       （adapter 只建模 mainPipes，不建模 manualMeta ⇒ round-trip 也带不出来），于是
+       preimage（运行时，已洗）与 canonical（未洗）在 network 上**恒**不一致 ⇒ 用户改任一
+       分区参数（角度/面积/数量）都被 fail-closed 拦下，还顺手把管线清空 —— 越改越空。
+       口径：比对前两侧都按**运行时注册表**（beforePlan.manualMeta）剔除无注册/已 stale 的主管，
+       并同步剔 pipeIds.main 与 hiddenPipes.main 键，保持三者对齐：
+         · 旧存档垃圾主管 → 两侧都剔光 ⇒ 自然相等，事务继续，canonical 随本次提交自我修复；
+         · 用户手绘主管 → 两侧都有注册 ⇒ 仍参与比对，并发改动防线不丢。 */
+    function dropUnregisteredMains(network,metaKeys){
+      var ids=(network.ids&&typeof network.ids==='object')?network.ids:null;
+      var idList=(ids&&Array.isArray(ids.main))?ids.main:[];
+      var src=Array.isArray(network.mainPipes)?network.mainPipes:[];
+      var keep=[],keepIds=[];
+      src.forEach(function(line,i){
+        var pid=String(idList[i]==null?'':idList[i]);
+        var mm=pid&&metaKeys?metaKeys[pid]:null;
+        if(pid&&mm&&typeof mm==='object'&&!mm.stale){keep.push(line);keepIds.push(idList[i]);}
+      });
+      network.mainPipes=keep;
+      if(ids)ids.main=keepIds;
+      var hid=network.hidden;
+      if(hid&&typeof hid==='object'&&hid.main&&typeof hid.main==='object'){
+        var allow={};keepIds.forEach(function(id){allow[String(id)]=1;});
+        Object.keys(hid.main).forEach(function(k){if(!allow[k])delete hid.main[k];});
+      }
+      return network;
+    }
+    function normalized(plot,metaKeys){
+      if(!plot) return null;
       var network=JSON.parse(JSON.stringify(plot.network||{}));
       delete network.level3Edits;
+      dropUnregisteredMains(network,metaKeys);
       var part=plot.partition?JSON.parse(JSON.stringify(plot.partition)):null;
       if(part&&part.cutSnap){
         ['x','y'].forEach(function(axis){
@@ -177,28 +208,38 @@
          not a reliable preimage guard for this single-tab L2 editor. Geometry,
          angle, mode, authored step overrides and network stay guarded. */
       if(part){part.xCuts=[];part.yCuts=[];part.cutSnap=null;}
-      return JSON.stringify({boundary:plot.geometry&&plot.geometry.boundary,partition:part,network:network});
+      return {boundary:plot.geometry&&plot.geometry.boundary,partition:part,network:network};
     }
     var before=importPlan(beforePlan), after=importPlan(afterPlan);
     if(!before||!before.ok||!after||!after.ok){
       window.__runyeSingleL2CommitFailure='L2导入失败：'+((before&&!before.ok&&before.error)||(after&&!after.ok&&after.error)||'无效地块边界');
       return false;
     }
-    if(comparable(design.plots[0])!==comparable(before.design.plots[0])){
-      var canonical=design.plots[0],runtime=before.design.plots[0];
+    /* 注册表取自**运行时 preimage**（ppGetState().manualMeta）——canonical 建模不到它 */
+    var liveMeta=(beforePlan&&beforePlan.manualMeta&&typeof beforePlan.manualMeta==='object'&&!Array.isArray(beforePlan.manualMeta))?beforePlan.manualMeta:{};
+    var canonicalNorm=normalized(design.plots[0],liveMeta),runtimeNorm=normalized(before.design.plots[0],liveMeta);
+    if(JSON.stringify(canonicalNorm)!==JSON.stringify(runtimeNorm)){
       var fields=['boundary','partition','network'];
       var changed=fields.filter(function(key){
-        var a=key==='boundary'?canonical.geometry.boundary:canonical[key];
-        var b=key==='boundary'?runtime.geometry.boundary:runtime[key];
-        if(key==='network'){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));delete a.level3Edits;delete b.level3Edits;}
-        return JSON.stringify(a)!==JSON.stringify(b);
+        return JSON.stringify(canonicalNorm?canonicalNorm[key]:null)!==JSON.stringify(runtimeNorm?runtimeNorm[key]:null);
       });
       /* Partition is rebuilt in the live editor as the angle and layout inputs
          change. This single-plot transaction owns that partition; reconcile it
          from afterPlan while keeping boundary and network preimage guards. */
       if(changed.some(function(key){return key!=='partition';})){
         window.__runyeSingleL2CommitFailure='当前画布与规范设计不一致：'+changed.join('、');
-        console.warn('[drawing-design] L2 preimage mismatch',window.__runyeSingleL2CommitFailure);
+        /* [v1153] 弹窗只报顶层字段（「partition、network」）对定位没用——旧版这行这条注释
+           帮不上任何忙。这里把 network 里真正不同的子键打到控制台：下次再有存档漂移，
+           看这一行就知道是 valves / branchPipes / ids / hidden 哪个字段在闹。 */
+        var diffKeys='';
+        try{
+          var cn=(canonicalNorm&&canonicalNorm.network)||{}, rn=(runtimeNorm&&runtimeNorm.network)||{};
+          var all=Object.keys(cn);
+          Object.keys(rn).forEach(function(k){if(all.indexOf(k)<0)all.push(k);});
+          diffKeys=all.filter(function(k){return JSON.stringify(cn[k])!==JSON.stringify(rn[k]);}).join('、');
+        }catch(eDiff){}
+        console.warn('[drawing-design] L2 preimage mismatch',window.__runyeSingleL2CommitFailure,
+          diffKeys?('network 差异子键：'+diffKeys):'');
         return false;
       }
     }
