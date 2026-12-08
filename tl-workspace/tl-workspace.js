@@ -1294,8 +1294,16 @@
   function drawFrontSegs(T, data, lm) { return drawFrontSegsEx(T, data, lm, ''); }
   /* mode：'' = 几何 + 长度标注（旧行为）；'geom' = 只出几何；'label' = 只出长度标注。
      v173：几何下沉到克隆底图（#tlWsFrontBase，主管/支管之下），而**标注留在覆盖层** ——
-     标注是「读」不是「图」，跟着下沉会被 5px 主管压住（它原先一直在最上层）。 */
+     标注是「读」不是「图」，跟着下沉会被 5px 主管压住（它原先一直在最上层）。
+     [v1148 显示退役（用户拍板「先退役显示层」）] 统一工作区不再渲染 front（自动寻路
+     总管路线）：主管/总管均已手绘化，这条自动路线在图面上没有存在意义（用户「已经
+     隐藏的自动总管是不是没意义了」）。恒返回空串 ⇒ ①克隆底图插回 #tlWsFrontBase
+     拿不到几何 → _fSank=false → 克隆里的 front 原生 path 保持 visibility:hidden（见
+     pipeBaseSVG 的 fNodes 隐藏）；②覆盖层不再补长度标注。**只退显示**：
+     front 的水力数据（AE 路线/遮蔽态/分段比例）、图纸简图（三级简图/系统图/施工图
+     输出走简图自己的渲染，不经本函数）与存档兼容全部不动。 */
   function drawFrontSegsEx(T, data, lm, mode) {
+    return '';   /* [v1148 显示退役] front 不再画线/标注；恢复显示=删除本行。 */
     var wantGeom = (mode !== 'label'), wantLabel = (mode !== 'geom');
     var epts = AE.effPts('front', data);
     if (!epts) return '';

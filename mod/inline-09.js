@@ -5695,19 +5695,10 @@ function tlAutoGenerate(options) {
   /* [v1017b 2026-11-08 用户拍板] 图面**不画**段总管（黑线/驳接点/未生成提示全部撤除）：
      用户看到黑线以为「已取消的自动总管回潮」。数据快照（下方 segTrunk IIFE）保留 ——
      segWorstPath / tlFrontLenUse / map-flow-demo 的扬程链依赖它；反投在线地图保留
-     （v878 用户要求 + tlSegAnchorIdx 驳接端判定读快照 seg 段）。 */
-  if (false && tlSegTrunkLoc) {
-    var sgD = '';
-    tlSegTrunkLoc.points.forEach(function (p, i) { var q = tsGrid(p.x, p.y); sgD += (i === 0 ? 'M' : 'L') + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ' '; });
-    parts.push('<path data-tlpipe="segTrunk" d="' + sgD + '" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
-    tlSegTrunkLoc.couplers.forEach(function (p, ci) {
-      var q = tsGrid(p.x, p.y);
-      parts.push('<rect data-tlseg-coupler="' + ci + '" x="' + (q.x - 4).toFixed(1) + '" y="' + (q.y - 4).toFixed(1) + '" width="8" height="8" fill="#ffffff" stroke="#111827" stroke-width="1.6"/>');
-      parts.push('<text data-tlseg-coupler-label="' + ci + '" x="' + (q.x + 7).toFixed(1) + '" y="' + (q.y + 3.5).toFixed(1) + '" font-size="9" fill="#111827" font-family="system-ui">驳接</text>');
-    });
-  }
-  /* 末尾渲染分支整体保留供一行恢复：把上面的 if(false) 改回 if(tlSegTrunkLoc)，并恢复
-     else if 的 lastError 提示（v873 口径）。 */
+     （v878 用户要求 + tlSegAnchorIdx 驳接端判定读快照 seg 段）。
+     [v1148 显示退役（用户拍板「先退役显示层」）] v1017b 的 if(false) 死块整体删除——
+     主管/总管均已手绘化，段总管图面渲染永久退役（git 历史可恢复 v873 口径渲染）。
+     tlSegTrunkLoc 计算（上方 try 块）与 segTrunk 数据快照不动：水力/演示/地图驳接照旧。 */
 
   // 手绘总管在在线地图（tlMapTrunkLen 收口进扬程）；干线（段总管）由本页自动生成并画在图面。
   // Draw main pipes (blue) — clipped to plot boundary
