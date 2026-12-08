@@ -66,6 +66,7 @@
     /* [v250] 「二级管路」改名「地块分区」、「三级管路编辑」改名「管路规划」（hash/id 不变，仅显示名变） */
     { id: 'zone-split',     label: '分区与管路',   hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1 },
     { id: 'pipe-layout',    label: '管路规划',     hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1 },
+    { id: 'mountain-plan',   label: '山地规划',     href: 'terrain/index.html',       pre: 1, feat: '', title: '独立打开山地园区、分区和管路绘制工作区' },
     /* [v949 2026-11-04 用户指令]「多地块规划」移到「分区与管路」之后、「智能规划」之前。
        实现方式：加 pre:1 进 pre 组。
        ★ 渲染顺序规则（本文件下面的 ITEMS.forEach）：带 pre 的项 insertBefore(marker)

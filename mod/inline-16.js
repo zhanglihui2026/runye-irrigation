@@ -1,5 +1,10 @@
 
 (function(){
+  /* 载荷自报 rmsMeters 与接收端 verifyFrame 计算结果的一致性容差：1 mm。
+     比 0.5 m 工程门槛小 3 个数量级，又远大于米级坐标在 IEEE-754 双精度下的
+     残差噪声与方案 JSON 里常见的 2~3 位小数舍入；只放行同一批控制点、同一
+     localToSource 算出的残差，手填或伪造的 rms 一律拒收。 */
+  var MOUNTAIN_RMS_TOLERANCE_M=0.001;
   function resolvePlotRef(d){
     if(!d || !d.ryPlotRef) return d;
     var ref=d.ryPlotRef;
@@ -49,6 +54,8 @@
     var sqm=p.sqm!=null?Number(p.sqm):(p.areaM2!=null?Number(p.areaM2):Number(ref.areaM2)||0);
     if(!ring || ring.length<3 || !isFinite(sqm) || sqm<=0) throw new Error('地块边界或面积无效，请先在地图检查地块');
     return {plotId:p.id,name:p.name||'',sqm:sqm,mu:Number(p.mu)||+(sqm/666.67).toFixed(2),poly:ring,
+      mountainBoundaryPoly:Array.isArray(p.poly)?p.poly:null,
+      sourceCrs:p.sourceCrs||p.crs||p._cs||null,
       source:p.source||'map',merged:!!p.merged,grouped:!!p.grouped,subPlots:p.subPlots||[],
       polyLatLngSet:p.polyLatLngSet||null,partitionPlan:p.partitionPlan||null,
       /* [v831] 总管随 payload 带 v2（多干线）；归一失败或非 GCJ-02 一律 null，
@@ -79,6 +86,115 @@
       var payload=JSON.parse(raw);
       var d = resolvePlotRef(payload);
       if(!d || !d.sqm){ transferStore.remove(transferId); return false; }
+      if(payload.mountainPlan){
+        var mountainContract=window.RyMountainPlanContract;
+        if(!mountainContract||typeof mountainContract.validate!=='function') throw new Error('山地方案契约校验器未加载');
+        var mountainCheck=mountainContract.validate(payload.mountainPlan);
+        if(!mountainCheck.ok) throw new Error('山地方案校验失败：'+mountainCheck.errors.map(function(x){return x.code+'@'+x.at;}).join('、'));
+        if(String(payload.mountainPlan.plotId)!==String(d.plotId||'')) throw new Error('山地方案 plotId 与本次地块身份不一致');
+        var planRing=payload.mountainPlan.site&&payload.mountainPlan.site.boundary&&payload.mountainPlan.site.boundary.outer;
+        var planBoundary=payload.mountainPlan.site&&payload.mountainPlan.site.boundary;
+        var targetMountainRing=d.mountainBoundaryPoly||d.poly;
+        if(!planBoundary||(Array.isArray(planBoundary.holes)&&planBoundary.holes.length))
+          throw new Error('当前地块格式不支持带洞的山地园区边界');
+        if(payload.ryPlotRef&&!Array.isArray(d.mountainBoundaryPoly))
+          throw new Error('引用地块缺少工程 XY 边界，无法安全核对山地方案');
+        if(payload.ryPlotRef&&!d.sourceCrs)
+          throw new Error('地块库未登记权威坐标系，无法安全核对山地方案；请先补齐地块 CRS');
+        if(!window.RyMountainPlanAssembly||!window.RyMountainPlanAssembly.matchesSiteBoundary(payload.mountainPlan,targetMountainRing,d.sourceCrs))
+          throw new Error('山地方案园区边界或坐标系与本次回传地块不一致');
+        /* [stage2 复审] 结构契约只保证字段形状，不等于几何有效性：把矩形四角按
+           A,C,B,D 连成 bow-tie，四个顶点仍全部落在合法矩形边上，能同时骗过
+           contract.validate 与 matchesSiteBoundary 的点-线段距离比对。接收端必须
+           复用 A/B 工作包的几何校验器（与地形页文件导入链同一套口径）。 */
+        var mountainA=window.RyMountainBasemap, mountainG=window.RyMountainZoneGeometry;
+        if(!mountainA||typeof mountainA.validateSite!=='function'||
+           !mountainG||typeof mountainG.validateZone!=='function')
+          throw new Error('山地几何校验模块未加载，无法安全核对回传方案');
+        var siteCheck=mountainA.validateSite(payload.mountainPlan.site);
+        if(!siteCheck.ok)
+          throw new Error('山地方案园区几何校验失败：'+siteCheck.errors.map(function(e){return e.code+'@'+e.at;}).join('、'));
+        var checkedSite=Object.assign({},payload.mountainPlan.site,siteCheck.site);
+        var acceptedZones=[];
+        (Array.isArray(payload.mountainPlan.zones)?payload.mountainPlan.zones:[]).forEach(function(zone){
+          var zoneCheck=mountainG.validateZone(zone,{site:checkedSite,others:acceptedZones,
+            lockedOriginal:zone&&zone.locked?zone.polygon:null});
+          if(!zoneCheck.ok)
+            throw new Error('山地方案分区 '+((zone&&(zone.name||zone.id))||'?')+' 几何校验失败：'+
+              zoneCheck.errors.map(function(e){return e.code+'@'+e.at;}).join('、'));
+          acceptedZones.push(zoneCheck.zone||zone);
+        });
+        /* 自报 status 必须与工程帧/校准证据/分区状态一致。assembly.planReadiness
+           只从草稿重新推导 status，不会替接收端核验载荷里自报的字段；高于
+           geometry-valid 的状态本阶段没有可核验的水力/管网证据，一律拒收。 */
+        var claimedStatus=payload.mountainPlan.status;
+        var calibration=payload.mountainPlan.basemap&&payload.mountainPlan.basemap.calibration;
+        var frameEligible=payload.mountainPlan.frame&&payload.mountainPlan.frame.engineeringEligible===true;
+        var calibrationDeclared=!!(calibration&&calibration.status==='calibrated');
+        /* 与地形页导入链同一条 0.5 m 工程门槛：声明 calibrated 却缺 rms、rms 非有限、
+           负数或 >0.5 m 一律拒收（含自报 geometry-valid 的方案）。等于 0.5 放行。 */
+        var calibrationRms=calibration&&calibration.rmsMeters;
+        var splitCalibrationEvidence=!!(calibration&&calibration.evidenceSchema==='runye-basemap-calibration/v2');
+        var frameCalibrationRms=splitCalibrationEvidence?calibration.frameRmsMeters:calibrationRms;
+        if(calibrationDeclared&&(typeof calibrationRms!=='number'||!isFinite(calibrationRms)||
+           calibrationRms<0||calibrationRms>0.5))
+          throw new Error('山地方案校准残差未通过 0.5 m 工程门槛（rmsMeters='+String(calibrationRms)+'）');
+        /* [stage2 收尾] 声明 calibrated 的方案必须带统一格式的 controlPointPairs，
+           由接收端独立复核 frame.localToSource；自报 rmsMeters 不能代替复核。
+           draft 与 geometry-valid 走同一条校准门槛（只看 calibration.status）。 */
+        if(calibrationDeclared){
+          var mountainVerifier=window.RyMountainBasemap;
+          if(!mountainVerifier||typeof mountainVerifier.verifyFrame!=='function')
+            throw new Error('校准复核模块未加载，无法安全核对山地方案');
+          var controlPairs=calibration.controlPointPairs;
+          if(!Array.isArray(controlPairs)||controlPairs.length<3)
+            throw new Error('山地方案缺少有效的校准控制点（controlPointPairs 至少 3 个）');
+          var frameMatrix=payload.mountainPlan.frame&&payload.mountainPlan.frame.localToSource;
+          var frameCheck=mountainVerifier.verifyFrame(frameMatrix,controlPairs,{minPoints:3});
+          var computedRms=frameCheck&&frameCheck.rmsMeters;
+          if(!frameCheck||!frameCheck.ok||typeof computedRms!=='number'||!isFinite(computedRms))
+            throw new Error('山地方案校准控制点复核失败：'+
+              ((frameCheck&&frameCheck.errors)||[]).map(function(e){return e.code+'@'+e.at;}).join('、'));
+          if(computedRms>0.5)
+            throw new Error('山地方案校准控制点复核 RMS 超过 0.5 m 工程门槛（计算 '+
+              computedRms.toFixed(4)+' m）');
+          if(typeof frameCalibrationRms!=='number'||!isFinite(frameCalibrationRms)||frameCalibrationRms<0||frameCalibrationRms>0.5)
+            throw new Error('山地方案帧复核 RMS 未通过 0.5 m 门槛');
+          if(Math.abs(computedRms-frameCalibrationRms)>MOUNTAIN_RMS_TOLERANCE_M){
+            if(splitCalibrationEvidence)
+              throw new Error('山地方案帧控制点 RMS 与声明值不一致（声明 '+String(frameCalibrationRms)+' / 计算 '+computedRms.toFixed(4)+' m）');
+            throw new Error('山地方案载荷 rmsMeters 与控制点复核结果不一致（载荷 '+
+              String(calibrationRms)+' / 计算 '+computedRms.toFixed(4)+' m，容差 '+
+              MOUNTAIN_RMS_TOLERANCE_M+' m）');
+          }
+          if(splitCalibrationEvidence){
+            if(typeof mountainVerifier.verifyImagePlacement!=='function')
+              throw new Error('图像定位复核模块未加载，无法安全核对 imageToLocal');
+            var imagePairs=calibration.imageControlPointPairs;
+            var imageMatrix=calibration.imageToLocal;
+            if(!Array.isArray(imagePairs)||imagePairs.length<3||!Array.isArray(imageMatrix))
+              throw new Error('山地方案 v2 图像校准缺少 imageToLocal 或 imageControlPointPairs');
+            var imageCheck=mountainVerifier.verifyImagePlacement(imageMatrix,imagePairs,{minPoints:3,maxRmsMeters:0.5});
+            var computedImageRms=imageCheck&&imageCheck.rmsMeters;
+            if(!imageCheck||!imageCheck.ok||typeof computedImageRms!=='number'||!isFinite(computedImageRms))
+              throw new Error('山地方案图像定位控制点复核失败：'+
+                ((imageCheck&&imageCheck.errors)||[]).map(function(e){return e.code+'@'+e.at;}).join('、'));
+            if(Math.abs(computedImageRms-calibrationRms)>MOUNTAIN_RMS_TOLERANCE_M)
+              throw new Error('山地方案图像定位 RMS 与控制点复核结果不一致（载荷 '+
+                String(calibrationRms)+' / 计算 '+computedImageRms.toFixed(4)+' m，容差 '+
+                MOUNTAIN_RMS_TOLERANCE_M+' m）');
+          }
+        }
+        var calibrationProved=calibrationDeclared&&typeof calibrationRms==='number'&&
+          isFinite(calibrationRms)&&calibrationRms>=0&&calibrationRms<=0.5;
+        var zonesValid=acceptedZones.length>0&&acceptedZones.every(function(z){return z&&z.status==='geometry-valid';});
+        if(claimedStatus!=='draft'){
+          if(claimedStatus!=='geometry-valid')
+            throw new Error('山地方案状态 '+claimedStatus+' 超出本阶段接收端可核验范围（只接受 draft / geometry-valid）');
+          if(!frameEligible||!calibrationProved||!zonesValid)
+            throw new Error('山地方案自报 geometry-valid 与工程资格/校准证据/分区状态矛盾');
+        }
+      }
       if(typeof window.runyePersistMeasuredPlot!=='function') throw new Error('地块库接收接口未加载');
       /* 在线地图回传会在同一 SPA 内替换当前地块；hash 切换不触发 pagehide，先把旧地块
          的 L2 主管/支管和分区状态按旧 ID 留档，避免随后将其误存到本次回传地块。 */
@@ -216,7 +332,8 @@
       // 旧版完整载荷仍走落库路径；两种路径都刷新管线绘图区并保存当前工程。
       // [2026-10-12 数字农业剥离] 原「持久化函数缺失时改走对端回写」的回落分支随桥接层
       //   一并删除；现在持久化函数缺失就是缺失，不再有第二套落库路径可绕。
-      window.runyePersistMeasuredPlot({ plotId:d.plotId||null, name:d.name||null, preserveSource:!!payload.ryPlotRef });
+      window.runyePersistMeasuredPlot({ plotId:d.plotId||null, name:d.name||null, preserveSource:!!payload.ryPlotRef,
+        sourceCrs:d.sourceCrs||payload.sourceCrs||null, mountainPlan:payload.mountainPlan||null });
       if(d.partitionPlan && d.plotId && typeof window.runyeSetCurrentPlot==='function') window.runyeSetCurrentPlot(d.plotId);
       if(window.RyMapPartition && d.partitionPlan){
         if(typeof ppLoadPolygon==='function')ppLoadPolygon();

@@ -1,0 +1,67 @@
+/* Compute each route's peak simultaneous flow from explicit source and zone inlets. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mountain-flow-demand.js'));
+  else root.RyMountainNetworkFlow = factory(root.RyMountainFlowDemand);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Demand) {
+  'use strict';
+  function calculate(draft) {
+    var network = draft && draft.network, devices = draft && draft.devices;
+    if (!Demand || !network || !Array.isArray(network.nodes) || !Array.isArray(network.segments)
+      || !Array.isArray(network.zoneInlets) || !Array.isArray(devices)) return { ok: false, error: 'network-missing' };
+    var operation = draft.operation || {}, demand = Demand.calculate(draft.zones, operation.agronomy, operation.groups);
+    if (!demand.ok) return demand;
+    var sources = devices.filter(function (d) { return d.kind === 'reservoir'; });
+    if (sources.length !== 1) return { ok: false, error: 'source-required' };
+    var sourceId = sources[0].nodeId, nodes = Object.create(null), adjacency = Object.create(null), segments = Object.create(null);
+    network.nodes.forEach(function (n) { if (n && n.id) { nodes[n.id] = n; adjacency[n.id] = []; } });
+    if (!nodes[sourceId] || Object.keys(nodes).length !== network.nodes.length) return { ok: false, error: 'invalid-nodes' };
+    for (var i = 0; i < network.segments.length; i++) {
+      var s = network.segments[i];
+      if (!s || !s.id || segments[s.id] || !nodes[s.fromNodeId] || !nodes[s.toNodeId] || s.fromNodeId === s.toNodeId)
+        return { ok: false, error: 'invalid-segments' };
+      segments[s.id] = s; adjacency[s.fromNodeId].push({ id: s.id, to: s.toNodeId });
+      adjacency[s.toNodeId].push({ id: s.id, to: s.fromNodeId });
+    }
+    var parents = Object.create(null), queue = [sourceId]; parents[sourceId] = null;
+    for (var q = 0; q < queue.length; q++) {
+      var current = queue[q];
+      for (var e = 0; e < adjacency[current].length; e++) {
+        var edge = adjacency[current][e];
+        if (parents[current] && edge.id === parents[current].segmentId) continue;
+        if (Object.prototype.hasOwnProperty.call(parents, edge.to)) return { ok: false, error: 'network-cycle' };
+        parents[edge.to] = { node: current, segmentId: edge.id }; queue.push(edge.to);
+      }
+    }
+    if (queue.length !== network.nodes.length) return { ok: false, error: 'network-disconnected' };
+    var inlets = Object.create(null), valves = Object.create(null);
+    devices.forEach(function (d) { if (d && d.id) valves[d.id] = d; });
+    for (var j = 0; j < network.zoneInlets.length; j++) {
+      var inlet = network.zoneInlets[j], valve = inlet && valves[inlet.valveDeviceId], segment = inlet && segments[inlet.segmentId];
+      if (!inlet || inlets[inlet.zoneId] || !valve || valve.kind !== 'valve' || !segment || segment.kind !== 'branch'
+        || (segment.fromNodeId !== valve.nodeId && segment.toNodeId !== valve.nodeId)
+        || !adjacency[valve.nodeId] || adjacency[valve.nodeId].length !== 1 || valve.nodeId === sourceId) return { ok: false, error: 'invalid-inlet' };
+      inlets[inlet.zoneId] = valve.nodeId;
+    }
+    if (demand.zoneFlows.some(function (z) { return !inlets[z.zoneId]; }) || Object.keys(inlets).length !== demand.zoneFlows.length)
+      return { ok: false, error: 'inlets-incomplete' };
+    var zoneFlow = Object.create(null), peaks = Object.create(null), groupResults = [];
+    demand.zoneFlows.forEach(function (z) { zoneFlow[z.zoneId] = z.flowM3h; });
+    network.segments.forEach(function (s) { peaks[s.id] = 0; });
+    demand.groupFlows.forEach(function (group) {
+      var flows = Object.create(null);
+      group.zoneIds.forEach(function (zoneId) {
+        var nodeId = inlets[zoneId];
+        while (nodeId !== sourceId) {
+          var parent = parents[nodeId];
+          flows[parent.segmentId] = (flows[parent.segmentId] || 0) + zoneFlow[zoneId];
+          nodeId = parent.node;
+        }
+      });
+      Object.keys(flows).forEach(function (id) { peaks[id] = Math.max(peaks[id], flows[id]); });
+      groupResults.push({ groupId: group.groupId, zoneIds: group.zoneIds.slice(), segmentFlowsM3h: flows });
+    });
+    return { ok: true, sourceNodeId: sourceId, designFlowM3h: demand.designFlowM3h,
+      segmentFlows: network.segments.map(function (s) { return { segmentId: s.id, kind: s.kind, peakFlowM3h: peaks[s.id] }; }), groupResults: groupResults };
+  }
+  return Object.freeze({ calculate: calculate });
+});

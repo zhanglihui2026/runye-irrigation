@@ -8,9 +8,37 @@
     return store?store.read():{ok:false,error:'plot-library-store-unavailable'};
   }
   function loadLib(){ var state=readLibState(); return state.ok?state.plots:[]; }
+  function publishCurrentMountainPlan(plot){
+    window.__runyeCurrentMountainPlan=plot&&plot.mountainPlan||null;
+    try{if(window.RyTerrainUI&&typeof window.RyTerrainUI.loadMountainPlan==='function')window.RyTerrainUI.loadMountainPlan(window.__runyeCurrentMountainPlan,plot&&plot.id||null);}catch(e){console.warn('[mountain] terrain draft restore failed',e);}
+  }
+  window.runyePublishCurrentMountainPlanForCurrentPlot=function(){
+    var id=window.currentPlotId==null||window.currentPlotId===''?null:String(window.currentPlotId);
+    if(!id){publishCurrentMountainPlan(null);return true;}
+    var state=readLibState();
+    if(!state.ok||!Array.isArray(state.plots))return false;
+    var matches=state.plots.filter(function(plot){return plot&&String(plot.id)===id;});
+    if(matches.length!==1)return false;
+    publishCurrentMountainPlan(matches[0]);
+    return true;
+  };
   function saveLib(a,state){
     var store=window.RyPlotLibraryStore;
     return store&&state?store.replace(a,state.revision):{ok:false,error:'plot-library-store-unavailable'};
+  }
+  function mountainBoundaryMatches(plan,poly,crs){
+    var assembly=window.RyMountainPlanAssembly;
+    return !!(assembly&&typeof assembly.matchesSiteBoundary==='function'&&assembly.matchesSiteBoundary(plan,poly,crs));
+  }
+  function mountainPlanMatchesPlot(plan,plot){
+    if(!plan||!plot||!Array.isArray(plot.poly))return false;
+    var assembly=window.RyMountainPlanAssembly;
+    if(plan.frame&&plan.frame.engineeringEligible===true){
+      var crs=plot.sourceCrs||plot.crs||plot._cs||null;
+      return !!crs&&mountainBoundaryMatches(plan,plot.poly,crs);
+    }
+    return !!(assembly&&typeof assembly.matchesUncalibratedSiteBoundary==='function'&&
+      assembly.matchesUncalibratedSiteBoundary(plan,plot.poly));
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function fmtDate(ts){ var d=new Date(ts); if(isNaN(d)) return ''; var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
@@ -120,7 +148,21 @@
     if(opts.preserveSource){
       var matches=arr.filter(function(x){return x&&String(x.id)===String(id);});
       if(matches.length!==1) throw new Error('地块库编号重复或地块已删除，无法安全设为当前');
+      if(opts.mountainPlan){
+        var sourcePlan=opts.mountainPlan, sourceContract=window.RyMountainPlanContract;
+        if(!sourceContract||!sourceContract.validate(sourcePlan).ok)throw new Error('山地方案契约校验失败');
+        if(String(sourcePlan.plotId)!==String(id))throw new Error('山地方案地块身份不匹配');
+        if(!mountainBoundaryMatches(sourcePlan,matches[0].poly,matches[0].sourceCrs||matches[0].crs||matches[0]._cs))throw new Error('山地方案园区边界或坐标系与已保存地块不一致');
+        var oldPlan=matches[0].mountainPlan;
+        if(oldPlan&&(String(oldPlan.projectId)!==String(sourcePlan.projectId)||Number(sourcePlan.revision)<Number(oldPlan.revision)||
+            (Number(sourcePlan.revision)===Number(oldPlan.revision)&&JSON.stringify(oldPlan)!==JSON.stringify(sourcePlan))))
+          throw new Error('山地方案修订冲突，请先载入地块库中的最新方案');
+        matches[0].mountainPlan=JSON.parse(JSON.stringify(sourcePlan));
+        var sourceSaved=saveLib(arr,state);
+        if(!sourceSaved.ok)throw new Error('山地方案保存失败：'+sourceSaved.error);
+      }
       window.currentPlotId=id; renderLib();
+      publishCurrentMountainPlan(matches[0]);
       if(typeof window.ppSetState==='function') window.ppSetState({});
       else if(window.measuredPolygon && window.measuredPolygon.length>=3 && typeof window.ppLoadPolygon==='function') window.ppLoadPolygon();
       if(typeof window.ppRestorePlotDesign==='function') window.ppRestorePlotDesign(id);
@@ -134,9 +176,28 @@
     var existingIndex=matches.length?matches[0]:-1;
     var exist=existingIndex>=0?arr[existingIndex]:null;
     var name=opts.name || (exist&&exist.name) || ('地块 '+(arr.length+1));
+    var incomingMountain=opts.mountainPlan||null;
+    if(incomingMountain){
+      var planContract=window.RyMountainPlanContract;
+      if(!planContract||!planContract.validate(incomingMountain).ok)throw new Error('山地方案契约校验失败');
+      if(String(incomingMountain.plotId)!==String(id))throw new Error('山地方案地块身份不匹配');
+      if(exist&&exist.mountainPlan&&(String(exist.mountainPlan.projectId)!==String(incomingMountain.projectId)||
+          Number(incomingMountain.revision)<Number(exist.mountainPlan.revision)||
+          (Number(incomingMountain.revision)===Number(exist.mountainPlan.revision)&&JSON.stringify(exist.mountainPlan)!==JSON.stringify(incomingMountain))))
+        throw new Error('山地方案修订冲突，请先载入地块库中的最新方案');
+    }
     var plot={ id:id, name:name, mu:Math.round(area/666.67*100)/100, sqm:Math.round(area*100)/100,
       poly:(window.measuredPolygon||[]).map(function(pt){return {x:Math.round((pt.x||0)*100)/100,y:Math.round((pt.y||0)*100)/100};}),
-      source:'map', ts:Date.now(), note:(exist&&exist.note)||'' };
+      source:'map', sourceCrs:opts.sourceCrs||(exist&&(exist.sourceCrs||exist.crs||exist._cs))||null,
+      ts:Date.now(), note:(exist&&exist.note)||'' };
+    if(incomingMountain){
+      if(!mountainBoundaryMatches(incomingMountain,plot.poly,plot.sourceCrs))throw new Error('山地方案园区边界或坐标系与本次地块不一致');
+      plot.mountainPlan=JSON.parse(JSON.stringify(incomingMountain));
+    }
+    else if(exist&&exist.mountainPlan){
+      if(!mountainBoundaryMatches(exist.mountainPlan,plot.poly,plot.sourceCrs))throw new Error('地块边界或坐标系已变化；为避免沿用失效山地方案，请先重新校准方案或明确清除旧方案');
+      plot.mountainPlan=JSON.parse(JSON.stringify(exist.mountainPlan));
+    }
     /* 地块边界/面积更新只维护 L2 几何；地图拥有的总管是独立 L3 输入，更新时必须保留。 */
     if(exist&&exist.trunk)plot.trunk=JSON.parse(JSON.stringify(exist.trunk));
     /* [map-enhance 补全 2026-09-28] 回传落库时补 polyLatLng + geo，否则地图页叠加地块
@@ -180,6 +241,7 @@
     var saved=saveLib(arr,state);
     if(!saved.ok) throw new Error('地块库写入失败：'+saved.error);
     window.currentPlotId=id; renderLib();
+    publishCurrentMountainPlan(plot);
     // 同步本页「管线绘图区」（管道规划）
     try{
       if(typeof window.ppSetState==='function') window.ppSetState({});
@@ -191,6 +253,29 @@
     /* v161：回传落库后该地块即为当前地块 → 记锚点 + 静默留存，供切页返回恢复 */
     try{ if(typeof window.runyeSetCurrentPlot==='function') window.runyeSetCurrentPlot(id); }catch(e){}
     return plot;
+  };
+
+  /* 山地规划按 plotId 单独写入地块库；revision 精确 CAS，失败时调用方保留编辑草稿。 */
+  window.runyePersistMountainPlan=function(plan,expectedRevision){
+    var contract=window.RyMountainPlanContract;
+    if(!contract||!contract.validate(plan).ok)return {ok:false,error:'invalid-mountain-plan'};
+    var snapshot=readLibState();
+    if(!snapshot.ok)return {ok:false,error:'plot-library-read-failed:'+snapshot.error};
+    var arr=snapshot.plots, matches=[];
+    arr.forEach(function(p,i){if(p&&String(p.id)===String(plan.plotId))matches.push(i);});
+    if(matches.length!==1)return {ok:false,error:matches.length?'duplicate-plot-id':'plot-not-found'};
+    var at=matches[0], plot=arr[at], current=plot.mountainPlan||null;
+    if(!mountainPlanMatchesPlot(plan,plot))return {ok:false,error:'site-boundary-or-crs-mismatch'};
+    var actual=current&&Number.isSafeInteger(current.revision)?current.revision:0;
+    if(actual!==Number(expectedRevision))return {ok:false,error:'revision-conflict',expected:Number(expectedRevision),actual:actual};
+    if(Number(plan.revision)!==actual+1)return {ok:false,error:'invalid-next-revision',expected:actual+1,actual:plan.revision};
+    if(current&&String(current.projectId)!==String(plan.projectId))return {ok:false,error:'project-id-conflict'};
+    var next=arr.slice();
+    next[at]=Object.assign({},plot,{mountainPlan:JSON.parse(JSON.stringify(plan))});
+    var saved=saveLib(next,snapshot);
+    if(!saved.ok)return {ok:false,error:saved.error||'plot-library-write-failed'};
+    if(String(window.currentPlotId)===String(plan.plotId))window.__runyeCurrentMountainPlan=JSON.parse(JSON.stringify(plan));
+    return {ok:true,revision:plan.revision,plotId:plan.plotId,projectId:plan.projectId};
   };
 
   /* ---------- [v219 2026-10-04 用户要求] 地块库「设为当前」也要自动垂直镜像 ----------
@@ -248,6 +333,7 @@
     var saved=saveLib(arr,state);
     if(!saved.ok){ toast('保存失败，地块库未更改：'+saved.error); return; }
     window.currentPlotId=id;
+    publishCurrentMountainPlan(plot);
     /* Saving a new library plot changes the design identity; do not leave the
        previous plot's canonical model active while the new snapshot is built. */
     window.__runyeSingleCanonicalDesign=null;
@@ -294,6 +380,7 @@
         toast(window.__ryLastSaveFullMessage||'本机存储空间已满：完整方案未保存（二级管网已留档）。建议清理旧档案后重试。');
       }
       var sameSection=(p.merged||p.grouped)&&Array.isArray(p.subPlots)&&p.subPlots.length>=2?'grPipeSection':'pipePlanSection';
+      publishCurrentMountainPlan(p);
       try{ if(typeof window.ryJumpToSection==='function') window.ryJumpToSection(sameSection); }catch(eSameRoute){}
       return;
     }
@@ -322,6 +409,7 @@
     window.__runyeMapFramePoly = (window.__runyeGeoBase && Array.isArray(p.poly) && p.poly.length>=3)
       ? (p.mapFramePoly || (p.polyLatLng && window.RunyeGeo ? RunyeGeo.polyLL2m(p.polyLatLng,p.geo) : p.poly)).map(function(q){return {x:q.x,y:q.y};}) : null;
     window.currentPlotId=id;
+    publishCurrentMountainPlan(p);
     /* [v219] 上面的 __runyeMapFramePoly 就是「地图口径」参考 REF。只有 REF **独立于 p.poly**
        （来自 p.mapFramePoly 或 polyLatLng 还原）时才能用几何判据定方向；退化到 p.poly 本身
        （无经纬度的手画地块）恒等于 REF ⇒ 不翻（手画的地块本来就是图面口径）。 */

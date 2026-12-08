@@ -386,3 +386,108 @@ body.t-page.t-col-resizing .t-stage,
   #terrainSection .t-body>.t-grip{display:none}
   #terrainSection .t-body>.t-stage{grid-column:1;grid-row:2}
 }
+.t-mountain-tools{
+  display:flex;align-items:center;gap:2px;flex-wrap:nowrap;flex:none;height:40px;min-width:0;
+  padding:4px 10px;margin:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;
+  background:#fff;border:0;border-bottom:1px solid #e4ebee;box-shadow:none;
+}
+.t-mountain-tools::-webkit-scrollbar{height:4px}
+.t-mountain-tools::-webkit-scrollbar-thumb{background:#d4dde2}
+.t-mountain-tools .t-mountain-group{
+  display:flex;align-items:center;gap:2px;flex:0 0 auto;min-width:max-content;
+  background:transparent;border:0;box-shadow:none;
+}
+.t-mountain-tools .t-mountain-group + .t-mountain-group{margin-left:10px}
+/* 与在线地图 .map-draw-tools 的文字按钮同尺寸、同三态；保持本页独立样式。 */
+body.t-page .t-mountain-tools .t-btn.ghost{
+  display:flex;align-items:center;justify-content:center;flex:none;
+  width:auto;min-width:32px;height:32px;min-height:0;margin:0;padding:0 8px;
+  border:1px solid transparent;background:transparent;color:#3f4a45;
+  box-shadow:none;font-size:11px!important;font-weight:400;line-height:1!important;
+  white-space:nowrap;
+}
+body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a24;border-color:transparent}
+body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
+body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
+
+/* 与「分区与管路」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。 */
+body.t-page .t-side{gap:0;padding:0;background:#fff}
+.t-side-head{
+  position:sticky;top:0;z-index:5;flex:none;min-height:35px;padding:9px 10px;
+  background:#173e32;color:#d9e9df;font-size:12px;font-weight:600;line-height:17px;
+}
+.t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
+.t-side>details.t-fold.t-card:last-child{border-bottom:0}
+body.t-page .t-side>details.t-fold>summary{
+  position:sticky;top:0;z-index:3;align-items:center;gap:6px;
+  min-height:22px;padding:0 10px;border:0;border-top:1px solid #cfd4d1;
+  border-bottom:1px solid #cfd4d1;background:#dcdfdd;
+  color:#2c2c2a;font-size:11px!important;font-weight:600;line-height:21px;
+}
+body.t-page .t-side>details.t-fold>summary:hover{background:#d3d7d4}
+body.t-page .t-side>details.t-fold>summary::after{content:'▸';transform:none;margin-left:auto;color:#52625b;font-size:10px}
+body.t-page .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
+body.t-page .t-side>details.t-fold>summary small{font-size:10px!important;color:#64748b;font-weight:400}
+.t-side>details.t-fold>.t-cardbody{padding:6px 10px}
+.t-side>#mtnDesignCard>.t-cardbody{padding:0}
+.t-side .t-btncol{gap:4px}
+body.t-page .t-side .t-btncol .t-btn{
+  display:block;width:100%;height:26px;min-height:26px;margin:0;padding:0 8px;
+  text-align:left;line-height:24px;font-size:11px!important;font-weight:400;
+  border:1px solid #cbd5e1;background:#fff;color:#334155;
+}
+body.t-page .t-side .t-btncol .t-btn:hover{background:#eef2f6;color:#1f2a24}
+body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
+.t-side .t-spgroup{
+  display:block;height:22px;line-height:20px;margin:8px 0 0;padding:0 10px;
+  border:0;border-top:1px solid #cfd4d1;border-bottom:1px solid #cfd4d1;
+  background:#dcdfdd;color:#2c2c2a;font-size:11px;font-weight:600;
+}
+.t-side .t-spgroup:first-child{margin-top:0;border-top:0}
+#mtnDesignCard .t-sprow{
+  min-height:27px;margin:0;padding:0 10px;gap:6px;
+  border-bottom:1px solid #e8ecea;color:#475569;font-size:11px;
+}
+#mtnDesignCard .t-sprow label{
+  flex:0 0 46%;width:auto;min-width:0;margin:0;padding-right:6px;
+  border-right:1px solid #e8ecea;color:#475569;font-size:11px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#mtnDesignCard .t-sprow input{
+  flex:0 0 64px;width:64px;height:24px;min-width:0;margin-left:auto;
+  padding:1px 4px;border:1px solid transparent;background:transparent;
+  color:#1e293b;font-size:11px!important;text-align:right;outline:none;
+}
+#mtnDesignCard .t-sprow input[type=number]::-webkit-inner-spin-button,
+#mtnDesignCard .t-sprow input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#mtnDesignCard .t-sprow input:focus{border-color:transparent;background:#eef4f1}
+#mtnDesignCard .t-sprow input:placeholder-shown{border-bottom-color:#cfd4d1;background:#f8faf9}
+#mtnDesignCard .t-sprow span{font-size:11px}
+#mtnDesignCard .t-btnrow{margin:0;padding:6px 10px}
+#mtnDesignCard .t-btnrow .t-btn{width:100%;min-height:26px;padding:3px 8px;background:#fff;color:#2c4a3d;border-color:#c5d6cc;font-size:11px}
+#mtnDesignCard .t-btnrow .t-btn:hover{background:#eef4f1}
+#mtnFlowSummary{padding:0 10px 6px;font-size:11px;color:#475569;line-height:1.5;overflow-wrap:anywhere}
+#mtnStatus{flex:none;margin-left:12px;font-size:11px;color:#52675d}
+.t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
+.t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
+.t-mountain-vertex{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:grab;touch-action:none}
+.t-mountain-vertex.locked{fill:#cbd5e1;stroke:#64748b;cursor:not-allowed}
+.t-mountain-vertex:active{cursor:grabbing}
+.t-mountain-label{font-size:3px;font-weight:700;fill:#172b23;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
+.t-mountain-head-label{font-size:2.7px;font-weight:700;fill:#345b4b;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
+.t-mountain-cut{fill:none;stroke:#dc2626;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
+.t-mountain-feature-road{fill:none;stroke:#8b5e34;stroke-width:3;stroke-dasharray:7 3;stroke-linecap:round;stroke-linejoin:round;pointer-events:stroke;cursor:pointer}
+.t-mountain-road-preview{fill:none;stroke:#7c3aed;stroke-width:2.5;stroke-dasharray:4 3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.t-mountain-pipe{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.t-mountain-pipe.delete-target{pointer-events:stroke;cursor:pointer}
+.t-mountain-pipe.delete-target:hover{stroke:#dc2626;stroke-width:6}
+.t-mountain-pipe-branch{stroke:#d97706;stroke-width:2}
+.t-mountain-pipe-main{stroke:#2563eb;stroke-width:3}
+.t-mountain-pipe-trunk{stroke:#1d4ed8;stroke-width:4}
+.t-mountain-pipe-preview{stroke-dasharray:5 3;opacity:.7}
+.t-mountain-pipe-label{fill:#153e35;font-size:9px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:2px;pointer-events:none}
+.t-mountain-inlet-handle{fill:#fff;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
+.t-mtn-cal-panel{padding:8px;margin:0 0 8px;border:1px solid #b8c9bf;background:#f8fbf9;color:#233b31}
+.t-mtn-cal-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.t-mtn-cal-head span{flex:1;color:#53675d;font-size:12px}
+.t-mtn-cal-body{display:flex;gap:12px;align-items:flex-start}.t-mtn-cal-preview{max-width:65%;min-width:240px}.t-mtn-cal-preview img{display:block;max-width:100%;max-height:320px;object-fit:contain;border:1px solid #9aac9f;cursor:crosshair;background:#eef2ef}.t-mtn-cal-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:400px}.t-mtn-cal-controls label{display:flex;gap:5px;align-items:center}.t-mtn-cal-controls input{width:120px}.t-mtn-cal-controls small{flex-basis:100%;color:#64776d}
+.t-mountain-basemap-image{opacity:.82;pointer-events:none}

@@ -1,0 +1,1391 @@
+/* 工作包 B · 不规则小区几何核心
+ * ---------------------------------------------------------------------------
+ * 纯函数模块：无 DOM / 无 localStorage / 无网络 / 无第三方依赖。
+ * 浏览器挂 window.RyMountainZoneGeometry；Node 直接 require。
+ *
+ * 口径（与阶段 0 契约 §2.2 一致）：
+ *   · 几何统一是设计局部平面米，(x 东, y 北)；环首尾不重复存点。
+ *   · 外环 CCW、洞 CW 由本模块规范化；面积用未舍入 m²，亩只用于显示。
+ *   · 任何函数**不修改入参**；返回 {ok, ..., errors:[{code,at,detail}], metrics}。
+ *
+ * 切割为什么不能用半平面裁剪：
+ *   凹面、带洞面用一条折线切，可能多次进出边界，洞还会把切线切断。
+ *   逐段半平面裁剪（Sutherland–Hodgman 那一类）只能裁凸窗，遇到凹口/洞会
+ *   直接算出面积不对的"假两块"。本模块改成构造平面图再遍历取面：
+ *     ① 折线与边界求交，把边界边与折线都按交点打断；
+ *     ② 只保留落在面内部的折线段（洞内/面外的段丢弃——洞会自然把切线断开）；
+ *     ③ 每个节点按方位角排序邻边，沿半边遍历出全部面；
+ *     ④ 正面积环是块的外边界，负面积环是洞或外部无限面，按包含关系归组。
+ *   这样凹面切开后得到的子面仍是凹面、带洞面切开后子面还能带洞，面积自然守恒。
+ * ------------------------------------------------------------------------- */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.RyMountainZoneGeometry = api;
+}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var VERSION = 'b0.2';
+  var SCHEMA = 'runye-mountain-zone-geometry';
+
+  /* 面积守恒默认门槛（契约 §2.2）：max(0.01 m², 原面积 × 1e-6) */
+  var AREA_TOL_ABS_M2 = 0.01;
+  var AREA_TOL_REL = 1e-6;
+  /* 顶点吸附默认容差（米）。真实坐标范围下由调用方按需覆盖。 */
+  var SNAP_TOL_M = 0.05;
+  /* 退化面积下限：小于它就是碎片，不是面 */
+  var SLIVER_AREA_M2 = 1e-6;
+
+  /* ── 基础工具 ───────────────────────────────────────────────────────── */
+
+  function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isDenseArray(v) { return Array.isArray(v) && v.length > 0; }
+  function isFiniteNum(v) { return typeof v === 'number' && isFinite(v); }
+
+  function issue(code, at, detail) {
+    var o = { code: code, at: at };
+    if (detail !== undefined) o.detail = detail;
+    return o;
+  }
+
+  function push(list, code, at, detail) { list.push(issue(code, at, detail)); }
+
+  function result(errors, warnings, extra) {
+    var out = { ok: errors.length === 0, errors: errors, warnings: warnings };
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
+    return out;
+  }
+
+  function toPoint(p) {
+    var x, y;
+    if (Array.isArray(p) && p.length === 2) { x = p[0]; y = p[1]; }
+    else if (isObj(p)) { x = p.x; y = p.y; }
+    else return null;
+    if (!isFiniteNum(x) || !isFiniteNum(y)) return null;
+    if (Math.abs(x) > 1e8 || Math.abs(y) > 1e8) return null;   /* 米制平面不该出现这种量级 */
+    return [x, y];
+  }
+
+  function dist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
+
+  function bboxOf(points) {
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < points.length; i++) {
+      if (points[i][0] < minX) minX = points[i][0];
+      if (points[i][0] > maxX) maxX = points[i][0];
+      if (points[i][1] < minY) minY = points[i][1];
+      if (points[i][1] > maxY) maxY = points[i][1];
+    }
+    return { minX: minX, minY: minY, maxX: maxX, maxY: maxY,
+      width: maxX - minX, height: maxY - minY, max: Math.max(maxX - minX, maxY - minY) };
+  }
+
+  /* 环预处理：去首尾重复点与相邻重复点，不改输入。 */
+  function prepared(ring) {
+    if (!isDenseArray(ring)) return null;
+    var pts = [], i, p, eps = 1e-9;
+    for (i = 0; i < ring.length; i++) {
+      p = toPoint(ring[i]);
+      if (!p) return null;
+      if (pts.length && dist(pts[pts.length - 1], p) <= eps) continue;
+      pts.push(p);
+    }
+    if (pts.length > 1 && dist(pts[0], pts[pts.length - 1]) <= eps) pts.pop();
+    return pts;
+  }
+
+  function signedArea(pts) {
+    var s = 0, n = pts.length;
+    for (var i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return s / 2;
+  }
+
+  function orient(a, b, c) {
+    var v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(v) < 1e-12) return 0;
+    return v > 0 ? 1 : -1;
+  }
+
+  function pointOnSegment(p, a, b, eps) {
+    if (Math.abs(orient(a, b, p)) > 0) {
+      /* 用叉积判断共线会受量级影响，改成「距离 + 投影在段内」 */
+    }
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    var len2 = dx * dx + dy * dy;
+    if (len2 < 1e-24) return dist(p, a) <= eps;
+    var t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+    if (t < -eps || t > 1 + eps) return false;
+    var proj = [a[0] + dx * t, a[1] + dy * t];
+    return dist(p, proj) <= eps;
+  }
+
+  function pointOnRing(p, ring, eps) {
+    for (var i = 0; i < ring.length; i++) {
+      if (pointOnSegment(p, ring[i], ring[(i + 1) % ring.length], eps)) return true;
+    }
+    return false;
+  }
+
+  function pointInRing(p, ring) {
+    var inside = false, n = ring.length;
+    for (var i = 0, j = n - 1; i < n; j = i++) {
+      var a = ring[j], b = ring[i];
+      if ((a[1] > p[1]) !== (b[1] > p[1])) {
+        var x = a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+        if (x > p[0]) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  /* 点与多边形（含洞）的关系：'inside' | 'outside' | 'boundary' */
+  function locate(p, poly) {
+    var eps = 1e-9;
+    if (pointOnRing(p, poly.outer, eps)) return 'boundary';
+    for (var h = 0; h < poly.holes.length; h++) {
+      if (pointOnRing(p, poly.holes[h], eps)) return 'boundary';
+    }
+    if (!pointInRing(p, poly.outer)) return 'outside';
+    for (var k = 0; k < poly.holes.length; k++) {
+      if (pointInRing(p, poly.holes[k])) return 'outside';
+    }
+    return 'inside';
+  }
+
+  /* 环内部的一点：取最长边中点沿法线向两侧试，取落在环内的那个。
+     用途是给「面」找一个确定在内部的代表点，判断包含关系时不踩边界。 */
+  function ringInnerPoint(ring) {
+    var best = null, bestLen = -1, i, a, b, L;
+    for (i = 0; i < ring.length; i++) {
+      a = ring[i]; b = ring[(i + 1) % ring.length];
+      L = dist(a, b);
+      if (L > bestLen) { bestLen = L; best = [a, b]; }
+    }
+    if (!best || bestLen <= 0) return ring[0] ? [ring[0][0], ring[0][1]] : [0, 0];
+    a = best[0]; b = best[1];
+    var m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var n = [-dy / len, dx / len];
+    var step = Math.min(len / 1000, 1e-3);
+    for (i = 0; i < 2; i++) {
+      var s = i === 0 ? 1 : -1;
+      var q = [m[0] + n[0] * step * s, m[1] + n[1] * step * s];
+      if (pointInRing(q, ring)) return q;
+    }
+    return m;
+  }
+
+  /* ── 环合法性 ───────────────────────────────────────────────────────── */
+
+  /* 两线段是否「真穿越」（四向 orient 全非 0 且交错）；共线重叠/端点相接不算。 */
+  function crossesProperly(a, b, c, d) {
+    var o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
+    return o1 !== 0 && o2 !== 0 && o3 !== 0 && o4 !== 0 && o1 !== o2 && o3 !== o4;
+  }
+
+  /* 自交检测：非相邻边真穿越 或 共线重叠 或 相邻边折返（三点共线且中间点不在两端之间）。 */
+  function ringSelfIntersect(ring) {
+    var n = ring.length;
+    if (n < 3) return true;
+    for (var i = 0; i < n; i++) {
+      var a = ring[i], b = ring[(i + 1) % n];
+      for (var j = i + 1; j < n; j++) {
+        if (j === i) continue;
+        var c = ring[j], d = ring[(j + 1) % n];
+        /* 相邻边共享端点，跳过 */
+        if (j === i + 1 || (i === 0 && j === n - 1)) {
+          /* 折返尖刺：a→b 与 b→d 共线，且**端点落在反向延长段内**（a 在 b..d 之间，或 d 在 a..b 之间）。
+             注意「三点共线且 b 在 a、d 之间」是 180° 平角，合法且常见（合并/切割后就会出现），不是自交。 */
+          if (j === i + 1 && orient(a, b, d) === 0) {
+            if (pointOnSegment(a, b, d, 1e-12) || pointOnSegment(d, b, a, 1e-12)) return true;
+          }
+          continue;
+        }
+        if (crossesProperly(a, b, c, d)) return true;
+        /* 共线重叠 */
+        if (orient(a, b, c) === 0 && orient(a, b, d) === 0) {
+          if (pointOnSegment(c, a, b, 1e-12) || pointOnSegment(d, a, b, 1e-12)
+            || pointOnSegment(a, c, d, 1e-12) || pointOnSegment(b, c, d, 1e-12)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * **开折线**自交检测（切割线专用，不闭环）。
+   * ringSelfIntersect 会把首尾当同一条边（那是环的语义），而切割线是开放折线：
+   * 一条「一路直走、中间带若干共线顶点」的直线是合法切线，闭环后首尾边与自身重叠，
+   * 会被 ringSelfIntersect 判成自交 —— 极密折线（顶点点数上百）必然踩这个假阳性。
+   * 所以这里只比较真实存在的 n-1 条边，保留「折返尖刺」判据，放宽「共线平角」。
+   */
+  function polylineSelfIntersect(line) {
+    var n = line.length;
+    if (n < 3) return false;
+    for (var i = 0; i + 1 < n; i++) {
+      var a = line[i], b = line[i + 1];
+      for (var j = i + 1; j + 1 < n; j++) {
+        var c = line[j], d = line[j + 1];
+        if (j === i + 1) {
+          /* 相邻段：只抓折返（端点落在反向延长段内），共线平角是正常的密折线形态 */
+          if (orient(a, b, d) === 0
+            && (pointOnSegment(a, b, d, 1e-12) || pointOnSegment(d, b, a, 1e-12))) return true;
+          continue;
+        }
+        if (crossesProperly(a, b, c, d)) return true;
+        if (orient(a, b, c) === 0 && orient(a, b, d) === 0) {
+          if (pointOnSegment(c, a, b, 1e-12) || pointOnSegment(d, a, b, 1e-12)
+            || pointOnSegment(a, c, d, 1e-12) || pointOnSegment(b, c, d, 1e-12)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 单环校验 + 方向规范化。
+   * @returns {{ok, ring, areaM2, errors, warnings}}
+   */
+  function validateRing(ring, options) {
+    var opt = options || {};
+    var at = opt.at || 'ring';
+    var errors = [], warnings = [];
+    var pts = prepared(ring);
+    if (!pts) { push(errors, 'invalid-ring', at, { reason: 'bad-point-list' }); return result(errors, warnings, { ring: null, areaM2: null }); }
+    if (pts.length < 3) { push(errors, 'invalid-ring', at, { reason: 'too-few-points', points: pts.length }); return result(errors, warnings, { ring: null, areaM2: null }); }
+    var area = signedArea(pts);
+    if (Math.abs(area) <= SLIVER_AREA_M2) {
+      push(errors, 'invalid-ring', at, { reason: 'degenerate-area', areaM2: Math.abs(area) });
+      return result(errors, warnings, { ring: null, areaM2: null });
+    }
+    if (ringSelfIntersect(pts)) {
+      push(errors, 'invalid-ring', at, { reason: 'self-intersect' });
+      return result(errors, warnings, { ring: null, areaM2: null });
+    }
+    var want = opt.orientation || 'ccw';
+    var ccw = area > 0;
+    var normalized = pts;
+    if ((want === 'ccw' && !ccw) || (want === 'cw' && ccw)) normalized = pts.slice().reverse();
+    return result(errors, warnings, { ring: normalized, areaM2: Math.abs(area) });
+  }
+
+  /* ── 多边形 ─────────────────────────────────────────────────────────── */
+
+  function normalizePolygon(polygon, options) {
+    var opt = options || {};
+    var at = opt.at || 'polygon';
+    var errors = [], warnings = [];
+    var obj = Array.isArray(polygon) ? { outer: polygon, holes: [] } : polygon;
+    if (!isObj(obj)) { push(errors, 'invalid-ring', at, { reason: 'not-a-polygon' }); return result(errors, warnings, { polygon: null, areaM2: null, metrics: null }); }
+
+    var outerRes = validateRing(obj.outer, { at: at + '.outer', orientation: 'ccw' });
+    errors.push.apply(errors, outerRes.errors);
+    if (!outerRes.ring) return result(errors, warnings, { polygon: null, areaM2: null, metrics: null });
+
+    var holes = [];
+    var holeArea = 0;
+    var rawHoles = isDenseArray(obj.holes) ? obj.holes : [];
+    if (obj.holes !== undefined && obj.holes !== null && !Array.isArray(obj.holes)) {
+      push(errors, 'invalid-ring', at + '.holes', { reason: 'not-an-array' });
+    }
+    for (var i = 0; i < rawHoles.length; i++) {
+      var hRes = validateRing(rawHoles[i], { at: at + '.holes[' + i + ']', orientation: 'cw' });
+      errors.push.apply(errors, hRes.errors);
+      if (!hRes.ring) continue;
+      /* 洞必须在面里；洞与洞不能相交/相含 */
+      if (!pointInRing(ringInnerPoint(hRes.ring), outerRes.ring)) {
+        push(errors, 'invalid-ring', at + '.holes[' + i + ']', { reason: 'hole-outside-outer' });
+        continue;
+      }
+      var bad = false;
+      for (var k = 0; k < i; k++) {
+        if (ringsOverlap(hRes.ring, holes[k])) { bad = true; break; }
+      }
+      if (bad) { push(errors, 'invalid-ring', at + '.holes[' + i + ']', { reason: 'holes-intersect' }); continue; }
+      holes.push(hRes.ring);
+      holeArea += hRes.areaM2;
+    }
+
+    var area = outerRes.areaM2 - holeArea;
+    if (area <= SLIVER_AREA_M2) {
+      push(errors, 'invalid-ring', at, { reason: 'holes-consume-polygon', areaM2: area });
+    }
+    var poly = { outer: outerRes.ring, holes: holes };
+    return result(errors, warnings, {
+      polygon: poly,
+      areaM2: area,
+      metrics: {
+        outerAreaM2: outerRes.areaM2, holesAreaM2: holeArea, areaM2: area,
+        holes: holes.length, extentM: bboxOf(outerRes.ring).max
+      }
+    });
+  }
+
+  /* 两环是否相交或互相包含（面积重叠）。与 ringsOverlapArea 同一套判据，
+     避免「环相交」与「面积相交」两处口径不一致。 */
+  function ringsOverlap(a, b) { return !!ringsOverlapArea(a, b); }
+
+  function ringAsPoly(ring) { return { outer: ring, holes: [] }; }
+
+  /* 两环之间是否存在面积重叠（内部相交）。
+     只查顶点会漏「十字搭接」：两块各有一条边共线重叠、顶点全落在对方边界上（locate 返回 boundary），
+     实际中间那块是实实在在的重叠面积。所以补一路边采样。 */
+  function ringsOverlapArea(a, b) {
+    var i, j;
+    var pa = ringAsPoly(a), pb = ringAsPoly(b);
+    for (i = 0; i < a.length; i++) {
+      if (locate(a[i], pb) === 'inside') return { at: a[i] };
+    }
+    for (i = 0; i < b.length; i++) {
+      if (locate(b[i], pa) === 'inside') return { at: b[i] };
+    }
+    /* 边采样：共线搭接时，一条边的中段会落到对方内部 */
+    var probes = [0.25, 0.5, 0.75];
+    for (i = 0; i < a.length; i++) {
+      var a1 = a[i], a2 = a[(i + 1) % a.length];
+      for (j = 0; j < probes.length; j++) {
+        var qa = [a1[0] + (a2[0] - a1[0]) * probes[j], a1[1] + (a2[1] - a1[1]) * probes[j]];
+        if (locate(qa, pb) === 'inside') return { at: qa };
+      }
+    }
+    for (i = 0; i < b.length; i++) {
+      var b1 = b[i], b2 = b[(i + 1) % b.length];
+      for (j = 0; j < probes.length; j++) {
+        var qb = [b1[0] + (b2[0] - b1[0]) * probes[j], b1[1] + (b2[1] - b1[1]) * probes[j]];
+        if (locate(qb, pa) === 'inside') return { at: qb };
+      }
+    }
+    for (i = 0; i < a.length; i++) {
+      for (j = 0; j < b.length; j++) {
+        if (crossesProperly(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) {
+          return { at: a[i] };
+        }
+      }
+    }
+    return null;
+  }
+
+  /* 两个多边形的内部重叠（洞不是实体，洞区域被对方占住才算重叠） */
+  function polygonOverlap(a, b) {
+    var probe = ringsOverlapArea(a.outer, b.outer);
+    if (probe) return probe;
+    for (var i = 0; i < a.holes.length; i++) {
+      probe = ringsOverlapArea(a.holes[i], b.outer);
+      if (probe) return probe;
+    }
+    for (var j = 0; j < b.holes.length; j++) {
+      probe = ringsOverlapArea(b.holes[j], a.outer);
+      if (probe) return probe;
+    }
+    return null;
+  }
+
+  function areaM2(polygon) {
+    var res = normalizePolygon(polygon, { at: 'polygon' });
+    return res.ok ? res.areaM2 : null;
+  }
+
+  function pointInPolygon(p, polygon) {
+    var poly = Array.isArray(polygon) ? { outer: prepared(polygon), holes: [] } : {
+      outer: prepared(polygon && polygon.outer), holes: []
+    };
+    if (!poly.outer) return false;
+    if (isObj(polygon) && isDenseArray(polygon.holes)) {
+      for (var h = 0; h < polygon.holes.length; h++) {
+        var hr = prepared(polygon.holes[h]);
+        if (hr) poly.holes.push(hr);
+      }
+    }
+    var q = toPoint(p);
+    if (!q) return false;
+    return locate(q, poly) !== 'outside';
+  }
+
+  /* 显示锚点只用于画布文字；凹区或带洞区的顶点均值可能落在有效面外。 */
+  function labelPoint(polygon) {
+    var outer = prepared(polygon && polygon.outer);
+    if (!outer) return null;
+    var holes = Array.isArray(polygon.holes) ? polygon.holes.map(prepared).filter(Boolean) : [];
+    var rings = [outer].concat(holes), xs = outer.map(function (p) { return p[0]; });
+    var ys = outer.map(function (p) { return p[1]; });
+    var center = [(Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2,
+      (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2];
+    if (pointInPolygon(center, polygon)) return center;
+    var levels = [];
+    rings.forEach(function (ring) { ring.forEach(function (p) { levels.push(p[1]); }); });
+    levels.sort(function (a, b) { return a - b; });
+    levels = levels.filter(function (y, i) { return !i || y !== levels[i - 1]; });
+    var best = null, bestWidth = -1, step = Math.max(1, Math.ceil((levels.length - 1) / 64));
+    for (var k = 0; k + 1 < levels.length; k += step) {
+      var y = (levels[k] + levels[Math.min(k + step, levels.length - 1)]) / 2;
+      var crossings = [];
+      rings.forEach(function (ring) {
+        for (var i = 0; i < ring.length; i++) {
+          var a = ring[i], b = ring[(i + 1) % ring.length];
+          if ((a[1] > y) !== (b[1] > y)) crossings.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+        }
+      });
+      crossings.sort(function (a, b) { return a - b; });
+      for (var j = 0; j + 1 < crossings.length; j++) {
+        var width = crossings[j + 1] - crossings[j], candidate = [(crossings[j] + crossings[j + 1]) / 2, y];
+        if (width > bestWidth && pointInPolygon(candidate, polygon)) { best = candidate; bestWidth = width; }
+      }
+    }
+    return best || ringInnerPoint(outer);
+  }
+
+  /* ── 折线切割（核心） ────────────────────────────────────────────────── */
+
+  function segIntersect(a1, a2, b1, b2) {
+    var rx = a2[0] - a1[0], ry = a2[1] - a1[1];
+    var sx = b2[0] - b1[0], sy = b2[1] - b1[1];
+    var den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-14) return null;
+    var qx = b1[0] - a1[0], qy = b1[1] - a1[1];
+    var t = (qx * sy - qy * sx) / den;
+    var u = (qx * ry - qy * rx) / den;
+    if (t < -1e-12 || t > 1 + 1e-12 || u < -1e-12 || u > 1 + 1e-12) return null;
+    return { t: t, u: u, point: [a1[0] + rx * t, a1[1] + ry * t] };
+  }
+
+  /**
+   * 用折线切割多边形。**不改输入**。
+   * @returns {{ok, pieces, metrics, errors, warnings}}
+   *   pieces: [{outer, holes, areaM2}]，按面积降序（第一块是切线左侧那块，见 metrics.order）
+   */
+  function cut(polygon, polyline, options) {
+    var opt = options || {};
+    var errors = [], warnings = [];
+    var norm = normalizePolygon(polygon, { at: 'polygon' });
+    errors.push.apply(errors, norm.errors);
+    if (!norm.polygon) return result(errors, warnings, { pieces: null, metrics: null });
+    var poly = norm.polygon;
+
+    var line = prepared(polyline);
+    if (!line || line.length < 2) {
+      push(errors, 'invalid-split-line', 'polyline', { reason: 'too-few-points' });
+      return result(errors, warnings, { pieces: null, metrics: null });
+    }
+    /* 折线自身不能自交（自交的切线不是一条弧，切出来没有确定的两块）。
+       这里用**开折线**判据：切割线不闭环，共线顶点是正常形态。 */
+    if (polylineSelfIntersect(line)) {
+      push(errors, 'invalid-split-line', 'polyline', { reason: 'self-intersect' });
+      return result(errors, warnings, { pieces: null, metrics: null });
+    }
+
+    var extent = norm.metrics.extentM;
+    var eps = Math.max(1e-9, extent * 1e-9);
+
+    /* ① 节点表（容差合并）与边表 */
+    var nodes = [];
+    var nodeOf = function (p) {
+      for (var i = 0; i < nodes.length; i++) if (dist(nodes[i], p) <= eps) return i;
+      nodes.push([p[0], p[1]]);
+      return nodes.length - 1;
+    };
+    var edges = [];
+    var addEdge = function (a, b, kind) {
+      var u = nodeOf(a), v = nodeOf(b);
+      if (u === v) return;
+      for (var i = 0; i < edges.length; i++) {
+        if ((edges[i].u === u && edges[i].v === v) || (edges[i].u === v && edges[i].v === u)) return;
+      }
+      edges.push({ u: u, v: v, kind: kind });
+    };
+
+    var cutSegs = [];
+    for (var si = 0; si + 1 < line.length; si++) cutSegs.push([line[si], line[si + 1]]);
+
+    /* 点 p 落在边 a–b 内部时返回参数 t（0<t<1），否则 null。
+       共线重叠时 segIntersect 直接返回 null（den≈0），拿不到打断点，得靠这个补。 */
+    var paramOnSeg = function (p, a, b) {
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var len2 = dx * dx + dy * dy;
+      if (len2 < 1e-24) return null;
+      var t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+      if (t <= 0 || t >= 1) return null;
+      var proj = [a[0] + dx * t, a[1] + dy * t];
+      return dist(p, proj) <= eps ? t : null;
+    };
+
+    /* ② 边界边按交点打断 */
+    var rings = [poly.outer].concat(poly.holes);
+    for (var ri = 0; ri < rings.length; ri++) {
+      var ring = rings[ri];
+      for (var ei = 0; ei < ring.length; ei++) {
+        var a = ring[ei], b = ring[(ei + 1) % ring.length];
+        var hits = [];
+        for (var ci = 0; ci < cutSegs.length; ci++) {
+          var rr = segIntersect(a, b, cutSegs[ci][0], cutSegs[ci][1]);
+          if (rr && rr.t > 1e-12 && rr.t < 1 - 1e-12) { hits.push(rr); continue; }
+          /* 切线沿边擦过（共线重叠）、或切线端点正好落在边中点上（T 形交汇）时，
+             segIntersect 给不出「真穿越」：交点或落在端点、或压根是平行无解。
+             此时必须把切线端点当作打断点 —— 否则这条边界边会从该点上方直穿过去，
+             拐进内部的那段切线就悬在边上、连不成闭环，明明该切成两块却报「切不开」。 */
+          for (var ce = 0; ce < 2; ce++) {
+            var tp = paramOnSeg(cutSegs[ci][ce], a, b);
+            if (tp !== null) hits.push({ t: tp, u: 0, point: cutSegs[ci][ce] });
+          }
+        }
+        hits.sort(function (x, y) { return x.t - y.t; });
+        var prev = a;
+        for (var hi = 0; hi < hits.length; hi++) { addEdge(prev, hits[hi].point, 'boundary'); prev = hits[hi].point; }
+        addEdge(prev, b, 'boundary');
+      }
+    }
+
+    /* ③ 折线按交点打断，只保留落在面内部的段（洞内/面外丢弃） */
+    var cutSegCount = 0;
+    for (var cj = 0; cj < cutSegs.length; cj++) {
+      var c0 = cutSegs[cj][0], c1 = cutSegs[cj][1];
+      var chits = [];
+      for (var rj = 0; rj < rings.length; rj++) {
+        var rg = rings[rj];
+        for (var k = 0; k < rg.length; k++) {
+          var hit = segIntersect(c0, c1, rg[k], rg[(k + 1) % rg.length]);
+          if (hit) chits.push(hit);
+        }
+      }
+      chits.sort(function (x, y) { return x.t - y.t; });
+      var pts = [c0];
+      for (var m = 0; m < chits.length; m++) pts.push(chits[m].point);
+      pts.push(c1);
+      for (var pi = 0; pi + 1 < pts.length; pi++) {
+        var mid = [(pts[pi][0] + pts[pi + 1][0]) / 2, (pts[pi][1] + pts[pi + 1][1]) / 2];
+        if (locate(mid, poly) !== 'inside') continue;
+        addEdge(pts[pi], pts[pi + 1], 'cut');
+        cutSegCount++;
+      }
+    }
+    if (!cutSegCount) {
+      push(errors, 'invalid-split-line', 'polyline', { reason: 'no-segment-inside-polygon' });
+      return result(errors, warnings, { pieces: null, metrics: null });
+    }
+
+    /* ④ 邻接表按方位角排序（CCW） */
+    var adj = [];
+    for (var ni = 0; ni < nodes.length; ni++) adj.push([]);
+    for (var ed = 0; ed < edges.length; ed++) {
+      adj[edges[ed].u].push(edges[ed].v);
+      adj[edges[ed].v].push(edges[ed].u);
+    }
+    for (var ai = 0; ai < adj.length; ai++) {
+      (function (i) {
+        adj[i].sort(function (p, q) {
+          return Math.atan2(nodes[p][1] - nodes[i][1], nodes[p][0] - nodes[i][0])
+            - Math.atan2(nodes[q][1] - nodes[i][1], nodes[q][0] - nodes[i][0]);
+        });
+      }(ai));
+    }
+
+    /* ⑤ 半边遍历取全部面 */
+    var used = {};
+    var faces = [];
+    /* 遍历上限必须跟图规模走：每条有向边只被用一次，一个面最多 2|E| 步。
+       写死 20000 会在「节点上两万」时把面截断成半圈，产出一堆假面 ——
+       面积守恒能兜住（ok:false），但报出来的是「切成了五块」而不是「图太大」，误导人。 */
+    var guardLimit = 2 * edges.length + 8;
+    for (var u0 = 0; u0 < nodes.length; u0++) {
+      for (var a0 = 0; a0 < adj[u0].length; a0++) {
+        var v0 = adj[u0][a0];
+        if (used[u0 + '>' + v0]) continue;
+        var loop = [], from = u0, to = v0, guard = 0;
+        while (guard++ < guardLimit) {
+          used[from + '>' + to] = true;
+          loop.push(nodes[from]);
+          var list = adj[to];
+          var back = list.indexOf(from);
+          var nxt = list[(back - 1 + list.length) % list.length];   /* 顺时针下一条 = 有界面在左侧 */
+          from = to; to = nxt;
+          if (from === u0 && to === v0) break;
+        }
+        if (loop.length >= 3) faces.push(loop);
+      }
+    }
+
+    /* ⑥ 归类：正环=块外边界，负环=洞或外部无限面 */
+    var info = [];
+    for (var fi = 0; fi < faces.length; fi++) {
+      info.push({ ring: faces[fi], area: signedArea(faces[fi]), inner: ringInnerPoint(faces[fi]) });
+    }
+    var pos = [], negAll = [];
+    for (var ii = 0; ii < info.length; ii++) {
+      if (info[ii].area > eps) pos.push(info[ii]);
+      else if (info[ii].area < -eps) negAll.push(info[ii]);
+    }
+    var isOuterFace = function (n) {
+      if (!pos.length) return false;
+      for (var i = 0; i < pos.length; i++) if (!pointInRing(pos[i].inner, n.ring)) return false;
+      return true;
+    };
+    var neg = [];
+    for (var nj = 0; nj < negAll.length; nj++) if (!isOuterFace(negAll[nj])) neg.push(negAll[nj]);
+
+    var pieces = [];
+    for (var pk = 0; pk < pos.length; pk++) {
+      var P = pos[pk];
+      if (locate(P.inner, poly) === 'outside') continue;         /* 洞内部等：不是本面的块 */
+      var holes = [];
+      for (var nh = 0; nh < neg.length; nh++) {
+        var N = neg[nh];
+        if (Math.abs(N.area) >= P.area) continue;
+        if (!pointInRing(N.inner, P.ring)) continue;
+        holes.push(N.ring);
+      }
+      holes.sort(function (x, y) { return Math.abs(signedArea(y)) - Math.abs(signedArea(x)); });
+      var holeArea = 0;
+      for (var hh = 0; hh < holes.length; hh++) holeArea += signedArea(holes[hh]);
+      pieces.push({
+        outer: canonicalRing(P.ring),
+        holes: holes.map(canonicalRing),
+        areaM2: P.area + holeArea
+      });
+    }
+
+    /* ⑦ 判据 */
+    pieces.sort(function (x, y) { return y.areaM2 - x.areaM2; });
+    var areaAfter = 0;
+    for (var q = 0; q < pieces.length; q++) areaAfter += pieces[q].areaM2;
+    var tol = areaTolerance(norm.areaM2, opt);
+    var metrics = {
+      areaBeforeM2: norm.areaM2,
+      areaAfterM2: areaAfter,
+      areaDeltaM2: areaAfter - norm.areaM2,
+      toleranceM2: tol,
+      pieceCount: pieces.length,
+      piecesAreaM2: pieces.map(function (p) { return p.areaM2; }),
+      overlapAreaM2: 0,
+      cutSegments: cutSegCount,
+      nodes: nodes.length,
+      edges: edges.length,
+      faces: faces.length
+    };
+
+    if (pieces.length !== 2) {
+      push(errors, 'split-not-two-faces', 'polyline', {
+        reason: pieces.length < 2 ? 'cut-does-not-divide' : 'cut-produces-more-than-two',
+        pieces: pieces.length,
+        areas: metrics.piecesAreaM2
+      });
+      return result(errors, warnings, { pieces: pieces, metrics: metrics });
+    }
+
+    /* 碎片：面积低于门槛的块不算有效子面 */
+    var tiny = [];
+    for (var t = 0; t < pieces.length; t++) if (pieces[t].areaM2 <= tol) tiny.push(t);
+    if (tiny.length) {
+      push(errors, 'split-produces-sliver', 'polyline', {
+        reason: 'piece-below-area-tolerance', indices: tiny,
+        areas: metrics.piecesAreaM2, toleranceM2: tol
+      });
+      return result(errors, warnings, { pieces: pieces, metrics: metrics });
+    }
+
+    /* 面积守恒 */
+    if (Math.abs(metrics.areaDeltaM2) > tol) {
+      push(errors, 'area-not-conserved', 'polyline', {
+        reason: 'sum-mismatch',
+        areaBeforeM2: norm.areaM2, areaAfterM2: areaAfter,
+        deltaM2: metrics.areaDeltaM2, toleranceM2: tol
+      });
+      return result(errors, warnings, { pieces: pieces, metrics: metrics });
+    }
+
+    /* 两块不许有面积重叠（共享边界合法）。重叠面积需要布尔求交，这里只判定「有没有」，
+       真数值写 null 而不是 0 —— 写 0 会让人以为算过了。 */
+    var overlap = piecesOverlap(pieces[0], pieces[1]);
+    metrics.overlapAreaM2 = overlap ? null : 0;
+    if (overlap) {
+      push(errors, 'area-not-conserved', 'polyline', {
+        reason: 'pieces-overlap',
+        at: overlap.at, overlapAreaM2: null,
+        note: '两块有面积重叠（共享边界不算）；重叠面积需布尔求交，此处只判定存在'
+      });
+      return result(errors, warnings, { pieces: pieces, metrics: metrics });
+    }
+
+    return result(errors, warnings, { pieces: pieces, metrics: metrics });
+  }
+
+  function canonicalRing(ring) {
+    /* 去掉首尾重复点与共线中间点；不改方向（方向已由遍历决定） */
+    var out = [], i, n = ring.length;
+    for (i = 0; i < n; i++) {
+      var p = ring[i];
+      if (out.length && dist(out[out.length - 1], p) <= 1e-9) continue;
+      out.push([p[0], p[1]]);
+    }
+    if (out.length > 1 && dist(out[0], out[out.length - 1]) <= 1e-9) out.pop();
+    return out;
+  }
+
+  function areaTolerance(areaBefore, opt) {
+    if (isFiniteNum(opt.areaToleranceM2)) return opt.areaToleranceM2;
+    return Math.max(AREA_TOL_ABS_M2, Math.abs(areaBefore) * AREA_TOL_REL);
+  }
+
+  /* 两块是否面积重叠：外环相交、或某块的洞被另一块占住 */
+  function piecesOverlap(a, b) {
+    var probe = ringsOverlapArea(a.outer, b.outer);
+    if (probe) return probe;
+    for (var i = 0; i < a.holes.length; i++) {
+      probe = ringsOverlapArea(a.holes[i], b.outer);
+      if (probe) return probe;
+    }
+    for (var j = 0; j < b.holes.length; j++) {
+      probe = ringsOverlapArea(b.holes[j], a.outer);
+      if (probe) return probe;
+    }
+    return null;
+  }
+
+  /* 切割预览：只算不改；判据不满足时 ok:false，但 pieces/metrics 仍返回便于诊断。 */
+  function splitPreview(polygon, polyline, options) {
+    return cut(polygon, polyline, options);
+  }
+
+  /* 切割提交：与预览同一套计算，但把 warnings 也当阻断项（提交必须干净）。 */
+  function splitCommit(polygon, polyline, options) {
+    var res = cut(polygon, polyline, options);
+    if (res.ok && res.warnings.length) {
+      var errors = res.errors.slice();
+      push(errors, 'split-has-warnings', 'polyline', { codes: res.warnings.map(function (w) { return w.code; }) });
+      return { ok: false, errors: errors, warnings: res.warnings, pieces: res.pieces, metrics: res.metrics };
+    }
+    return res;
+  }
+
+  /* ── 分区校验（与园区/禁布区/其他区的关系） ─────────────────────────── */
+
+  /**
+   * @param {Object} zone {id,name,polygon,targetAreaM2,locked,valveId,status}
+   * @param {Object} options {site, others, lockedOriginal, toleranceM}
+   *   site = {boundary:{outer,holes}, features:[{id,kind,geometry,locked,excludeFromIrrigation}]}
+   *   others = 已提交的其它 zone（用于重叠检查）
+   *   lockedOriginal = 该区锁定前的几何（锁定的区不许改）
+   */
+  function validateZone(zone, options) {
+    var opt = options || {};
+    var errors = [], warnings = [];
+    if (!isObj(zone)) { push(errors, 'invalid-zone', 'zone', { reason: 'not-an-object' }); return result(errors, warnings, { zone: null, areaM2: null, metrics: null }); }
+    if (typeof zone.id !== 'string' || !zone.id) { push(errors, 'invalid-zone', 'zone.id', { reason: 'missing-id' }); }
+
+    var norm = normalizePolygon(zone.polygon, { at: 'zone.polygon' });
+    errors.push.apply(errors, norm.errors);
+    if (!norm.polygon) return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    var poly = norm.polygon;
+
+    /* 锁定区不许改几何 */
+    if (zone.locked === true && isObj(opt.lockedOriginal)) {
+      var orig = normalizePolygon(opt.lockedOriginal, { at: 'lockedOriginal' });
+      if (orig.polygon && !samePolygon(poly, orig.polygon, opt.toleranceM)) {
+        push(errors, 'zone-locked', 'zone.polygon', { reason: 'locked-geometry-changed', zoneId: zone.id });
+      }
+    }
+
+    /* 不越出园区有效面 */
+    if (isObj(opt.site)) {
+      var siteRes = normalizePolygon(opt.site.boundary, { at: 'site.boundary' });
+      if (siteRes.polygon) {
+        var out = geometryOutside(poly, siteRes.polygon);
+        if (out.outside) {
+          push(errors, 'outside-site', 'zone.polygon', {
+            reason: out.reason, zoneId: zone.id,
+            vertexOutside: out.vertexOutside, sampleOutside: out.sampleOutside,
+            crossings: out.crossings, coveredHoles: out.coveredHoles
+          });
+        }
+      }
+    }
+
+    /* 不与其他已提交区重叠 */
+    if (isDenseArray(opt.others)) {
+      for (var i = 0; i < opt.others.length; i++) {
+        var other = opt.others[i];
+        if (!isObj(other) || other.id === zone.id) continue;
+        var on = normalizePolygon(other.polygon, { at: 'others[' + i + '].polygon' });
+        if (!on.polygon) continue;
+        var ov = polygonOverlap(poly, on.polygon);
+        if (ov) {
+          push(errors, 'zone-overlap', 'zone.polygon', {
+            reason: 'interior-overlap', zoneId: zone.id, otherId: other.id, at: ov.at
+          });
+        }
+      }
+    }
+
+    var area = norm.areaM2;
+    var metrics = {
+      zoneId: zone.id,
+      areaM2: area,
+      areaMu: area / 666.67,
+      targetAreaM2: isFiniteNum(zone.targetAreaM2) ? zone.targetAreaM2 : null,
+      targetDeltaM2: isFiniteNum(zone.targetAreaM2) ? area - zone.targetAreaM2 : null,
+      targetDeltaRatio: isFiniteNum(zone.targetAreaM2) && zone.targetAreaM2 > 0
+        ? area / zone.targetAreaM2 - 1 : null,
+      holes: poly.holes.length,
+      extentM: bboxOf(poly.outer).max
+    };
+    /* 目标面积只是提示，绝不自动移动边界（契约 §2.2） */
+    if (metrics.targetDeltaRatio !== null && Math.abs(metrics.targetDeltaRatio) > 0.05) {
+      push(warnings, 'target-area-off', 'zone.targetAreaM2', {
+        reason: 'beyond-5-percent', targetAreaM2: zone.targetAreaM2, areaM2: area,
+        deltaRatio: metrics.targetDeltaRatio, note: '仅提示，未自动调整边界'
+      });
+    }
+
+    var out2 = {
+      id: zone.id,
+      name: typeof zone.name === 'string' ? zone.name : null,
+      polygon: poly,
+      areaM2: area,
+      targetAreaM2: isFiniteNum(zone.targetAreaM2) ? zone.targetAreaM2 : null,
+      locked: zone.locked === true,
+      valveId: zone.valveId === undefined ? null : zone.valveId,
+      status: typeof zone.status === 'string' ? zone.status : 'draft'
+    };
+    return result(errors, warnings, { zone: out2, areaM2: area, metrics: metrics });
+  }
+
+  /* 拖动共享顶点：同位置的相邻分区一同移动，提交前整体验证。 */
+  function moveSharedVertex(zones, zoneId, vertexIndex, destination, site) {
+    var errors = [], warnings = [];
+    var nextPoint = toPoint(destination);
+    if (!Array.isArray(zones) || !nextPoint) {
+      push(errors, 'invalid-vertex-move', 'destination', { reason: 'invalid-input' });
+      return result(errors, warnings, { zones: null });
+    }
+    var target = zones.find(function (z) { return z && z.id === zoneId; });
+    var ring = target && target.polygon && target.polygon.outer;
+    if (!Array.isArray(ring) || !Number.isInteger(vertexIndex) || vertexIndex < 0 || vertexIndex >= ring.length) {
+      push(errors, 'invalid-vertex-move', 'vertexIndex', { reason: 'missing-vertex' });
+      return result(errors, warnings, { zones: null });
+    }
+    if (target.locked) {
+      push(errors, 'zone-locked', 'zone.polygon', { zoneId: zoneId });
+      return result(errors, warnings, { zones: null });
+    }
+    var origin = toPoint(ring[vertexIndex]);
+    if (!origin) {
+      push(errors, 'invalid-vertex-move', 'vertexIndex', { reason: 'invalid-origin' });
+      return result(errors, warnings, { zones: null });
+    }
+    if (dist(origin, nextPoint) <= 1e-9) return result(errors, warnings, { zones: zones, changedZoneIds: [] });
+    var next = zones.map(function (z) {
+      return Object.assign({}, z, { polygon: {
+        outer: z.polygon.outer.map(function (p) { return [p[0], p[1]]; }),
+        holes: (z.polygon.holes || []).map(function (h) { return h.map(function (p) { return [p[0], p[1]]; }); })
+      } });
+    });
+    var changed = [];
+    for (var i = 0; i < zones.length; i++) {
+      var original = zones[i], candidate = next[i], touched = false;
+      var rings = [candidate.polygon.outer].concat(candidate.polygon.holes);
+      for (var h = 0; h < rings.length; h++) {
+        var r = rings[h];
+        for (var k = 0; k < r.length; k++) {
+          if (dist(r[k], origin) > 1e-6) continue;
+          if (h > 0 || original.locked) {
+            push(errors, original.locked ? 'zone-locked' : 'invalid-vertex-move', 'zones[' + i + '].polygon', { reason: 'shared-vertex-not-movable', zoneId: original.id });
+            return result(errors, warnings, { zones: null });
+          }
+          r[k] = [nextPoint[0], nextPoint[1]];
+          touched = true;
+        }
+      }
+      if (touched) changed.push(original.id);
+      else {
+        /* 另一分区的边经过此点但未在此打断，移动将形成 T 形缝。 */
+        var edge = candidate.polygon.outer;
+        for (var e = 0; e < edge.length; e++) {
+          if (pointOnSegment(origin, edge[e], edge[(e + 1) % edge.length], 1e-6)) {
+            push(errors, 'invalid-vertex-move', 'zones[' + i + '].polygon', { reason: 'shared-edge-without-vertex', zoneId: original.id });
+            return result(errors, warnings, { zones: null });
+          }
+        }
+      }
+    }
+    for (var j = 0; j < next.length; j++) {
+      var checked = validateZone(next[j], { site: site, others: next.filter(function (_, n) { return n !== j; }) });
+      if (!checked.ok) {
+        errors.push.apply(errors, checked.errors);
+        return result(errors, warnings, { zones: null });
+      }
+      next[j] = checked.zone;
+    }
+    if (site && site.boundary) {
+      var siteArea = areaM2(site.boundary);
+      var beforeArea = zones.reduce(function (sum, z) { return sum + areaM2(z.polygon); }, 0);
+      var afterArea = next.reduce(function (sum, z) { return sum + areaM2(z.polygon); }, 0);
+      var tolerance = Math.max(AREA_TOL_ABS_M2, siteArea * AREA_TOL_REL);
+      if (Math.abs(beforeArea - siteArea) <= tolerance && Math.abs(afterArea - siteArea) > tolerance) {
+        push(errors, 'area-not-conserved', 'zones', { reason: 'covered-site-would-have-gap', beforeAreaM2: beforeArea, afterAreaM2: afterArea });
+        return result(errors, warnings, { zones: null });
+      }
+    }
+    return result(errors, warnings, { zones: next, changedZoneIds: changed });
+  }
+
+  function samePolygon(a, b, tolM) {
+    var tol = isFiniteNum(tolM) ? tolM : 1e-6;
+    if (a.holes.length !== b.holes.length) return false;
+    if (!sameRing(a.outer, b.outer, tol)) return false;
+    for (var i = 0; i < a.holes.length; i++) if (!sameRing(a.holes[i], b.holes[i], tol)) return false;
+    return true;
+  }
+
+  /* 环等价 = 点数相同且按同一循环顺序逐点对齐（允许起点不同、方向相同） */
+  function sameRing(a, b, tol) {
+    if (a.length !== b.length) return false;
+    for (var start = 0; start < b.length; start++) {
+      var ok = true;
+      for (var i = 0; i < a.length; i++) {
+        if (dist(a[i], b[(start + i) % b.length]) > tol) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  /* 几何是否越出面（顶点 + 边采样 + 真穿越；与 A 包同一套判据口径） */
+  function geometryOutside(geom, site) {
+    var extent = Math.max(1, bboxOf(site.outer).max);
+    var eps = extent * 1e-6;
+    var verts = [geom.outer].concat(geom.holes);
+    var vertexOutside = 0, sampleOutside = 0, crossings = [];
+    var i, k;
+    for (i = 0; i < verts.length; i++) {
+      for (k = 0; k < verts[i].length; k++) {
+        if (locate(verts[i][k], site) === 'outside') vertexOutside++;
+      }
+    }
+    var step = Math.max(extent / 512, 1e-6);
+    for (i = 0; i < verts.length; i++) {
+      for (k = 0; k < verts[i].length; k++) {
+        var a = verts[i][k], b = verts[i][(k + 1) % verts[i].length];
+        var len = dist(a, b);
+        if (!(len > 0)) continue;
+        var pieces = Math.max(1, Math.min(256, Math.ceil(len / step)));
+        for (var s = 0; s < pieces; s++) {
+          var m = [a[0] + (b[0] - a[0]) * (s + 0.5) / pieces, a[1] + (b[1] - a[1]) * (s + 0.5) / pieces];
+          if (locate(m, site) === 'outside') sampleOutside++;
+        }
+      }
+    }
+    var siteRings = [{ ring: site.outer, name: 'outer' }];
+    for (i = 0; i < site.holes.length; i++) siteRings.push({ ring: site.holes[i], name: 'hole', index: i });
+    for (i = 0; i < verts.length; i++) {
+      for (k = 0; k < verts[i].length; k++) {
+        var e1 = verts[i][k], e2 = verts[i][(k + 1) % verts[i].length];
+        for (var r = 0; r < siteRings.length; r++) {
+          var sr = siteRings[r].ring;
+          for (var j = 0; j < sr.length; j++) {
+            if (crossesProperly(e1, e2, sr[j], sr[(j + 1) % sr.length])) {
+              crossings.push({ boundary: siteRings[r].name, holeIndex: siteRings[r].index === undefined ? null : siteRings[r].index });
+            }
+          }
+        }
+      }
+    }
+    /* 「整个盖住一个洞」是边界检查抓不到的：分区四条边都在洞外、内部却把洞包了进去。
+       判据是园区每个洞的代表点不能落在分区内部 —— 压住禁布区与越界同罪。 */
+    var coveredHoles = [];
+    for (i = 0; i < site.holes.length; i++) {
+      if (locate(ringInnerPoint(site.holes[i]), geom) === 'inside') coveredHoles.push(i);
+    }
+    var outside = vertexOutside > 0 || sampleOutside > 0 || crossings.length > 0 || coveredHoles.length > 0;
+    /* reason 优先级与 A 包 geometryBoundaryScan 一致：顶点越界最确定，先说它；
+       顶点都在园内、只有边穿出去（跨凹口）才轮到 crossings。 */
+    return {
+      outside: outside,
+      reason: coveredHoles.length ? 'covers-hole'
+        : (vertexOutside ? 'vertex-outside'
+          : (crossings.length ? 'edge-crosses-boundary' : 'edge-outside')),
+      vertexOutside: vertexOutside, sampleOutside: sampleOutside,
+      crossings: crossings, coveredHoles: coveredHoles
+    };
+  }
+
+  /* ── 相邻边吸附 / 归一 ──────────────────────────────────────────────── */
+
+  /**
+   * 把相邻分区在容差内的顶点归一到同一坐标（共享边端点完全相同），
+   * 归一后任何一块自交/退化 ⇒ 该聚类放弃并出声，不静默改坏几何。
+   * @param {Array} zones [{id,polygon}]
+   * @param {Object} options {toleranceM}
+   */
+  function snapSharedEdges(zones, options) {
+    var opt = options || {};
+    var tol = isFiniteNum(opt.toleranceM) ? opt.toleranceM : SNAP_TOL_M;
+    var errors = [], warnings = [];
+    if (!isDenseArray(zones)) {
+      push(errors, 'invalid-zone', 'zones', { reason: 'not-an-array' });
+      return result(errors, warnings, { zones: null, moved: [] });
+    }
+    /* 顶点表：锁定区的顶点**也要收进来**，但只当锚点（movable:false）。
+       复审意见：只收非锁定顶点，会让「非锁定顶点靠近锁定区权威顶点」这件事不成立，
+       共享边永远留着那条缝。锁定区的位置是权威，可动顶点应当吸到它身上。 */
+    var refs = [];
+    for (var zi = 0; zi < zones.length; zi++) {
+      var z = zones[zi];
+      if (!isObj(z)) continue;
+      var movable = z.locked !== true;
+      var ringRefs = [];
+      if (isObj(z.polygon) && isDenseArray(z.polygon.outer)) ringRefs.push({ href: 'outer', ring: prepared(z.polygon.outer) });
+      if (isObj(z.polygon) && isDenseArray(z.polygon.holes)) {
+        for (var h = 0; h < z.polygon.holes.length; h++) {
+          ringRefs.push({ href: 'holes', index: h, ring: prepared(z.polygon.holes[h]) });
+        }
+      }
+      for (var r = 0; r < ringRefs.length; r++) {
+        if (!ringRefs[r].ring) continue;
+        for (var v = 0; v < ringRefs[r].ring.length; v++) {
+          refs.push({ zi: zi, ringRef: ringRefs[r], vi: v, p: ringRefs[r].ring[v], movable: movable });
+        }
+      }
+    }
+
+    /* 聚类（简单并查集，顶点数量级几百，O(n²) 足够）。
+       两个都是锚点时不必合并：谁也动不了，合在一起也没有可执行的动作。 */
+    var parent = [];
+    for (var i = 0; i < refs.length; i++) parent.push(i);
+    var find = function (x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+    var union = function (x, y) { var rx = find(x), ry = find(y); if (rx !== ry) parent[ry] = rx; };
+    for (var m = 0; m < refs.length; m++) {
+      for (var n = m + 1; n < refs.length; n++) {
+        if (refs[m].zi === refs[n].zi) continue;                 /* 同区内部不吸附（那是自己的形状） */
+        if (!refs[m].movable && !refs[n].movable) continue;
+        if (dist(refs[m].p, refs[n].p) <= tol) union(m, n);
+      }
+    }
+    var groups = {};
+    for (var g = 0; g < refs.length; g++) {
+      var key = find(g);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(g);
+    }
+
+    /* 吸附结果必须保住分区对象的其它字段（name/targetAreaM2/locked/valveId/status）——
+       集成方拿它直接替换原数组，只回 id 与 polygon 等于把别的字段全丢了。
+       锁定区原样返回，不复制也不再写。 */
+    var patched = zones.map(function (zz) {
+      if (!isObj(zz) || zz.locked === true) return zz;
+      var copy = {};
+      for (var key in zz) if (Object.prototype.hasOwnProperty.call(zz, key)) copy[key] = zz[key];
+      copy.polygon = {
+        outer: prepared(zz.polygon && zz.polygon.outer) || [],
+        holes: (zz.polygon && isDenseArray(zz.polygon.holes) ? zz.polygon.holes : []).map(function (h) { return prepared(h) || []; })
+      };
+      return copy;
+    });
+    var moved = [];
+    var brokenGeom = [], anchorConflict = [];
+    for (var gk in groups) {
+      if (!Object.prototype.hasOwnProperty.call(groups, gk)) continue;
+      var members = groups[gk];
+      var movers = [], anchors = [];
+      for (var mi = 0; mi < members.length; mi++) {
+        (refs[members[mi]].movable ? movers : anchors).push(members[mi]);
+      }
+      if (!movers.length) continue;                              /* 全是锚点：无事可做 */
+      if (movers.length < 2 && !anchors.length) continue;        /* 孤立顶点：不动 */
+
+      var target = null;
+      if (anchors.length) {
+        /* 有锁定锚点 ⇒ 目标点就是锚点位置（锁定区是权威，不取平均）。
+           多个锚点位置不一致说明两个锁定区本身就错开了，此时谁让谁都不对，放弃并出声。 */
+        var a0 = refs[anchors[0]].p;
+        var conflict = null;
+        for (var ai = 1; ai < anchors.length; ai++) {
+          if (dist(refs[anchors[ai]].p, a0) > 1e-6) { conflict = refs[anchors[ai]].p; break; }
+        }
+        if (conflict) {
+          anchorConflict.push({ at: [a0[0], a0[1]], other: conflict, zoneId: zones[refs[anchors[0]].zi].id });
+          continue;
+        }
+        target = [a0[0], a0[1]];
+      } else {
+        var cx = 0, cy = 0;
+        for (var t = 0; t < movers.length; t++) { cx += refs[movers[t]].p[0]; cy += refs[movers[t]].p[1]; }
+        target = [cx / movers.length, cy / movers.length];
+      }
+
+      var before = [];
+      for (var t2 = 0; t2 < movers.length; t2++) {
+        var rf = refs[movers[t2]];
+        var zoneCopy = patched[rf.zi];
+        var ringArr = rf.ringRef.href === 'outer' ? zoneCopy.polygon.outer : zoneCopy.polygon.holes[rf.ringRef.index];
+        before.push({ zi: rf.zi, ringArr: ringArr, vi: rf.vi, old: ringArr[rf.vi] });
+        ringArr[rf.vi] = [target[0], target[1]];
+      }
+      var bad = null;
+      for (var t3 = 0; t3 < before.length && !bad; t3++) {
+        var chk = validateRing(before[t3].ringArr, { at: 'zone[' + before[t3].zi + ']' });
+        if (!chk.ok) bad = { zi: before[t3].zi, codes: chk.errors.map(function (e) { return e.code; }) };
+      }
+      if (bad) {
+        for (var t4 = 0; t4 < before.length; t4++) before[t4].ringArr[before[t4].vi] = before[t4].old;
+        brokenGeom.push({ at: target, count: members.length, zoneId: bad.zi });
+        continue;
+      }
+      for (var t5 = 0; t5 < before.length; t5++) {
+        var d = dist(before[t5].old, target);
+        if (d > 1e-12) moved.push({ zoneId: zones[before[t5].zi].id, from: before[t5].old, to: target, distanceM: d });
+      }
+    }
+    if (brokenGeom.length) {
+      push(warnings, 'snap-skipped', 'zones', {
+        reason: 'snap-would-break-geometry', skipped: brokenGeom,
+        note: '这些顶点没有吸附：吸附后会自交或退化'
+      });
+    }
+    if (anchorConflict.length) {
+      push(warnings, 'snap-anchor-conflict', 'zones', {
+        reason: 'locked-anchors-differ', conflicts: anchorConflict,
+        note: '两个锁定区的相邻顶点位置不同，无法同时满足；需要人工决定哪一边是权威'
+      });
+    }
+
+    return result(errors, warnings, { zones: patched, moved: moved });
+  }
+
+  /* ── 合并 / 删除后校验 ──────────────────────────────────────────────── */
+
+  /** 合并两个相邻分区：要求并成一个连通的简单面，且面积等于两者之和（共享边不重复计）。 */
+  function mergeZones(a, b, options) {
+    var opt = options || {};
+    var errors = [], warnings = [];
+    var na = normalizePolygon(a && a.polygon, { at: 'a.polygon' });
+    errors.push.apply(errors, na.errors);
+    var nb = normalizePolygon(b && b.polygon, { at: 'b.polygon' });
+    errors.push.apply(errors, nb.errors);
+    if (!na.polygon || !nb.polygon) return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    if (a.locked === true || b.locked === true) {
+      push(errors, 'zone-locked', 'zone.locked', { reason: 'locked-zone-cannot-merge', a: a.id, b: b.id });
+      return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    }
+
+    /* 用「外环合并」的保守判据：两块必须共享一段边，且合并后面积 = 两者之和。
+       做法：把 b 的边界当作切割线不可行（共享边会退化），改用「并集」判定：
+       b 的所有顶点要么在 a 边界上、要么在 a 外；a 同理。然后取两环的凸包式拼接不可靠，
+       所以这里用实际做法：对 a 的每条边，找 b 上与之重合的边（容差内），把两块按共享边缝合。 */
+    /* 「相邻」必须是**共享边端点真的重合**（吸附成功后引用同一坐标），
+       不是「差不多贴在一起」。宽容差只用来区分两种失败原因，绝不用它缝合：
+       带着 3 cm 缝隙去缝，面积必然不守恒，报出来的却像数学错误，会误导人。 */
+    var shared = findSharedEdges(na.polygon, nb.polygon, 1e-6);
+    if (!shared.length) {
+      var loose = findSharedEdges(na.polygon, nb.polygon, isFiniteNum(opt.toleranceM) ? opt.toleranceM : SNAP_TOL_M);
+      push(errors, 'merge-no-shared-edge', 'zone.polygon', {
+        reason: loose.length ? 'shared-edge-not-snapped' : 'zones-not-adjacent',
+        a: a.id, b: b.id,
+        note: loose.length
+          ? '两块贴边但端点没归一，先调用 snapSharedEdges 再合并'
+          : '按 ID 与共享边判定相邻，不靠像素重合'
+      });
+      return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    }
+
+    /* 带洞分区合并需要洞的重新归属（洞可能落到并集内部、也可能被合并边切掉），
+       本版没做，直接拒绝而不是给出一个看着能用的错面。 */
+    if (na.polygon.holes.length || nb.polygon.holes.length) {
+      push(errors, 'merge-not-simple', 'zone.polygon', {
+        reason: 'merge-with-holes-unsupported',
+        a: a.id, b: b.id, aHoles: na.polygon.holes.length, bHoles: nb.polygon.holes.length,
+        note: '带洞分区暂不支持合并；请先把洞单独处理或改用重画'
+      });
+      return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    }
+
+    var merged = stitchBySharedEdges(na.polygon, nb.polygon);
+    if (!merged) {
+      push(errors, 'merge-not-simple', 'zone.polygon', {
+        reason: 'stitched-ring-invalid', a: a.id, b: b.id,
+        note: '共享边不止一段或不连续，合并后不是单个简单面'
+      });
+      return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    }
+    var chk = normalizePolygon(merged, { at: 'merged' });
+    errors.push.apply(errors, chk.errors);
+    if (!chk.polygon) return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+
+    var expect = na.areaM2 + nb.areaM2;
+    var tol = areaTolerance(expect, opt);
+    var delta = chk.areaM2 - expect;
+    if (Math.abs(delta) > tol) {
+      push(errors, 'area-not-conserved', 'merged', {
+        reason: 'merge-area-mismatch', expectedM2: expect, gotM2: chk.areaM2, deltaM2: delta, toleranceM2: tol
+      });
+      return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    }
+
+    return result(errors, warnings, {
+      zone: {
+        id: (isObj(opt) && typeof opt.newId === 'string') ? opt.newId : (a.id + '+' + b.id),
+        name: (isObj(opt) && typeof opt.newName === 'string') ? opt.newName : null,
+        polygon: chk.polygon,
+        areaM2: chk.areaM2,
+        targetAreaM2: isFiniteNum(a.targetAreaM2) && a.targetAreaM2 > 0 &&
+          isFiniteNum(b.targetAreaM2) && b.targetAreaM2 > 0
+          ? a.targetAreaM2 + b.targetAreaM2 : null,
+        locked: false,
+        valveId: null,
+        status: 'geometry-valid'
+      },
+      areaM2: chk.areaM2,
+      metrics: { areaAM2: na.areaM2, areaBM2: nb.areaM2, expectedM2: expect, gotM2: chk.areaM2, deltaM2: delta, sharedEdges: shared.length }
+    });
+  }
+
+  /* 找两块之间容差内重合的边（同一对端点，可方向相反） */
+  function findSharedEdges(a, b, tol) {
+    var out = [];
+    var ringsA = [a.outer].concat(a.holes);
+    var ringsB = [b.outer].concat(b.holes);
+    for (var i = 0; i < ringsA.length; i++) {
+      for (var j = 0; j < ringsA[i].length; j++) {
+        var a1 = ringsA[i][j], a2 = ringsA[i][(j + 1) % ringsA[i].length];
+        for (var k = 0; k < ringsB.length; k++) {
+          for (var l = 0; l < ringsB[k].length; l++) {
+            var b1 = ringsB[k][l], b2 = ringsB[k][(l + 1) % ringsB[k].length];
+            if ((dist(a1, b2) <= tol && dist(a2, b1) <= tol)) {
+              out.push({ a: [a1, a2], b: [b2, b1], aRing: i, aIndex: j, bRing: k, bIndex: l });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /* 沿共享边缝合两个环。
+     做法不是「拼数组」——共享边方向可能相反、可能被打断成多段，拼数组很容易接错。
+     改成把两块的无向边放进同一个袋子，共享边正好出现两次（A 一次、B 一次，方向相反），
+     删掉它们，剩下的边就是并集边界；再按端点连成环。
+     只要出现分叉（某端点不是恰好 2 条边）或走不完（多个环），就判失败。 */
+  function pkey(p) { return Math.round(p[0] * 1e6) + ',' + Math.round(p[1] * 1e6); }
+  function ukey(p, q) {
+    var a = pkey(p), b = pkey(q);
+    return a < b ? a + '|' + b : b + '|' + a;
+  }
+
+  function stitchBySharedEdges(a, b) {
+    var bag = Object.create(null);
+    var addEdge = function (p, q) {
+      var k = ukey(p, q);
+      if (bag[k]) bag[k].count++;
+      else bag[k] = { p: [p[0], p[1]], q: [q[0], q[1]], count: 1 };
+    };
+    var rings = [a.outer, b.outer];
+    for (var r = 0; r < rings.length; r++) {
+      for (var i = 0; i < rings[r].length; i++) {
+        addEdge(rings[r][i], rings[r][(i + 1) % rings[r].length]);
+      }
+    }
+    var remain = [], k;
+    for (k in bag) if (bag[k].count === 1) remain.push(bag[k]);
+    if (!remain.length) return null;
+
+    /* 端点邻接；简单闭环要求每个端点恰好 2 条边 */
+    var byPoint = Object.create(null);
+    for (var e = 0; e < remain.length; e++) {
+      var kp = pkey(remain[e].p), kq = pkey(remain[e].q);
+      (byPoint[kp] = byPoint[kp] || []).push(e);
+      (byPoint[kq] = byPoint[kq] || []).push(e);
+    }
+    for (k in byPoint) if (byPoint[k].length !== 2) return null;   /* 分叉或悬边 ⇒ 不是简单面 */
+
+    var used = Object.create(null);
+    var ring = [];
+    var cur = 0;
+    var from = remain[0].p;
+    var to = remain[0].q;
+    ring.push(from);
+    var guard = 0;
+    while (guard++ < remain.length + 2) {
+      used[cur] = true;
+      ring.push(to);
+      var cand = null;
+      var list = byPoint[pkey(to)];
+      for (var c = 0; c < list.length; c++) if (!used[list[c]]) { cand = list[c]; break; }
+      if (cand === null) break;
+      var ne = remain[cand];
+      from = to;
+      to = pkey(ne.p) === pkey(to) ? ne.q : ne.p;
+      cur = cand;
+    }
+    var usedCount = 0;
+    for (k in used) usedCount++;
+    if (usedCount !== remain.length) return null;                  /* 还有别的环 ⇒ 不连通/带洞 */
+    if (dist(ring[0], ring[ring.length - 1]) > 1e-6) return null;  /* 没闭合 */
+
+    var dedup = [];
+    for (var d = 0; d < ring.length; d++) {
+      if (dedup.length && dist(dedup[dedup.length - 1], ring[d]) <= 1e-9) continue;
+      dedup.push([ring[d][0], ring[d][1]]);
+    }
+    if (dedup.length > 1 && dist(dedup[0], dedup[dedup.length - 1]) <= 1e-9) dedup.pop();
+    return { outer: dedup, holes: [] };
+  }
+
+  /** 删除分区后的剩余面与未分配面积（不修改输入）。 */
+  function checkAfterDelete(zones, site, options) {
+    var opt = options || {};
+    var errors = [], warnings = [];
+    var siteRes = normalizePolygon(site && site.boundary, { at: 'site.boundary' });
+    errors.push.apply(errors, siteRes.errors);
+    if (!siteRes.polygon) return result(errors, warnings, { assignedAreaM2: 0, unassignedAreaM2: null, remainder: null });
+
+    var assigned = 0, list = isDenseArray(zones) ? zones : [], ids = [];
+    var polys = [];
+    for (var i = 0; i < list.length; i++) {
+      var nz = normalizePolygon(list[i] && list[i].polygon, { at: 'zones[' + i + '].polygon' });
+      if (!nz.polygon) { warnings.push(issue('zone-skipped', 'zones[' + i + ']', '几何不合法，未计入已分配面积')); continue; }
+      assigned += nz.areaM2;
+      polys.push(nz.polygon);
+      ids.push(list[i].id);
+    }
+    /* 剩余面 = 园区有效面减已分配；这里只给面积差与提示，真差集留给阶段 2 的布尔运算 */
+    var unassigned = siteRes.areaM2 - assigned;
+    if (unassigned < -areaTolerance(siteRes.areaM2, opt)) {
+      push(errors, 'zone-overlap', 'zones', {
+        reason: 'assigned-exceeds-site', siteAreaM2: siteRes.areaM2, assignedAreaM2: assigned
+      });
+    }
+    var metrics = {
+      siteAreaM2: siteRes.areaM2, assignedAreaM2: assigned,
+      unassignedAreaM2: Math.max(0, unassigned), unassignedMu: Math.max(0, unassigned) / 666.67,
+      zoneCount: polys.length, zoneIds: ids
+    };
+    return result(errors, warnings, { assignedAreaM2: assigned, unassignedAreaM2: metrics.unassignedAreaM2, metrics: metrics });
+  }
+
+  /* ── 导出 ──────────────────────────────────────────────────────────── */
+
+  return {
+    VERSION: VERSION,
+    SCHEMA: SCHEMA,
+    AREA_TOL_ABS_M2: AREA_TOL_ABS_M2,
+    AREA_TOL_REL: AREA_TOL_REL,
+    SNAP_TOL_M: SNAP_TOL_M,
+
+    validateRing: validateRing,
+    normalizePolygon: normalizePolygon,
+    areaM2: areaM2,
+    pointInPolygon: pointInPolygon,
+    labelPoint: labelPoint,
+    ringSelfIntersect: ringSelfIntersect,
+
+    splitPreview: splitPreview,
+    splitCommit: splitCommit,
+
+    validateZone: validateZone,
+    moveSharedVertex: moveSharedVertex,
+    snapSharedEdges: snapSharedEdges,
+    mergeZones: mergeZones,
+    checkAfterDelete: checkAfterDelete
+  };
+}));

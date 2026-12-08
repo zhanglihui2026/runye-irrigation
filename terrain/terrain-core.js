@@ -179,19 +179,39 @@
        cs: 'CGCS2000' | 'WGS84' | 'unknown-plane' | 'lonlat' | 'unknown'
        confidence: 'high' | 'medium' | 'low'                            */
 
+  function projectedAuthorityCode(text) {
+    if (!/^\s*(?:PROJCS|PROJCRS|PROJECTEDCRS)\s*\[/i.test(text)) return null;
+    var depth = 0, quoted = false, result = null;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (ch === '"') {
+        if (quoted && text[i + 1] === '"') { i++; continue; }
+        quoted = !quoted; continue;
+      }
+      if (quoted) continue;
+      if (ch === '[') { depth++; continue; }
+      if (ch === ']') { depth--; continue; }
+      if (depth !== 1 || !/[A-Za-z]/.test(ch) || (i > 0 && /[A-Za-z0-9_]/.test(text[i - 1]))) continue;
+      var id = /^(?:AUTHORITY|ID)\s*\[\s*["']EPSG["']\s*,\s*["']?(\d+)/i.exec(text.slice(i));
+      if (id) result = 'EPSG:' + id[1];
+    }
+    return result;
+  }
+
   function parsePRJ(prjText) {
     var t = String(prjText || '');
     var low = t.toLowerCase();
+    var projectedCrs = projectedAuthorityCode(t);
     if (!t.trim()) return { cs: 'unknown', label: '未提供 .prj', confidence: 'none', warn: '缺少 .prj 文件，坐标系未知' };
     if (/cgcs2000|china_geodetic_coordinate_system_2000|epsg["'\s:=]+4490|4490[,)]/.test(low))
-      return { cs: 'CGCS2000', label: 'CGCS2000（2000国家大地坐标系）', confidence: 'high', warn: '' };
+      return { cs: 'CGCS2000', sourceCrs: projectedCrs || null, label: 'CGCS2000（2000国家大地坐标系）', confidence: 'high', warn: '' };
     if (/wgs\s*1984|wgs_1984|epsg["'\s:=]+4326|4326[,)]/.test(low))
-      return { cs: 'WGS84', label: 'WGS-84 经纬度', confidence: 'high', warn: 'WGS-84 经纬度坐标：请先由测绘软件投影为 CGCS2000 平面坐标（米）再导入，否则面积/水力计算无效' };
+      return { cs: 'WGS84', sourceCrs: projectedCrs || null, label: 'WGS-84 经纬度', confidence: 'high', warn: 'WGS-84 经纬度坐标：请先由测绘软件投影为 CGCS2000 平面坐标（米）再导入，否则面积/水力计算无效' };
     if (/xian_1980|epsg["'\s:=]+4610/.test(low))
-      return { cs: 'unknown-plane', label: '西安-1980（非 CGCS2000）', confidence: 'high', warn: '检测到西安-1980 坐标系：与 CGCS2000 存在系统性偏移（约 dm 级），工程放样前请统一转换' };
+      return { cs: 'unknown-plane', sourceCrs: projectedCrs || null, label: '西安-1980（非 CGCS2000）', confidence: 'high', warn: '检测到西安-1980 坐标系：与 CGCS2000 存在系统性偏移（约 dm 级），工程放样前请统一转换' };
     if (/beijing_1954|epsg["'\s:=]+4214/.test(low))
-      return { cs: 'unknown-plane', label: '北京-1954（非 CGCS2000）', confidence: 'high', warn: '检测到北京-1954 坐标系：与 CGCS2000 存在系统性偏移，工程放样前请统一转换' };
-    return { cs: 'unknown', label: '未识别的坐标系', confidence: 'low', warn: '.prj 内容未识别为 CGCS2000，请人工核实后确认' };
+      return { cs: 'unknown-plane', sourceCrs: projectedCrs || null, label: '北京-1954（非 CGCS2000）', confidence: 'high', warn: '检测到北京-1954 坐标系：与 CGCS2000 存在系统性偏移，工程放样前请统一转换' };
+    return { cs: 'unknown', sourceCrs: projectedCrs || null, label: '未识别的坐标系', confidence: 'low', warn: '.prj 内容未识别为 CGCS2000，请人工核实后确认' };
   }
 
   /* 数值启发式：无 prj 时按样本坐标范围猜。
@@ -1071,6 +1091,56 @@
 
   var MAX_PERSIST_POINTS = 5000;
 
+  /* 山地草稿身份独立于地块 id；首次生成后随存档稳定保留。 */
+  function genMountainProjectId() {
+    try {
+      var cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+      if (cryptoApi && typeof cryptoApi.randomUUID === 'function') return 'mtn-' + cryptoApi.randomUUID();
+    } catch (e) { /* file:// / 旧浏览器允许回退 */ }
+    return 'mtn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function normalizeMountainDraft(m) {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) {
+      return { draftOf: 'runye-mountain-plan/v0.1', projectId: genMountainProjectId(), revision: 0,
+        frame: null, basemap: null, site: null, zones: [], devices: [],
+        network: { nodes: [], segments: [], zoneInlets: [] },
+        operation: { groups: [], agronomy: null, designLimits: null },
+        drawing: { annotations: [], visibleLayers: [] } };
+    }
+    /* 深拷贝而不裁字段，避免后续山地编辑器扩展数据被存储白名单误丢。 */
+    var out;
+    try { out = JSON.parse(JSON.stringify(m)); } catch (e) { return normalizeMountainDraft(null); }
+    out.draftOf = 'runye-mountain-plan/v0.1';
+    if (typeof out.projectId !== 'string' || !out.projectId) out.projectId = genMountainProjectId();
+    if (!Number.isSafeInteger(out.revision) || out.revision < 0) out.revision = 0;
+    if (!Array.isArray(out.zones)) out.zones = [];
+    if (!out.network || typeof out.network !== 'object') out.network = { nodes: [], segments: [], zoneInlets: [] };
+    return out;
+  }
+
+  function replaceMountainSite(draft, site, zone, plotId) {
+    var operation = draft && draft.operation || {};
+    var drawing = draft && draft.drawing || {};
+    return Object.assign({}, draft, {
+      site: site,
+      zones: [zone],
+      selectedZoneId: zone.id,
+      boundPlotId: plotId,
+      frame: null,
+      basemap: null,
+      devices: [],
+      network: { nodes: [], segments: [], zoneInlets: [] },
+      operation: Object.assign({}, operation, { groups: [] }),
+      drawing: Object.assign({}, drawing, { annotations: [] })
+    });
+  }
+
+  function normalizePendingPRJ(p) {
+    if (!p || typeof p !== 'object' || typeof p.sourceStem !== 'string' || !/^[a-z0-9._-]+$/i.test(p.sourceStem) ||
+        typeof p.sourceCrs !== 'string' || !/^EPSG:[0-9]{1,6}$/.test(p.sourceCrs)) return null;
+    return { sourceStem: p.sourceStem.toLowerCase(), cs: typeof p.cs === 'string' ? p.cs : 'unknown', sourceCrs: p.sourceCrs };
+  }
   function loadState() {
     try {
       var s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -1080,12 +1150,13 @@
           elevations: Array.isArray(s.elevations) ? s.elevations : [],
           mode: s.mode === 'engineering' ? 'engineering' : 'preview',
           _unit: s._unit === 'mu' ? 'mu' : 'sqm',
+          _pendingPRJ: normalizePendingPRJ(s._pendingPRJ),
           /* 旧版本地块旋转值已弃用；地形/喷灌数据始终使用真实坐标。 */
           _plotRot: 0
         };
       }
     } catch (e) { /* 损坏则重置 */ }
-    return { plots: [], elevations: [], mode: 'preview', _plotRot: 0 };
+    return { plots: [], elevations: [], mode: 'preview', _pendingPRJ: null, _plotRot: 0 };
   }
 
   function saveState(state) {
@@ -1100,6 +1171,7 @@
         }),
         mode: state.mode || 'preview',
         _unit: state._unit === 'mu' ? 'mu' : 'sqm',  /* 单位偏好随状态持久化（不可白名单遗漏） */
+        _pendingPRJ: normalizePendingPRJ(state._pendingPRJ),
         _plotRot: 0
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
@@ -1107,6 +1179,26 @@
     } catch (e) {
       return { ok: false, error: e && e.message || String(e) };
     }
+  }
+
+  /* 山地草稿按地块隔离；主地块库仍是已提交方案的权威存储。 */
+  function mountainDraftKey(plotId) { return STORAGE_KEY + ':mountain:' + encodeURIComponent(String(plotId || 'unbound')); }
+  function loadMountainDraft(plotId) {
+    try {
+      var raw = localStorage.getItem(mountainDraftKey(plotId));
+      return normalizeMountainDraft(raw ? JSON.parse(raw) : null);
+    } catch (e) { return normalizeMountainDraft(null); }
+  }
+  function saveMountainDraft(plotId, draft, expectedRevision) {
+    var key = mountainDraftKey(plotId), current = null;
+    try { current = JSON.parse(localStorage.getItem(key) || 'null'); }
+    catch (e) { return { ok: false, error: 'invalid-mountain-draft-storage' }; }
+    var actual = current && Number.isSafeInteger(current.revision) ? current.revision : 0;
+    if (Number(expectedRevision) !== actual) return { ok: false, error: 'revision-conflict', expected: expectedRevision, actual: actual };
+    var next = normalizeMountainDraft(draft);
+    if (next.revision !== actual + 1) return { ok: false, error: 'invalid-next-revision', expected: actual + 1, actual: next.revision };
+    try { localStorage.setItem(key, JSON.stringify(next)); return { ok: true, revision: next.revision }; }
+    catch (eSave) { return { ok: false, error: eSave && eSave.message || String(eSave) }; }
   }
 
   /* ---------------- [v410] 高程可视化纯函数：坡度 / 高程场 / 等高线 ----------------
@@ -1255,6 +1347,10 @@
     filterElevationOutliers: filterElevationOutliers,
     sampleAlongPath: sampleAlongPath,
     loadState: loadState,
-    saveState: saveState
+    saveState: saveState,
+    createMountainDraft: function () { return normalizeMountainDraft(null); },
+    replaceMountainSite: replaceMountainSite,
+    loadMountainDraft: loadMountainDraft,
+    saveMountainDraft: saveMountainDraft
   };
 });
