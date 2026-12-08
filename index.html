@@ -915,12 +915,16 @@
          用户圈出工具栏里两个阀门图标说「这个阀门取消，跟前面的重复了」、两个遮蔽图标说
          「遮蔽管道也取消，跟前面的也重复了」。
          排查结论：重复的是**管路组**的那一对（#tlWsFitValve / #tlWsMaskBtn，v70 那批配件插入按钮），
-         它们在「分区与管路」这一页实测是死的（RyTlWs 未初始化，点了不进插入模式），
-         而分区组这两个（data-mode=valve / maskPipe）是活的（实测点画布真的落下一个阀门）。
+         它们在「分区与管路」这一页实测是死的（当时 #tlWsToolbar 在无施工图时 display:none，
+         按钮根本点不到；分区组那两个 data-mode=valve / maskPipe 是活的，实测点画布真的落下一个阀门）。
          ⇒ 删掉管路组那对（见下方管路组注释），把分区组这对**转为常驻入口**——
          它原本只是被 v96 用行内 display:none 藏起来（那时配件插入走三级工具轨），
          现在工具轨合并进同一条，它已是唯一能用的阀门/遮蔽入口，再藏就没入口了。
-         注：v96 那批「主管/支管/横竖锁定/水源」四个仍然隐藏（手工画线不进水力计算，见上条注释）。 -->
+         注：v96 那批「主管/支管/横竖锁定/水源」四个仍然隐藏（手工画线不进水力计算，见上条注释）。
+         ★ [v1152 口径更新] 管路组「阀门」已随「配件 ▾」下拉菜单恢复（见下方管路组注释）——
+           它不是回到**独立常驻按钮**（那才是 v824 说的重复），而是收进配件菜单由用户显式点选，
+           与分区组 data-mode=valve 并存：分区组阀门=在分区图上落阀门，配件菜单阀门=在施工图管线上插入阀门，
+           两条路径作用于不同的图，不再构成并排重复。 -->
     <button class="pp-btn" data-mode="valve">阀门</button>
     <button class="pp-btn" data-mode="maskPipe">遮蔽管线</button>
     <!-- 主管由用户手绘；分区只自动生成支管、滴灌带与阀门。
@@ -1533,15 +1537,33 @@
          旧版「⊞ 三通 / 🔩 阀门」需先选中自动管线才出现（且不支持手工管线），此处已取消。 -->
     <!-- [v824 2026-10-30 用户截图指令] 「阀门」按钮取消 —— 与前面分区组的「阀门」重复：
          用户箭头指向本键，原话「这个阀门取消，跟前面的重复了」。
-         实测：本页（分区与管路）window.RyTlWs 未初始化，本键点了不进插入模式（死键），
+         实测：本页（分区与管路）无施工图时 #tlWsToolbar 整体 display:none，本键点了不进插入模式（当时判为死键），
          而分区组 data-mode="valve" 是活的 ⇒ 保留分区组那个，删本键。
          页面侧接线全部空值守卫（mod/inline-24.js: `FIT_BTNS[k]` 循环里 `if(!b) return`），
          删元素不报错；核心层 setFitMode 未动（三级管线页仍可用）。
-         要恢复：把 <button class="tl-ws-btn" id="tlWsFitValve" …>阀门</button> 原样插回本行，
-         并删掉 verify_ry_tool.js mustNot 里登记的那一条。 -->
-    <button class="tl-ws-btn" id="tlWsFitTee" type="button" aria-pressed="false" title="插入三通：点本按钮后，再点管线上的位置即插入（自动/手工管线都支持）">三通</button>
-    <button class="tl-ws-btn" id="tlWsFitElbow" type="button" aria-pressed="false" title="插入弯头：点本按钮后点击管线，自动吸附到最近的拐角/端头">弯头</button>
-    <button class="tl-ws-btn" id="tlWsFitNode" type="button" aria-pressed="false" title="插入节点（v150）：点本按钮后，再点管线即在点击处插入节点圆点；点节点弹面板勾选配件组合（三通/阀门/45°弯头/90°弯头），两节点可连线，配件按数量计入工程量汇总">节点</button>
+         ★ [v1152 已恢复，口径移交] 用户要求「把阀门弯头之类的按钮整合到一个可以起名配件，
+           点击之后向下展开，插入相应的配件」⇒ 阀门以**配件菜单项**形式回到本工具轨
+           （class="tl-ws-fitmenu-item"，非独立常驻按钮）。原「死键」判断已失效：
+           #tlWsToolbar 在生成施工图后 display:flex，RyTlWs.setFitMode('valve'|'tee'|'elbow'|'node')
+           四档同源同活（tl-workspace.js:1670 / api.setFitMode:3330）。v824 的去重结论仍然成立且被锁住：
+           独立常驻按钮不得复活（verify_ry_tool mustNot 锁 'class="tl-ws-btn" id="tlWsFitValve"'）。 -->
+    <!-- [v1152 用户要求「把阀门弯头之类的按钮整合到一个可以起名配件，点击之后向下展开，
+         插入相应的配件」] 三通/弯头/节点三个常驻按钮整合为一个「配件」按钮 + 向下展开菜单：
+         点「配件」→ 菜单在按钮下方展开（fixed 浮层，工具轨 overflow-y:auto 不裁切）→
+         选三通/弯头/阀门/节点 → 再点管线即插入；选中项在菜单内高亮、主按钮 active。
+         ★ 四个选项保留原 id（#tlWsFitTee/#tlWsFitElbow/#tlWsFitValve/#tlWsFitNode）——
+           页面接线（mod/inline-24.js FIT_BTNS）与 verify_ry_tool 字面零改动；
+           阀门随本次整合恢复（v824 曾因「与分区组阀门重复」删除，当时那条路径是死键，
+           现在菜单内由用户显式选择，语义清晰不再重复）。 -->
+    <span class="tl-ws-fitmenu-wrap">
+      <button class="tl-ws-btn" id="tlWsFitMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="配件 ▾ · 点本按钮向下展开菜单，选择三通/弯头/阀门/节点后再点管线即在该处插入（弯头自动吸附最近拐角/端头）">配件 ▾</button>
+    </span>
+    <div class="tl-ws-fitmenu" id="tlWsFitMenuList" role="menu" aria-label="配件选择" hidden>
+      <button class="tl-ws-fitmenu-item" id="tlWsFitTee" type="button" role="menuitem" aria-pressed="false" data-fit="tee" title="三通：选择后点管线上的位置即插入（自动/手工管线都支持）">三通</button>
+      <button class="tl-ws-fitmenu-item" id="tlWsFitElbow" type="button" role="menuitem" aria-pressed="false" data-fit="elbow" title="弯头：选择后点击管线，自动吸附到最近的拐角/端头">弯头</button>
+      <button class="tl-ws-fitmenu-item" id="tlWsFitValve" type="button" role="menuitem" aria-pressed="false" data-fit="valve" title="阀门：选择后点管线上的位置即插入，阀门符号计入材料清单">阀门</button>
+      <button class="tl-ws-fitmenu-item" id="tlWsFitNode" type="button" role="menuitem" aria-pressed="false" data-fit="node" title="节点（配件组合）：选择后点管线即插入节点圆点；点节点弹面板勾选配件组合（三通/阀门/45°弯头/90°弯头/变径），两节点可连线，配件按数量计入工程量">节点（配件组合）</button>
+    </div>
     <button class="tl-ws-btn" id="tlLineBtn" type="button" aria-pressed="false" onclick="RyTlWs.toggleLineMode()" title="划线（新增）：进入后在节点圆点(N-##)上按住，拖到另一节点松手即生成连接线（自动吸附节点，不区分主管/支管/总管）；松手后弹出管径面板选直径；再点本按钮或 Esc 退出">划线</button>
     <span class="tl-ws-sep"></span>
     <!-- ↩回退 / 🗑清空手工（2026-09-28 用户指令取消）：只作用于手工管线，画线入口移除后成孤儿按钮；

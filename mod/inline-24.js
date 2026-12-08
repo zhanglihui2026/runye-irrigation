@@ -15,7 +15,7 @@
   /* [v824] 改按钮文字一律走这里：直接写 textContent 会连 RyIcons.decorate 挂的
      <svg class="ry-ico"> 一起清掉，按钮随即变空白（#ppLockArea 踩过同一个坑）。 */
   function setBtnLabel(b,t){ if(!b)return; if(window.RyIcons&&window.RyIcons.setLabel)window.RyIcons.setLabel(b,t); else b.textContent=t; }
-  var HINT_IDLE='点「阀门/三通/弯头/节点」后再点管线即插入（弯头自动吸附到最近拐角/端头；节点=配件组合，点节点弹面板勾选配件、可两节点连线）；点击管线可选中，按住管线拖动可整条平移；总管按主管接入点分段，点选即选中所在段';
+  var HINT_IDLE='点「配件 ▾」选三通/弯头/阀门/节点后再点管线即插入（弯头自动吸附到最近拐角/端头；节点=配件组合，点节点弹面板勾选配件、可两节点连线）；点击管线可选中，按住管线拖动可整条平移；总管按主管接入点分段，点选即选中所在段';
   function f1(v){ return (Math.round(v*10)/10).toFixed(1); }
   function refresh(m){
     if(mainBtn) mainBtn.classList.toggle('active', m==='main');
@@ -34,11 +34,26 @@
       b.classList.toggle('active', fm===k);
       b.setAttribute('aria-pressed', fm===k?'true':'false');
     });
+    /* [v1152] 主按钮「配件 ▾」随插入态高亮，并把图标换成当前配件 glyph ——
+       工具栏按钮是 font-size:0 的图标钮，文字「配件·阀门 ▾」在屏上是不可见的
+       （只留给 aria-label / title / 读屏），所以「当前选了哪个」必须靠图标表达：
+       valve/tee/elbow/node 四个 SVG 与菜单项同名同源，退出后回 fitmenu（清单+折角）。 */
+    var fmb=el('tlWsFitMenuBtn');
+    if(fmb){
+      fmb.classList.toggle('active', !!fm);
+      try{ if(window.RyIcons&&window.RyIcons.setIcon) window.RyIcons.setIcon(fmb, fm||'fitmenu'); }catch(eIco){}
+      fmb.title = fm
+        ? ('配件 ▾ · 当前「'+FIT_CN[fm]+'」插入中 —— 再点本按钮展开菜单可换项，Esc 退出')
+        : '配件 ▾ · 点本按钮向下展开菜单，选择三通/弯头/阀门/节点后再点管线即可插入';
+      /* 屏上文字被 font-size:0 隐藏，读屏只认 aria-label ⇒ 当前配件名要用它带出去 */
+      fmb.setAttribute('aria-label', fm ? ('配件（当前 '+FIT_CN[fm]+' 插入中，点此换项）') : '配件');
+      setBtnLabel(fmb, fm ? ('配件·'+FIT_CN[fm]+' ▾') : '配件 ▾');
+    }
     var fcn=document.querySelector('#tlWsContent .tl-ws-canvas');
     if(fcn) fcn.classList.toggle('tl-ws-inserting', !!fm);
     if(hint && !(window.RyTlWs && RyTlWs.mode && RyTlWs.mode())) {
       hint.textContent = fm
-        ? ('正在插入'+FIT_CN[fm]+'：点击管线即在该处插入'+(fm==='elbow'?'（自动吸附到最近的拐角/端头）':'')+'，再点本按钮或 Esc 退出')
+        ? ('正在插入'+FIT_CN[fm]+'：点击管线即在该处插入'+(fm==='elbow'?'（自动吸附到最近的拐角/端头）':'')+'，再点「配件」同名项或 Esc 退出')
         : HINT_IDLE;
     }
   }
@@ -47,6 +62,64 @@
     var b=FIT_BTNS[k]; if(!b) return;
     b.addEventListener('click', function(){ if(window.RyTlWs && RyTlWs.setFitMode) RyTlWs.setFitMode(k); });
   });
+  /* [v1152 用户要求「把阀门弯头之类的按钮整合到一个可以起名配件，点击之后向下展开，
+     插入相应的配件」] 「配件 ▾」下拉菜单：三通/弯头/阀门/节点四项从工具轨收进菜单。
+     · fixed 浮层按按钮 rect 定位（工具轨 overflow-y:auto 会裁切 absolute 菜单）；
+     · 点菜单项 → setFitMode(k)（FIT_BTNS 已绑定，这里只补「选中后收起菜单」）；
+     · 再点主按钮收起；点外部/滚动/Esc 收起；菜单开启态主按钮 aria-expanded=true。
+     状态回推仍走 drawFitBtns（菜单项高亮），主按钮同步 active + 文案。 */
+  var fitMenuBtn=el('tlWsFitMenuBtn'), fitMenuList=el('tlWsFitMenuList');
+  /* [v1152] 菜单容器挂到 body（"浮层出口"）——两个实测问题一起解决：
+     ① #ryDrawingHost 自成堆叠上下文，菜单留在宿主内时 z-index 写到 64000 也压不过
+        body 直属的 #ppStatusPanel（z 9998，锚在画布左上角，正好盖住下拉区域
+        ⇒ 实测点菜单项被状态面板拦走，playwright 报 pointer events intercepted）；
+     ② 工具轨 `button[data-ry-icon]` 的 32×32 / font-size:0 !important 规则会越界
+        命中菜单项，把四行文字压成空白图标方块。
+     出宿主后两条都不再成立，fixed 相对视口定位也正是这里要的口径。 */
+  if(fitMenuList&&fitMenuList.parentNode!==document.body)document.body.appendChild(fitMenuList);
+  function fitMenuOpen(){ return !!(fitMenuList && !fitMenuList.hidden); }
+  function openFitMenu(){
+    if(!fitMenuBtn||!fitMenuList)return;
+    /* 工具轨随施工图显隐（#tlWsToolbar 无施工图时 display:none）⇒ 按钮不可见就不展开 */
+    if(!fitMenuBtn.getClientRects().length)return;
+    var r=fitMenuBtn.getBoundingClientRect();
+    fitMenuList.style.left=Math.round(r.left)+'px';
+    fitMenuList.style.top=Math.round(r.bottom+4)+'px';
+    fitMenuList.hidden=false;
+    fitMenuBtn.setAttribute('aria-expanded','true');
+  }
+  function closeFitMenu(){
+    if(!fitMenuList)return;
+    fitMenuList.hidden=true;
+    if(fitMenuBtn)fitMenuBtn.setAttribute('aria-expanded','false');
+  }
+  if(fitMenuBtn&&fitMenuList){
+    fitMenuBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(fitMenuOpen())closeFitMenu(); else openFitMenu();
+    });
+    /* 点菜单项后收起（setFitMode 由 FIT_BTNS 绑定执行） */
+    Object.keys(FIT_BTNS).forEach(function(k){
+      var b=FIT_BTNS[k]; if(!b)return;
+      b.addEventListener('click', function(){ setTimeout(closeFitMenu,0); });
+    });
+    document.addEventListener('click', function(e){
+      if(!fitMenuOpen())return;
+      if(fitMenuList.contains(e.target)||e.target===fitMenuBtn)return;
+      closeFitMenu();
+    });
+    /* 滚动/尺寸变化后菜单与按钮错位 ⇒ 直接收起 */
+    window.addEventListener('resize', closeFitMenu);
+    document.addEventListener('scroll', function(){ if(fitMenuOpen())closeFitMenu(); }, true);
+    /* Esc 收起菜单（提示语已承诺 Esc 退出；插入模式本身的 Esc 由 RyTlWs 处理，
+       菜单开着时先收菜单，不让一次 Esc 同时退掉两件事） */
+    document.addEventListener('keydown', function(e){
+      if((e.key||e.keyCode)!=null && (e.key==='Escape'||e.keyCode===27) && fitMenuOpen()){
+        e.stopPropagation(); closeFitMenu();
+      }
+    }, true);
+  }
+  window.__tlFitMenuClose=closeFitMenu;   /* 探针/测试锚点 */
   if(window.RyTlWs){
     /* 汇总（2026-09-15 阶段1）：条数 + 按类型长度自动加减 */
     /* 2026-09-24（用户取消「手工 N 条」汇总文字）：钩子保留为空，维持模块回调契约

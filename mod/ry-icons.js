@@ -34,6 +34,11 @@
     tee:       '<path d="M3 8h18"/><path d="M12 8v13"/><path d="M8.6 21h6.8"/>',
     elbow:     '<path d="M4 21V10a6 6 0 0 1 6-6h11"/><path d="M9 21v-9.5A2.5 2.5 0 0 1 11.5 9H21"/>',
     node:      '<path d="M12 3.4v4.2M12 16.4v4.2M3.4 12h4.2M16.4 12h4.2"/><circle cx="12" cy="12" r="3"/>',
+    /* [v1152] 「配件 ▾」入口图标：三条递减的行（清单/配件箱）+ 右下展开折角，
+       与 valve/tee/elbow/node 四个具体管件图标明确区分（那是菜单项里的，不进工具栏）。
+       该按钮在工具栏是 32×32 图标钮（font-size:0），必须挂 SVG，否则是空白方块
+       （v1111 改径按钮同款坑）。 */
+    fitmenu:   '<path d="M4 6.4h11"/><path d="M4 11h8"/><path d="M4 15.6h5"/><path d="M15 13.6l3 3 3-3"/>',
     line:      '<path d="M7.2 16.8L16.8 7.2"/><circle cx="5.6" cy="18.4" r="1.5"/><circle cx="18.4" cy="5.6" r="1.5"/>',
     mask:      '<path d="M3 9.5h18M3 14.5h18"/><path d="M4.6 20.2L19.4 3.8"/>',
     diameter:  '<circle cx="12" cy="12" r="8"/><path d="M7 17L17 7"/><path d="M7 17l.6-3.7M7 17l3.7-.6M17 7l-.6 3.7M17 7l-3.7.6"/>',
@@ -115,6 +120,10 @@
     ppFineUp:'up', ppFineDown:'down', ppFineLeft:'left', ppFineRight:'right',
 
     tlWsFitValve:'valve', tlWsFitTee:'tee', tlWsFitElbow:'elbow', tlWsFitNode:'node',
+    /* [v1152] 配件下拉入口。★ 必须在这里登记：工具栏按钮被 inline-18 写上 data-ry-icon
+       后受 v802 的 32×32 / font-size:0!important 支配，图标只能靠 RyIcons 插 SVG；
+       只登记 inline-18 的字形表不插 SVG ⇒ 空白方块（首轮实测就是这个）。 */
+    tlWsFitMenuBtn:'fitmenu',
     /* [v1111] 改径结果常驻按钮：原仅命中旧字形兜底 ↔/🔧，未挂 SVG ⇒ 空白方块 */
     tlCalRecallBtn:'result',
     /* [v1118] 重排状态面板开关（回执+警示合并面板） */
@@ -185,6 +194,11 @@
     var n = 0;
     Array.prototype.forEach.call(root.querySelectorAll('button'), function(button){
       if(button.closest && button.closest('#ppQuickBar')) return;
+      /* [v1152] 「配件 ▾」下拉菜单例外：菜单项要的是**可读文字行**（28px 高、左对齐），
+         一旦按工具栏口径塞进 18px SVG 并加 data-ry-icon，就会被 v802 的
+         32×32 / font-size:0 !important 压成四个空白图标方块（首轮实测）。
+         菜单项由 CSS 自己排版，不进图标系统。 */
+      if(button.closest && button.closest('.tl-ws-fitmenu')) return;
       var label = (button.textContent || '').trim();
       var name = nameFor(button.id, label);
       /* 图层开关（分区 / 管路）是就地 new 出来的无文字按钮，只能按 data 属性取值，

@@ -57,13 +57,16 @@
          划线 = ╱ 斜线段（画一条连接线）。 */
       var rules=[[/阀门/,'⋈'],[/三通/,'⊤'],[/弯头/,'∟'],[/节点/,'⊕'],[/划线|画线/,'╱'],[/遮蔽|隐藏/,'⊘'],[/多选/,'☑'],[/改长|长度/,'↔'],[/改直径|改径/,'🔧'],[/删除|清除/,'⌫'],[/恢复位置|复位/,'⌖'],[/标注保存|保存/,'💾'],[/回传|上传/,'☁'],[/导出|CAD/,'📐'],[/生成|自动管路/,'⇢'],[/分区|地块划分/,'▧'],[/网格/,'▦'],[/锁定面积/,'🔒'],[/回退|撤销/,'↶'],[/重置|恢复/,'⟲'],[/旋转|\+90/,'↻'],[/AI规划/,'🤖'],[/放大/,'＋'],[/缩小/,'−'],[/适应/,'⛶']];
       Array.prototype.forEach.call(root.querySelectorAll('button'),function(button){
+        /* [v1152] 「配件 ▾」菜单项不进图标系统（理由同 ry-icons.decorate：会被压成
+           32×32 空白图标方块），菜单项保留可读文字。 */
+        if(button.closest&&button.closest('.tl-ws-fitmenu'))return;
         var label=(button.textContent||'').trim(),description=button.getAttribute('title')||label;
         /* [v798] 五个管件按钮 id 显式映射（优先于 rules 正则）：「节点」的 title 含
            「阀门/三通」（配件组合说明）、「划线」的 title 含「节点圆点」，正则会错配
            （实测节点→⋈、划线→⊕），与 v787 ppAiPlan 同款修法。 */
         /* [v800] 多选/遮蔽换语义图标：多选 = ☑ 勾选框（逐段加选）；遮蔽 = ⊘ 禁止/排除
            （被遮蔽的管灰色虚线且不计入材料清单）。id 显式映射优先于 rules 正则。 */
-        var icons={ppPlotPanelToggle:'▤',ppResetCuts:'⟲',ppLockArea:'🔒',ppUndo:'↶',ppAutoPipe:'⇢',ppZoneAutoBtn:'▧',ppRotateZones:'↻',ppGenerate:'▣',ppAiPlan:'🤖',tlDimMultiBtn:'▦',tlWsFitValve:'⋈',tlWsFitTee:'⊤',tlWsFitElbow:'∟',tlWsFitNode:'⊕',tlLineBtn:'╱',tlWsMultiBtn:'☑',tlWsMaskBtn:'⊘',tlDimSaveBtn:'💾'};
+        var icons={ppPlotPanelToggle:'▤',ppResetCuts:'⟲',ppLockArea:'🔒',ppUndo:'↶',ppAutoPipe:'⇢',ppZoneAutoBtn:'▧',ppRotateZones:'↻',ppGenerate:'▣',ppAiPlan:'🤖',tlDimMultiBtn:'▦',tlWsFitMenuBtn:'▾',tlWsFitValve:'⋈',tlWsFitTee:'⊤',tlWsFitElbow:'∟',tlWsFitNode:'⊕',tlLineBtn:'╱',tlWsMultiBtn:'☑',tlWsMaskBtn:'⊘',tlDimSaveBtn:'💾'};
         /* [v787] ppAiPlan 显式定 🤖：其 title 含「回传」二字，规则表 /回传|上传/ 排在
            /AI规划/ 之前会把图标错配成 ☁（悬浮态时代按钮带文字未露馅，图标化后必修）。 */
         var icon=icons[button.id];

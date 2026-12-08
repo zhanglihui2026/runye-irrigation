@@ -5360,3 +5360,31 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #pipePlanSection #ppToolbar>.pp-btn-main-draw.active{
   background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;
 }
+
+/* [v1152] 配件下拉菜单（tl-ws 工具轨「配件 ▾」）：fixed 浮层 —— 工具轨 overflow-y:auto
+   会裁切内嵌绝对定位菜单（同地图页 v1144 节点下拉的坑），JS 按按钮 rect 定位。
+   容器由 JS 挂到 document.body：① 逃出 #ryDrawingHost 的堆叠上下文，否则 z-index 再大
+   也压不过 body 直属的 #ppStatusPanel（z 9998，锚在画布左上角正好盖住下拉区，实测点菜单项
+   被状态面板拦走）；② 顺带避开工具轨 button[data-ry-icon] 的 32×32/font-size:0!important。
+   ⚠ 不写 border-radius：全站 body *{border-radius:0!important}（本文件 3200 行）有意压平，
+     写了也是 0（实测计算值 0px）。
+   ⚠ 不写 font-size：runye-typography 的 button{font-size:13px!important} 会顶掉，
+     13px 与全站正文同档，正是这里想要的读数尺寸。 */
+.tl-ws-fitmenu{
+  position:fixed;z-index:64000;min-width:156px;
+  background:#fff;border:1px solid #94a3b8;
+  box-shadow:0 8px 24px rgba(15,23,42,.18);
+  padding:4px;display:flex;flex-direction:column;gap:2px;
+}
+.tl-ws-fitmenu[hidden]{display:none}
+.tl-ws-fitmenu-item{
+  display:block;width:100%;height:28px;line-height:26px;margin:0;padding:0 10px;
+  text-align:left;color:#334155;background:#fff;white-space:nowrap;
+  border:1px solid transparent;cursor:pointer;
+}
+.tl-ws-fitmenu-item:hover{background:#eef2f6;color:#1f2a24}
+.tl-ws-fitmenu-item[aria-pressed="true"]{
+  background:#e8f0fe;color:#1d4ed8;border-color:#93c5fd;font-weight:600;
+}
+#tlWsFitMenuBtn[aria-expanded="true"]{background:#eef2f6}
+

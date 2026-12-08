@@ -3,6 +3,8 @@
  *
  * 背景（2026-10-30 用户四张截图指令）：
  *   ① 「这个阀门取消，跟前面的重复了」   → 删管路组 #tlWsFitValve（分区组 data-mode=valve 保留）
+ *      ★ [v1152 口径移交] 用户后要求把阀门/弯头/三通/节点整合进「配件 ▾」下拉菜单，
+ *        阀门以菜单项形式回归（独立常驻按钮仍禁，见下方 test 1 的形态断言）。
  *   ② 「遮蔽管道也取消，跟前面的也重复了」→ 删管路组 #tlWsMaskBtn（分区组 data-mode=maskPipe 保留）
  *   ③ 「下载跟打印放在工具栏最后」        → #ppDownload / #ppPrint 移到 #tlDxfExport 之后
  *   ④ 「这个复位按钮取消吧」              → 删 #tlWsMoveResetBtn
@@ -26,13 +28,22 @@ const html = rawHtml.replace(/<!--[\s\S]*?-->/g, '');
 const css = fs.readFileSync(path.join(ROOT, 'mod/style-01.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('v824 阀门只留一个入口：管路组 tlWsFitValve 已删，分区组 data-mode=valve 常驻', () => {
-  assert.strictEqual(html.includes('id="tlWsFitValve"'), false,
-    '管路组「阀门」按钮应已删除（与分区组阀门重复，且在本页是死键）');
+test('v824 阀门只留一个入口：管路组 tlWsFitValve 不再是独立常驻按钮，分区组 data-mode=valve 常驻', () => {
+  /* [v1152 口径移交] 用户后又要求「把阀门弯头之类的按钮整合到一个可以起名配件，点击之后向下展开，
+     插入相应的配件」⇒ 阀门以**配件菜单项**（.tl-ws-fitmenu-item）回到本工具轨。
+     本条要防的从来不是「阀门这个能力回来」，而是 v824 用户点名的**并排重复**：
+     独立常驻按钮（class="tl-ws-btn" id="tlWsFitValve"）不得复活。
+     断言按「元素形态」判，不按 id 字面判 —— 菜单项与常驻按钮是两种东西。 */
+  const standalone = html.match(/<button[^>]*class="tl-ws-btn"[^>]*id="tlWsFitValve"[^>]*>/g) || [];
+  assert.strictEqual(standalone.length, 0,
+    '管路组「阀门」不得恢复为独立常驻按钮（与分区组阀门并排重复，v824 用户点名取消）');
+  const menuItem = html.match(/<button[^>]*class="tl-ws-fitmenu-item"[^>]*id="tlWsFitValve"[^>]*>/g) || [];
+  assert.strictEqual(menuItem.length, 1,
+    '阀门应作为「配件 ▾」菜单项存在（v1152 整合），实际 ' + menuItem.length);
   const hit = html.match(/<button[^>]*data-mode="valve"[^>]*>/g) || [];
   assert.strictEqual(hit.length, 1, '应恰好有 1 个 data-mode="valve" 按钮，实际 ' + hit.length);
   assert.ok(!/style\s*=\s*"[^"]*display:\s*none/.test(hit[0]),
-    'data-mode="valve" 不许再带行内 display:none —— 它是当前唯一能用的阀门入口');
+    'data-mode="valve" 不许再带行内 display:none —— 它是分区图上唯一的阀门入口');
 });
 
 test('v824 遮蔽只留一个入口：管路组 tlWsMaskBtn 已删，分区组 data-mode=maskPipe 常驻', () => {
