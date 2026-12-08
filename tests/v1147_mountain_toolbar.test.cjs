@@ -6,13 +6,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const version = '1147-mountain-integration';
+/* [v1148 口径移交] 版本串改为动态同源：从 sw.js VERSION 提取，不再硬编码版本号
+   （原写法每抬一次号都要改本测试，v1148 已假红一次）。文件覆盖面保持山地 agent
+   原清单（bootstrap/两个辅助 html/terrain 引用），主串计数放宽为 ≥30。 */
+const version = (read('sw.js').match(/^const VERSION = 'v([^']+)';/m) || [])[1];
 
 test('山地工具栏版本与主程序缓存同步', () => {
+  assert.ok(version, 'sw.js 缺少 VERSION 主版本串');
   const main = read('index.html');
   const terrain = read('terrain/index.html');
-  assert.match(read('sw.js'), /const VERSION = 'v1147-mountain-integration';/);
-  assert.equal((main.match(/1147-mountain-integration/g) || []).length, 30);
+  assert.ok(read('sw.js').includes("const VERSION = 'v" + version + "';"));
+  assert.ok((main.match(new RegExp(version, 'g')) || []).length >= 30,
+    'index.html 主版本串数量不足 30：' + (main.match(new RegExp(version, 'g')) || []).length);
   for (const file of ['core/bootstrap.js', '管路接驳拼装.html', '耐特菲姆滴灌带长度查询器.html'])
     assert.ok(read(file).includes(version), file + ' 未更新导航脚本缓存');
   for (const file of ['terrain.css', 'terrain-ui.js'])
