@@ -1376,7 +1376,21 @@
     var memberRead=ppReadGroupMemberSlots(ge);
     if(!memberRead.ok)return null;
     memberRead.slots.forEach(function(s){
-      (s.mainPipes||[]).forEach(function(l){out.main.push(l.map(function(p){return{x:p.x,y:p.y};}));});
+      /* [v1149 主管防线（用户实测「重排回执仍报主管 4」）] 主管一律手绘（v1138）：
+         slot 只回传带手绘注册（manualMeta[pipesId] 且非 stale）的主管条目——旧存档的
+         自动主管与 canonical 投影回潮的「无主」主管（drawing-design-group-adapter
+         双向建模 mainPipes 但不建模 manualMeta，往返一轮注册即丢）一律不进合并视图。
+         slot.manualMeta 缺失（旧存档）⇒ 该块主管整块不收。pipeIds.main 与 mainPipes
+         索引对齐由 ppEnsurePipeIds/ppSlotRebuildIds 保证。 */
+      var sMeta=(s.manualMeta&&typeof s.manualMeta==='object'&&!Array.isArray(s.manualMeta))?s.manualMeta:null;
+      var sMains=(s.mainPipes||[]);
+      for(var mi=0;mi<sMains.length;mi++){
+        var l=sMains[mi];
+        if(!l||l.length<2)continue;
+        var pid=(s.pipeIds&&Array.isArray(s.pipeIds.main))?String(s.pipeIds.main[mi]||''):'';
+        var mm=(sMeta&&pid)?sMeta[pid]:null;
+        if(mm&&!mm.stale)out.main.push(l.map(function(p){return{x:p.x,y:p.y};}));
+      }
       (s.branchPipes||[]).forEach(function(l){out.branch.push(l.map(function(p){return{x:p.x,y:p.y};}));});
       (s.subBranchPipes||[]).forEach(function(l){out.subbranch.push(l.map(function(p){return{x:p.x,y:p.y};}));});
     });
