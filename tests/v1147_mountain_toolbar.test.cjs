@@ -28,7 +28,10 @@ test('山地页采用分组文字工具栏和连续特性侧栏', () => {
   const html = read('terrain/index.html');
   const css = read('terrain/terrain.css');
   assert.match(html, /class="t-mountain-tools" role="toolbar"/);
-  assert.equal((html.match(/class="t-mountain-group"/g) || []).length, 3);
+  /* [v1155 口径移交] 原锁「恰好 3 组」；v1155 接线出图（工作包 D）后新增「出图」组，
+     分组数随功能装配增长，改为「≥3 组 + 出图组必须在」。 */
+  assert.ok((html.match(/class="t-mountain-group"/g) || []).length >= 3, '分组工具栏至少 3 组');
+  assert.match(html, /class="t-mountain-group" role="group" aria-label="出图"/, '出图组缺失');
   assert.match(css, /body\.t-page \.t-mountain-tools \.t-btn\.ghost\{/);
   assert.match(css, /font-size:11px!important/);
   assert.match(css, /\.t-side>details\.t-fold\.t-card\{padding:0;margin:0/);

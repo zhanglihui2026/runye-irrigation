@@ -302,6 +302,20 @@
       <button class="t-btn ghost" id="mtnUndo" type="button">撤销</button>
       <button class="t-btn ghost" id="mtnRedo" type="button">重做</button>
       </div>
+      <!-- [v1155 出图接线（工作包 D）] 独立模块 terrain/mountain-drawing.js 原状态为
+           「独立模块代码与样本验收；尚未接入主站」，本版把它接进山地页工具轨：
+           出图只看**整套方案**（planReadiness 通过：项目身份 + 园区 + 底图校准 + 几何有效），
+           不同版水力结果时图上必须显式标注「规划示意图 · 水力未校核」——
+           C（管网水力）尚未接线，所以现阶段出的都是示意图，绝不允许冒充工程图。 -->
+      <div class="t-mountain-group" role="group" aria-label="出图">
+      <select id="mtnDrawingPaper" title="图纸尺寸（全部横向）：A4 297×210 / A3 420×297 / A1 841×594 毫米">
+      <option value="A4">A4</option><option value="A3" selected>A3</option><option value="A1">A1</option>
+      </select>
+      <button class="t-btn ghost" id="mtnDrawingPreview" type="button"
+        title="按当前方案排版出图并打开打印视图：没有同版水力校核结果时图上标注「规划示意图 · 水力未校核」；浏览器打印即单页 PDF（纸张由上面的选择决定）">出图预览</button>
+      <button class="t-btn ghost" id="mtnDrawingDxf" type="button"
+        title="导出 DXF（AC1018，$INSUNITS=6 米，模型坐标按方案坐标系转成东/北 XY）：分区/管段/设备/文字分层可编辑；不嵌正射影像">导出 DXF</button>
+      </div>
       <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
     </div>
     <section id="mtnCalPanel" class="t-mtn-cal-panel" hidden aria-label="底图控制点配准">
@@ -347,6 +361,8 @@
 <script src="mountain-head-loss.js?v=stage2-head-loss-1"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
 <script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
+<!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
+<script src="mountain-drawing.js?v=1155-mountain-drawing"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <script src="../runye-entitle.js?v=621-invite-l2"></script>

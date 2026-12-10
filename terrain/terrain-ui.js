@@ -48,6 +48,8 @@
   var MountainPS = window.RyMountainPipeSizing;
   var MountainHL = window.RyMountainHeadLoss;
   var MountainPlan = window.RyMountainPlanContract;
+  /* [v1155] 出图适配器（工作包 D）：只读方案、不写页面/地块库/方案；本页只做「就绪门槛 + 三处导出」接线。 */
+  var MountainD = window.RyMountainDrawing;
   var mountainMode = 'select', mountainCut = null, mountainRoad = null, mountainPipe = null, mountainMergeFirstId = null, mountainVertexDrag = null, mountainDrawingPointerId = null, mountainUndo = [], mountainRedo = [], mountainFlip = 0;
   var mountainHydraulicCache = null;
   var mountainImageUrl = null, mountainImageSize = null, mountainImagePoint = null, mountainImagePairs = [], mountainImageOperation = 0;
@@ -1180,6 +1182,63 @@
       });
     });
     $('mtnImport').addEventListener('click', function () { $('mtnFile').click(); });
+    /* ── [v1155 出图接线（工作包 D）] ───────────────────────────────────────────
+       模块 terrain/mountain-drawing.js 只读方案（不写页面/方案/地块库），原先声明为
+       「独立模块代码与样本验收；尚未接入主站」，本版接到山地页工具轨。
+       门槛：planReadiness（项目身份 + 园区边界 + 底图校准证据 + 几何有效）——缺项就如实报
+       缺什么，不拿半成品出图；D 的 build 内部还会再过结构契约与「比例是否装得下园区」。
+       水力：C（管网水力）尚未接线 ⇒ build(plan, null) ⇒ status='schematic-unverified'，
+       图纸自动标注「规划示意图 · 水力未校核」——绝不冒充工程图。 */
+    function mountainDrawingPlan() {
+      if (!MountainD || typeof MountainD.build !== 'function') return { ok: false, error: '出图模块未加载' };
+      var assembly = window.RyMountainPlanAssembly;
+      if (!assembly || typeof assembly.planReadiness !== 'function') return { ok: false, error: '方案组装模块未加载' };
+      var plotId = (state.mountain && state.mountain.boundPlotId) || activeMountainPlotId || null;
+      var ready = assembly.planReadiness(state.mountain, plotId);
+      if (!ready || !ready.ok) return { ok: false, error: '方案未就绪，暂不出图：' + (((ready && ready.blockers) || ['unknown']).join(' / ')) };
+      var paperInput = $('mtnDrawingPaper');
+      var drawing = MountainD.build(ready.plan, null, { paper: (paperInput && paperInput.value) || 'A3', title: '山地灌溉规划总图' });
+      if (!drawing || !drawing.ok) {
+        var codes = ((drawing && drawing.errors) || []).map(function (e) {
+          var detail = e && e.detail;
+          return (e && e.code || 'unknown') + (detail == null ? '' : '(' + (typeof detail === 'object' ? JSON.stringify(detail) : detail) + ')');
+        }).join('、');
+        return { ok: false, error: '出图未完成：' + (codes || '未知原因') };
+      }
+      return { ok: true, drawing: drawing, plan: ready.plan };
+    }
+    function mountainDrawingSummary(result) {
+      var page = result.drawing.page, unverified = result.drawing.status === 'schematic-unverified';
+      var warn = (result.drawing.warnings || []).length;
+      return page.paper + ' 横向 1:' + page.scaleDenominator
+        + (unverified ? '；图上标注「规划示意图 · 水力未校核」' : '；水力已校核')
+        + (warn ? '；提示 ' + warn + ' 条' : '');
+    }
+    if ($('mtnDrawingPreview')) $('mtnDrawingPreview').addEventListener('click', function () {
+      var result = mountainDrawingPlan();
+      if (!result.ok) { mountainStatus(result.error); return; }
+      var html = MountainD.printHtml(result.drawing);
+      if (!html) { mountainStatus('出图未完成：矢量渲染失败'); return; }
+      var win = window.open('', '_blank');
+      if (!win) { mountainStatus('浏览器拦截了新窗口：允许弹出窗口后重试'); return; }
+      win.document.open(); win.document.write(html); win.document.close();
+      mountainStatus('已出图：' + mountainDrawingSummary(result) + '；浏览器打印即单页 PDF');
+    });
+    if ($('mtnDrawingDxf')) $('mtnDrawingDxf').addEventListener('click', function () {
+      var result = mountainDrawingPlan();
+      if (!result.ok) { mountainStatus(result.error); return; }
+      var text = MountainD.dxf(result.drawing, result.plan);
+      if (!text) { mountainStatus('DXF 导出失败：图纸与方案修订不一致或图纸未成立'); return; }
+      var fileName = 'mountain-plan-' + String(result.plan.plotId || result.plan.projectId || 'draft') + '-r' + result.plan.revision + '.dxf';
+      try {
+        var url = URL.createObjectURL(new Blob([text], { type: 'application/dxf' }));
+        var link = document.createElement('a');
+        link.href = url; link.download = fileName; link.rel = 'noopener';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      } catch (e) { mountainStatus('DXF 下载失败：' + (e && e.message || '浏览器不支持')); return; }
+      mountainStatus('已导出 ' + fileName + '（' + mountainDrawingSummary(result) + '）；DXF 不含标题栏/图例/底图影像');
+    });
     if ($('mtnBasemapPick') && $('mtnBasemapFile') && $('mtnCalPreview')) {
     $('mtnBasemapPick').addEventListener('click', function () { $('mtnBasemapFile').click(); });
     $('mtnBasemapFile').addEventListener('change', function (event) {
