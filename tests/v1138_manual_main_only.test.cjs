@@ -55,7 +55,8 @@ ok('收线注册全部吸附点 + 分区角度快照（旋转重锚地基）', (
 });
 
 ok('★收线事务修复：组态走 ppGroupMemberPreimage，单地块 preimage 不再误传', () => {
-  const seg = pe.slice(pe.indexOf('function ppFinishCurrentLine()'), pe.indexOf('function ppFinishCurrentLine()') + 2600);
+  /* [v1154] 切片变长：manualMeta 只收阀门吸附的注释块插在收线分支前部 */
+  const seg = pe.slice(pe.indexOf('function ppFinishCurrentLine()'), pe.indexOf('function ppFinishCurrentLine()') + 3600);
   assert.ok(seg.includes('var __manualGroupPre=ppGroupMemberPreimage();'), '收线未取组 preimage');
   assert.ok(seg.includes('if(__manualGroupPre)manualOK=ppCommitGroupMemberEdit(__manualGroupPre);'), '组提交未按组态守卫');
   assert.ok(seg.includes("ppCommitSinglePlotEdit(manualPre,'manual-main-commit',true,true)"), '单地块提交缺失');

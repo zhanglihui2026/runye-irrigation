@@ -111,7 +111,9 @@ ok(/class="pp-btn pp-btn-main-draw" data-mode="manualMain"/.test(idxHtml), 'E13 
 ok(/<button class="pp-btn" data-mode="editMain" id="ppMainEditBtn"/.test(idxHtml), 'E13 主管编辑按钮');
 has(pe, 'function ppMainEditHitAt(world){', 'E14 命中函数');
 has(pe, 'function ppMainEditCommit(idx,vi,snap){', 'E14 提交函数');
-ok(/pts\[vi\]=snap\?\{pi:vi,vi:snap\.vi,x:snap\.x,y:snap\.y\}:null;/.test(pe), 'E14 points 对位更新');
+/* [v1154 口径移交] 落定值由 snap 收窄为 __snapV（只有阀门吸附进注册表，节点/端点/支管起点
+   只改坐标不写 vi，否则重锚查不到 valves[vi] 会整条判 stale）。 */
+ok(/pts\[vi\]=__snapV\?\{pi:vi,vi:__snapV\.vi,x:__snapV\.x,y:__snapV\.y\}:null;/.test(pe), 'E14 points 对位更新');
 ok(/meta\.anchors=\[pts\[0\]\|\|null,pts\[L\.length-1\]\|\|null\];/.test(pe), 'E14 anchors 首末同步');
 has(pe, "ppCommitCutDragSnapshots(__pre,__single,'main-edit')", 'E14 事务同口径');
 ok(/if\(ppState\.mode==='editMain'\)\{\s*\n\s*var __meh=ppMainEditHitAt/.test(pe), 'E14 mousedown 分支');

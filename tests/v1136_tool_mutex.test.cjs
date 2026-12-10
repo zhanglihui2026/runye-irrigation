@@ -65,7 +65,7 @@ ok('穿透恢复口径不变：退出 manualMain 仍恢复三级层 pointerEvent
 });
 
 ok('既有回归不破：manualMain 吸附/橡皮筋/收线等 v1133-v1135 关键口径仍在', () => {
-  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapValveAt(ppState.mouseWorld,2):null"), 'v1135 吸附预览口径丢失'); /* [v1143 口径移交] hoverSnap 扩展 editMain */
+  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null"), 'v1135 吸附预览口径丢失'); /* [v1143 口径移交] hoverSnap 扩展 editMain；[v1154] 函数换 ppSnapMainAt */
   assert.ok(pe.includes("[v1135 手绘主管·橡皮筋虚线+吸附高亮]"), 'v1135 橡皮筋块丢失');
   assert.ok(pe.includes('window.__ryManualMainPassthrough=!!on;'), 'v1133 穿透全局标志丢失');
   assert.ok(pe.includes("'manualMeta'"), 'v1133 manualMeta 白名单丢失');

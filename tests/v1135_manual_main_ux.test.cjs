@@ -29,8 +29,10 @@ function ok(name, fn) {
 
 console.log('[v1135_manual_main_ux]');
 
-ok('吸附预览与落点同函数同容差：mousemove 算 hoverSnap=ppSnapValveAt(…,2)', () => {
-  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapValveAt(ppState.mouseWorld,2):null"), 'mousemove 未走与落点同一个吸附函数');
+/* [v1154 口径移交] 吸附函数 ppSnapValveAt(…,2) → ppSnapMainAt(…)（总管像素容差 + 四类目标）；
+   「mousemove 预览与落点走同一个函数」这条红线不变。 */
+ok('吸附预览与落点同函数同容差：mousemove 算 hoverSnap=ppSnapMainAt(…)', () => {
+  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null"), 'mousemove 未走与落点同一个吸附函数');
   assert.ok(pe.includes('hoverSnap:null,   /* [v1135]'), 'ppState 初值缺 hoverSnap');
   assert.ok(/ppState\.hoverCut=null;\s*\n?\s*ppState\.hoverSnap=null;/.test(pe), 'ppSetMode 未清 hoverSnap');
 });
@@ -47,7 +49,10 @@ ok('吸附高亮：白芯蓝环画在阀门符号之上、圈在显示位置、�
   /* 块必须位于阀门 forEach 之后（画在阀门之上）：块前最近的阀门绘制锚 */
   const valveIdx = pe.lastIndexOf('window.ryValveCanvas(ppCtx,vp.x,vp.y);');
   assert.ok(valveIdx >= 0 && pe.indexOf('[v1135 手绘主管·橡皮筋虚线+吸附高亮]') > valveIdx, '高亮块未画在阀门符号之后（会被阀门盖住）');
-  assert.ok(seg.includes('__ppDisplayGeometry.valves[ppState.hoverSnap.vi]'), '高亮未圈在显示位置的阀门上');
+  /* [v1154 口径移交] 高亮圈改贴 hoverSnap.dx/dy（ppSnapMainAt 一次算好的显示位）——
+     旧断言按 vi 回查 __ppDisplayGeometry.valves 的做法对非阀门目标（节点/端点/支管起点，
+     没有 vi）失效，红线「圈画在用户看到的符号上」不变。 */
+  assert.ok(seg.includes('ppState.hoverSnap.dx'), '高亮未圈在显示位置的符号上');
   assert.ok(seg.includes('ppState.currentLine.length>0&&__pvEnd'), '橡皮筋未限已落点后');
   assert.ok(seg.includes('arc(__hp.x,__hp.y,11'), '白芯蓝环缺失');
 });

@@ -92,11 +92,15 @@ ok('统一工作区放行：manualMain 模式三级层 pointerEvents=none，退�
   assert.ok(/tl\.style\.pointerEvents=layerState\.pipeline&&ready&&!window\.__ryManualMainPassthrough\?'auto':'none'/.test(i18), 'inline-18 syncLayers 未让路');
 });
 
-ok('端点吸附：按显示几何阀门位置判定 ≤2m，吸附点入 currentSnap', () => {
-  const seg = pe.slice(pe.indexOf('function ppSnapValveAt(p,tolM)'), pe.indexOf('function ppSnapValveAt(p,tolM)') + 900);
+/* [v1154 口径移交] 吸附函数由 ppSnapValveAt(p,2)（固定 2 米、只吸阀门）升级为
+   ppSnapMainAt（总管像素口径 SNAP_PX=14 / 节点类 ×2，四类目标）。
+   「按显示几何判定距离」这条红线不变，只是断言搬到新函数上。 */
+ok('端点吸附：按显示几何阀门位置判定，吸附点入 currentSnap', () => {
+  const seg = pe.slice(pe.indexOf('function ppSnapMainAt(p){'), pe.indexOf('/* 吸附目标的界面名'));
+  assert.ok(seg.length > 500, 'ppSnapMainAt 函数未找到');
   assert.ok(seg.includes('ppGetPipeDisplayGeometry'), '吸附未按显示几何判定（阀门符号有避让偏移）');
-  assert.ok(seg.includes('__disp.valves[vi]'), '显示阀门位置未参与判定');
-  assert.ok(pe.includes('var snap=ppSnapValveAt(mLinePt,2)'), '落点未调用吸附');
+  assert.ok(seg.includes('disp.valves'), '显示阀门位置未参与判定');
+  assert.ok(pe.includes('var snap=ppSnapMainAt(mLinePt);'), '落点未调用吸附');
   assert.ok(pe.includes('ppState.currentSnap.push(snap)'), '吸附记录缺失');
   assert.ok(/收线（ppFinishCurrentLine push mainPipes 后）/.test(pe), '事务后置注释缺失');
 });
@@ -132,7 +136,8 @@ ok('分区生成不输出自动主管', () => {
 });
 
 ok('收线立即刷新三级几何供节点工具命中', () => {
-  const seg = pe.slice(pe.indexOf('function ppFinishCurrentLine()'), pe.indexOf('function ppFinishCurrentLine()') + 2600);
+  /* [v1154] 切片变长：manualMeta 只收阀门吸附的注释块插在收线分支前部 */
+  const seg = pe.slice(pe.indexOf('function ppFinishCurrentLine()'), pe.indexOf('function ppFinishCurrentLine()') + 3600);
   assert.ok(seg.includes("window.ppRefreshTLAfterCuts();"), '收线后三级管线快照未刷新');
   assert.ok(seg.includes('window.RyTlWs.render(wsCtn,window.tlDiagramData)'), '节点工作区仍持有旧几何');
 });

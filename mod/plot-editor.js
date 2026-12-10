@@ -2247,8 +2247,9 @@
   /* ═══ [v1143 需求 D 用户原话「顶部工具栏增加 主管编辑按钮，手绘的主管可以手动编辑」] ═══
      editMain 模式：每条手绘主管（注册表条目）显示顶点手柄，拖动手柄调整折线。
      · 命中：手柄圆心与鼠标的**显示像素**距离 ≤10px（缩放无关手势，与 trunkDistPx 同原则）。
-     · 拖动：顶点跟随鼠标世界坐标；靠近阀门 ≤2m 自动吸附（ppSnapValveAt，与手绘落点
-       同函数同容差——v852 原则：预览与落点不许各写一份）。
+     · 拖动：顶点跟随鼠标世界坐标；靠近阀门/节点/主管端点/支管起点 自动吸附
+       （ppSnapMainAt：与手绘落点、hover 预览**同一个函数**——v852 原则，预览与落点不许各写一份）。
+       [v1154] 容差由「固定 2 米」改为总管像素口径（RyTrunkSnap.SNAP_PX=14，节点类 ×2）。
      · 落定：manualMeta.points[vi] 对位更新（吸附={pi,vi,x,y}，脱离=null），首末 anchors
        同步（重锚跟随依据，ppManualMainRerender 消费 points 优先）；事务走
        ppCommitCutDragSnapshots（组态/单地块 preimage，与切割拖拽同一提交口径）。
@@ -2271,13 +2272,17 @@
     return (best&&best.dpx<=10)?best:null;
   }
   function ppMainEditCommit(idx,vi,snap){
+    /* [v1154] 同收线口径：manualMeta 的 points/anchors 只认**阀门**吸附（vi 是唯一重锚键），
+       节点/端点/支管起点的吸附只影响顶点坐标，不入注册表（否则 ppManualMainRerender
+       查不到 valves[vi] ⇒ 整条被判 stale 弹「不跟随」）。 */
+    var __snapV=(snap&&snap.kind==='valve'&&isFinite(snap.vi))?snap:null;
     var id=ppMainPipeIdAt(idx),meta=id?ppManualMetaMap()[id]:null;
     if(id&&meta){
       var L=ppState.mainPipes[idx]||[];
       var pts=Array.isArray(meta.points)?meta.points.slice():[];
       while(pts.length<L.length)pts.push(null);
       pts.length=L.length;
-      pts[vi]=snap?{pi:vi,vi:snap.vi,x:snap.x,y:snap.y}:null;
+      pts[vi]=__snapV?{pi:vi,vi:__snapV.vi,x:__snapV.x,y:__snapV.y}:null;
       meta.points=pts;
       /* anchors=[首,末] 快照同步（v1133 语义保持；重锚消费 points 优先，anchors 兜底） */
       meta.anchors=[pts[0]||null,pts[L.length-1]||null];
@@ -2286,7 +2291,9 @@
     ppMainEditPreimage=null;ppMainEditSinglePreimage=null;
     if(!ppCommitCutDragSnapshots(__pre,__single,'main-edit'))return;
     if(typeof window.ppRefreshTLAfterCuts==='function'){try{window.ppRefreshTLAfterCuts();}catch(eRtl){}}
-    if(typeof tip==='function')tip(snap?('主管顶点已更新并吸附阀门；继续拖动其它手柄，或按 Esc 退出编辑'):'主管顶点已更新；继续拖动其它手柄，或按 Esc 退出编辑');
+    if(typeof tip==='function')tip(__snapV?'主管顶点已更新并吸附阀门；继续拖动其它手柄，或按 Esc 退出编辑'
+      :(snap?('主管顶点已更新（吸附'+(PP_SNAP_CN[snap.kind]||snap.kind)+'）；继续拖动其它手柄，或按 Esc 退出编辑')
+        :'主管顶点已更新；继续拖动其它手柄，或按 Esc 退出编辑'));
   }
   /* [v1138] 自动主管退役：原 ppAutoMainAllHidden/ppMainPipeDimmed（__auto_all
      退灰口径）随之移除；主管条目只区分手绘（注册表）与旧存档遗留（不显示）。 */
@@ -2306,22 +2313,115 @@
   function ppManualMainDisplayInputs(lines){
     return (lines||[]).map(function(l,i){return ppIsManualMainAt(i)?l:[];});
   }
-  /* 落点吸附：最近阀门（世界米 ≤2m）。返回 {vi,x,y}（真实阀门世界坐标）或 null。
-     ★ 距离按「显示几何」里的阀门位置判定——阀门符号在图上有避让偏移
-     （ppGetPipeDisplayGeometry，用户看到的是偏移后的符号），吸附必须对
-     所见位置判定，否则用户点在阀门符号上却吸附不上（探针实测偏差 ~6m）。 */
-  function ppSnapValveAt(p,tolM){
-    var best=null,bd=Math.max(tolM||2,0.01);
-    var __disp=null;
-    try{ __disp=ppGetPipeDisplayGeometry(ppState.mainPipes,ppState.branchPipes,ppState.valves,ppGapM()); }catch(e){ __disp=null; }
+  /* [v1154] 旧 ppSnapValveAt(p,2)（固定 2 米、只吸阀门）已由下方 ppSnapMainAt 取代并删除——
+     不要恢复：米制固定容差在本项目比例尺下没有手感（≈1.5 m/px ⇒ 2m 才 1.3px）。 */
+  /* [v1154 用户「手绘主管的捕捉似乎不那么灵敏，按照手绘总管的相关参数来要求手绘主管的节点参数」]
+     手绘主管吸附从「固定 2 米」改为**屏幕像素**口径，参数直接取总管捕捉引擎 RyTrunkSnap：
+       · SNAP_PX=14（v1074 用户实测「10px 脱靶」后抬上来的手感值）；
+       · 节点类目标 ×COUPLER_PX_MULT=2（≈28px）——总管里接驳点/设计落点就是这么放宽的；
+       · 优先级沿用 PRIORITY（main-coupler 0 < trunk-vertex 3 < valve-node 5 < branch-start 6）。
+     为什么必须换单位：2 米在本项目常见比例尺（1067m / 700px ≈ 1.5 m/px）下只有 1.3px ——
+     鼠标稍偏就吸不住、白圈不亮，用户说的「不灵敏」就是这个；总管同一块地上是 14px。
+     目标集（总管那套里与主管语义对应的四项）：
+       ① N-xx 施工节点（RyTlNodes）—— prio 0 / tol×2：节点在哪，主管就应穿/接到哪（同 v914 口径）
+       ② 已绘主管端点与拐点 —— prio 3 / tol×1：续画同一根、收口成折线不会错开几厘米
+       ③ 分区阀门 —— prio 5 / tol×2：阀门是手绘主管的设计锚点，按节点类放宽
+       ④ 支管起点 —— prio 6 / tol×1：主管要接到支管进水处（水路闭环）
+     ★ 落点两套坐标：x/y=设计坐标（写进 ppState.mainPipes），dx/dy=显示坐标 ——
+       阀门与主管之间有 20m 避让偏移，白圈必须贴在用户**看到**的符号上，落点必须写设计位。
+     ★ 只有 kind==='valve' 带 vi：manualMeta 的 anchors/points 是「按阀门序号重锚」的，
+       别的目标混进 vi 会被 ppManualMainRerender 判成断裂（stale）并弹「不跟随」——收线处已过滤。 */
+  function ppSnapPxToM(px){
+    var t=ppState.transform;
+    if(!t||!t.scaleX||!t.scaleY||!t.scale)return px;   /* 无变换（探针/未加载）时退化为 1px=1m */
+    var mppX=1/(t.scaleX*t.scale),mppY=1/(t.scaleY*t.scale);
+    return px*Math.sqrt(mppX*mppY);                   /* 横竖比例尺可能略不同，取几何平均 */
+  }
+  function ppArcPointAt(pts,atM){
+    if(!pts||pts.length<2)return null;
+    var left=Math.max(0,atM||0);
+    for(var i=1;i<pts.length;i++){
+      var a=pts[i-1],b=pts[i],d=Math.hypot(b.x-a.x,b.y-a.y);
+      if(d<=1e-9)continue;
+      if(left<=d){var t=left/d;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};}
+      left-=d;
+    }
+    var last=pts[pts.length-1];
+    return{x:last.x,y:last.y};
+  }
+  function ppSnapMainAt(p){
+    if(!p)return null;
+    var TS=(typeof window!=='undefined'&&window.RyTrunkSnap)?window.RyTrunkSnap:null;
+    var basePx=(TS&&isFinite(TS.SNAP_PX)&&TS.SNAP_PX>0)?TS.SNAP_PX:14;
+    var mult=(TS&&isFinite(TS.COUPLER_PX_MULT)&&TS.COUPLER_PX_MULT>0)?TS.COUPLER_PX_MULT:2;
+    var P0=(TS&&TS.PRIORITY)?TS.PRIORITY:null;
+    function prio(kind,fallback){
+      var v=P0?P0[kind]:null;
+      return (typeof v==='number')?v:fallback;
+    }
+    var tolM=ppSnapPxToM(basePx),nodeM=tolM*mult;
+    var disp=null;
+    try{ disp=ppGetPipeDisplayGeometry(ppState.mainPipes,ppState.branchPipes,ppState.valves,ppGapM()); }catch(eD){ disp=null; }
+    var best=null;
+    function hit(kind,pr,qx,qy,dx,dy,extra){
+      var tolMk=(kind==='node'||kind==='valve')?nodeM:tolM;
+      var d=Math.hypot(dx-p.x,dy-p.y);
+      if(d>tolMk)return;
+      var score=pr*1e6+d;                       /* 主键优先级、次键距离 ⇒ 结果确定不闪（总管同款口径） */
+      if(!best||score<best.score)best={kind:kind,x:qx,y:qy,dx:dx,dy:dy,dist:d,score:score,vi:(extra&&extra.vi)};
+    }
+    /* ① N-xx 施工节点：pid+atM 在设计/显示两条折线上的同一弧长位置
+       （显示副本是整线刚性平移，弧长不变 ⇒ atM 可直接复用） */
+    try{
+      var TN=window.RyTlNodes;
+      if(TN&&typeof TN.list==='function'){
+        (TN.list()||[]).forEach(function(nd){
+          var m=/^(main|branch)-(\d+)$/.exec(String((nd&&nd.pid)||''));
+          if(!m)return;
+          var idx=Number(m[2]);
+          var isMain=m[1]==='main';
+          /* 旧存档遗留的自动主管不显示、不参与任何下游 ⇒ 挂在它上面的节点也不该吸 */
+          if(isMain&&!ppIsManualMainAt(idx))return;
+          var designPts=isMain?(ppState.mainPipes||[])[idx]:(ppState.branchPipes||[])[idx];
+          if(!designPts||designPts.length<2)return;
+          var dispList=disp?((isMain?disp.main:disp.branch)||[]):null;
+          var dispPts=(dispList&&dispList[idx]&&dispList[idx].length>=2)?dispList[idx]:designPts;
+          var dp=ppArcPointAt(designPts,nd.atM);
+          if(!dp)return;
+          var vp=ppArcPointAt(dispPts,nd.atM)||dp;
+          hit('node',prio('main-coupler',0),dp.x,dp.y,vp.x,vp.y,null);
+        });
+      }
+    }catch(eN){}
+    /* ② 已绘主管的端点/拐点（只算手绘注册过的：旧存档自动主管不上屏，吸了也看不见） */
+    (ppState.mainPipes||[]).forEach(function(l,i){
+      if(!l||!l.length)return;
+      if(!ppIsManualMainAt(i))return;
+      var dl=(disp&&disp.main&&disp.main[i])||l;
+      l.forEach(function(q,j){
+        if(!q)return;
+        var dq=dl[j]||q;
+        hit('main-vertex',prio('trunk-vertex',3),q.x,q.y,dq.x,dq.y,null);
+      });
+    });
+    /* ③ 分区阀门 */
     (ppState.valves||[]).forEach(function(v,vi){
       if(!v||!isFinite(v.x)||!isFinite(v.y))return;
-      var dv=(__disp&&__disp.valves&&__disp.valves[vi])?__disp.valves[vi]:v;
-      var d=Math.hypot(dv.x-p.x,dv.y-p.y);
-      if(d<bd){bd=d;best={vi:vi,x:v.x,y:v.y};}
+      var dv=(disp&&disp.valves&&disp.valves[vi])||v;
+      hit('valve',prio('valve-node',5),v.x,v.y,dv.x,dv.y,{vi:vi});
+    });
+    /* ④ 支管起点 */
+    (ppState.branchPipes||[]).forEach(function(l,i){
+      if(!l||!l.length)return;
+      var q=l[0];if(!q)return;
+      var dl=(disp&&disp.branch&&disp.branch[i])||l;
+      var dq=dl[0]||q;
+      hit('branch-start',prio('branch-start',6),q.x,q.y,dq.x,dq.y,null);
     });
     return best;
   }
+  /* 吸附目标的界面名（状态提示/探针用） */
+  var PP_SNAP_CN={node:'施工节点','main-vertex':'主管端点',valve:'阀门','branch-start':'支管起点'};
   /* 分区重排后的手绘主管重锚：按注册表 anchors 记录的阀门序号取新位置，
      单锚=绕原阀门随分区角度旋转后平移到新阀门；双锚=相似变换。 */
   function ppManualMainRerender(){
@@ -3008,11 +3108,14 @@
         var p=ppToCanvas(pt.x,pt.y);
         ppCtx.beginPath();ppCtx.arc(p.x,p.y,3,0,Math.PI*2);ppCtx.fill();
       });
-      /* [v1133 手绘主管] 画线中吸附点画白芯蓝环提示（落在阀门上时） */
+      /* [v1133 手绘主管] 画线中吸附点画白芯蓝环提示
+         [v1154] 圈必须贴**显示位**（s.dx/s.dy）：阀门符号在主支管避让后整体平移
+         （ppGetPipeDisplayGeometry，常见 ±gap/2=10m），拿设计位 s.x/s.y 画圈会圈在
+         空白处 → 用户以为「没吸附上」。折线本体仍存设计位 s.x/s.y（写入 mainPipes）。 */
       if(ppState.mode==='manualMain'&&ppState.currentSnap){
         ppState.currentSnap.forEach(function(s){
           if(!s)return;
-          var p=ppToCanvas(s.x,s.y);
+          var p=ppToCanvas(isFinite(s.dx)?s.dx:s.x,isFinite(s.dy)?s.dy:s.y);
           ppCtx.beginPath();ppCtx.arc(p.x,p.y,7,0,Math.PI*2);
           ppCtx.fillStyle='#185FA5';ppCtx.fill();
           ppCtx.strokeStyle='#fff';ppCtx.lineWidth=2;ppCtx.stroke();
@@ -3058,9 +3161,10 @@
         ppDrawLine([__pvLast,__pvEnd],'rgba(24,95,165,.65)',2,[4,7]);
       }
       if(ppState.hoverSnap){
-        /* 圈画在**显示位置**的阀门符号上（阀门有避让偏移，用户看到的是偏移后的符号） */
-        var __hv=(window.__ryPipelineLayerVisible!==false&&__ppDisplayGeometry&&__ppDisplayGeometry.valves&&__ppDisplayGeometry.valves[ppState.hoverSnap.vi])||ppState.hoverSnap;
-        var __hp=ppToCanvas(__hv.x,__hv.y);
+        /* [v1154] 圈画在 hoverSnap.dx/dy —— 四类目标（节点/端点/阀门/支管起点）的显示位
+           都由 ppSnapMainAt 一次算好，这里不再按 vi 回查阀门表（非阀门目标没有 vi）。 */
+        var __hp=ppToCanvas(isFinite(ppState.hoverSnap.dx)?ppState.hoverSnap.dx:ppState.hoverSnap.x,
+                            isFinite(ppState.hoverSnap.dy)?ppState.hoverSnap.dy:ppState.hoverSnap.y);
         ppCtx.beginPath();ppCtx.arc(__hp.x,__hp.y,11,0,Math.PI*2);
         ppCtx.fillStyle='rgba(255,255,255,.9)';ppCtx.fill();
         ppCtx.strokeStyle='#185FA5';ppCtx.lineWidth=2.5;ppCtx.stroke();
@@ -3078,11 +3182,18 @@
     /* [v1135] manualMain 同样显示段长/总长提示（画线中能看到长度，与手绘总管状态栏投影预览同语义） */
     if(ppState.currentLine.length>0&&ppState.hoverPt&&ppState.mouseWorld&&(ppState.mode==='main'||ppState.mode==='branch'||ppState.mode==='subbranch'||ppState.mode==='manualMain')){
       var last=ppState.currentLine[ppState.currentLine.length-1];
-      var mw=ppGetConstrainedPoint(ppState.mouseWorld);
+      /* [v1154] 吸到目标时，段长/总长按**真实落点**（吸附后的设计位）算；
+         旧口径 mw 一律走正交约束点 ⇒ 提示长度和松手落下的长度差一截。 */
+      var mw=(ppState.mode==='manualMain'&&ppState.hoverSnap)
+        ?{x:ppState.hoverSnap.x,y:ppState.hoverSnap.y}
+        :ppGetConstrainedPoint(ppState.mouseWorld);
       var segLen=ppLineLen([last,mw]);
       var totalLen=ppLineLen(ppState.currentLine.concat([mw]));
       var txtSeg='段长: '+segLen.toFixed(1)+' m';
-      var txtTotal='总长: '+totalLen.toFixed(1)+' m';
+      /* [v1154] 吸到了什么，直接写在提示里（四类目标用 PP_SNAP_CN 的中文名） */
+      var snapTip=(ppState.mode==='manualMain'&&ppState.hoverSnap)
+        ?(' · 吸附「'+(PP_SNAP_CN[ppState.hoverSnap.kind]||ppState.hoverSnap.kind)+'」'):'';
+      var txtTotal='总长: '+totalLen.toFixed(1)+' m'+snapTip;
       ppCtx.font='bold 14px sans-serif';
       var wSeg=ppCtx.measureText(txtSeg).width;
       var wTot=ppCtx.measureText(txtTotal).width;
@@ -3650,7 +3761,8 @@
        （与手绘落点同函数同容差）。吸附结果暂存 mainEditSnap，渲染高亮圈 + mouseup 落定。 */
     if(ppState.dragMainEdit){
       var __mw=ppToMeters(pos.x,pos.y);
-      var __ms=ppSnapValveAt(__mw,2);
+      /* [v1154] 拖顶点同一套吸附（像素口径：总管 SNAP_PX=14，节点/阀门 ×2） */
+      var __ms=ppSnapMainAt(__mw);
       var __np=__ms?{x:__ms.x,y:__ms.y}:{x:__mw.x,y:__mw.y};
       var __mline=ppState.mainPipes[ppState.dragMainEdit.idx];
       if(__mline&&__mline[ppState.dragMainEdit.vi])__mline[ppState.dragMainEdit.vi]=__np;
@@ -3699,8 +3811,10 @@
     /* [v1135 手绘主管·吸附预览] 与落点走**同一个函数、同一容差**（online-map 手绘总管
        v852 原则：click 真落点与 mousemove 预览各写一份迟早漂移——预览吸到了、落点
        没吸上是最迷惑的 bug）。渲染层据此画橡皮筋终点与吸附高亮圈。
-       [v1143 需求 D] 主管编辑模式同口径：拖拽中吸附预览同函数。 */
-    ppState.hoverSnap=(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapValveAt(ppState.mouseWorld,2):null;
+       [v1143 需求 D] 主管编辑模式同口径：拖拽中吸附预览同函数。
+       [v1154 用户「手绘主管的捕捉似乎不那么灵敏，按照手绘总管的相关参数来要求手绘主管的节点参数」]
+       函数换成 ppSnapMainAt：像素口径（总管 SNAP_PX=14 / 节点类 ×2）+ 节点/端点/阀门/支管起点四类目标。 */
+    ppState.hoverSnap=(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null;
     // 网格线悬停命中（调网格模式 / 未画线时的直接拖动）→ 光标提示
     if(ppCutDragReady()){
       var hit=ppHitTestCutLine(ppState.mouseWorld);
@@ -3858,8 +3972,12 @@
           if(!ppState.currentSnap){ppState.currentSnap=[];}
           ppPushHistory();
           var mLinePt=ppToMeters(pos.x,pos.y);
-          var snap=ppSnapValveAt(mLinePt,2);   /* ≤2m 吸附阀门 */
-          if(snap){mLinePt={x:snap.x,y:snap.y};}
+          /* [v1154] 落点吸附与 hover 预览、拖顶点走**同一个** ppSnapMainAt
+             （v852 原则：click 与 mousemove 必须同函数，否则虚线预览和真实落点迟早漂移）。
+             旧口径 ppSnapValveAt(p,2) 是固定 2 米——本项目 ≈1.5 m/px 下只有 1.3px，
+             等于「点不准就不吸」；现在按总管 SNAP_PX=14（节点/阀门 ×2）判定。 */
+          var snap=ppSnapMainAt(mLinePt);
+          if(snap){mLinePt={x:snap.x,y:snap.y};}   /* x/y 是设计位：写入 mainPipes 的值 */
           else{mLinePt=ppGetConstrainedPoint(mLinePt);}
           ppState.currentLine.push(mLinePt);
           ppState.currentSnap.push(snap);
@@ -3951,7 +4069,12 @@
          不挂数组属性，JSON.stringify 会丢弃数组自定义属性）。
          首末点吸附信息供分区重排后的重锚跟随。 */
       var mLine=ppState.currentLine.map(function(p){return{x:p.x,y:p.y};});
-      var mSnaps=(ppState.currentSnap||[]);
+      /* [v1154] manualMeta 只收**阀门**吸附：anchors/points 是以 vi（阀门序号）为唯一重锚
+         依据的，节点/主管端点/支管起点混进来后 ppManualMainRerender 查 ppState.valves[vi]
+         必空 ⇒ 整条被标 stale 并弹「重排后不跟随」。非阀门目标只影响落点坐标，不入注册表。 */
+      var mSnaps=(ppState.currentSnap||[]).map(function(a){
+        return (a&&a.kind==='valve'&&isFinite(a.vi))?{kind:'valve',vi:a.vi,x:a.x,y:a.y}:null;
+      });
       var manualPre=window.ppGetState?window.ppGetState():null;   /* preimage 必须在变更前捕获 */
       ppAddPipe('main',mLine);
       ppEnsurePipeIds('main');
