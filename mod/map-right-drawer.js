@@ -40,7 +40,12 @@
   /* inMap：面板是否挂在高 40px 工具条的 #map 里（决定 top 用哪一档） */
   var DEFS = [
     { key: 'layer', label: '图层', sel: '.rym-layer-panel', inMap: true },
-    { key: 'trunk', label: '总管参数', sel: '#trunkPropPanel', inMap: false }
+    { key: 'trunk', label: '总管参数', sel: '#trunkPropPanel', inMap: false },
+    /* [v1158] 第三张卡「比选明细」：管径经济比选的逐区流量/扬程/三段损失。
+       顺序即右缘标签顺序 ⇒ 排在「总管参数」**下面**（用户 2026-12-11 点名要的位置）。
+       面板由 mod/map-flow-demo.js 的 setupEcon() 懒创建（点「比选」后才可能有内容），
+       所以这里只登记选择器，attach 由 .map-wrap 的 MutationObserver 兜住。 */
+    { key: 'econ', label: '比选明细', sel: '#mapEconDetailPanel', inMap: false }
   ];
 
   function byKey(key) {
@@ -65,7 +70,8 @@
       b.type = 'button';
       b.className = 'ry-map-rail-tab';
       b.setAttribute('data-ry-rail', def.key);
-      b.setAttribute('aria-controls', def.sel === '#trunkPropPanel' ? 'trunkPropPanel' : '');
+      /* aria-controls 只对「面板有 id」的两张卡有意义（图层卡是 class 选择器，没有 id） */
+      b.setAttribute('aria-controls', def.sel.charAt(0) === '#' ? def.sel.slice(1) : '');
       b.setAttribute('aria-expanded', 'false');
       b.textContent = def.label;
       b.title = def.label + '：点击展开 / 收起';
@@ -89,7 +95,7 @@
     panel.style.bottom = 'auto';
     panel.style.right = PANEL_RIGHT + 'px';
     panel.style.top = (def.inMap ? PANEL_TOP_IN_MAP : PANEL_TOP) + 'px';
-    if (def.key === 'trunk') {
+    if (def.key === 'trunk' || def.key === 'econ') {
       /* 吸底改吸顶后，原来那条 max-height:calc(100% - 140px) 是按 bottom:30 量的，
          吸顶后要留出底部状态条（地图底部提示栈 ~40px），否则面板会压到提示条上。 */
       panel.style.maxHeight = 'calc(100% - 70px)';
@@ -144,6 +150,11 @@
     if (def.key === 'trunk' && panel.getAttribute('data-ry-has-trunk') !== '1') {
       /* 没选中总管时硬弹空面板会「闪一下就没」（refresh 里 !entry 直接 hide） */
       flash(railTab(def.key), '先在地图上点选一条总管，再打开参数面板');
+      return;
+    }
+    if (def.key === 'econ' && panel.getAttribute('data-ry-has-data') !== '1') {
+      /* 同上：还没比选过就没有明细，硬弹一张空表比不弹更让人迷惑 */
+      flash(railTab(def.key), '先点地图左栏「比选」，再打开明细面板');
       return;
     }
     anchor(panel, def);        /* 先摆位再显示，避免在旧位置闪一帧 */
@@ -204,6 +215,12 @@
     boot: boot,
     open: function (key) { var d = byKey(key); if (d) { var p = findPanel(d); if (p && p.hidden) toggle(d); } },
     close: function (key) { var d = byKey(key); if (d) { var p = findPanel(d); if (p && !p.hidden) { p.hidden = true; sync(d); } } },
+    /* 面板内容变高/变矮后重新贴回右缘（比选明细行数会变）：只在**展开态**重锚，
+       收起态不碰位置，免得下次展开前先闪一帧。 */
+    reanchor: function (key) {
+      var d = byKey(key), p = d && findPanel(d);
+      if (p && !p.hidden) { anchor(p, d); sync(d); }
+    },
     isOpen: function (key) { var d = byKey(key); if (!d) return false; var p = findPanel(d); return !!(p && !p.hidden); },
     state: function () {
       return DEFS.map(function (d) {

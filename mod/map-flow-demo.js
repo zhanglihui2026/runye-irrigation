@@ -1714,6 +1714,76 @@
     if (!run || !apply || !output || run.__econBound) return;
     run.__econBound = true;
     var advice = null, chosen = null, busy = false;
+    /* ── 比选明细（右缘抽屉第三张卡，与「图层」「总管参数」同一套用法）────────────
+       为什么不做成左栏展开：左栏只有 ≈200px，7 列数字挤进去必然折行；右缘抽屉本来就是
+       这一页放「面板类」内容的唯一去处（mod/map-right-drawer.js 的右缘标签条）。
+       面板**自己不负责显隐策略**：默认 hidden、由标签条开合；这里只往 body 里填内容，
+       并用 data-ry-has-data 告诉标签条「现在有没有东西可看」（没有就别弹空面板）。 */
+    var detail = null;
+    function ensureDetail() {
+      if (detail && detail.isConnected) return detail;
+      var wrap = document.querySelector('#onlineMapSection .map-wrap');
+      if (!wrap) return null;
+      var old = document.getElementById('mapEconDetailPanel');
+      if (old) { detail = old; return detail; }
+      var el = document.createElement('div');
+      el.className = 'ry-econ-panel';
+      el.id = 'mapEconDetailPanel';
+      el.hidden = true;
+      el.setAttribute('data-ry-has-data', '0');
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', '管径经济比选明细');
+      el.innerHTML = '<div class="ep-head"><span class="ep-title">比选明细</span>' +
+        '<button type="button" class="ep-close" title="关闭面板">×</button></div>' +
+        '<div class="ep-body"></div>';
+      var close = el.querySelector('.ep-close');
+      if (close) close.addEventListener('click', function () { el.hidden = true; });
+      wrap.appendChild(el);
+      detail = el;
+      return el;
+    }
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function renderDetail(result) {
+      var el = ensureDetail();
+      if (!el) return;
+      var body = el.querySelector('.ep-body');
+      if (!body) return;
+      var zones = (result && result.ok && Array.isArray(result.perZone)) ? result.perZone : null;
+      if (!zones || !zones.length) {
+        body.innerHTML = '<div class="ep-empty">先点左侧「比选」——算完把推荐组合的逐区流量 / 扬程 / 三段损失列在这里。</div>';
+        el.setAttribute('data-ry-has-data', '0');
+        var t0 = el.querySelector('.ep-title');
+        if (t0) t0.textContent = '比选明细';
+        return;
+      }
+      var best = result.best || {};
+      var rows = zones.slice().sort(function (a, b) { return (b.head || 0) - (a.head || 0); });
+      var worst = rows[0] || null;
+      var f = function (v, d) { return isFinite(v) ? Number(v).toFixed(d) : '—'; };
+      var html = '<div class="ep-sum">推荐 Ø' + best.front + '/Ø' + best.main + '/Ø' + best.branch +
+        ' · 扬程 ' + f(best.head, 1) + ' m' + (best.lossM == null ? '' : '（管损 ' + f(best.lossM, 1) + ' m）') +
+        ' · ' + f(best.kw, 2) + ' kW · 年均 ' + money(best.annual) + ' 元</div>' +
+        '<div class="ep-sub">逐区按该轮灌组的实际合流流量算；最不利区抬到橙色。单位：流量 m³/h，长度 m。</div>' +
+        '<table class="ep-tbl"><thead><tr><th>区</th><th>流量</th><th>扬程</th><th>总损</th><th>总管</th><th>主管</th><th>支管</th></tr></thead><tbody>';
+      rows.forEach(function (z) {
+        var isWorst = worst && z.zi === worst.zi;
+        html += '<tr' + (isWorst ? ' class="is-worst"' : '') + '><td>' + (Number(z.zi) + 1) + ' 区</td>' +
+          '<td>' + f(z.flow, 2) + '</td><td>' + f(z.head, 2) + '</td><td>' + f(z.tailLoss, 2) + '</td>' +
+          '<td>' + f(z.frontLoss, 2) + '</td><td>' + f(z.mainLoss, 2) + '</td><td>' + f(z.branchLoss, 2) + '</td></tr>';
+      });
+      html += '</tbody></table><div class="ep-sub">最不利 ' + (worst ? (Number(worst.zi) + 1) + ' 区（' + f(worst.head, 2) + ' m）' : '—') +
+        ' · 参评 ' + (result.rows || []).length + (result.total ? '/' + result.total : '') + ' 组' +
+        (result.overVelocity ? '（' + result.overVelocity + ' 组超 ' + (result.velocityCap || 2) + ' m/s 未参评）' : '') +
+        (result.widened ? ' · 已扩上档 6 档' : '') + '</div>';
+      body.innerHTML = html;
+      el.setAttribute('data-ry-has-data', '1');
+      var t = el.querySelector('.ep-title');
+      if (t) t.textContent = '比选明细 · ' + rows.length + ' 区';
+      /* 面板尺寸变了（行数不同）⇒ 让标签条重新锚一次，避免沿用上一次的高度位置 */
+      try { if (window.RyMapRightDrawer && window.RyMapRightDrawer.reanchor) window.RyMapRightDrawer.reanchor('econ'); } catch (eRe) { }
+    }
     function reset() { advice = null; chosen = null; apply.disabled = true; }
     function pct(v) { return (isFinite(v) ? v : 0).toFixed(1) + '%'; }
     function money(v) { return isFinite(v) ? String(Math.round(v)) : '—'; }
@@ -1729,7 +1799,10 @@
     }
     function render(result) {
       advice = result; chosen = (result && result.best) || null;
-      if (!result || !result.ok) { output.textContent = (result && result.reason) || '比选未完成'; apply.disabled = true; return; }
+      if (!result || !result.ok) {
+        output.textContent = (result && result.reason) || '比选未完成';
+        apply.disabled = true; renderDetail(null); return;
+      }
       /* [v1157] 这块面板在地图左栏（≈200px），文案必须短：
          一句结论 + 一句比较 + 一句流速/参评数，其余状态另起一行只在真的发生时出现。
          可行性口径必须写在界面上，否则「为什么不是最便宜的那组」没人知道。 */
@@ -1762,6 +1835,7 @@
       if (result.branchOverVelocity) lines.push('支管 ' + best.velocityBranch.toFixed(2) + ' m/s 超 ' + cap + '（按滴灌带口径另核）');
       if (result.noFeasible) lines.push('★ 无可行组：加大管径档位或减少同轮分区');
       output.textContent = lines.join('\n');
+      renderDetail(result);
       apply.disabled = !chosen || !result.design ||
         (chosen.front === result.design.front && chosen.main === result.design.main && chosen.branch === result.design.branch);
     }
@@ -1791,6 +1865,9 @@
       }
       reset();
     });
+    /* 面板一进页面就建好（收起态、空提示）：右缘标签「比选明细」点它时才有东西可谈，
+       否则标签点下去只能报「面板还没准备好」，那是抽屉里最差的一种反馈。 */
+    renderDetail(null);
   }
 
   function setupHeadCap() {
@@ -1901,7 +1978,25 @@
       '.map-econ .map-econ-title{font-size:11px;font-weight:600;color:#334155;white-space:nowrap}' +
       '.map-econ #mapEconResult{margin-top:5px;font-size:11px;line-height:1.65;color:#475569;white-space:pre-line;overflow-wrap:anywhere}' +
       '.map-econ #mapEconResult b{color:#085041}' +
-      '.map-econ #mapEconResult .map-econ-dim{color:#94a3b8}';
+      '.map-econ #mapEconResult .map-econ-dim{color:#94a3b8}' +
+      /* [v1158] 比选明细抽屉（右缘第三张卡，与图层/总管参数同一套用法）：
+         面板本体挂 .map-wrap、绝对定位右缘；标题栏吸顶、关闭按钮在右；表格紧凑 10~11px。
+         不写 border-radius（全站 body *{border-radius:0!important} 会压掉）。 */
+      '.ry-econ-panel{position:absolute;right:36px;top:52px;z-index:1170;width:302px;max-height:calc(100% - 70px);overflow-y:auto;background:#fff;border:1px solid #cbd5e1;box-shadow:0 4px 16px rgba(15,23,42,.18);font-size:11px;line-height:1.4;color:#334155}' +
+      '.ry-econ-panel[hidden]{display:none!important}' +
+      '.ry-econ-panel .ep-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;padding:5px 8px;background:#f1f5f9;border-bottom:1px solid #e2e8f0}' +
+      '.ry-econ-panel .ep-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px!important;font-weight:700;color:#1e293b}' +
+      '.ry-econ-panel .ep-close{flex:none;width:18px;height:18px;padding:0;border:0;background:transparent;color:#64748b;font-family:inherit;font-size:14px!important;line-height:1;cursor:pointer}' +
+      '.ry-econ-panel .ep-close:hover{color:#0f172a}' +
+      '.ry-econ-panel .ep-body{padding:6px 8px 8px}' +
+      '.ry-econ-panel .ep-sum{font-size:11px;color:#085041;font-weight:600;overflow-wrap:anywhere}' +
+      '.ry-econ-panel .ep-sub{margin-top:3px;font-size:10px;color:#64748b;overflow-wrap:anywhere}' +
+      '.ry-econ-panel .ep-tbl{width:100%;border-collapse:collapse;margin-top:6px;font-size:10.5px}' +
+      '.ry-econ-panel .ep-tbl th{color:#64748b;font-weight:400;text-align:right;padding:2px 0;font-size:10px;white-space:nowrap}' +
+      '.ry-econ-panel .ep-tbl th:first-child,.ry-econ-panel .ep-tbl td:first-child{text-align:left}' +
+      '.ry-econ-panel .ep-tbl td{border-top:1px solid #e2e8f0;padding:3px 0;text-align:right;color:#0f172a;white-space:nowrap}' +
+      '.ry-econ-panel .ep-tbl tr.is-worst td{color:#b45309;font-weight:600}' +
+      '.ry-econ-panel .ep-empty{padding:6px 0;color:#94a3b8}';
     document.head.appendChild(st);
   }
 

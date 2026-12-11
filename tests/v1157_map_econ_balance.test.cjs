@@ -129,3 +129,39 @@ test('⑦ 可行性：流速超限先出榜、全不可行才扩上档、口径�
   assert.match(demo, /违反「支 ≤ 主 ≤ 总」，不作比较基准/, '界面要点名层级违规');
   assert.match(demo, /已把上档扩到 6 档重算/, '界面要说清扩过档');
 });
+
+test('⑧ 明细抽屉：右缘第三张卡排在「总管参数」下面，收起态由标签条开合', () => {
+  const drawer = read('mod/map-right-drawer.js');
+  const demo = read('mod/map-flow-demo.js');
+  /* 顺序即右缘标签顺序：用户明确「放在总管参数下面」 */
+  const iTrunk = drawer.indexOf("key: 'trunk'");
+  const iEcon = drawer.indexOf("key: 'econ'");
+  assert.ok(iTrunk > 0 && iEcon > iTrunk, '「比选明细」必须登记在「总管参数」之后（右缘标签顺序）');
+  assert.match(drawer, /sel: '#mapEconDetailPanel'/, '明细面板选择器要与宿主建的 id 一致');
+  /* 没算出明细时不许硬弹空面板（与「未选中总管」同一套提示机制） */
+  assert.match(drawer, /def\.key === 'econ' && panel\.getAttribute\('data-ry-has-data'\) !== '1'/,
+    '未比选时必须拦下并用气泡提示，而不是弹一张空表');
+  assert.match(drawer, /先点地图左栏「比选」/, '提示文案要说清去哪点');
+  /* 面板内容会变高变矮 ⇒ 展开态重锚 */
+  assert.match(drawer, /reanchor: function \(key\)/, '要让宿主在内容变化后重新贴回右缘');
+
+  /* 宿主：面板默认收起、挂在 .map-wrap、空提示 + 有数据才置 1 */
+  assert.match(demo, /function ensureDetail\(\)/, '缺明细面板的创建函数');
+  assert.match(demo, /el\.className = 'ry-econ-panel'/, '面板样式类必须与 CSS 同名');
+  assert.match(demo, /el\.hidden = true;/, '面板必须默认收起（与图层/总管参数一致）');
+  assert.match(demo, /setAttribute\('data-ry-has-data', '0'\)/, '初始必须标记「没有数据」');
+  assert.match(demo, /setAttribute\('data-ry-has-data', '1'\)/, '算出推荐后要标记「有数据」');
+  assert.match(demo, /先点左侧「比选」/, '空面板要给可执行的提示');
+  /* 表格列：逐区流量/扬程/三段损失 —— 左栏放不下才挪到抽屉，列不许缩水 */
+  ['<th>区</th>', '<th>流量</th>', '<th>扬程</th>', '<th>总损</th>', '<th>总管</th>', '<th>主管</th>', '<th>支管</th>']
+    .forEach((th) => assert.ok(demo.includes(th), '明细表缺列：' + th));
+  assert.match(demo, /class="is-worst"/, '最不利区要标出来');
+  assert.match(demo, /renderDetail\(result\);/, '比选成功后必须刷新明细');
+  assert.match(demo, /renderDetail\(null\);/, '比选失败/首次进入要把明细清成提示态');
+  assert.match(demo, /querySelector\('\.ep-close'\)/, '缺关闭按钮接线');
+
+  /* CSS：收起要真的消失；面板贴右缘不压标签条 */
+  assert.match(demo, /\.ry-econ-panel\[hidden\]\{display:none!important\}/, '收起态必须彻底隐藏');
+  assert.match(demo, /\.ry-econ-panel\{position:absolute;right:36px/, '面板要贴右缘标签左侧（right:36）');
+  assert.doesNotMatch(demo, /\.ry-econ-panel\{[^}]*border-radius/, '全站方角兜底：不许写 border-radius');
+});
