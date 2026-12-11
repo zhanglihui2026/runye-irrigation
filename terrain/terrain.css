@@ -467,6 +467,24 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
 #mtnDesignCard .t-btnrow .t-btn{width:100%;min-height:26px;padding:3px 8px;background:#fff;color:#2c4a3d;border-color:#c5d6cc;font-size:11px}
 #mtnDesignCard .t-btnrow .t-btn:hover{background:#eef4f1}
 #mtnFlowSummary{padding:0 10px 6px;font-size:11px;color:#475569;line-height:1.5;overflow-wrap:anywhere}
+/* [v1156 水力校核（C）] 本卡所有 input 统一被压成 64px 右对齐（v1060 起的紧凑行口径），
+   外径系列是逗号分隔文本、勾选行是 checkbox，两者必须单独开口径，否则一串数字会被截断、
+   勾选框会被拉宽把文字推到最右（与 v298g 的 .t-sp-overlay 同一个坑）。 */
+#mtnDesignCard .t-sprow.t-sp-check label{
+  flex:1 1 auto;width:auto;min-width:0;display:flex;align-items:center;gap:6px;
+  border-right:0;overflow:visible;text-overflow:clip;white-space:normal;cursor:pointer;
+}
+#mtnDesignCard .t-sprow.t-sp-check input{
+  flex:0 0 auto;width:auto;height:auto;margin:0;padding:0;border:0;background:transparent;
+}
+#mtnDesignCard #mtnPipeSeries{
+  flex:0 0 132px;width:132px;text-align:left;font-size:10.5px !important;letter-spacing:0;
+}
+#mtnDesignCard #mtnPipeSeries::placeholder{font-size:10.5px}
+#mtnHydraulicSummary{
+  padding:0 10px 8px;font-size:11px;color:#475569;line-height:1.55;
+  overflow-wrap:anywhere;white-space:pre-line;
+}
 #mtnStatus{flex:none;margin-left:12px;font-size:11px;color:#52675d}
 .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}

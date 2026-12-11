@@ -48,10 +48,16 @@
   var MountainPS = window.RyMountainPipeSizing;
   var MountainHL = window.RyMountainHeadLoss;
   var MountainPlan = window.RyMountainPlanContract;
+  /* [v1156] 管网水力校核（工作包 C）：纯计算模块，不写页面/草稿；本页只做「输入装配 + 结果展示 +
+     把同修订的已校核结果交给 D 出图」。模块未加载时按钮如实报「未加载」，不假装校核过。 */
+  var MountainH = window.RyMountainNetworkHydraulics;
   /* [v1155] 出图适配器（工作包 D）：只读方案、不写页面/地块库/方案；本页只做「就绪门槛 + 三处导出」接线。 */
   var MountainD = window.RyMountainDrawing;
   var mountainMode = 'select', mountainCut = null, mountainRoad = null, mountainPipe = null, mountainMergeFirstId = null, mountainVertexDrag = null, mountainDrawingPointerId = null, mountainUndo = [], mountainRedo = [], mountainFlip = 0;
   var mountainHydraulicCache = null;
+  /* [v1156] C 的校核结果：{ revision, result }。只认「同修订 + hydraulics-verified」，
+     方案任何改动都会抬 revision ⇒ 旧结果自动失效（面板显示过期、出图不采用）。 */
+  var mountainHydraulicsResult = null;
   var mountainImageUrl = null, mountainImageSize = null, mountainImagePoint = null, mountainImagePairs = [], mountainImageOperation = 0;
 
   var $ = function (id) { return root.querySelector('#' + (id === 'btnClear' && root.id === 'terrainSection' ? 'terrainBtnClear' : id)); };
@@ -877,16 +883,50 @@
     [['mtnTapeSpacing', 'tapeSpacingM'], ['mtnEmitterSpacing', 'emitterSpacingM'], ['mtnEmitterFlow', 'emitterFlowLh']].forEach(function (item) {
       var input = $(item[0]); if (input) input.value = typeof agronomy[item[1]] === 'number' && isFinite(agronomy[item[1]]) ? agronomy[item[1]] : '';
     });
+    /* 导入方案可能只声明 C 口径的 emitterFlowLph（没有主程序口径的 emitterFlowLh），
+       这里兜底回显，避免同一台面上的同一个物理量被当成「未填」。 */
+    if ($('mtnEmitterFlow') && $('mtnEmitterFlow').value === ''
+      && typeof agronomy.emitterFlowLph === 'number' && isFinite(agronomy.emitterFlowLph)) {
+      $('mtnEmitterFlow').value = agronomy.emitterFlowLph;
+    }
     var limits = state.mountain && state.mountain.operation && state.mountain.operation.designLimits || {};
-    var speed = limits.targetVelocity;
+    var speed = typeof limits.targetVelocity === 'number' && isFinite(limits.targetVelocity) ? limits.targetVelocity : limits.targetVelocityMps;
     if ($('mtnTargetVelocity')) $('mtnTargetVelocity').value = typeof speed === 'number' && isFinite(speed) ? speed : '';
     [['mtnSourcePressureHead', 'sourcePressureHeadM'], ['mtnOutletPressureHead', 'outletPressureHeadM'], ['mtnLocalLossAllowance', 'localLossAllowanceM']].forEach(function (item) {
       var input = $(item[0]); if (input) input.value = typeof limits[item[1]] === 'number' && isFinite(limits[item[1]]) ? limits[item[1]] : '';
     });
+    if ($('mtnOutletPressureHead') && $('mtnOutletPressureHead').value === ''
+      && typeof limits.requiredInletPressureM === 'number' && isFinite(limits.requiredInletPressureM)) {
+      $('mtnOutletPressureHead').value = limits.requiredInletPressureM;
+    }
+    /* [v1156] C 的输入回填：只回填「显式存进方案」的值。zoneElevationMById / localLossMBySegmentId
+       是派生的逐区逐段表，不回填成单值输入（否则用户会以为那是人工值）。 */
+    [['mtnSdr', 'sdr'], ['mtnHazenC', 'hazenC'], ['mtnMaxVelocity', 'maxVelocityMps'], ['mtnSafetyFactor', 'safetyFactor']].forEach(function (item) {
+      var input = $(item[0]); if (input) input.value = typeof limits[item[1]] === 'number' && isFinite(limits[item[1]]) ? limits[item[1]] : '';
+    });
+    if ($('mtnPipeSeries')) $('mtnPipeSeries').value = Array.isArray(limits.pipeSeriesMm) && limits.pipeSeriesMm.length ? limits.pipeSeriesMm.join(',') : '';
+    /* 逐段局部损失只回填单一值（所有段相同才回填）；各段不同时留空，让用户按统一值重填。 */
+    if ($('mtnSegmentLocalLoss')) {
+      var lossMap = limits.localLossMBySegmentId || {}, lossKeys = Object.keys(lossMap), lossValue = '';
+      if (lossKeys.length && lossKeys.every(function (key) { return lossMap[key] === lossMap[lossKeys[0]]; })) {
+        lossValue = typeof lossMap[lossKeys[0]] === 'number' && isFinite(lossMap[lossKeys[0]]) ? lossMap[lossKeys[0]] : '';
+      }
+      $('mtnSegmentLocalLoss').value = lossValue;
+    }
+    var agrC = state.mountain && state.mountain.operation && state.mountain.operation.agronomy || {};
+    [[ 'mtnPlantDensity', 'plantingDensityPerM2'], ['mtnEmittersPerPlant', 'emittersPerPlant']].forEach(function (item) {
+      var input = $(item[0]); if (input) input.value = typeof agrC[item[1]] === 'number' && isFinite(agrC[item[1]]) ? agrC[item[1]] : '';
+    });
+    /* 水源高程留空表示「取水源节点实测高程」，不把派生值写成人工值。 */
+    if ($('mtnSourceElevation')) $('mtnSourceElevation').value = '';
+    if ($('mtnAgronomyConfirm')) $('mtnAgronomyConfirm').checked = agrC.confirmed === true;
     mountainSyncGroupInput();
   }
   function mountainSyncGroupInput() {
     var input = $('mtnGroupId'), button = $('mtnGroupApply');
+    /* 水力结果的「是否过期」是方案的派生读数：右键/撤销/保存都会进这里，统一在此刷新，
+       避免方案改了 revision 而面板还挂着上一次的「已校核」。 */
+    mountainHydraulicSummaryRefresh();
     if (!input) return;
     var draft = state.mountain || {}, zoneId = draft.selectedZoneId;
     var selected = Array.isArray(draft.zones) && draft.zones.some(function (zone) { return zone.id === zoneId; });
@@ -895,6 +935,220 @@
     input.value = group ? group.id : '';
     input.disabled = !selected;
     if (button) button.disabled = !selected;
+  }
+  /* ---------------- [v1156] 管网水力校核（工作包 C） ----------------
+     C 是纯计算模块（terrain/mountain-network-hydraulics.js），只认 runye-mountain-plan/v0.1，
+     输入分两块：operation.agronomy（种植/滴头）与 operation.designLimits（管系列/水力参数/高程/局部损失）。
+     本段只做三件事：① 把界面读数装成这两块输入（不猜数、空=未填）② 保存进草稿并调 analyze
+     ③ 如实展示 status / missingInputs / errors / requiredHeadM。**缺项时绝不写「已校核」。** */
+  var MOUNTAIN_HYDRAULIC_STATUS_CN = {
+    'hydraulics-verified': '水力已校核',
+    'network-valid': '拓扑连通 · 水力未校核',
+    'unverified': '未完成校核',
+    'stale': '结果与当前方案修订不一致'
+  };
+  var MOUNTAIN_HYDRAULIC_PENDING_TEXT = '水力待校核 · 滴头流量沿用上方「分区流量」，分区需压头沿用「分区所需压头」';
+  function mountainHydraulicStatusText(status) {
+    return MOUNTAIN_HYDRAULIC_STATUS_CN[status] || ('未知状态 ' + status);
+  }
+  function mountainShortList(items, limit) {
+    var all = Array.isArray(items) ? items : [];
+    if (!all.length) return '无';
+    var head = all.slice(0, limit).join('、');
+    return all.length > limit ? head + ' 等 ' + all.length + ' 项' : head;
+  }
+  function mountainFixed(value, digits) {
+    return typeof value === 'number' && isFinite(value) ? value.toFixed(digits) : '—';
+  }
+  /* 空串 = 未填（null），非法文本 = NaN。绝不用 0 顶替未填：0 在 C 里有明确工程含义
+     （局部损失 0 = 该段确无局部损失），把「没填」读成「确无」就是把缺项洗成已校核。 */
+  function mountainInputNumber(id) {
+    var input = $(id); if (!input) return null;
+    var raw = String(input.value == null ? '' : input.value).trim();
+    if (!raw) return null;
+    var value = Number(raw);
+    return isFinite(value) ? value : NaN;
+  }
+  function mountainInputSeries() {
+    var input = $('mtnPipeSeries'); if (!input) return null;
+    var raw = String(input.value == null ? '' : input.value).replace(/[，、;；\s]+/g, ',');
+    if (!raw.replace(/,/g, '')) return null;
+    var series = [], bad = '';
+    raw.split(',').forEach(function (token) {
+      if (!token) return;
+      var value = Number(token);
+      if (!isFinite(value) || value <= 0) { if (!bad) bad = token; return; }
+      if (series.indexOf(value) < 0) series.push(value);
+    });
+    if (bad || !series.length) return { error: '外径系列只能填正的毫米数值（逗号分隔），"' + (bad || '—') + '" 不合法' };
+    series.sort(function (a, b) { return a - b; });
+    return { series: series };
+  }
+  function mountainNodeElevation(node) {
+    return node && typeof node.elevationM === 'number' && isFinite(node.elevationM) ? node.elevationM : null;
+  }
+  function mountainHydraulicsNodeIndex(draft) {
+    var network = (draft && draft.network) || {};
+    var index = { nodeById: {}, valveById: {}, inletByZone: {}, reservoirs: [] };
+    (Array.isArray(network.nodes) ? network.nodes : []).forEach(function (node) {
+      if (node && typeof node.id === 'string') index.nodeById[node.id] = node;
+    });
+    (Array.isArray(draft && draft.devices) ? draft.devices : []).forEach(function (device) {
+      if (!device) return;
+      if (device.kind === 'valve') index.valveById[device.id] = device;
+      else if (device.kind === 'reservoir') index.reservoirs.push(device);
+    });
+    (Array.isArray(network.zoneInlets) ? network.zoneInlets : []).forEach(function (inlet) {
+      if (inlet && typeof inlet.zoneId === 'string') index.inletByZone[inlet.zoneId] = inlet;
+    });
+    return index;
+  }
+  /* 高程只取**记录在案**的值，两条合法来源：节点实测（elevationM，高程工具写入，优先）
+     与方案里已作者化的 zoneElevationMById/sourceElevationM（导入的方案可能自带）。
+     两者都没有 = null = 缺项，由 C 点名报出，绝不拿 0 顶替。 */
+  function mountainHydraulicsElevations(draft) {
+    var index = mountainHydraulicsNodeIndex(draft);
+    var authored = (draft && draft.operation && draft.operation.designLimits) || {};
+    var authoredZones = authored.zoneElevationMById || {};
+    function authoredNumber(value) { return typeof value === 'number' && isFinite(value) ? value : null; }
+    var sourceNode = index.reservoirs.length === 1 ? index.nodeById[index.reservoirs[0].nodeId] : null;
+    var nodeSourceZ = mountainNodeElevation(sourceNode);
+    var zoneElev = {};
+    (Array.isArray(draft && draft.zones) ? draft.zones : []).forEach(function (zone) {
+      if (!zone || typeof zone.id !== 'string') return;
+      var inlet = index.inletByZone[zone.id];
+      var valve = inlet && index.valveById[inlet.valveDeviceId];
+      var nodeZ = mountainNodeElevation(valve && index.nodeById[valve.nodeId]);
+      var authoredZ = authoredNumber(authoredZones[zone.id]);
+      zoneElev[zone.id] = nodeZ !== null ? nodeZ : authoredZ;
+    });
+    return { sourceElevationM: nodeSourceZ !== null ? nodeSourceZ : authoredNumber(authored.sourceElevationM),
+      zoneElevationMById: zoneElev, reservoirCount: index.reservoirs.length };
+  }
+  /* 读数 → { agronomy, designLimits }。未填的键直接不写（C 按 missing 报），
+     写了但非法的键报错并中止（不静默丢掉用户的输入）。 */
+  function mountainHydraulicsInputsFromUI() {
+    if (!state.mountain) return { ok: false, error: '草稿未初始化' };
+    var series = mountainInputSeries();
+    if (series && series.error) return { ok: false, error: series.error };
+    var fields = [
+      ['SDR', 'mtnSdr', 'sdr'], ['Hazen C', 'mtnHazenC', 'hazenC'], ['最大流速', 'mtnMaxVelocity', 'maxVelocityMps'],
+      ['安全系数', 'mtnSafetyFactor', 'safetyFactor'], ['逐段局部损失', 'mtnSegmentLocalLoss', 'segmentLocalLossM'],
+      ['水源高程', 'mtnSourceElevation', 'sourceElevationMInput']
+    ];
+    var read = {};
+    for (var i = 0; i < fields.length; i++) {
+      var value = mountainInputNumber(fields[i][1]);
+      if (value !== null && isNaN(value)) return { ok: false, error: fields[i][0] + ' 只能填数字（留空 = 未填）' };
+      if (value !== null && value < 0 && fields[i][2] !== 'sourceElevationMInput') return { ok: false, error: fields[i][0] + ' 不能为负' };
+      read[fields[i][2]] = value;
+    }
+    var agronomy = {};
+    var confirmed = !!($('mtnAgronomyConfirm') && $('mtnAgronomyConfirm').checked);
+    if (confirmed) agronomy.confirmed = true;
+    var density = mountainInputNumber('mtnPlantDensity'), emitters = mountainInputNumber('mtnEmittersPerPlant');
+    var emitterFlow = mountainInputNumber('mtnEmitterFlow'), targetV = mountainInputNumber('mtnTargetVelocity');
+    var outletPressure = mountainInputNumber('mtnOutletPressureHead');
+    var picks = [['种植密度', density], ['每株滴头数', emitters], ['滴头流量', emitterFlow], ['目标流速', targetV], ['分区所需压头', outletPressure]];
+    for (var p = 0; p < picks.length; p++) {
+      if (isNaN(picks[p][1])) return { ok: false, error: picks[p][0] + ' 只能填数字（留空 = 未填）' };
+      if (picks[p][1] !== null && picks[p][1] < 0) return { ok: false, error: picks[p][0] + ' 不能为负' };
+    }
+    if (density !== null) agronomy.plantingDensityPerM2 = density;
+    if (emitters !== null) agronomy.emittersPerPlant = emitters;
+    if (emitterFlow !== null) agronomy.emitterFlowLph = emitterFlow;
+    var elevations = mountainHydraulicsElevations(state.mountain);
+    var sourceZ = read.sourceElevationMInput !== null ? read.sourceElevationMInput : elevations.sourceElevationM;
+    var network = (state.mountain.network) || {};
+    var segLossMap = {};
+    if (read.segmentLocalLossM !== null) {
+      (Array.isArray(network.segments) ? network.segments : []).forEach(function (segment) {
+        if (segment && typeof segment.id === 'string') segLossMap[segment.id] = read.segmentLocalLossM;
+      });
+    }
+    var limits = {
+      pipeSeriesMm: series ? series.series : null,
+      sdr: read.sdr, hazenC: read.hazenC,
+      targetVelocityMps: targetV, maxVelocityMps: read.maxVelocityMps,
+      requiredInletPressureM: outletPressure,
+      safetyFactor: read.safetyFactor,
+      sourceElevationM: sourceZ,
+      zoneElevationMById: elevations.zoneElevationMById,
+      localLossMBySegmentId: segLossMap
+    };
+    /* 交叉核对：C 的流量口径是「面积 × 种植密度 × 每株滴头数 × 滴头流量」，
+       面板上方「计算分区流量」的口径是「面积 ÷ 滴带距 ÷ 滴头距 × 滴头流量」。
+       两套同时有数却不一致时，分区流量会与历史流量面板对不上 —— 如实提示，不擅自改数。 */
+    var warnings = [];
+    var opAgronomy = (state.mountain.operation && state.mountain.operation.agronomy) || {};
+    var tape = opAgronomy.tapeSpacingM, emitter = opAgronomy.emitterSpacingM;
+    if (density !== null && emitters !== null && tape > 0 && emitter > 0) {
+      var fromDensity = density * emitters, fromSpacing = 1 / tape / emitter;
+      if (Math.abs(fromDensity - fromSpacing) > fromSpacing * 0.1) warnings.push(
+        '滴头密度与滴带距/滴头距折算值不一致（种植口径 ' + fromDensity.toFixed(3) + ' vs 间距口径 ' + fromSpacing.toFixed(3) + ' 个/m²），分区流量会与「计算分区流量」不同');
+    }
+    if (elevations.reservoirCount !== 1) warnings.push(
+      '方案里 reservoir 设备必须有且只有一个，当前 ' + elevations.reservoirCount + ' 个 ⇒ C 会报水源缺项');
+    return { ok: true, agronomy: agronomy, designLimits: limits, warnings: warnings };
+  }
+  function mountainHydraulicsPlan() {
+    var assembly = window.RyMountainPlanAssembly;
+    if (!assembly || typeof assembly.planReadiness !== 'function') return { ok: false, error: '方案组装模块未加载' };
+    var plotId = (state.mountain && state.mountain.boundPlotId) || activeMountainPlotId || null;
+    var ready = assembly.planReadiness(state.mountain, plotId);
+    if (!ready || !ready.plan) return { ok: false, error: '方案组装失败（草稿不可转成 runye-mountain-plan/v0.1）' };
+    return { ok: true, plan: ready.plan, blockers: ready.blockers || [] };
+  }
+  /* 结果 → 面板文字。requiredHeadM 为 null 一律写「未知」，绝不写 0。 */
+  function mountainHydraulicsLines(result) {
+    var lines = [];
+    var missing = result.missingInputs || [], errors = result.errors || [];
+    lines.push('水力校核：' + mountainHydraulicStatusText(result.status) + ' · 缺 ' + missing.length + ' 项 · 错误 ' + errors.length + ' 条'
+      + ' · 依据修订 ' + (Number(result.designRevision) || 0));
+    if (missing.length) lines.push('缺项：' + mountainShortList(missing, 6));
+    if (errors.length) lines.push('错误：' + errors.map(function (e) {
+      return (e && e.code || 'unknown') + '(' + (e && e.objectId != null ? e.objectId : '') + ')';
+    }).slice(0, 6).join('、') + (errors.length > 6 ? ' 等 ' + errors.length + ' 条' : ''));
+    var zones = result.zoneRows || [];
+    if (zones.length) lines.push('分区：' + zones.slice(0, 8).map(function (row) {
+      return (row.zoneId || '—') + ' ' + mountainFixed(row.flowM3h, 3) + ' m³/h · 需 ' + (typeof row.requiredHeadM === 'number' && isFinite(row.requiredHeadM) ? mountainFixed(row.requiredHeadM, 2) + ' m' : '未知');
+    }).join(' ｜ ') + (zones.length > 8 ? ' 等 ' + zones.length + ' 个分区' : ''));
+    var segments = result.segmentRows || [];
+    if (segments.length) lines.push('管段：' + segments.slice(0, 8).map(function (row) {
+      return (row.segmentId || '—') + ' ' + (row.kind || '') + ' ' + mountainFixed(row.lengthM, 1) + ' m · '
+        + mountainFixed(row.flowM3h, 3) + ' m³/h · Ø' + (row.appliedOuterDiameterMm == null ? '—' : row.appliedOuterDiameterMm)
+        + (row.velocityMps == null ? '' : ' v=' + mountainFixed(row.velocityMps, 2)) + ' · 沿程 ' + mountainFixed(row.frictionLossM, 2)
+        + ' m · 局部 ' + mountainFixed(row.localLossM, 2) + ' m · 合计 ' + mountainFixed(row.totalLossM, 2) + ' m';
+    }).join(' ｜ ') + (segments.length > 8 ? ' 等 ' + segments.length + ' 段' : ''));
+    var groups = result.groupRows || [];
+    if (groups.length) lines.push('轮灌组：' + groups.slice(0, 6).map(function (row) {
+      return (row.groupId || '—') + ' ' + mountainFixed(row.flowM3h, 3) + ' m³/h · 需 '
+        + (typeof row.requiredHeadM === 'number' && isFinite(row.requiredHeadM) ? mountainFixed(row.requiredHeadM, 2) + ' m' : '未知');
+    }).join(' ｜ '));
+    lines.push('最不利需压头：' + (typeof result.requiredHeadM === 'number' && isFinite(result.requiredHeadM)
+      ? mountainFixed(result.requiredHeadM, 2) + ' m' : '未知（缺输入或存在错误，不能以 0 计）'));
+    return lines;
+  }
+  /* 面板刷新是「派生读数」：结果修订 ≠ 当前方案修订就显示过期，不去改结果本身。 */
+  function mountainHydraulicSummaryRefresh() {
+    var el = $('mtnHydraulicSummary'); if (!el) return;
+    if (!mountainHydraulicsResult) { el.textContent = MOUNTAIN_HYDRAULIC_PENDING_TEXT; return; }
+    var current = Number(state.mountain && state.mountain.revision);
+    if (mountainHydraulicsResult.revision !== current) {
+      el.textContent = '水力结果已过期：方案修订已从 ' + mountainHydraulicsResult.revision + ' 变为 '
+        + (isFinite(current) ? current : '—') + '，请重新「水力校核」；过期结果不会被出图采用';
+      return;
+    }
+    el.textContent = mountainHydraulicsLines(mountainHydraulicsResult.result).join('\n');
+  }
+  /* 只有「同修订 + hydraulics-verified」才交给 D 出工程图；其余一律 null ⇒ 图纸自带
+     「规划示意图 · 水力未校核」标注（假校核被 D 侧再校验一次，不止靠这里的判断）。 */
+  function mountainHydraulicsForDrawing(plan) {
+    if (!plan || !mountainHydraulicsResult || !mountainHydraulicsResult.result) return null;
+    if (mountainHydraulicsResult.revision !== plan.revision) return null;
+    if (mountainHydraulicsResult.result.status !== 'hydraulics-verified') return null;
+    if (mountainHydraulicsResult.result.designRevision !== plan.revision) return null;
+    return mountainHydraulicsResult.result;
   }
   function mountainDraftFromPlan(plan) {
     var draft = mountainClone(plan);
@@ -1181,13 +1435,55 @@
         draft.operation = Object.assign({}, draft.operation || {}, { groups: assigned.groups });
       });
     });
+    /* ── [v1156 管网水力校核（工作包 C）] ───────────────────────────────────────
+       C 的输入契约比上方「试算供水压头」严格得多：种植/滴头参数必须人工核实（勾选才置 confirmed）、
+       管系列/SDR/Hazen-C/最大流速/安全系数逐项显式、水源与分区高程取节点实测记录（没录就是缺项）、
+       逐段局部损失必须给出（0 = 该段确无）。本按钮顺序是「先存输入（抬 revision）→ 再在新修订上算」，
+       所以结果天然与当前方案同修订；status 四态如实展示，missingInputs/errors 一字不藏，
+       requiredHeadM 为 null 就写「未知」，绝不以 0 充当已知。 */
+    if ($('mtnHydraulicVerify')) $('mtnHydraulicVerify').addEventListener('click', function () {
+      if (!MountainH || typeof MountainH.analyze !== 'function') {
+        mountainStatus('水力校核未执行：mountain-network-hydraulics.js 未加载（检查脚本顺序与 SW 缓存）'); return;
+      }
+      if (!state.mountain || !Array.isArray(state.mountain.zones) || !state.mountain.zones.length) {
+        mountainStatus('水力校核未执行：请先建立园区与分区'); return;
+      }
+      var inputs = mountainHydraulicsInputsFromUI();
+      if (!inputs.ok) { mountainStatus('水力校核未执行：' + inputs.error + '；原草稿保持不变'); return; }
+      if (!mountainSaveMutation('水力校核输入已保存', function (draft) {
+        draft.operation = Object.assign({}, draft.operation || { groups: [] }, {
+          agronomy: Object.assign({}, draft.operation && draft.operation.agronomy || {}, inputs.agronomy),
+          designLimits: Object.assign({}, draft.operation && draft.operation.designLimits || {}, inputs.designLimits)
+        });
+      })) return;
+      var prepared = mountainHydraulicsPlan();
+      if (!prepared.ok) { mountainStatus('水力校核未执行：' + prepared.error); return; }
+      var result;
+      try { result = MountainH.analyze(prepared.plan, { currentRevision: prepared.plan.revision }); }
+      catch (err) { mountainStatus('水力校核未完成：' + (err && err.message || '计算异常') + '；原草稿保持不变'); return; }
+      mountainHydraulicsResult = { revision: prepared.plan.revision, result: result };
+      mountainHydraulicSummaryRefresh();
+      var warn = inputs.warnings.length ? '；提示：' + inputs.warnings.join('；') : '';
+      var blocker = prepared.blockers.length ? '；方案就绪拦项：' + prepared.blockers.join(' / ') : '';
+      if (result.status === 'hydraulics-verified') {
+        mountainStatus('水力已校核 · 最不利需压头 ' + mountainFixed(result.requiredHeadM, 2) + ' m · 修订 '
+          + prepared.plan.revision + '；出图将按工程图输出' + warn);
+      } else {
+        var miss = (result.missingInputs || []).length ? '缺 ' + result.missingInputs.length + ' 项输入' : '';
+        var errs = (result.errors || []).length ? '错误 ' + result.errors.length + ' 条' : '';
+        mountainStatus('水力未校核（' + mountainHydraulicStatusText(result.status) + '）'
+          + ([miss, errs].filter(Boolean).length ? '：' + [miss, errs].filter(Boolean).join(' · ') : '')
+          + '；结果见参数卡下方' + blocker + warn);
+      }
+    });
     $('mtnImport').addEventListener('click', function () { $('mtnFile').click(); });
     /* ── [v1155 出图接线（工作包 D）] ───────────────────────────────────────────
        模块 terrain/mountain-drawing.js 只读方案（不写页面/方案/地块库），原先声明为
        「独立模块代码与样本验收；尚未接入主站」，本版接到山地页工具轨。
        门槛：planReadiness（项目身份 + 园区边界 + 底图校准证据 + 几何有效）——缺项就如实报
        缺什么，不拿半成品出图；D 的 build 内部还会再过结构契约与「比例是否装得下园区」。
-       水力：C（管网水力）尚未接线 ⇒ build(plan, null) ⇒ status='schematic-unverified'，
+       水力：[v1156] C（管网水力）已接线 ⇒ 只有「同修订 + hydraulics-verified」的结果才交给
+       build(plan, hydraulics)；其余一律 build(plan, null) ⇒ status='schematic-unverified'，
        图纸自动标注「规划示意图 · 水力未校核」——绝不冒充工程图。 */
     function mountainDrawingPlan() {
       if (!MountainD || typeof MountainD.build !== 'function') return { ok: false, error: '出图模块未加载' };
@@ -1197,7 +1493,8 @@
       var ready = assembly.planReadiness(state.mountain, plotId);
       if (!ready || !ready.ok) return { ok: false, error: '方案未就绪，暂不出图：' + (((ready && ready.blockers) || ['unknown']).join(' / ')) };
       var paperInput = $('mtnDrawingPaper');
-      var drawing = MountainD.build(ready.plan, null, { paper: (paperInput && paperInput.value) || 'A3', title: '山地灌溉规划总图' });
+      var hydraulics = mountainHydraulicsForDrawing(ready.plan);
+      var drawing = MountainD.build(ready.plan, hydraulics, { paper: (paperInput && paperInput.value) || 'A3', title: '山地灌溉规划总图' });
       if (!drawing || !drawing.ok) {
         var codes = ((drawing && drawing.errors) || []).map(function (e) {
           var detail = e && e.detail;
@@ -1212,6 +1509,7 @@
       var warn = (result.drawing.warnings || []).length;
       return page.paper + ' 横向 1:' + page.scaleDenominator
         + (unverified ? '；图上标注「规划示意图 · 水力未校核」' : '；水力已校核')
+        + (unverified && mountainHydraulicsResult ? '（已有水力结果但修订或状态不符，本次未采用）' : '')
         + (warn ? '；提示 ' + warn + ' 条' : '');
     }
     if ($('mtnDrawingPreview')) $('mtnDrawingPreview').addEventListener('click', function () {

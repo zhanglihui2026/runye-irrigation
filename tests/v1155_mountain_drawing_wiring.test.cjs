@@ -62,9 +62,14 @@ test('③ 门槛：planReadiness 未通过就拒绝出图（不留半成品）',
   assert.deepEqual(empty.blockers, ['missing-project-id', 'missing-site', 'basemap-not-calibrated', 'plan-not-geometry-valid']);
 });
 
-test('④ 水力未接：build(plan, null) 出示意图，且图上明确标注未校核', () => {
+test('④ 水力门槛：拿不到同修订已校核结果时一律示意图，且图上明确标注未校核', () => {
   const ui = read('terrain/terrain-ui.js');
-  assert.ok(ui.includes('MountainD.build(ready.plan, null,'), '不得自带水力结果（C 尚未接线）');
+  /* [v1156 口径移交] C（管网水力）已接线，页面不再固定 build(plan, null)，改为
+     「同修订 + hydraulics-verified 才交给 D」。本用例锁的是降级分支仍然存在：
+     门槛函数拿不到合格水力就返回 null ⇒ 图纸降级并自带未校核标注。 */
+  assert.ok(ui.includes('mountainHydraulicsForDrawing(ready.plan)'), '出图未经过同修订已校核门槛');
+  assert.match(ui, /function mountainHydraulicsForDrawing\(plan\)[\s\S]{0,600}?if \(!plan \|\| !mountainHydraulicsResult/,
+    '门槛函数必须先判「有没有结果」');
   const plan = fixture();
   const drawing = D.build(plan, null, { paper: 'A3', title: '山地灌溉规划总图' });
   assert.equal(drawing.ok, true, '夹具方案应能出图：' + JSON.stringify(drawing.errors));

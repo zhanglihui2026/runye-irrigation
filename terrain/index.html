@@ -189,6 +189,24 @@
         <div class="t-sprow"><label for="mtnOutletPressureHead">分区所需压头</label><input id="mtnOutletPressureHead" type="number" min="0" step="0.1" placeholder="—" aria-label="分区入口所需压头，米"><span>m</span></div>
         <div class="t-sprow"><label for="mtnLocalLossAllowance">局部损失预留</label><input id="mtnLocalLossAllowance" type="number" min="0" step="0.1" placeholder="—" aria-label="局部损失预留，米"><span>m</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnHeadApply" type="button">试算供水压头</button></div>
+        <!-- [v1156 管网水力校核（工作包 C）] 上方「试算供水压头」是「局部损失用人工预留」的快速试算；
+             本组走 C 的严格口径：种植/滴头参数必须人工核实（勾选才置 confirmed:true），
+             外径系列 / SDR / Hazen-C / 最大流速 / 安全系数逐项显式，水源与分区高程取节点实测记录
+             （没录高程就是缺项，不拿 0 顶替），逐段局部损失必须给出（0 = 该段确无局部损失）。
+             缺任何一项只返回缺项清单，绝不宣称「已校核」；结果随方案修订号失效。 -->
+        <div class="t-spgroup">管网水力校核（C）</div>
+        <div class="t-sprow"><label for="mtnPlantDensity">种植密度</label><input id="mtnPlantDensity" type="number" min="0" step="0.01" placeholder="—" aria-label="种植密度，株每平方米"><span>株/m²</span></div>
+        <div class="t-sprow"><label for="mtnEmittersPerPlant">每株滴头数</label><input id="mtnEmittersPerPlant" type="number" min="0" step="1" placeholder="—" aria-label="每株滴头数，个"><span>个</span></div>
+        <div class="t-sprow t-sp-check"><label for="mtnAgronomyConfirm"><input id="mtnAgronomyConfirm" type="checkbox"> 种植与滴头参数已核实</label></div>
+        <div class="t-sprow"><label for="mtnPipeSeries">外径系列</label><input id="mtnPipeSeries" type="text" placeholder="50,63,75,90,…" aria-label="可选外径系列，毫米，逗号分隔" title="可选外径系列（mm，逗号分隔）：须与项目实际采购的 PE 管系列一致"><span>mm</span></div>
+        <div class="t-sprow"><label for="mtnSdr">SDR</label><input id="mtnSdr" type="number" min="0" step="0.1" placeholder="13.6" aria-label="标准尺寸比 SDR，须大于 2"><span>—</span></div>
+        <div class="t-sprow"><label for="mtnHazenC">Hazen C</label><input id="mtnHazenC" type="number" min="0" step="1" placeholder="150" aria-label="Hazen-Williams 粗糙系数 C"><span>—</span></div>
+        <div class="t-sprow"><label for="mtnMaxVelocity">最大流速</label><input id="mtnMaxVelocity" type="number" min="0" step="0.1" placeholder="2.0" aria-label="允许最大流速，米每秒"><span>m/s</span></div>
+        <div class="t-sprow"><label for="mtnSafetyFactor">安全系数</label><input id="mtnSafetyFactor" type="number" min="0" step="0.05" placeholder="1.1" aria-label="需压头安全系数"><span>—</span></div>
+        <div class="t-sprow"><label for="mtnSourceElevation">水源高程</label><input id="mtnSourceElevation" type="number" step="0.01" placeholder="取水源节点" aria-label="水源节点高程，米；留空则取水源节点已录高程"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnSegmentLocalLoss">逐段局部损失</label><input id="mtnSegmentLocalLoss" type="number" min="0" step="0.01" placeholder="0" aria-label="每一管段的局部损失，米；0 表示该段确无局部损失"><span>m</span></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnHydraulicVerify" type="button" title="按 C 的严格输入口径校核管网水力：缺项只列出缺什么，不会宣称已校核">水力校核</button></div>
+        <div id="mtnHydraulicSummary" aria-live="polite">水力待校核 · 滴头流量沿用上方「分区流量」，分区需压头沿用「分区所需压头」</div>
       </div>
     </details>
 
@@ -359,6 +377,10 @@
 <script src="mountain-network-flow.js?v=stage2-network-flow-1"></script>
 <script src="mountain-pipe-sizing.js?v=stage2-pipe-sizing-1"></script>
 <script src="mountain-head-loss.js?v=stage2-head-loss-1"></script>
+<!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
+     之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
+     否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
+<script src="mountain-network-hydraulics.js?v=1156-mountain-hydraulics"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
 <script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->

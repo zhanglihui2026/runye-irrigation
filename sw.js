@@ -1948,6 +1948,7 @@ const CORE = [
   "terrain/mountain-pipe-sizing.js",
   "terrain/mountain-head-loss.js",
   "terrain/mountain-drawing.js",
+  "terrain/mountain-network-hydraulics.js",
   "terrain/terrain-core.js",
   "terrain/terrain-ui.js",
   "terrain/terrain.css",
