@@ -3054,7 +3054,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
   if (!(design.main > 0) || !(design.branch > 0)) return { ok: false, reason: '缺少主管/支管口径，无法枚举组合' };
 
   function evalAll(candidate) {
-    var worst = -Infinity, results = [], badZones = [], maxFlow = 0;
+    var worst = -Infinity, results = [], badZones = [], maxFlow = 0, worstLoss = -Infinity;
     for (var gi = 0; gi < list.length; gi++) {
       var x = window.tlMapGroupHydraulicsOf(list[gi], { groups: list, baseResult: r, sharedPick: sharedPick, calibers: candidate });
       if (!x || x.estimated || !Array.isArray(x.zones) || !x.zones.length || !isFinite(x.head)) {
@@ -3067,9 +3067,13 @@ window.tlEconBalanceAdvice = function (groups, options) {
       results.push(x);
       if (x.head > worst) worst = x.head;
       if (isFinite(x.flow) && x.flow > maxFlow) maxFlow = x.flow;
+      /* [v1157] 「扬程损失小」要有数可看：组级 totalLoss = 该组最不利区的总管+主管+支管损失。
+         取各组最大值（最不利组）——与 head 同源同一次计算，不另算第二套。 */
+      var loss = Number(x.totalLoss);
+      if (isFinite(loss) && loss > worstLoss) worstLoss = loss;
     }
     if (badZones.length) return { ok: false, badZones: badZones.sort(function (a, b) { return a - b; }) };
-    return { ok: true, head: worst, results: results, maxFlow: maxFlow };
+    return { ok: true, head: worst, results: results, maxFlow: maxFlow, loss: worstLoss > -Infinity ? worstLoss : null };
   }
   function caliberMap(combo) {
     var cal = {};
@@ -3134,7 +3138,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
     var vel = velocitiesOf(ev);
     rows.push({
       front: combo.front, main: combo.main, branch: combo.branch,
-      head: ev.head, maxFlowM3h: ev.maxFlow, kw: kw, efficiency: eff,
+      head: ev.head, lossM: ev.loss, maxFlowM3h: ev.maxFlow, kw: kw, efficiency: eff,
       materialCost: money.materialCost, materialByTier: money.materialByTier,
       missingLengths: money.missingLengths, missingPrices: money.missingPrices,
       annual: annual.annual, electricity: annual.electricity, capexPerYear: annual.capexPerYear,

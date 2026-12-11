@@ -1717,9 +1717,12 @@
     function reset() { advice = null; chosen = null; apply.disabled = true; }
     function pct(v) { return (isFinite(v) ? v : 0).toFixed(1) + '%'; }
     function money(v) { return isFinite(v) ? String(Math.round(v)) : '—'; }
+    /* 「扬程损失小」要看得见：head 是需压头，lossM 是管内沿程+局部损失（同一次计算），
+       两者并排写出来，选大管径省下来的那几米才有个数。 */
     function lineOf(row) {
       return 'Ø' + row.front + '/Ø' + row.main + '/Ø' + row.branch +
         ' · 扬程 ' + row.head.toFixed(1) + ' m' +
+        (row.lossM == null ? '' : '（管损 ' + row.lossM.toFixed(1) + ' m）') +
         ' · ' + row.kw.toFixed(2) + ' kW' +
         ' · 管材 ' + money(row.materialCost) + ' 元' +
         ' · 年均 ' + money(row.annual) + ' 元';

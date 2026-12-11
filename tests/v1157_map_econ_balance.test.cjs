@@ -63,6 +63,10 @@ test('③ 数据源与钱：逐组走演示同源路径，组合与年费走 RyE
   assert.match(body, /tlPipePriceByOd\(od\)/, '管材单价必须取价目表（带覆盖层）');
   assert.match(body, /window\.RyHcCore\.power\(ev\.maxFlow, ev\.head, eff\)/, '功率必须用共享核心公式');
   assert.match(body, /r\.efficiency/, '效率必须用设计侧那一个（不另立默认）');
+  /* 「扬程损失小」必须有数：lossM 取自同一次组级计算的 totalLoss（最不利组），不另算 */
+  assert.match(body, /var loss = Number\(x\.totalLoss\)/, '管损必须吃组结果的 totalLoss（同一套引擎）');
+  assert.match(body, /lossM: ev\.loss/, '行里要带管损字段供界面并排展示');
+  assert.match(read('mod/map-flow-demo.js'), /（管损 ' \+ row\.lossM\.toFixed\(1\)/, '推荐行要并排写出「扬程（管损 X m）」，损失小才看得见');
 });
 
 test('④ 诚实：路径缺失的组合不进榜并点名分区；试算阶段绝不写库', () => {
