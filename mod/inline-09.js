@@ -2985,6 +2985,324 @@ window.tlApplyHeadCapAdvice = function (advice) {
   return true;
 };
 
+/* ── [v1157] 管径经济比选（用户 2026-12-11）───────────────────────────────────
+   诉求原话：「把在线地图里动画演示的每个分区的扬程/流量在水力校核里再次处理，我可能
+   改变总管/主管/支管的直径，最终找到一个管道经济、扬程损失小的平衡点，用于最终施工。」
+   与 tlHeadCapAdvice 的分工：
+     · tlHeadCapAdvice = **扬程约束**驱动（超过用户给的扬程上限就加粗、低于就缩，逐段贪心）；
+     · 本函数 = **钱**驱动（三档口径组合，按年均总成本排序，同时把扬程/流速/损失摆出来）。
+   数据源与演示同源：逐组走 tlMapGroupHydraulicsOf（= RyMapFlowDemo.routesAll 的逐区路径
+   + RyPipePathLoss），所以面板上的扬程就是轮灌演示卡片上的那一条链路，不是另一套估算。
+   ★红线：
+     · 组合里出现「分区路径缺失/估算」的组 ⇒ 该组合不进榜（不拿假路径评钱），并点名缺哪些区；
+     · 年费按「管材÷折旧年限 + 功率×年小时×电价」，假设统一读 runye_tlEconAssum（与三级页经济面板同一份）；
+     · 推荐 = 年均最低（并列取管材更省），同时给出「相对当前设计」的节省额与百分比；
+     · 只做试算，不写任何库；写库在 tlApplyEconCombo 里，带修订校验、后验与全量回滚。
+   返回行里的 head 是「全组最不利扬程」，perZone 是推荐组合下逐区（与演示卡片同源）。 */
+window.tlEconBalanceAdvice = function (groups, options) {
+  var opt = options || {};
+  var EB = window.RyEconBalance;
+  if (!EB || typeof EB.combos !== 'function') return { ok: false, reason: '经济比选模块未加载（mod/econ-balance.js）' };
+  var list = (Array.isArray(groups) ? groups : []).filter(function (g) { return Array.isArray(g) && g.length; });
+  if (!list.length) return { ok: false, reason: '请先生成施工图并选中地块（无轮灌组可算）' };
+  var r = computeThreeLevel(), AE = window.RyTlAutoEdits, data = window.tlDiagramData;
+  if (!r || !r.wp || !r.wp.fromFigure || !AE || !data) return { ok: false, reason: '请先生成包含实际路径的施工图' };
+  var mapTrunk = r.frontLenSrc === 'mapTrunk' ? tlMapTrunkLen() : null;
+  var sharedPick = tlSharedTrunkPick(r.zoneAreas, list, r);
+  var base = Object.assign({}, (r.inversePath && r.inversePath.calibers) || {});
+  var frontBase = Number(base.front) || Number(mapTrunk && mapTrunk.od) || Number(sharedPick && sharedPick.od) || Number(r.frontPipe && r.frontPipe.od);
+  if (!(frontBase > 0)) return { ok: false, reason: '缺少总管口径：先在地图保存手绘总管，或填总管管径' };
+  base.front = frontBase;
+  /* 计算要用的 pid 全集：AE 的图面管 + 手绘总管 + 段总管切片（main:<n> ⇒ main-<n>）。
+     切片不在 AE.allPids 里，但引擎读 calibers['main-<n>']，不收进来就会出现「改了主管
+     但过境段还是老口径」的假省钱。 */
+  var pids = AE.allPids(data).filter(function (pid) { return /^(front|main-\d+|branch-\d+)$/.test(pid); });
+  if (pids.indexOf('front') < 0) pids.unshift('front');
+  (r.wp && Array.isArray(r.wp.zones) ? r.wp.zones : []).forEach(function (z) {
+    (Array.isArray(z.mainSegs) ? z.mainSegs : []).forEach(function (seg) {
+      var m = /^main:(\d+)$/.exec(String(seg && seg.key));
+      if (!m) return;
+      var pid = 'main-' + m[1];
+      if (pids.indexOf(pid) < 0) pids.push(pid);
+    });
+  });
+  function tierOf(pid) { return pid === 'front' ? 'front' : (pid.indexOf('main-') === 0 ? 'main' : 'branch'); }
+  /* 材料长度只按「图面实际存在的管」汇总（切片是同一根主管的分段，重复计入会虚增管材费）。 */
+  var matPids = AE.allPids(data).filter(function (pid) { return /^(main-\d+|branch-\d+)$/.test(pid); });
+  if (matPids.indexOf('front') < 0) matPids.unshift('front');
+  var pipeLen = {}, tierLen = { front: 0, main: 0, branch: 0 }, tierMax = { front: 0, main: 0, branch: 0 };
+  matPids.forEach(function (pid) {
+    var tier = tierOf(pid);
+    var pts = pid === 'front' ? null : (AE.effPts(pid, data) || AE.pipePts(pid, data));
+    var len = pid === 'front'
+      ? Math.max(1, Number(r.frontLenMap) || Number(r.frontLenUsed) || 1)
+      : Math.max(1, pts ? AE.polylineLen(pts) : 1);
+    pipeLen[pid] = len;
+    tierLen[tier] += len;
+    var od = Number(base[pid] || (r[tier + 'Pipe'] && r[tier + 'Pipe'].od));
+    if (od > tierMax[tier]) tierMax[tier] = od;
+  });
+  /* [v605 同口径] 支管的材料长度要算「每区全部并联管」的总长，逐段表只有单根设计长。
+     tlFigParamLines 给的就是这个总长；拿不到就退回逐 pid 汇总（诚实降级）。 */
+  try {
+    var tlLensEcon = window.tlFigParamLines ? window.tlFigParamLines(r) : null;
+    if (tlLensEcon && tlLensEcon.lens && isFinite(tlLensEcon.lens.branch) && tlLensEcon.lens.branch > 0) {
+      tierLen.branch = tlLensEcon.lens.branch;
+    }
+  } catch (eLenEcon) { }
+  var design = { front: tierMax.front || frontBase, main: tierMax.main || Number(r.mainPipe && r.mainPipe.od) || 0, branch: tierMax.branch || Number(r.branchPipe && r.branchPipe.od) || 0 };
+  if (!(design.main > 0) || !(design.branch > 0)) return { ok: false, reason: '缺少主管/支管口径，无法枚举组合' };
+
+  function evalAll(candidate) {
+    var worst = -Infinity, results = [], badZones = [], maxFlow = 0;
+    for (var gi = 0; gi < list.length; gi++) {
+      var x = window.tlMapGroupHydraulicsOf(list[gi], { groups: list, baseResult: r, sharedPick: sharedPick, calibers: candidate });
+      if (!x || x.estimated || !Array.isArray(x.zones) || !x.zones.length || !isFinite(x.head)) {
+        ((x && Array.isArray(x.missing) && x.missing.length) ? x.missing : list[gi]).forEach(function (zi) {
+          var n = Number(zi);
+          if (isFinite(n) && n >= 0 && badZones.indexOf(n) < 0) badZones.push(n);
+        });
+        continue;
+      }
+      results.push(x);
+      if (x.head > worst) worst = x.head;
+      if (isFinite(x.flow) && x.flow > maxFlow) maxFlow = x.flow;
+    }
+    if (badZones.length) return { ok: false, badZones: badZones.sort(function (a, b) { return a - b; }) };
+    return { ok: true, head: worst, results: results, maxFlow: maxFlow };
+  }
+  function caliberMap(combo) {
+    var cal = {};
+    pids.forEach(function (pid) { cal[pid] = combo[tierOf(pid)]; });
+    return cal;
+  }
+  function velocitiesOf(evaluated) {
+    var out = { front: null, main: null, branch: null };
+    (evaluated.results || []).forEach(function (x) {
+      var pipes = x.pipes || {};
+      [['front', pipes.frontV != null ? pipes.frontV : (pipes.front && pipes.front.v)],
+        ['main', pipes.mainV], ['branch', pipes.branchV]].forEach(function (pair) {
+        var v = Number(pair[1]);
+        if (isFinite(v) && v >= 0 && (out[pair[0]] == null || v > out[pair[0]])) out[pair[0]] = v;
+      });
+    });
+    return out;
+  }
+  /* 经济假设与三级页经济面板共用一份（runye_tlEconAssum）：电价 / 年运行小时 / 折旧年限 / 角色单价 */
+  var assum = { years: EB.DEFAULTS.years, hours: EB.DEFAULTS.hours, price: EB.DEFAULTS.elecPrice, pf: 0, pm: 0, pb: 0 };
+  try {
+    var stored = window.RyEconomicSettingsStore.readAssumptions() || {};
+    ['years', 'hours', 'price', 'pf', 'pm', 'pb'].forEach(function (k) {
+      if (typeof stored[k] === 'number' && isFinite(stored[k]) && stored[k] > 0) assum[k] = stored[k];
+    });
+  } catch (eAssum) { }
+  function priceOf(od, tier) {
+    var role = tier === 'front' ? assum.pf : (tier === 'main' ? assum.pm : assum.pb);
+    if (role > 0) return role;
+    var v = Number(typeof tlPipePriceByOd === 'function' ? tlPipePriceByOd(od) : 0);
+    return v > 0 ? v : 0;
+  }
+  function moneyOf(combo) {
+    var m = EB.materialCost(tierLen, combo, priceOf);
+    return { materialCost: m.cost, materialByTier: m.byTier, missingLengths: m.missingLengths, missingPrices: m.missingPrices };
+  }
+  var combos = EB.combos(design, CAL_SERIES, { below: opt.below == null ? 3 : opt.below, above: opt.above == null ? 2 : opt.above });
+  var maxCombos = Number(opt.maxCombos) > 0 ? Number(opt.maxCombos) : 240;
+  if (combos.length > maxCombos) {
+    /* 超量时保留「离设计最近」的组合（按三层档位距离和排序），设计组合永远保留。 */
+    function spanOf(combo) {
+      return Math.abs(EB.seriesIndex(combo.front, CAL_SERIES) - EB.seriesIndex(design.front, CAL_SERIES))
+        + Math.abs(EB.seriesIndex(combo.main, CAL_SERIES) - EB.seriesIndex(design.main, CAL_SERIES))
+        + Math.abs(EB.seriesIndex(combo.branch, CAL_SERIES) - EB.seriesIndex(design.branch, CAL_SERIES));
+    }
+    combos = combos.slice().sort(function (a, b) { return spanOf(a) - spanOf(b); }).slice(0, maxCombos);
+  }
+  var rows = [], broken = [];
+  var eff = Number(r.efficiency) > 0 && Number(r.efficiency) <= 1 ? Number(r.efficiency) : 0.65;
+  /* [v1157] 流速硬上限：与 tlApplyEconCombo 的后验同一条线（总管/主管 2.0 m/s）。
+     为什么要在**比选阶段**就剔除，而不是等用户点「应用推荐」再回滚：
+     年均最省的那组常常是最细的，用户看到「推荐 Ø140」然后被「已全部回滚」打回来，
+     等于给了他一个不能施工的最优解。这里先剔出榜，并在回执里说清剔了几组。 */
+  var velCap = Number(opt.maxVelocity) > 0 ? Number(opt.maxVelocity) : 2.0;
+  var widened = false;
+  function pushCombo(combo) {
+    var ev = evalAll(caliberMap(combo));
+    if (!ev.ok) { broken.push({ front: combo.front, main: combo.main, branch: combo.branch, badZones: ev.badZones }); return; }
+    var kw = (window.RyHcCore && typeof window.RyHcCore.power === 'function') ? window.RyHcCore.power(ev.maxFlow, ev.head, eff) : null;
+    var money = moneyOf(combo);
+    var annual = EB.annualCost(money.materialCost, kw, { years: assum.years, hours: assum.hours, elecPrice: assum.price });
+    var vel = velocitiesOf(ev);
+    rows.push({
+      front: combo.front, main: combo.main, branch: combo.branch,
+      head: ev.head, maxFlowM3h: ev.maxFlow, kw: kw, efficiency: eff,
+      materialCost: money.materialCost, materialByTier: money.materialByTier,
+      missingLengths: money.missingLengths, missingPrices: money.missingPrices,
+      annual: annual.annual, electricity: annual.electricity, capexPerYear: annual.capexPerYear,
+      velocityFront: vel.front, velocityMain: vel.main, velocityBranch: vel.branch,
+      /* 施工可行性：应用侧只后验总管/主管（支管流速单列提示，不因此判废整组 ——
+         支管是滴灌带/PE 微管，2.0 m/s 的侵蚀线对它过于苛刻）。 */
+      maxFrontMainV: (function () {
+        var a = isFinite(vel.front) ? vel.front : 0, b = isFinite(vel.main) ? vel.main : 0;
+        return Math.max(a, b);
+      })(),
+      groupHeads: (ev.results || []).map(function (x) { return { head: x.head, flow: x.flow, members: (x.members || []).slice() }; })
+    });
+  }
+  combos.forEach(pushCombo);
+  /* 全军覆没时的第二趟：把「上档」扩到 6 档（原有 below 不变）。
+     ±2/3 档的前提是「当前口径大致合理」，可一旦当前总管本身偏细，窗口上沿就够不到
+     能落到 2.0 m/s 以内的那一档 —— 这时只报「没有一组能落地」等于把活推回给用户。
+     只在**一组都不可行**时才扩，正常情况窗口不变（不影响既有"±2/3 档"口径）。
+     扩过之后仍不可行 ⇒ 照实 noFeasible，仍从全量里给建议。 */
+  (function () {
+    var limitAbove = (opt.above == null ? 2 : opt.above) + 4;
+    var has = {};
+    rows.forEach(function (row) { has[row.front + '/' + row.main + '/' + row.branch] = 1; });
+    broken.forEach(function (b) { has[b.front + '/' + b.main + '/' + b.branch] = 1; });
+    var anyFeasible = rows.some(function (row) { return !(Number(row.maxFrontMainV) > velCap + 1e-3); });
+    if (anyFeasible || !rows.length) return;
+    var wide = EB.combos(design, CAL_SERIES, { below: opt.below == null ? 3 : opt.below, above: limitAbove });
+    var extra = wide.filter(function (c) { return !has[c.front + '/' + c.main + '/' + c.branch]; });
+    if (!extra.length) return;
+    widened = true;
+    extra.forEach(pushCombo);
+    combos = combos.concat(extra);
+  })();
+  if (!rows.length) {
+    return { ok: false, reason: '所有组合的分区路径都缺失或为估算口径（' +
+      (broken[0] && broken[0].badZones ? broken[0].badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') : '未知区') +
+      '），请回「分区与管路」重新生成施工图后再比选', broken: broken };
+  }
+  var feasibleRows = rows.filter(function (row) { return !(Number(row.maxFrontMainV) > velCap + 1e-3); });
+  var overVelocity = rows.length - feasibleRows.length;
+  var ranked = EB.rank(feasibleRows.length ? feasibleRows : rows, { design: design });
+  /* 当前图面口径本身超限时 designRow 会落在榜外：如实说明「它不参与比较」，
+     不能退化成「当前口径已接近年均最省」（那句话会被理解成"现在挺好"）。 */
+  var designRowAll = rows.filter(function (row) {
+    return row.front === design.front && row.main === design.main && row.branch === design.branch;
+  })[0] || null;
+  var designOverVelocity = !ranked.designRow && !!designRowAll && Number(designRowAll.maxFrontMainV) > velCap + 1e-3;
+  /* 当前口径本身违反「支管≤主管≤总管」时，它压根不在候选集里（combos 第一道过滤就剔了），
+     于是 designRow 恒 null、界面上也不会出现"比当前省多少"。这不是 bug 而是图面口径不合规
+     —— 必须在界面上点名，否则用户只会觉得"比选没算"。 */
+  var designOrderViolation = (Number(design.main) > Number(design.front) + 1e-6) || (Number(design.branch) > Number(design.main) + 1e-6);
+  /* 推荐组合的逐区明细：与轮灌演示卡片同一链路（每区流量/扬程/三段损失）。 */
+  var perZone = null, bestEval = ranked.best ? evalAll(caliberMap(ranked.best)) : null;
+  if (bestEval && bestEval.ok) {
+    perZone = [];
+    (bestEval.results || []).forEach(function (x) {
+      (x.zones || []).forEach(function (z) {
+        perZone.push({ zi: z.zi, flow: z.flow, head: z.head, tailLoss: z.totalLoss,
+          frontLoss: z.frontLoss, mainLoss: z.mainLoss, branchLoss: z.branchLoss, group: (x.members || []).slice() });
+      });
+    });
+  }
+  return {
+    ok: ranked.ok, reason: ranked.ok ? '' : '没有可比较的组合',
+    design: design, rows: ranked.rows, best: ranked.best, designRow: ranked.designRow,
+    saving: ranked.saving, savingPct: ranked.savingPct, perZone: perZone,
+    broken: broken, skipped: broken.length, total: combos.length,
+    velocityCap: velCap, overVelocity: overVelocity, widened: widened,
+    /* 一组合格的都没有 ⇒ 榜单退回全量（仍给建议），但 ok 之外的标记必须让界面说真话。 */
+    noFeasible: !feasibleRows.length,
+    designOverVelocity: designOverVelocity, designOrderViolation: designOrderViolation,
+    designRowAll: designRowAll ? { front: designRowAll.front, main: designRowAll.main, branch: designRowAll.branch,
+      annual: designRowAll.annual, maxFrontMainV: designRowAll.maxFrontMainV, velocityBranch: designRowAll.velocityBranch } : null,
+    branchOverVelocity: ranked.best ? (isFinite(ranked.best.velocityBranch) && ranked.best.velocityBranch > velCap + 1e-3) : false,
+    tierLen: tierLen, pipeLen: pipeLen, pids: pids, baseCalibers: base,
+    assumptions: { years: assum.years, hours: assum.hours, elecPrice: assum.price, rolePrices: { front: assum.pf, main: assum.pm, branch: assum.pb } },
+    headFromGroups: ranked.best ? ranked.best.head : null,
+    geometryKey: AE.geometryKey(data), areasKey: JSON.stringify(r.zoneAreas),
+    trunkPlotId: mapTrunk && mapTrunk.plotId, trunkRevision: mapTrunk && mapTrunk.revision,
+    frontFromMapTrunk: !!(mapTrunk && mapTrunk.od), groups: list
+  };
+};
+
+/* 应用某一组口径：总管走 RyMapHost.setTrunkOd（带修订校验，手绘总管是实物），
+   主管/支管走 AE.setCaliber 批量；全量后验（各组扬程有限、总管/主管流速 ≤2.0 m/s），
+   任一条不通过就整笔回滚 —— 与 tlApplyHeadCapAdvice 同一纪律，不留半套管径。 */
+window.tlApplyEconCombo = function (advice, combo) {
+  if (!advice || !advice.ok || !combo || !Array.isArray(advice.groups) || !advice.groups.length ||
+      !Array.isArray(advice.pids) || !advice.baseCalibers) return { ok: false, reason: '比选数据不完整，请重新比选' };
+  var AE = window.RyTlAutoEdits, data = window.tlDiagramData;
+  if (!AE || !data) return { ok: false, reason: '图面数据不可用' };
+  if (AE.geometryKey(data) !== advice.geometryKey) return { ok: false, reason: '管网已变化，请重新比选' };
+  if (JSON.stringify(computeThreeLevel().zoneAreas) !== advice.areasKey) return { ok: false, reason: '分区面积已变化，请重新比选' };
+  function tierOf(pid) { return pid === 'front' ? 'front' : (pid.indexOf('main-') === 0 ? 'main' : 'branch'); }
+  var changes = [];
+  advice.pids.forEach(function (pid) {
+    var tier = tierOf(pid), to = Number(combo[tier]);
+    var from = Number(advice.baseCalibers[pid] || advice.design[tier] || 0);
+    if (to > 0 && to !== from) changes.push({ pid: pid, tier: tier, from: from, to: to });
+  });
+  if (!changes.length) return { ok: false, reason: '这一组与当前管径相同，无需应用' };
+  var trunkChange = changes.filter(function (c) { return c.pid === 'front'; })[0];
+  /* 只有「地图上有已保存的手绘总管」才走地块库写入（实物管线，要过修订校验）。
+     没有手绘总管时，总管口径由设计侧 tlManualCals.front 承担 —— 演示与设计同一口径，
+     这里不能报「不可写」把整组应用卡死。 */
+  var trunkIsStored = !!(advice.frontFromMapTrunk);
+  var trunkBefore = (trunkChange && trunkIsStored) ? tlMapTrunkLen() : null;
+  if (trunkChange && trunkIsStored && (!trunkBefore || trunkBefore.plotId !== advice.trunkPlotId ||
+      trunkBefore.revision !== advice.trunkRevision || !window.RyMapHost || !window.RyMapHost.setTrunkOd)) {
+    return { ok: false, reason: '手绘总管已变化或不可写，请重新比选后再应用' };
+  }
+  var manualFrontBefore = window.tlManualCals && window.tlManualCals.front;
+  var saved = {};
+  changes.forEach(function (c) { if (c.pid !== 'front') saved[c.pid] = AE.caliberOf(c.pid); });
+  if (trunkChange && trunkIsStored) {
+    var trunkResult = window.RyMapHost.setTrunkOd(trunkChange.to);
+    if (!trunkResult || !trunkResult.ok) return { ok: false, reason: '手绘总管写入失败：' + ((trunkResult && trunkResult.error) || '存储不可用') };
+    window.tlManualCals.front = trunkChange.to;
+  } else if (trunkChange) {
+    window.tlManualCals.front = trunkChange.to;
+  }
+  var applied = true;
+  AE.beginBatch();
+  try {
+    changes.forEach(function (c) {
+      if (c.pid !== 'front' && !AE.setCaliber(c.pid, c.to, data, 'econ-balance')) applied = false;
+    });
+  } finally { AE.endBatch(); }
+  tlBuildPipeOverride();
+  function velocityLimitOf(values, keys) {
+    return keys.every(function (key) {
+      if (values[key] == null) return true;
+      var v = Number(values[key]);
+      return isFinite(v) && v <= 2.001;
+    });
+  }
+  var verify = applied && advice.groups.every(function (group) {
+    var x = window.tlMapGroupHydraulicsOf(group, { groups: advice.groups });
+    if (!x || x.estimated || !isFinite(x.head)) return false;
+    var pipes = x.pipes || {};
+    var detailed = pipes.velocitiesByPipe;
+    var values = detailed && Object.keys(detailed).length ? detailed : { frontV: pipes.frontV, mainV: pipes.mainV };
+    var frontMainKeys = Object.keys(values).filter(function (pid) {
+      return pid === 'frontV' || pid === 'mainV' || pid === 'front' || /^main-\d+$/.test(pid);
+    });
+    return velocityLimitOf(values, frontMainKeys);
+  });
+  if (!verify) {
+    AE.beginBatch();
+    try {
+      changes.forEach(function (c) {
+        if (c.pid === 'front') return;
+        if (saved[c.pid]) AE.setCaliber(c.pid, saved[c.pid], data, 'econ-balance-rollback');
+        else AE.clearCaliber(c.pid, 'econ-balance-rollback');
+      });
+    } finally { AE.endBatch(); }
+    if (trunkChange) {
+      if (trunkIsStored && trunkBefore) window.RyMapHost.setTrunkOd(trunkBefore.dnById, true);
+      window.tlManualCals.front = manualFrontBefore;
+    }
+    tlBuildPipeOverride();
+    return { ok: false, reason: '应用后校验未通过（各组扬程或总管/主管流速不合格），已全部回滚' };
+  }
+  if (typeof window.tlPumpUpdateRun === 'function') window.tlPumpUpdateRun();
+  if (window.RyMapFlowDemo && window.RyMapFlowDemo.refresh) window.RyMapFlowDemo.refresh();
+  return { ok: true, changes: changes };
+};
+
 /* [v945] 总管口径反推（用户 2026-11-04）：「地图上画的总管只是路由，直径要通过实际规划
    地块的分区推算出来」。这里只做**取素材 + 注入**：算法在 mod/trunk-size.js（纯函数、
    Node 单测锁着），管径档位与选档规则用本文件的 selectPipe / PE_OD_SERIES（唯一出处，

@@ -2224,6 +2224,9 @@
 <!-- [v887-tape-zone-vgate] 段总管生成器（纯几何，Node 单测锁），先于 inline-09 消费方装载。
      [v900] 曾随段总管链误删引入；[v1017] 恢复（扬程链 P0，TASK_pump_head_mismatch_20261108 §5.0）。 -->
 <script src="mod/tl-seg-trunk.js?v=887-tape-zone-vgate"></script>
+<!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
+     必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
+<script src="mod/econ-balance.js?v=1156-mountain-hydraulics"></script>
 <script src="mod/inline-09.js?v=1156-mountain-hydraulics"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=423-header-layout"></script>
@@ -2343,6 +2346,18 @@
             <button id="mapHeadCapApply" type="button" disabled>应用建议管径</button>
           </div>
           <div id="mapHeadCapResult" aria-live="polite"></div>
+        </div>
+        <!-- [v1157 用户 2026-12-11] 管径经济比选：把轮灌演示同源的逐区扬程/流量、按总管/主管/支管
+             三档口径组合各算一遍，用「管材÷折旧年限 + 年电费」求年均最低，并把扬程/流速/损失
+             一并列出，用来找「管道经济 + 扬程损失小」的施工平衡点。
+             与上面「分区扬程上限」分工：上面按你给的扬程上限双向反推，这里按钱排。 -->
+        <div class="map-econ">
+          <div class="map-head-cap-row">
+            <span class="map-econ-title">管径经济比选</span>
+            <button id="mapEconRun" type="button" title="按当前分区（轮灌演示同源路径）枚举 总管/主管/支管 三档口径组合，按年均总成本排序">比选</button>
+            <button id="mapEconApply" type="button" disabled title="把推荐的这一组口径写回图面（手绘总管同时写入地块库，带修订校验；失败全量回滚）">应用推荐</button>
+          </div>
+          <div id="mapEconResult" aria-live="polite">按年均总成本（管材折旧 + 电费）在总管/主管/支管三档里找平衡点</div>
         </div>
       </div>
     </details>

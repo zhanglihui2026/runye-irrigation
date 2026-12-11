@@ -1691,22 +1691,112 @@
 
   /* 刷新：地图页激活且数据可拾取 ⇒ 显示面板 + 重建 chips；否则隐藏并清层。
      规划简图演示条（#tlDemoBar）在地图页隐藏（两套演示不同画布）。 */
+  /* 轮灌组 → 分区号集（扬程上限与管径经济比选共用同一份分组口径） */
+  function demoGroups(d) {
+    var groups = [];
+    for (var zi = 0; zi < d.total; zi++) {
+      var gi = groupOf(zi, d.manual, d.nPer);
+      if (gi < 0) continue;
+      if (!groups[gi]) groups[gi] = [];
+      groups[gi].push(zi);
+    }
+    return groups.filter(function (g) { return g && g.length; });
+  }
+
+  /* [v1157] 管径经济比选：与「分区扬程上限」并列的独立入口。
+     数据源 = collect()（轮灌演示同一份拾取结果）→ tlEconBalanceAdvice(groups)；
+     应用 = tlApplyEconCombo（总管写地块库、主管/支管写图面口径，后验不过整笔回滚）。
+     ★口径分工写在界面上：这里是「钱驱动」，扬程上限那条是「扬程约束驱动」。 */
+  function setupEcon() {
+    var run = document.getElementById('mapEconRun');
+    var apply = document.getElementById('mapEconApply');
+    var output = document.getElementById('mapEconResult');
+    if (!run || !apply || !output || run.__econBound) return;
+    run.__econBound = true;
+    var advice = null, chosen = null, busy = false;
+    function reset() { advice = null; chosen = null; apply.disabled = true; }
+    function pct(v) { return (isFinite(v) ? v : 0).toFixed(1) + '%'; }
+    function money(v) { return isFinite(v) ? String(Math.round(v)) : '—'; }
+    function lineOf(row) {
+      return 'Ø' + row.front + '/Ø' + row.main + '/Ø' + row.branch +
+        ' · 扬程 ' + row.head.toFixed(1) + ' m' +
+        ' · ' + row.kw.toFixed(2) + ' kW' +
+        ' · 管材 ' + money(row.materialCost) + ' 元' +
+        ' · 年均 ' + money(row.annual) + ' 元';
+    }
+    function render(result) {
+      advice = result; chosen = (result && result.best) || null;
+      if (!result || !result.ok) { output.textContent = (result && result.reason) || '比选未完成'; apply.disabled = true; return; }
+      /* [v1157] 这块面板在地图左栏（≈200px），文案必须短：
+         一句结论 + 一句比较 + 一句流速/参评数，其余状态另起一行只在真的发生时出现。
+         可行性口径必须写在界面上，否则「为什么不是最便宜的那组」没人知道。 */
+      var cap = result.velocityCap || 2;
+      var lines = ['推荐 ' + lineOf(result.best)];
+      if (result.designRow) {
+        var saving = result.saving;
+        if (isFinite(saving) && saving > 1) {
+          lines.push('比当前 Ø' + result.design.front + '/Ø' + result.design.main + '/Ø' + result.design.branch +
+            ' 省 ' + money(saving) + ' 元/年（' + pct(result.savingPct) + '）' +
+            (result.best.materialCost <= result.designRow.materialCost ? '，管材省 ' : '，管材多 ') +
+            money(Math.abs(result.designRow.materialCost - result.best.materialCost)) + ' 元');
+        } else {
+          lines.push('当前口径已接近年均最省（差 ' + money(Math.abs(saving || 0)) + ' 元/年）');
+        }
+      } else if (result.designOrderViolation && result.design) {
+        lines.push('当前 Ø' + result.design.front + '/Ø' + result.design.main + '/Ø' + result.design.branch +
+          ' 违反「支 ≤ 主 ≤ 总」，不作比较基准');
+      } else if (result.designOverVelocity && result.designRowAll) {
+        lines.push('当前口径流速 ' + result.designRowAll.maxFrontMainV.toFixed(2) + ' m/s 已超 ' + cap + '，不参与比较');
+      }
+      var best = result.best;
+      lines.push('流速 总' + (best.velocityFront == null ? '—' : best.velocityFront.toFixed(2)) +
+        '/主' + (best.velocityMain == null ? '—' : best.velocityMain.toFixed(2)) +
+        '/支' + (best.velocityBranch == null ? '—' : best.velocityBranch.toFixed(2)) +
+        ' m/s；参评 ' + result.rows.length + (result.total ? '/' + result.total : '') + ' 组' +
+        (result.overVelocity ? '（' + result.overVelocity + ' 组超 ' + cap + ' 未参评）' : '') +
+        (result.skipped ? '（' + result.skipped + ' 组缺路径未参评）' : ''));
+      if (result.widened) lines.push('已把上档扩到 6 档重算（原窗口内无可行组）');
+      if (result.branchOverVelocity) lines.push('支管 ' + best.velocityBranch.toFixed(2) + ' m/s 超 ' + cap + '（按滴灌带口径另核）');
+      if (result.noFeasible) lines.push('★ 无可行组：加大管径档位或减少同轮分区');
+      output.textContent = lines.join('\n');
+      apply.disabled = !chosen || !result.design ||
+        (chosen.front === result.design.front && chosen.main === result.design.main && chosen.branch === result.design.branch);
+    }
+    run.addEventListener('click', function () {
+      if (busy) return;
+      var d = collect();
+      if (!d || !d.total || typeof window.tlEconBalanceAdvice !== 'function') { output.textContent = '请先生成施工图并选中地块'; reset(); return; }
+      busy = true; reset();
+      output.textContent = '正在按当前管网枚举三档管径组合…';
+      setTimeout(function () {
+        var result;
+        try { result = window.tlEconBalanceAdvice(demoGroups(d)); }
+        catch (e) { result = { ok: false, reason: '计算失败：' + ((e && e.message) || e) }; }
+        busy = false;
+        render(result);
+      }, 0);
+    });
+    apply.addEventListener('click', function () {
+      if (!advice || !advice.ok || !chosen || typeof window.tlApplyEconCombo !== 'function') return;
+      var target = chosen;
+      var res = window.tlApplyEconCombo(advice, target);
+      if (res && res.ok) {
+        output.textContent = '已应用 Ø' + target.front + '/Ø' + target.main + '/Ø' + target.branch +
+          '（改了 ' + res.changes.length + ' 处口径）；扬程/流速已按新管径重新校核';
+      } else {
+        output.textContent = '未应用：' + ((res && res.reason) || '应用失败');
+      }
+      reset();
+    });
+  }
+
   function setupHeadCap() {
     var input = document.getElementById('mapHeadCap'), output = document.getElementById('mapHeadCapResult');
     var button = document.getElementById('mapHeadCapApply');
     if (!input || !output || !button || input.__headCapBound) return;
     input.__headCapBound = true;
     var advice = null, timer = null;
-    function groupsOf(d) {
-      var groups = [];
-      for (var zi = 0; zi < d.total; zi++) {
-        var gi = groupOf(zi, d.manual, d.nPer);
-        if (gi < 0) continue;
-        if (!groups[gi]) groups[gi] = [];
-        groups[gi].push(zi);
-      }
-      return groups.filter(function (g) { return g && g.length; });
-    }
+    function groupsOf(d) { return demoGroups(d); }
     function calculate() {
       advice = null; button.disabled = true;
       var d = collect();
@@ -1744,6 +1834,7 @@
     var bar = document.getElementById('mapDemoBar');
     if (!bar || !ctx) return;
     setupHeadCap();
+    setupEcon();
     var onMap = !!(ctx.isMapActive && ctx.isMapActive());
     if (!onMap) {
       bar.style.display = 'none';
@@ -1800,7 +1891,14 @@
       '.map-head-cap-row button{height:26px;padding:0 10px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#2c4a3d;font-size:11px!important;font-weight:400;font-family:inherit;line-height:1;white-space:nowrap;cursor:pointer}' +
       '.map-head-cap-row button:hover:not([disabled]){border-color:#39795b;background:#f2f8f4;color:#085041}' +
       '.map-head-cap-row button[disabled]{opacity:.55;cursor:not-allowed}' +
-      '.map-head-cap #mapHeadCapResult{margin-top:5px}';
+      '.map-head-cap #mapHeadCapResult{margin-top:5px}' +
+      /* [v1157] 管径经济比选条：与扬程上限条同一套控件口径（11px、方角、白底描边）；
+         结果区是多行文本（推荐 / 备选 / 相对当前设计的节省），给 pre-line 分行。 */
+      '.map-econ{margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;color:#334155}' +
+      '.map-econ .map-econ-title{font-size:11px;font-weight:600;color:#334155;white-space:nowrap}' +
+      '.map-econ #mapEconResult{margin-top:5px;font-size:11px;line-height:1.65;color:#475569;white-space:pre-line;overflow-wrap:anywhere}' +
+      '.map-econ #mapEconResult b{color:#085041}' +
+      '.map-econ #mapEconResult .map-econ-dim{color:#94a3b8}';
     document.head.appendChild(st);
   }
 

@@ -1869,6 +1869,7 @@ const CORE = [
   "mod/trunk-snap.js",
   "mod/trunk-geo.js",
   "mod/trunk-size.js",
+  "mod/econ-balance.js",
   "mod/trunk-edit.js",
   "mod/trunk-history.js",
   "mod/trunk-panel.js",

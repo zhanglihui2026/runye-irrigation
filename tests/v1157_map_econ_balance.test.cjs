@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+/* v1157-econ-balance：在线地图「轮灌演示」旁加管径经济比选（三档口径 × 扬程/损失 × 钱）。
+   用户诉求：「把动画演示里每个分区的扬程/流量在水力校核里再处理，我可能改变总管/主管/支管的
+   直径，找到管道经济、扬程损失小的平衡点，用于最终施工。」
+
+   本文件锁七件事（钱与组合的算术由 tests/econ_balance.test.cjs 锁，这里锁接线与纪律）：
+     ① 装载：mod/econ-balance.js 必须早于 mod/inline-09.js，并进 SW CORE；
+     ② 界面：演示条里有比选入口/应用按钮/结果区，结果区用 pre-line 分行；
+     ③ 数据源：逐组走 tlMapGroupHydraulicsOf（=轮灌演示同源路径），不是另写一套估算；
+     ④ 钱：组合/管材/年费一律走 RyEconBalance（唯一口径），假设读 runye_tlEconAssum；
+     ⑤ 诚实：路径缺失/估算的组合不进榜并点名分区；只试算不写库；
+     ⑥ 应用：总管走 RyMapHost.setTrunkOd（带修订校验）、主管/支管走 AE.setCaliber 批量，
+        后验各组扬程与总管/主管流速，失败整笔回滚；
+     ⑦ 分工：面板文案说明「钱驱动」与「扬程上限反推」的区别，避免两套结论被当成矛盾。 */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+function sliceFrom(src, startMarker, endMarker) {
+  const at = src.indexOf(startMarker);
+  assert.ok(at > 0, '找不到片段起点：' + startMarker);
+  const end = endMarker ? src.indexOf(endMarker, at) : -1;
+  return end > at ? src.slice(at, end) : src.slice(at, at + 6000);
+}
+
+test('① 装载：经济比选模块早于 inline-09，且进 Service Worker CORE 预缓存', () => {
+  const html = read('index.html');
+  const ebAt = html.indexOf('<script src="mod/econ-balance.js');
+  const inlineAt = html.indexOf('<script src="mod/inline-09.js');
+  assert.ok(ebAt > 0, '未引 mod/econ-balance.js');
+  assert.ok(inlineAt > ebAt, 'econ-balance 必须先于 inline-09（后者直接用 window.RyEconBalance）');
+  assert.ok(html.indexOf('mod/econ-balance.js?v=') > 0, '缺版本串（缓存破不了）');
+  assert.ok(read('sw.js').includes('"mod/econ-balance.js"'), '未进 sw.js CORE（离线会 404）');
+});
+
+test('② 界面：演示条里的比选入口/应用/结果区，结果按行展示', () => {
+  const html = read('index.html');
+  const bar = sliceFrom(html, 'id="mapDemoBar"', 'id="mtnTlsStatus"') || sliceFrom(html, 'id="mapDemoBar"', '</details>');
+  assert.match(bar, /id="mapEconRun"/, '缺比选按钮');
+  assert.match(bar, /id="mapEconApply"[^>]*disabled/, '应用按钮必须初始禁用（没结果不能点）');
+  assert.match(bar, /id="mapEconResult"/, '缺结果区');
+  assert.match(bar, /管径经济比选/, '缺分区标题');
+  assert.match(read('mod/map-flow-demo.js'), /#mapEconResult\{[^}]*white-space:pre-line/,
+    '结果区需要 pre-line 才能分行展示推荐/备选/节省');
+});
+
+test('③ 数据源与钱：逐组走演示同源路径，组合与年费走 RyEconBalance', () => {
+  const ui = read('mod/inline-09.js');
+  const body = sliceFrom(ui, 'window.tlEconBalanceAdvice = function', '/* 应用某一组口径');
+  assert.match(body, /tlMapGroupHydraulicsOf\(list\[gi\]/, '必须逐组用轮灌演示同源路径引擎');
+  assert.match(body, /baseResult: r, sharedPick: sharedPick/, '必须吃同一份设计结果（避免第二套几何）');
+  assert.match(body, /EB\.combos\(design, CAL_SERIES/, '组合必须走 RyEconBalance.combos（口径唯一）');
+  assert.match(body, /EB\.materialCost\(tierLen, combo, priceOf\)/, '管材费必须走 RyEconBalance.materialCost');
+  assert.match(body, /EB\.annualCost\(money\.materialCost, kw, \{ years: assum\.years, hours: assum\.hours, elecPrice: assum\.price \}\)/,
+    '年均必须走 RyEconBalance.annualCost（管材÷折旧 + 电费）');
+  /* [v1157 口径移交] 排序对象从「全部组合」收窄为「可行组合」（流速超限先出榜）：
+     原断言 `EB.rank(rows, ...)` 会让「推荐一个应用就被回滚的组合」这个坑悄悄回来。 */
+  assert.match(body, /EB\.rank\(feasibleRows\.length \? feasibleRows : rows, \{ design: design \}\)/,
+    '推荐必须走 RyEconBalance.rank，且只在流速可行的组合里排序');
+  assert.match(body, /RyEconomicSettingsStore\.readAssumptions\(\)/, '经济假设必须与三级页共用 runye_tlEconAssum');
+  assert.match(body, /tlPipePriceByOd\(od\)/, '管材单价必须取价目表（带覆盖层）');
+  assert.match(body, /window\.RyHcCore\.power\(ev\.maxFlow, ev\.head, eff\)/, '功率必须用共享核心公式');
+  assert.match(body, /r\.efficiency/, '效率必须用设计侧那一个（不另立默认）');
+});
+
+test('④ 诚实：路径缺失的组合不进榜并点名分区；试算阶段绝不写库', () => {
+  const ui = read('mod/inline-09.js');
+  const body = sliceFrom(ui, 'window.tlEconBalanceAdvice = function', '/* 应用某一组口径');
+  assert.match(body, /if \(!x \|\| x\.estimated \|\| !Array\.isArray\(x\.zones\)/, '估算口径不得参与评钱');
+  assert.match(body, /badZones/, '必须收集缺失分区');
+  assert.match(body, /broken\.push/, '缺失组合要记录');
+  assert.match(body, /所有组合的分区路径都缺失或为估算口径/, '全缺失要给可归因的报错');
+  assert.doesNotMatch(body, /setTrunkOd|setCaliber\(|localStorage\.setItem/, '试算函数不得写库/写图面');
+  /* 扬程来自逐组计算，不得用设计侧 pumpHead 冒充（那会与演示卡片分叉） */
+  assert.doesNotMatch(body, /head: r\.pumpHead/, '不得用设计侧 pumpHead 冒充组扬程');
+});
+
+test('⑤ 应用：总管带修订校验、主管支管批量写、后验流速、失败整笔回滚、成功刷新演示', () => {
+  const ui = read('mod/inline-09.js');
+  const body = sliceFrom(ui, 'window.tlApplyEconCombo = function', '/* [v945] 总管口径反推');
+  assert.match(body, /AE\.geometryKey\(data\) !== advice\.geometryKey/, '缺几何一致性校验（防陈旧建议）');
+  assert.match(body, /JSON\.stringify\(computeThreeLevel\(\)\.zoneAreas\) !== advice\.areasKey/, '缺分区面积校验');
+  assert.match(body, /window\.RyMapHost\.setTrunkOd\(trunkChange\.to\)/, '总管必须走地图宿主写入');
+  assert.match(body, /trunkBefore\.revision !== advice\.trunkRevision/, '总管必须带修订校验');
+  assert.match(body, /AE\.setCaliber\(c\.pid, c\.to, data, 'econ-balance'\)/, '主管/支管必须写图面口径');
+  assert.match(body, /AE\.beginBatch\(\)/, '批量写必须开批次（一次重渲染）');
+  assert.match(body, /v <= 2\.001/, '后验必须卡总管/主管流速上限');
+  assert.match(body, /已全部回滚/, '校验失败必须整笔回滚');
+  assert.match(body, /AE\.clearCaliber\(c\.pid, 'econ-balance-rollback'\)/, '未改过的口径回滚时清掉，不能留脏值');
+  assert.match(body, /window\.RyMapHost\.setTrunkOd\(trunkBefore\.dnById, true\)/, '总管回滚必须按原 dnById 逐段恢复');
+  assert.match(body, /RyMapFlowDemo\.refresh/, '成功后要刷新轮灌演示');
+});
+
+test('⑥ 界面接线：比选与应用都走同一份 groups，应用结果要报改了几处', () => {
+  const demo = read('mod/map-flow-demo.js');
+  assert.match(demo, /function demoGroups\(d\)/, '分组口径必须抽成共用函数');
+  assert.match(demo, /function setupEcon\(\)/, '缺比选面板初始化');
+  assert.match(demo, /window\.tlEconBalanceAdvice\(demoGroups\(d\)\)/, '比选必须用同一份 groups');
+  assert.match(demo, /window\.tlApplyEconCombo\(advice, target\)/, '应用必须走引擎侧函数');
+  assert.match(demo, /setupEcon\(\);\s*\n\s*var onMap/, 'refresh 里必须初始化比选面板');
+  assert.match(demo, /（改了 ' \+ res\.changes\.length \+ ' 处口径）/, '应用回执要报变更处数');
+  assert.match(demo, /缺路径未参评/, '有组合未参评时必须在界面上说明（缺路径）');
+  assert.match(demo, /超 ' \+ cap \+ ' 未参评/, '流速超限被剔除的组合也要说清剔了几组');
+});
+
+test('⑦ 可行性：流速超限先出榜、全不可行才扩上档、口径层级违规要点名', () => {
+  const ui = read('mod/inline-09.js');
+  const body = sliceFrom(ui, 'window.tlEconBalanceAdvice = function', '/* 应用某一组口径');
+  /* 判废门槛必须与应用侧同一条线（2.0 m/s）：一个「应用就被回滚」的推荐不算推荐 */
+  assert.match(body, /maxFrontMainV/, '行必须带「总管/主管最大流速」字段供筛选用');
+  assert.match(body, /var velCap = Number\(opt\.maxVelocity\) > 0 \? Number\(opt\.maxVelocity\) : 2\.0;/,
+    '流速上限要有单一出处（默认 2.0，与应用后验同值）');
+  assert.match(body, /Number\(row\.maxFrontMainV\) > velCap \+ 1e-3/, '筛选条件必须与后验同一个不等式');
+  assert.match(body, /noFeasible: !feasibleRows\.length/, '一组都不可行时要如实标记（不能假装有推荐）');
+  /* 扩档：只在「一组都不可行」时扩，且只扩上沿，不悄悄放宽下沿（省钱方向不乱扩） */
+  assert.match(body, /var anyFeasible = rows\.some/, '扩档前必须先判有没有可行组');
+  assert.match(body, /if \(anyFeasible \|\| !rows\.length\) return;/, '有可行组就不许扩档（保持 ±2/3 档口径）');
+  assert.match(body, /above: limitAbove/, '扩档只能抬上沿');
+  assert.match(body, /widened = true;/, '扩过档要留痕，界面才能说明');
+  /* 层级违规：当前口径 主>总 时它压根不在候选集里，必须点名而不是静默无比较 */
+  assert.match(body, /designOrderViolation/, '必须标记当前口径违反「支≤主≤总」');
+  const demo = read('mod/map-flow-demo.js');
+  assert.match(demo, /违反「支 ≤ 主 ≤ 总」，不作比较基准/, '界面要点名层级违规');
+  assert.match(demo, /已把上档扩到 6 档重算/, '界面要说清扩过档');
+});
