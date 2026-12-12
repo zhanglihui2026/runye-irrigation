@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=346">
-<link rel="stylesheet" href="terrain.css?v=1163-terrain-panel-font">
+<link rel="stylesheet" href="terrain.css?v=1163-node-cross-fitting">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -65,7 +65,7 @@
 <nav class="fn-nav" aria-label="功能区导航">
   <div class="fn-inner" data-ry-fnnav data-base="index.html#" data-root="../"></div>
 </nav>
-<script src="../runye-nav.js?v=1163-terrain-panel-font"></script>
+<script src="../runye-nav.js?v=1163-node-cross-fitting"></script>
 
 <!-- 模式条：标题 + 预览/工程切换（全宽细条，位于导航与工作区之间） -->
 <header class="t-top">
@@ -83,7 +83,15 @@
   <!-- 左：工具栏（[v287] 现有内容包进 <details> 默认全部折叠；底部新增山地喷灌设计参数区） -->
   <aside class="t-side">
     <div class="t-side-head">⚙ 工具栏</div>
-    <details class="t-card t-fold">
+    <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
+         高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
+    <div class="t-stepnav" id="mtnStepNav" role="tablist" aria-label="山地设计步骤">
+      <button type="button" data-mtn-goto="1" class="on">① 地块 / 分区</button>
+      <button type="button" data-mtn-goto="2">② 灌溉参数</button>
+      <button type="button" data-mtn-goto="3">③ 画管路</button>
+      <button type="button" data-mtn-goto="4">④ 水力计算</button>
+    </div>
+    <details class="t-card t-fold" data-mtn-step="1">
       <summary>地块边界 <small>多子多边形 · 梯田分层预留</small></summary>
       <div class="t-cardbody">
         <div class="t-btncol">
@@ -99,7 +107,7 @@
       </div>
     </details>
 
-    <details class="t-card t-fold">
+    <details class="t-card t-fold" data-mtn-step="1">
       <summary>面积 <small>底层统一平方米</small></summary>
       <div class="t-cardbody">
         <div class="t-unit">
@@ -119,7 +127,7 @@
       </div>
     </details>
 
-    <details class="t-card t-fold">
+    <details class="t-card t-fold" data-mtn-step="1">
       <summary>高程数据 <small>仅上传/登记 · 采集由外部设备完成</small></summary>
       <div class="t-cardbody">
         <div class="t-tabs">
@@ -146,7 +154,7 @@
       </div>
     </details>
 
-    <details class="t-card t-fold">
+    <details class="t-card t-fold" data-mtn-step="1">
       <summary>地块清单</summary>
       <div class="t-cardbody">
         <div id="plotList"></div>
@@ -158,7 +166,41 @@
       </div>
     </details>
 
-    <details class="t-card t-fold" id="mtnSetupCard" open>
+    <!-- [v1164] 用户口径：每个分区由用户给喷灌/滴灌参数，系统按区算流量。放到分步向导第②步。 -->
+    <details class="t-card t-fold" id="mtnZoneParamsCard" data-mtn-step="2" open>
+      <summary>分区灌溉参数 <small>每区滴灌 / 喷灌</small></summary>
+      <div class="t-cardbody">
+        <div id="mtnZoneParamList"></div>
+        <details class="t-card t-fold" id="mtnGlobalDripDefaults" style="margin-top:6px">
+          <summary>全局滴灌默认值 <small>逐区留空时用</small></summary>
+          <div class="t-cardbody">
+            <div class="t-sprow"><label for="mtnTapeSpacing">滴带距</label><input id="mtnTapeSpacing" type="number" min="0" step="0.01" placeholder="—" aria-label="滴灌带间距，米"><span>m</span></div>
+            <div class="t-sprow"><label for="mtnEmitterSpacing">滴头距</label><input id="mtnEmitterSpacing" type="number" min="0" step="0.01" placeholder="—" aria-label="滴头间距，米"><span>m</span></div>
+            <div class="t-sprow"><label for="mtnEmitterFlow">滴头流量</label><input id="mtnEmitterFlow" type="number" min="0" step="0.01" placeholder="—" aria-label="单滴头流量，升每小时"><span>L/h</span></div>
+            <div class="t-btnrow"><button class="t-btn ghost" id="mtnFlowApply" type="button">按默认值算流量</button></div>
+            <div id="mtnFlowSummary" aria-live="polite">流量待计算</div>
+          </div>
+        </details>
+        <div class="t-spgroup">轮灌组</div>
+        <div class="t-sprow"><label for="mtnGroupId">所选分区组别</label><input id="mtnGroupId" type="text" maxlength="24" placeholder="留空=单区" aria-label="所选分区的轮灌组编号"></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnGroupApply" type="button">设置组别</button></div>
+        <div class="t-btnrow" style="margin-top:6px">
+          <button class="t-btn ghost" id="mtnZoneParamApply" type="button">保存并计算分区流量</button>
+        </div>
+        <div id="mtnZoneParamSummary" aria-live="polite">分区流量待计算</div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold" id="mtnStep3Card" data-mtn-step="3" open>
+      <summary>绘制完整水路 <small>总管 → 主管 → 支管 → 分区</small></summary>
+      <div class="t-cardbody">
+        <div class="t-hintbox">在画布上方工具轨依次画<b>总管 / 主管 / 支管</b>，用「连接分区支管」把每条支管接到对应分区，再「标记水源」。水路必须连通，水力计算才有意义。</div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnStep3Focus" type="button">定位到绘图工具轨</button></div>
+        <div id="mtnStep3Summary" aria-live="polite">水路状态待检查</div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold" id="mtnSetupCard" data-mtn-step="1" open>
       <summary>山地方案与底图 <small>导入 · 建园区 · 配准</small></summary>
       <div class="t-cardbody t-btncol">
         <button class="t-btn ghost" id="mtnImport" type="button">导入山地草稿/方案</button>
@@ -170,18 +212,9 @@
       </div>
     </details>
 
-    <details class="t-card t-fold" id="mtnDesignCard" open>
+    <details class="t-card t-fold" id="mtnDesignCard" data-mtn-step="4" open>
       <summary>山地分区与管网参数 <small>按实际分区计算</small></summary>
       <div class="t-cardbody">
-        <div class="t-spgroup">分区流量</div>
-        <div class="t-sprow"><label for="mtnTapeSpacing">滴带距</label><input id="mtnTapeSpacing" type="number" min="0" step="0.01" placeholder="—" aria-label="滴灌带间距，米"><span>m</span></div>
-        <div class="t-sprow"><label for="mtnEmitterSpacing">滴头距</label><input id="mtnEmitterSpacing" type="number" min="0" step="0.01" placeholder="—" aria-label="滴头间距，米"><span>m</span></div>
-        <div class="t-sprow"><label for="mtnEmitterFlow">滴头流量</label><input id="mtnEmitterFlow" type="number" min="0" step="0.01" placeholder="—" aria-label="单滴头流量，升每小时"><span>L/h</span></div>
-        <div class="t-btnrow"><button class="t-btn ghost" id="mtnFlowApply" type="button">计算分区流量</button></div>
-        <div id="mtnFlowSummary" aria-live="polite">流量待计算</div>
-        <div class="t-spgroup">轮灌组</div>
-        <div class="t-sprow"><label for="mtnGroupId">所选分区组别</label><input id="mtnGroupId" type="text" maxlength="24" placeholder="留空=单区" aria-label="所选分区的轮灌组编号"></div>
-        <div class="t-btnrow"><button class="t-btn ghost" id="mtnGroupApply" type="button">设置组别</button></div>
         <div class="t-spgroup">管径与供水压头</div>
         <div class="t-sprow"><label for="mtnTargetVelocity">目标流速</label><input id="mtnTargetVelocity" type="number" min="0" step="0.1" placeholder="—" aria-label="目标流速，米每秒"><span>m/s</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnSizeApply" type="button">初选管径</button></div>
@@ -211,7 +244,7 @@
     </details>
 
     <!-- 独立喷灌估算保留，参数不参与上方山地分区管网计算。 -->
-    <details class="t-card t-fold" id="spCard">
+    <details class="t-card t-fold" id="spCard" data-mtn-step="4">
       <summary>喷灌估算（独立） <small>喷头布置 · 不参与分区管网计算</small></summary>
       <div class="t-cardbody">
         <div class="t-spgroup">作物与需水</div>
@@ -302,6 +335,8 @@
       <div class="t-mountain-group" role="group" aria-label="园区与分区">
       <button class="t-btn ghost" id="mtnRoadMode" type="button">绘制道路</button>
       <button class="t-btn ghost" id="mtnSplitMode" type="button">折线分区</button>
+      <!-- [v1164] 用户拍板「自由画多边形划分」：逐点画闭合多边形，在选中分区里切出新分区。 -->
+      <button class="t-btn ghost" id="mtnPolygonMode" type="button">画多边形分区</button>
       <button class="t-btn ghost" id="mtnMergeMode" type="button">合并分区</button>
       <button class="t-btn ghost" id="mtnRename" type="button">分区命名</button>
       <button class="t-btn ghost" id="mtnLock" type="button">锁定/解锁</button>
@@ -380,14 +415,14 @@
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=1163-terrain-panel-font"></script>
+<script src="mountain-network-hydraulics.js?v=1163-node-cross-fitting"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
 <script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=1163-terrain-panel-font"></script>
+<script src="mountain-drawing.js?v=1163-node-cross-fitting"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <script src="../runye-entitle.js?v=621-invite-l2"></script>
-<script src="terrain-ui.js?v=1163-terrain-panel-font"></script>
+<script src="terrain-ui.js?v=1163-node-cross-fitting"></script>
 </body>
 </html>

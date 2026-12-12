@@ -759,6 +759,78 @@
     return res;
   }
 
+  /* [v1164 用户拍板「自由画多边形划分」] 闭合多边形不是一条「切开的线」：
+     cut() 的开折线半边遍历会把内环当成洞吃掉，只返回 1 块（实测 100×100 面内画
+     40×40 闭合环 → pieces=1），所以单独走这条路径。语义＝在目标区内画一个闭合环，
+     环内成为新分区，原区变成「外环 + 该环作洞」的剩余区；面积必须守恒，
+     边界不许相交/压线，否则宁可拒绝也不产出带细缝的伪分区。 */
+  function splitByRing(polygon, ring, options) {
+    var opt = options || {}, errors = [], warnings = [];
+    var norm = normalizePolygon(polygon, { at: 'polygon' });
+    errors.push.apply(errors, norm.errors);
+    var vr = validateRing(ring, { at: 'ring', orientation: 'ccw' });
+    errors.push.apply(errors, vr.errors);
+    if (!norm.polygon || !vr.ring) return result(errors, warnings, { pieces: null, metrics: null });
+
+    var parent = norm.polygon, inner = vr.ring;
+    var i, j, k;
+    /* 环的所有顶点必须严格落在父面内部（洞里、面上、面外都不算） */
+    for (i = 0; i < inner.length; i++) {
+      if (locate(inner[i], parent) !== 'inside') {
+        push(errors, 'ring-outside-parent', 'ring[' + i + ']', { reason: 'vertex-not-inside' });
+        return result(errors, warnings, { pieces: null, metrics: null });
+      }
+    }
+    /* 边采样挡住「顶点都在内、边却跨出去又回来」的情况；边界相交同样拒绝 */
+    var boundary = [parent.outer].concat(parent.holes);
+    for (i = 0; i < inner.length; i++) {
+      var a = inner[i], b = inner[(i + 1) % inner.length];
+      for (k = 1; k <= 3; k++) {
+        var t = k / 4;
+        var mid = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        if (locate(mid, parent) !== 'inside') {
+          push(errors, 'ring-outside-parent', 'ring[' + i + ']', { reason: 'edge-sample-not-inside', t: t });
+          return result(errors, warnings, { pieces: null, metrics: null });
+        }
+      }
+      for (j = 0; j < boundary.length; j++) {
+        var br = boundary[j];
+        for (k = 0; k < br.length; k++) {
+          if (segIntersect(a, b, br[k], br[(k + 1) % br.length])) {
+            push(errors, 'ring-crosses-boundary', 'ring[' + i + ']', { reason: 'touches-parent-ring' });
+            return result(errors, warnings, { pieces: null, metrics: null });
+          }
+        }
+      }
+    }
+    if (!(vr.areaM2 > SLIVER_AREA_M2) || !(norm.areaM2 - vr.areaM2 > SLIVER_AREA_M2)) {
+      push(errors, 'ring-consumes-parent', 'ring', { reason: 'no-remainder', ringAreaM2: vr.areaM2, parentAreaM2: norm.areaM2 });
+      return result(errors, warnings, { pieces: null, metrics: null });
+    }
+
+    var hole = inner.slice().reverse();   /* 洞按 cw 规范化 */
+    var rest = normalizePolygon({ outer: parent.outer, holes: parent.holes.concat([hole]) }, { at: 'remainder' });
+    errors.push.apply(errors, rest.errors);
+    if (!rest.polygon || errors.length) return result(errors, warnings, { pieces: null, metrics: null });
+
+    var pieces = [
+      { outer: canonicalRing(rest.polygon.outer), holes: rest.polygon.holes.map(canonicalRing), areaM2: rest.areaM2 },
+      { outer: canonicalRing(inner), holes: [], areaM2: vr.areaM2 }
+    ];
+    pieces.sort(function (x, y) { return y.areaM2 - x.areaM2; });
+    return result(errors, warnings, {
+      pieces: pieces,
+      metrics: {
+        areaBeforeM2: norm.areaM2,
+        areaAfterM2: pieces[0].areaM2 + pieces[1].areaM2,
+        areaDeltaM2: pieces[0].areaM2 + pieces[1].areaM2 - norm.areaM2,
+        toleranceM2: areaTolerance(norm.areaM2, opt),
+        pieceCount: 2,
+        ringAreaM2: vr.areaM2
+      }
+    });
+  }
+
   /* ── 分区校验（与园区/禁布区/其他区的关系） ─────────────────────────── */
 
   /**
@@ -1381,6 +1453,7 @@
 
     splitPreview: splitPreview,
     splitCommit: splitCommit,
+    splitByRing: splitByRing,
 
     validateZone: validateZone,
     moveSharedVertex: moveSharedVertex,

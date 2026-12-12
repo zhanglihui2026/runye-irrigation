@@ -8,7 +8,8 @@
     var network = draft && draft.network, devices = draft && draft.devices;
     if (!Demand || !network || !Array.isArray(network.nodes) || !Array.isArray(network.segments)
       || !Array.isArray(network.zoneInlets) || !Array.isArray(devices)) return { ok: false, error: 'network-missing' };
-    var operation = draft.operation || {}, demand = Demand.calculate(draft.zones, operation.agronomy, operation.groups);
+    /* [v1164] 逐区灌溉参数（滴灌/喷灌）与老全局 agronomy 一起下发；新参数缺席即旧行为。 */
+    var operation = draft.operation || {}, demand = Demand.calculate(draft.zones, operation.agronomy, operation.groups, operation.zoneParams);
     if (!demand.ok) return demand;
     var sources = devices.filter(function (d) { return d.kind === 'reservoir'; });
     if (sources.length !== 1) return { ok: false, error: 'source-required' };

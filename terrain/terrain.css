@@ -419,6 +419,7 @@ body.t-page .t-side .t-btnrow .t-btn:disabled,
   background:transparent;border:0;box-shadow:none;
 }
 .t-mountain-tools .t-mountain-group + .t-mountain-group{margin-left:10px}
+.t-mountain-tools.is-flash{outline:2px solid #76d2a4;outline-offset:-2px;background:#e6f2ec}
 /* 与在线地图 .map-draw-tools 的文字按钮同尺寸、同三态；保持本页独立样式。 */
 body.t-page .t-mountain-tools .t-btn.ghost{
   display:flex;align-items:center;justify-content:center;flex:none;
@@ -437,6 +438,29 @@ body.t-page .t-side{gap:0;padding:0;background:#fff}
   position:sticky;top:0;z-index:5;flex:none;min-height:35px;padding:9px 10px;
   background:#173e32;color:#d9e9df;font-size:12px;font-weight:600;line-height:17px;
 }
+/* [v1164] 四步向导：一步一屏，只有当前步骤的参数卡可见；
+   字号必须自带 !important，否则会被全站 button{font-size:13px!important} 顶回 13px。 */
+.t-stepnav{
+  display:grid;grid-template-columns:repeat(4,1fr);flex:none;gap:0;
+  padding:0;background:#f4f7f5;border-bottom:1px solid #cfd8d2;
+}
+.t-stepnav button{
+  min-width:0;min-height:27px;padding:4px 2px;border:0;border-right:1px solid #d9e2dc;
+  background:transparent;color:#52625b;font-size:10.5px!important;line-height:1.25;
+  font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.t-stepnav button:last-child{border-right:0}
+.t-stepnav button:hover{background:#e9f1ec;color:#1c6b4f}
+.t-stepnav button.on{background:#2d604b;color:#fff;font-weight:600}
+.t-side>[data-mtn-step][hidden]{display:none!important}
+.t-zone-param-row{border-bottom:1px dashed #e3e9e5;padding:6px 10px}
+.t-zone-param-row .t-zp-head{display:flex;align-items:center;gap:6px;color:#334155;font-size:11px}
+.t-zone-param-row .t-zp-head b{color:#1c6b4f}
+.t-zone-param-row select{max-width:100%;height:22px;padding:1px 4px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px}
+.t-zone-param-row .t-zp-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
+.t-zone-param-row .t-zp-fields[hidden]{display:none!important}
+.t-zone-param-row label{display:flex;flex-direction:column;gap:1px;color:#64748b;font-size:10px}
+.t-zone-param-row input{width:100%;min-width:0;height:22px;padding:1px 4px;border:1px solid #cbd5e1;font-size:11px}
 .t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
 .t-side>details.t-fold.t-card:last-child{border-bottom:0}
 body.t-page .t-side>details.t-fold>summary{

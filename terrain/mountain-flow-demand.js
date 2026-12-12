@@ -53,21 +53,47 @@
     }
     return { ok: true, groups: next };
   }
-  function calculate(zones, agronomy, groups) {
+  /* [v1164 用户拍板「每区可选灌溉方式」] zoneParams 是按 zoneId 索引的逐区参数：
+       {mode:'drip', tapeSpacingM, emitterSpacingM, emitterFlowLh}
+       {mode:'sprinkler', spacingM, headFlowM3h, layout:'square'|'tri'}
+     老草稿没有 zoneParams ⇒ 完全退回原来的全局 agronomy（滴灌）口径，行为逐字节不变。 */
+  function calculate(zones, agronomy, groups, zoneParams) {
     if (!Geometry || typeof Geometry.areaM2 !== 'function') return { ok: false, error: 'geometry-unavailable' };
     if (!Array.isArray(zones) || !zones.length) return { ok: false, error: 'zones-missing' };
     agronomy = agronomy || {};
-    var tape = agronomy.tapeSpacingM, emitter = agronomy.emitterSpacingM, flow = agronomy.emitterFlowLh;
-    if (!positive(tape) || !positive(emitter) || !positive(flow)) return { ok: false, error: 'design-inputs-missing' };
+    var globalDripReady = positive(agronomy.tapeSpacingM) && positive(agronomy.emitterSpacingM) && positive(agronomy.emitterFlowLh);
     var byZone = Object.create(null), zoneFlows = [];
     for (var i = 0; i < zones.length; i++) {
       var zone = zones[i], area = zone && Geometry.areaM2(zone.polygon);
       if (!zone || typeof zone.id !== 'string' || !zone.id || byZone[zone.id] || !positive(area))
         return { ok: false, error: 'invalid-zone' };
-      var demand = area / tape / emitter * flow / 1000;
-      if (!positive(demand)) return { ok: false, error: 'invalid-flow' };
+      var zp = zoneParams && typeof zoneParams === 'object' ? zoneParams[zone.id] : null;
+      var mode = zp && (zp.mode === 'sprinkler' || zp.mode === 'drip') ? zp.mode : 'drip';
+      var demand, detail;
+      if (mode === 'sprinkler') {
+        var spacing = zp.spacingM, headFlow = zp.headFlowM3h, layout = zp.layout === 'tri' ? 'tri' : 'square';
+        if (!positive(spacing) || !positive(headFlow)) return { ok: false, error: 'zone-params-missing', zoneId: zone.id, mode: mode };
+        /* 正方形 S²；正三角形 0.866·S²（与 terrain-core.sprinklerEstimate 的布置口径一致）。 */
+        var headArea = (layout === 'tri' ? 0.8660254037844386 : 1) * spacing * spacing;
+        demand = area / headArea * headFlow;
+        detail = { mode: mode, spacingM: spacing, headFlowM3h: headFlow, layout: layout, headAreaM2: headArea, headCount: area / headArea };
+      } else {
+        var tape = zp ? zp.tapeSpacingM : agronomy.tapeSpacingM;
+        var emitter = zp ? zp.emitterSpacingM : agronomy.emitterSpacingM;
+        var flowLh = zp ? zp.emitterFlowLh : agronomy.emitterFlowLh;
+        if (!positive(tape) || !positive(emitter) || !positive(flowLh)) {
+          return { ok: false, error: zp ? 'zone-params-missing' : 'design-inputs-missing', zoneId: zone.id, mode: mode };
+        }
+        demand = area / tape / emitter * flowLh / 1000;
+        detail = { mode: mode, tapeSpacingM: tape, emitterSpacingM: emitter, emitterFlowLh: flowLh };
+      }
+      if (!positive(demand)) return { ok: false, error: 'invalid-flow', zoneId: zone.id };
       byZone[zone.id] = demand;
-      zoneFlows.push({ zoneId: zone.id, areaM2: area, flowM3h: demand });
+      zoneFlows.push(Object.assign({ zoneId: zone.id, areaM2: area, flowM3h: demand }, detail));
+    }
+    if (!globalDripReady && !(zoneParams && Object.keys(zoneParams).length)) {
+      /* 兼容旧调用：全无逐区参数且全局未填时，错误码保持原样。 */
+      return { ok: false, error: 'design-inputs-missing' };
     }
     if (groups != null && !Array.isArray(groups)) return { ok: false, error: 'invalid-group' };
     var groupFlows = [], assigned = Object.create(null), groupIds = Object.create(null);
