@@ -68,7 +68,11 @@ test('② 两张面板都按选择器接管，且默认收起', () => {
 
 test('③ 标签态跟 hidden 走（MutationObserver），且互斥要同步刷标签', () => {
   assert.ok(/new MutationObserver/.test(js), '必须监听面板 hidden 变化：面板也会被别处开关（选中总管自动弹、点 ×）');
-  assert.ok(/attributeFilter:\s*\['hidden'\]/.test(js), '只监听 hidden 属性即可（面板内部刷新不改它）');
+  /* [v1159 口径移交] 原来只盯 hidden 就够（面板内部刷新不改 hidden）；
+     现在标签表现还要跟「有没有数据」走（比选明细的 is-empty 弱化态），
+     所以属性白名单扩到三个 —— 只盯 hidden 会让比选完成后标签停在弱化态。 */
+  assert.ok(/attributeFilter:\s*\['hidden',\s*'data-ry-has-data',\s*'data-ry-has-trunk'\]/.test(js),
+    '要盯 hidden + 两个数据标记（标签弱化态 / 可用态都跟着它们变）');
   const closeOther = (() => {
     const i = js.indexOf('function closeOther(');
     assert.ok(i >= 0, '缺 closeOther');

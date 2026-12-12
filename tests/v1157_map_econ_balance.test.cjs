@@ -138,12 +138,22 @@ test('⑧ 明细抽屉：右缘第三张卡排在「总管参数」下面，收�
   const iEcon = drawer.indexOf("key: 'econ'");
   assert.ok(iTrunk > 0 && iEcon > iTrunk, '「比选明细」必须登记在「总管参数」之后（右缘标签顺序）');
   assert.match(drawer, /sel: '#mapEconDetailPanel'/, '明细面板选择器要与宿主建的 id 一致');
-  /* 没算出明细时不许硬弹空面板（与「未选中总管」同一套提示机制） */
-  assert.match(drawer, /def\.key === 'econ' && panel\.getAttribute\('data-ry-has-data'\) !== '1'/,
-    '未比选时必须拦下并用气泡提示，而不是弹一张空表');
-  assert.match(drawer, /先点地图左栏「比选」/, '提示文案要说清去哪点');
-  /* 面板内容会变高变矮 ⇒ 展开态重锚 */
-  assert.match(drawer, /reanchor: function \(key\)/, '要让宿主在内容变化后重新贴回右缘');
+  /* [v1159 用户实测「怎么这个面板无法打开」] 未比选时**必须能打开**——
+     空态是一张稳定的提示卡（写着去哪点 + 一个「去点『比选』」按钮），不是拒绝展开。
+     拦下只会让用户看到「点了没反应」：比选明细的空态不会像 trunk 那样被宿主立刻 hide，
+     所以这里不需要 trunk 那道守卫。 */
+  assert.doesNotMatch(drawer, /def\.key === 'econ' && panel\.getAttribute\('data-ry-has-data'\) !== '1'/,
+    '未比选时不许拦下标签（否则用户点开没反应，只会看到闪一下）');
+  /* 标签的弱化态由 data-ry-has-data 驱动，用户能一眼看出「还没算」 */
+  assert.match(drawer, /tab\.classList\.toggle\('is-empty', panel\.getAttribute\('data-ry-has-data'\) !== '1'\)/,
+    '空数据时标签要有 is-empty 弱化态');
+  /* observer 只盯 hidden 的话，比选完成后标签表现不会跟着变 */
+  assert.match(drawer, /attributeFilter: \['hidden', 'data-ry-has-data', 'data-ry-has-trunk'\]/,
+    'MutationObserver 还要盯 data-ry-has-data（比选完成后标签要脱离弱化态）');
+  assert.match(drawer, /reanchor: function \(key\) \{[\s\S]{0,220}?sync\(d\);/,
+    'reanchor 收起态也要 sync（否则标签弱化态停在旧值）');
+  /* 面板内容会变高变矮 ⇒ 展开态重锚（收起态不许动位置，免得下次展开前先闪一帧） */
+  assert.match(drawer, /if \(!p\.hidden\) anchor\(p, d\);/, '只在展开态重锚位置');
 
   /* 宿主：面板默认收起、挂在 .map-wrap、空提示 + 有数据才置 1 */
   assert.match(demo, /function ensureDetail\(\)/, '缺明细面板的创建函数');
@@ -151,7 +161,11 @@ test('⑧ 明细抽屉：右缘第三张卡排在「总管参数」下面，收�
   assert.match(demo, /el\.hidden = true;/, '面板必须默认收起（与图层/总管参数一致）');
   assert.match(demo, /setAttribute\('data-ry-has-data', '0'\)/, '初始必须标记「没有数据」');
   assert.match(demo, /setAttribute\('data-ry-has-data', '1'\)/, '算出推荐后要标记「有数据」');
-  assert.match(demo, /先点左侧「比选」/, '空面板要给可执行的提示');
+  assert.match(demo, /先点左栏「比选」/, '空面板要给可执行的提示（说清去哪点）');
+  /* 空态不是死胡同：卡里直接给一个能点的入口，点了把左栏主按钮滚进视野并高亮 */
+  assert.match(demo, /id="mapEconJump"/, '空态卡要给「去点『比选』」入口按钮');
+  assert.match(demo, /scrollIntoView\(\{ block: 'center', behavior: 'smooth' \}\)/, '入口按钮要滚到左栏比选按钮');
+  assert.match(demo, /classList\.add\('is-flash'\)/, '入口按钮要闪一下主按钮，让人知道点哪');
   /* 表格列：逐区流量/扬程/三段损失 —— 左栏放不下才挪到抽屉，列不许缩水 */
   ['<th>区</th>', '<th>流量</th>', '<th>扬程</th>', '<th>总损</th>', '<th>总管</th>', '<th>主管</th>', '<th>支管</th>']
     .forEach((th) => assert.ok(demo.includes(th), '明细表缺列：' + th));

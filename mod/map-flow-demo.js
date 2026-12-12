@@ -1742,6 +1742,20 @@
       detail = el;
       return el;
     }
+    /* 空态里的「去点『比选』」：左栏那块在地图页底部（可能不在视口内），
+       直接 scrollIntoView + 短暂高亮主按钮，比让用户自己在左栏翻找靠谱。 */
+    function bindJump(el) {
+      var btn = el.querySelector('.ep-jump');
+      if (!btn || btn.__jumpBound) return;
+      btn.__jumpBound = true;
+      btn.addEventListener('click', function () {
+        var runBtn = document.getElementById('mapEconRun');
+        if (!runBtn) return;
+        try { runBtn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+        runBtn.classList.add('is-flash');
+        setTimeout(function () { runBtn.classList.remove('is-flash'); }, 1600);
+      });
+    }
     function esc(v) {
       return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
@@ -1752,10 +1766,12 @@
       if (!body) return;
       var zones = (result && result.ok && Array.isArray(result.perZone)) ? result.perZone : null;
       if (!zones || !zones.length) {
-        body.innerHTML = '<div class="ep-empty">先点左侧「比选」——算完把推荐组合的逐区流量 / 扬程 / 三段损失列在这里。</div>';
+        body.innerHTML = '<div class="ep-empty">还没有明细。先点左栏「比选」，算完把推荐组合的逐区流量 / 扬程 / 三段损失列在这里。</div>' +
+          '<div class="ep-actions"><button type="button" class="ep-jump" id="mapEconJump">去点「比选」</button></div>';
         el.setAttribute('data-ry-has-data', '0');
         var t0 = el.querySelector('.ep-title');
         if (t0) t0.textContent = '比选明细';
+        bindJump(el);
         return;
       }
       var best = result.best || {};
@@ -1996,7 +2012,15 @@
       '.ry-econ-panel .ep-tbl th:first-child,.ry-econ-panel .ep-tbl td:first-child{text-align:left}' +
       '.ry-econ-panel .ep-tbl td{border-top:1px solid #e2e8f0;padding:3px 0;text-align:right;color:#0f172a;white-space:nowrap}' +
       '.ry-econ-panel .ep-tbl tr.is-worst td{color:#b45309;font-weight:600}' +
-      '.ry-econ-panel .ep-empty{padding:6px 0;color:#94a3b8}';
+      '.ry-econ-panel .ep-empty{padding:6px 0;color:#64748b;line-height:1.6}' +
+      '.ry-econ-panel .ep-actions{margin-top:6px}' +
+      '.ry-econ-panel .ep-jump{height:24px;padding:0 10px;border:1px solid #cbd8d0;background:#fff;color:#2c4a3d;font-family:inherit;font-size:11px!important;line-height:1;cursor:pointer}' +
+      '.ry-econ-panel .ep-jump:hover{border-color:#39795b;background:#f2f8f4;color:#085041}' +
+      /* 「还没算过」的标签弱化一档（点得开，但一眼看出里面是空的） */
+      '#onlineMapSection .ry-map-rail-tab.is-empty{color:#94a3b8;border-color:#e2e8f0;background:#f8fafc}' +
+      '#onlineMapSection .ry-map-rail-tab.is-empty:hover{color:#244b39;background:#f2f8f4}' +
+      /* 点「去点『比选』」时主按钮闪一下，视线能落上去 */
+      '.map-econ .map-head-cap-row button.is-flash{border-color:#f59e0b;background:#fffbeb;color:#92400e}';
     document.head.appendChild(st);
   }
 

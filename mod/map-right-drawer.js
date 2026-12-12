@@ -137,6 +137,13 @@
     var open = !panel.hidden;
     tab.classList.toggle('open', open);
     tab.setAttribute('aria-expanded', String(open));
+    /* 「还没算过」的标签弱化一档（只在比选明细这张卡上）：用户不必点开就知道
+       这张卡现在是空的；比选完 renderDetail 置 data-ry-has-data=1，标签随即恢复。
+       宿主改的是属性，属性变化不在本文件的 MutationObserver 监听范围内
+       （只盯 hidden），所以这里在 sync 时顺带读一次，并在宿主填充后由 reanchor 触发。 */
+    if (def.key === 'econ') {
+      tab.classList.toggle('is-empty', panel.getAttribute('data-ry-has-data') !== '1');
+    }
     if (open) {
       anchor(panel, def);
       closeOther(def.key);
@@ -152,11 +159,11 @@
       flash(railTab(def.key), '先在地图上点选一条总管，再打开参数面板');
       return;
     }
-    if (def.key === 'econ' && panel.getAttribute('data-ry-has-data') !== '1') {
-      /* 同上：还没比选过就没有明细，硬弹一张空表比不弹更让人迷惑 */
-      flash(railTab(def.key), '先点地图左栏「比选」，再打开明细面板');
-      return;
-    }
+    /* [v1159 用户实测「这个面板无法打开」] 这里**不能**学 trunk 那样拦下：
+       trunk 的空态会被宿主立刻 hide（弹出来闪一下就没），所以必须先拦住；
+       而比选明细的空态是一张**稳定的提示卡**（写着「先点左侧「比选」」+ 去比选按钮），
+       拦下只会让用户看到「点了没反应」（实测现场：hidden 仍 true、只闪 1.8s 黄框，
+       而提示文案还藏在 hover 才出现的 title 里）。⇒ 允许展开，把下一步写在卡里。 */
     anchor(panel, def);        /* 先摆位再显示，避免在旧位置闪一帧 */
     closeOther(def.key);
     panel.hidden = false;
@@ -173,8 +180,11 @@
     panel.hidden = true;
     /* 面板自身的显隐只改 hidden 属性，不需要监听 style/class（面板内部刷新不会改 hidden） */
     if (window.MutationObserver) {
+      /* 除了 hidden，还要盯「有没有数据 / 有没有选中总管」这类宿主写的属性：
+         标签的弱化态（比选明细的 is-empty）与 trunk 的守卫都读它们，
+         只盯 hidden 的话比选完成后标签要等下一次开合才变样。 */
       var mo = new MutationObserver(function () { sync(def); });
-      mo.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+      mo.observe(panel, { attributes: true, attributeFilter: ['hidden', 'data-ry-has-data', 'data-ry-has-trunk'] });
       panel.__ryRailMO = mo;
     }
     sync(def);
@@ -219,7 +229,9 @@
        收起态不碰位置，免得下次展开前先闪一帧。 */
     reanchor: function (key) {
       var d = byKey(key), p = d && findPanel(d);
-      if (p && !p.hidden) { anchor(p, d); sync(d); }
+      if (!p) return;
+      if (!p.hidden) anchor(p, d);   /* 展开态才动位置 */
+      sync(d);                       /* 收起态也要刷标签表现（is-empty / has-data） */
     },
     isOpen: function (key) { var d = byKey(key); if (!d) return false; var p = findPanel(d); return !!(p && !p.hidden); },
     state: function () {
