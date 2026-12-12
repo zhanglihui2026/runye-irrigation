@@ -103,9 +103,11 @@ ok('材料零重复计：阀门节点 fittings 恒空 → bom() 不受影响', (
     { valveKey: 'valve-main-1', pid: 'main-1', atM: 4 },
   ]);
   const b = RyTlNodes.bom();
-  assert.deepStrictEqual(b, { tee: 0, valve: 0, elbow45: 0, elbow90: 0, reducer: 0 }, '阀门节点不得贡献配件工程量'); /* [v1143 口径移交] FITS 增 reducer */
+  /* [v1163 口径移交] FITS 增 cross；零值集合随配件清单走，阀门节点仍不得贡献工程量。 */
+  const zero = Object.fromEntries(RyTlNodes.FITS.map(f => [f.k, 0]));
+  assert.deepStrictEqual(b, zero, '阀门节点不得贡献配件工程量');
   RyTlNodes.setFittings(RyTlNodes.list().find(n => !n.autoValve) ? RyTlNodes.list().find(n => !n.autoValve).id : 'N-99', {});
-  assert.deepStrictEqual(RyTlNodes.bom(), { tee: 0, valve: 0, elbow45: 0, elbow90: 0, reducer: 0 }); /* [v1143 口径移交] */
+  assert.deepStrictEqual(RyTlNodes.bom(), zero);
 });
 
 RyTlNodes.reset();

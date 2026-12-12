@@ -184,7 +184,7 @@ function matPriceVal(key, od) {
   if (f !== null && f !== undefined && f !== '') return f;
   if (od > 0 && RyMaterialAudit.pipeKey(key)) return tlPipePriceByOd(od);
   var base=key.split('-spec-')[0];if(base!==key)return matPriceVal(base);
-  var legacy=/^(nodeFit-(?:tee|valve|elbow45|elbow90|reducer))-/.exec(key);if(legacy&&matTbl.priceF&&matTbl.priceF[legacy[1]]!=null)return matTbl.priceF[legacy[1]];
+  var legacy=/^(nodeFit-(?:tee|cross|valve|elbow45|elbow90|reducer))-/.exec(key);if(legacy&&matTbl.priceF&&matTbl.priceF[legacy[1]]!=null)return matTbl.priceF[legacy[1]];
   return materialPrices[key] || '';
 }
 function matEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

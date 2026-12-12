@@ -104,7 +104,8 @@ const dvx = i09.indexOf("else if (role === 'main' && Math.abs(Number(nd.atM)||0)
 ok(rdx >= 0 && dvx > rdx, 'D11 显式变径分支在派生兜底之前');
 has(i09, "ndBump('reducer', '变径（节点）', 'Ø ' + hostOd + ' mm', f.reducer);", 'D11 显式变径计数');
 has(i09, 'fittings:(node.fittings&&typeof node.fittings===\'object\'&&!Array.isArray(node.fittings))?JSON.parse(JSON.stringify(node.fittings)):null', 'D12 发布快照透传 fittings');
-has(om, "FITS_ORDER=[['tee','三通'],['valve','阀门'],['elbow45','45°弯头'],['elbow90','90°弯头'],['reducer','变径']", 'D12 地图提示配件摘要');
+/* [v1163 口径移交] FITS_ORDER 增四通，位置与 tl-nodes FITS 一致（三通之后）。 */
+has(om, "FITS_ORDER=[['tee','三通'],['cross','四通'],['valve','阀门'],['elbow45','45°弯头'],['elbow90','90°弯头'],['reducer','变径']", 'D12 地图提示配件摘要');
 
 console.log('E. 需求 D 主管编辑');
 ok(/class="pp-btn pp-btn-main-draw" data-mode="manualMain"/.test(idxHtml), 'E13 手绘主管按钮专属类');

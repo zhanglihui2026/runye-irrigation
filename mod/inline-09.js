@@ -940,7 +940,9 @@ function render() {
           if (ps.indexOf('branch-') === 0) return rrMat.branchPipe.od;
           return null;
         };
-        var ndBuckets = {}, ndOrder = ['tee', 'valve', 'elbow45', 'elbow90', 'reducer'];
+        /* [v1163] 四通进节点配件材料行：规格沿用三通口径（支管用上游主管径 × 本管径），
+           与三通并列输出「四通（节点）」行；不进水力、不参与演示连通。 */
+        var ndBuckets = {}, ndOrder = ['tee', 'cross', 'valve', 'elbow45', 'elbow90', 'reducer'];
         var ndBump = function (k, name, spec, qty) {
           var key = k + '|' + spec;
           if (!ndBuckets[key]) ndBuckets[key] = { k: k, name: name, spec: spec, qty: 0 };
@@ -953,8 +955,11 @@ function render() {
           var ps = String(nd.pid);
           var role = ps === 'front' ? 'front' : (ps.indexOf('main-') === 0 ? 'main' : (ps.indexOf('branch-') === 0 ? 'branch' : ''));
           var f = nd.fittings || {};
-          var nT = f.tee || 0, nV = f.valve || 0, n45 = f.elbow45 || 0, n90 = f.elbow90 || 0;
-          if (nT > 0) ndBump('tee', '三通（节点）', role === 'branch' ? ('Ø ' + ((ndCals&&ndCals['main-'+ps.slice(7)])||rrMat.mainPipe.od) + ' × Ø ' + hostOd + ' mm') : ('Ø ' + rrMat.frontPipe.od + ' × Ø ' + hostOd + ' mm'), nT);
+          var nT = f.tee || 0, nX = f.cross || 0, nV = f.valve || 0, n45 = f.elbow45 || 0, n90 = f.elbow90 || 0;
+          var branchSpec = 'Ø ' + ((ndCals&&ndCals['main-'+ps.slice(7)])||rrMat.mainPipe.od) + ' × Ø ' + hostOd + ' mm';
+          var frontSpec = 'Ø ' + rrMat.frontPipe.od + ' × Ø ' + hostOd + ' mm';
+          if (nT > 0) ndBump('tee', '三通（节点）', role === 'branch' ? branchSpec : frontSpec, nT);
+          if (nX > 0) ndBump('cross', '四通（节点）', role === 'branch' ? branchSpec : frontSpec, nX);
           if (nV > 0) ndBump('valve', '阀门（节点）', 'Ø ' + hostOd + ' mm', nV);
           if (n45 > 0) ndBump('elbow45', '45°弯头（节点）', 'Ø ' + hostOd + ' mm', n45);
           if (n90 > 0) ndBump('elbow90', '90°弯头（节点）', 'Ø ' + hostOd + ' mm', n90);

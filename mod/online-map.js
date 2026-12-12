@@ -203,12 +203,14 @@
   var reservoirPlaceMode=false;
   var nodePlaceMode=false;
   /* [v1143 需求② 用户确认「理解对，就这样做」] 节点下拉配件类型：
-     null = 普通节点（原行为）；'tee'/'elbow90'/'elbow45'/'valve'/'reducer' = 插入带该
-     配件标记的节点（RyTlNodes.addAt 第三参预置 fittings，材料清单/面板/工程量自动涵盖）。 */
+     null = 普通节点（原行为）；'tee'/'cross'/'elbow90'/'elbow45'/'valve'/'reducer' = 插入带该
+     配件标记的节点（RyTlNodes.addAt 第三参预置 fittings，材料清单/面板/工程量自动涵盖）。
+     [v1163] 新增 'cross'（四通）：同样只作工程量标记，不参与水力/演示连通。 */
   var nodePlaceFit=null;
   var NODE_FIT_OPTIONS=[
     {k:null,     label:'节点',       hint:'普通施工节点，不带配件标记'},
     {k:'tee',    label:'三通',       hint:'插入带三通标记的节点（材料清单计入「三通（节点）」）'},
+    {k:'cross',  label:'四通',       hint:'插入带四通标记的节点（材料清单计入「四通（节点）」）'},
     {k:'elbow90',label:'弯头（90°）',hint:'插入带 90°弯头标记的节点'},
     {k:'elbow45',label:'45°弯头',    hint:'插入带 45°弯头标记的节点'},
     {k:'valve',  label:'阀门',       hint:'插入带阀门标记的节点'},
@@ -1289,7 +1291,7 @@
     return {id:node.id,pid:best.pid,atM:Number(node.atM),name:A.pipeName?A.pipeName(best.pid):best.pid};
   }
 
-  /* [v1143 需求②] 节点按钮下拉菜单：节点 / 三通 / 弯头（90°）/ 45°弯头 / 阀门 / 变径。
+  /* [v1143 需求②] 节点按钮下拉菜单：节点 / 三通 / 四通 / 弯头（90°）/ 45°弯头 / 阀门 / 变径。
      fixed 定位（.mdt-group 是透明排版盒、无定位上下文）；document 级点击关闭
      （Leaflet 地图 click 也会冒泡到 document ⇒ 点地图同样收起）。 */
   var nodeFitMenu=null;
@@ -1374,7 +1376,7 @@
         /* [v1143 需求②] 提示带配件摘要（fittings 随 v1143 发布快照透传；旧快照无字段
            ⇒ 摘要空串，行为不变）。键名顺序与 tl-nodes FITS 一致。 */
         label:(function(){
-          var ft=n.fittings,FITS_ORDER=[['tee','三通'],['valve','阀门'],['elbow45','45°弯头'],['elbow90','90°弯头'],['reducer','变径']],parts=[];
+          var ft=n.fittings,FITS_ORDER=[['tee','三通'],['cross','四通'],['valve','阀门'],['elbow45','45°弯头'],['elbow90','90°弯头'],['reducer','变径']],parts=[];
           if(ft&&typeof ft==='object'&&!Array.isArray(ft)){
             FITS_ORDER.forEach(function(p){ var c=Number(ft[p[0]])||0; if(c>0)parts.push(p[1]+'×'+c); });
           }
@@ -1854,7 +1856,7 @@
   var reservoirBtn=document.getElementById('btnPlaceReservoir');
   if(reservoirBtn)reservoirBtn.onclick=function(){setReservoirPlaceMode(!reservoirPlaceMode);};
   var nodeBtn=document.getElementById('btnPlaceNode');
-  /* [v1143 需求②] 点按钮=弹下拉菜单（节点/三通/弯头90°/45°弯头/阀门/变径）；
+  /* [v1143 需求②] 点按钮=弹下拉菜单（节点/三通/四通/弯头90°/45°弯头/阀门/变径）；
      放置中再点按钮=退出（原「再点一次退出」语义保留）。stopPropagation 防 document
      级关闭监听把刚弹出的菜单立即收掉。 */
   if(nodeBtn)nodeBtn.onclick=function(ev){

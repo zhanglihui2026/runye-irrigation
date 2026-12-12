@@ -74,8 +74,11 @@
    if(!nd||!nd.pid||nodeHidden(nd))return;
    var host=od(nd.pid);if(host==null)return;
    var ps=String(nd.pid),role=ps==='front'?'front':(ps.indexOf('main-')===0?'main':(ps.indexOf('branch-')===0?'branch':''));
-   var f=nd.fittings||{},nT=f.tee||0,nV=f.valve||0,n45=f.elbow45||0,n90=f.elbow90||0;
-   if(nT>0)add('tee','三通（节点）',role==='branch'?('Ø '+((c['main-'+ps.slice(7)])||(r.mainPipe&&r.mainPipe.od))+' × Ø '+host+' mm'):('Ø '+((r.frontPipe&&r.frontPipe.od)||host)+' × Ø '+host+' mm'),nT);
+   var f=nd.fittings||{},nT=f.tee||0,nX=f.cross||0,nV=f.valve||0,n45=f.elbow45||0,n90=f.elbow90||0;
+   var teeSpec=role==='branch'?('Ø '+((c['main-'+ps.slice(7)])||(r.mainPipe&&r.mainPipe.od))+' × Ø '+host+' mm'):('Ø '+((r.frontPipe&&r.frontPipe.od)||host)+' × Ø '+host+' mm');
+   if(nT>0)add('tee','三通（节点）',teeSpec,nT);
+   /* [v1163] 四通是材料表第二真源，必须与 inline-09 同步：同样吃 fittings.cross 显式计数。 */
+   if(nX>0)add('cross','四通（节点）',teeSpec,nX);
    if(nV>0)add('valve','阀门（节点）','Ø '+host+' mm',nV);
    if(n45>0)add('elbow45','45°弯头（节点）','Ø '+host+' mm',n45);
    if(n90>0)add('elbow90','90°弯头（节点）','Ø '+host+' mm',n90);

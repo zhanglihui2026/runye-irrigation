@@ -5,9 +5,10 @@
  *           我点击两个节点之后，可以将两个节点连起来。」
  *
  * 设计：
- * · 数据（本模块）：nodes=[{id,pid,atM,fittings:{tee,valve,elbow45,elbow90,reducer},autoValve?,valveKey?}]；
+ * · 数据（本模块）：nodes=[{id,pid,atM,fittings:{tee,cross,valve,elbow45,elbow90,reducer},autoValve?,valveKey?}]；
  *   [v1143 需求②] fittings 增 reducer（变径）键：在线地图节点下拉可插入带该标记的节点，
  *   面板勾选/工程量 bom()/材料清单「变径（节点）」行随 FITS 遍历自动涵盖；
+ *   [v1163] fittings 增 cross（四通）键：与三通同级，勾选/数量/工程量汇总随 FITS 自动涵盖；
  *   links=[{id,a,b,pid}]（a/b=节点 id，连线只在同一根管道上的两节点间）。
  *   localStorage runye_tlNodes_v1 独立键 —— 不动 AE 红线（不进水力计算）；
  *   几何签名同 AE 口径（frontPipe/mainPipes/branchPipes/valves/poly JSON），签名不符不恢复。
@@ -15,7 +16,7 @@
  *   本模块只存数据 + 弹面板。节点 atM 沿有效几何（改长后超出管长 → 显示贴末端，数据不洗）。
  * · 面板：点节点弹出 —— 四种配件勾选×数量（改动即存）、设为连接起点（点第二个节点自动连接，2026-09-28）、
  *   连线列表（可删）、删除节点、全部节点配件工程量汇总（bomText，供外部统计取用）。
- * · 工程量：RyTlNodes.bom() → {tee,valve,elbow45,elbow90} 数量合计；linkStats() → 连线段
+ * · 工程量：RyTlNodes.bom() → {tee,cross,valve,elbow45,elbow90,reducer} 数量合计；linkStats() → 连线段
  *   [{id,pid,name,len}]（len=|atA-atB| 沿管弧长，改长后按有效几何）；bomText() 拼一句话汇总。
  * ===================================================================== */
 (function (global) {
@@ -26,6 +27,9 @@
   var PID_RE = /^(front|main-\d+|branch-\d+)$/;
   var FITS = [
     { k: 'tee', label: '三通' },
+    /* [v1163] 用户要求「节点点击右键除了三通阀门这些配件以外，还要增加四通」。
+       四通只做工程量标记（与水力无关，同三通/弯头），不参与演示连通判定。 */
+    { k: 'cross', label: '四通' },
     { k: 'valve', label: '阀门' },
     { k: 'elbow45', label: '45°弯头' },
     { k: 'elbow90', label: '90°弯头' },
