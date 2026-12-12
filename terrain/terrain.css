@@ -531,6 +531,11 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
   overflow-wrap:anywhere;white-space:pre-line;
 }
 #mtnStatus{flex:none;margin-left:12px;font-size:11px;color:#52675d}
+/* [v1166] 拦截提示醒目化：v1164「画多边形分区」被报「一点反应都没有」——
+   没建园区/没选分区时按钮不进模式，唯一反馈就是这行 11px 小字。
+   现在状态栏与目标按钮（如 #mtnInitSite「当前地块设为园区」）短暂闪光。 */
+#mtnStatus.is-flash{color:#1d7a4f;font-weight:700}
+.t-side .t-btn.is-flash{outline:2px solid #76d2a4;outline-offset:-2px;background:#e6f2ec}
 .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
 .t-mountain-vertex{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:grab;touch-action:none}

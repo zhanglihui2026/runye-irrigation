@@ -369,10 +369,50 @@
     return null;
   }
 
+  /* [v1166] 两环是否存在 proper 交叉（自 ringsOverlapArea 的第三路检查抽出：
+     包含型命中必须先排除真交叉，才能用洞语义重判）。 */
+  function ringsProperlyCross(a, b) {
+    for (var i = 0; i < a.length; i++) {
+      for (var j = 0; j < b.length; j++) {
+        if (crossesProperly(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return true;
+      }
+    }
+    return false;
+  }
+
+  /* [v1166] a 外环的顶点/边采样点是否有落在 b 实体面积内者（locate=='inside'
+     已含洞语义：洞内='outside'、任何环边界上='boundary'，都不算实体命中）。
+     自由画多边形切割后「新分区外环＝余区洞环」是同一条切割边界的共边形态，
+     必须判不重叠——v1164 起潜伏：包含检查先于洞检查，多边形分区永远过不了
+     validateZone，用户报「一点反应都没有」。 */
+  function ringSamplesInArea(a, b) {
+    var steps = [0, 0.25, 0.5, 0.75];
+    for (var i = 0; i < a.length; i++) {
+      var a1 = a[i], a2 = a[(i + 1) % a.length];
+      for (var j = 0; j < steps.length; j++) {
+        var t = steps[j];
+        var q = t === 0 ? a1 : [a1[0] + (a2[0] - a1[0]) * t, a1[1] + (a2[1] - a1[1]) * t];
+        if (locate(q, b) === 'inside') return true;
+      }
+    }
+    return false;
+  }
+
   /* 两个多边形的内部重叠（洞不是实体，洞区域被对方占住才算重叠） */
   function polygonOverlap(a, b) {
     var probe = ringsOverlapArea(a.outer, b.outer);
-    if (probe) return probe;
+    if (probe) {
+      /* [v1166] 包含型命中（无 proper 交叉）必须按洞语义重判：
+         旧逻辑顶点落在对方外环内就直接判重叠——切割后三角形整体落在余区
+         外环内（实际在洞里）被误报 interior-overlap。
+         ①有 proper 交叉 ⇒ 正面积交集，真重叠；
+         ②任一方有采样点落在对方实体面积 ⇒ 真重叠（含「大环套小环」的
+           既有正确行为：被套方采样点落在套方实体面积即重叠）；
+         ③否则（整块住在对方洞里 / 与洞共边贴合）不算重叠。 */
+      if (ringsProperlyCross(a.outer, b.outer)) return probe;
+      if (ringSamplesInArea(a.outer, b) || ringSamplesInArea(b.outer, a)) return probe;
+      probe = null;
+    }
     for (var i = 0; i < a.holes.length; i++) {
       probe = ringsOverlapArea(a.holes[i], b.outer);
       if (probe) return probe;

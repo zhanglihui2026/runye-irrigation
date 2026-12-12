@@ -886,6 +886,20 @@
   function mountainStatus(text) {
     var el = $('mtnStatus'); if (el) el.textContent = text;
   }
+  /* [v1166] 拦截类提示不能只写 11px 状态栏小字——v1164「画多边形分区」被用户报
+     「一点反应都没有」：没建园区/没选分区时按钮不进模式，唯一反馈是底部一行
+     小字，根本注意不到。闪光状态栏 / 目标按钮，让用户看见下一步该点哪。 */
+  function mountainFlashStatus() {
+    var el = $('mtnStatus'); if (!el) return;
+    el.classList.add('is-flash');
+    setTimeout(function () { el.classList.remove('is-flash'); }, 2400);
+  }
+  function mountainFlashBtn(id) {
+    var b = $(id); if (!b) return;
+    if (b.scrollIntoView) { try { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { b.scrollIntoView(); } catch (e2) {} } }
+    b.classList.add('is-flash');
+    setTimeout(function () { b.classList.remove('is-flash'); }, 2400);
+  }
   function mountainSyncFlowInputs() {
     var agronomy = state.mountain && state.mountain.operation && state.mountain.operation.agronomy || {};
     [['mtnTapeSpacing', 'tapeSpacingM'], ['mtnEmitterSpacing', 'emitterSpacingM'], ['mtnEmitterFlow', 'emitterFlowLh']].forEach(function (item) {
@@ -1980,8 +1994,24 @@
       mountainStatus(mountainMode === 'split' ? '折线分区：在目标分区内按住左键画线，松开后提交校验' : '已退出折线分区');
     });
     if ($('mtnPolygonMode')) $('mtnPolygonMode').addEventListener('click', function () {
-      if (!state.mountain.site || !state.mountain.zones.length) { mountainStatus('请先用当前地块建立园区'); return; }
-      if (!state.mountain.selectedZoneId) { mountainStatus('先点击一个分区作为划分目标'); return; }
+      if (!state.mountain.site || !state.mountain.zones.length) {
+        mountainStatus('画多边形分区前：先点「当前地块设为园区」，把地图传来的地块变成园区与初始分区');
+        mountainFlashBtn('mtnInitSite');
+        return;
+      }
+      /* [v1166] 建立园区后只生成 1 个初始分区且不自动选中，用户不知道还要先点一下
+         地块才能画——单分区自动选中；多分区才要求显式点选（一次只在一个分区内画）。 */
+      var selId = state.mountain.selectedZoneId;
+      if (!selId || !state.mountain.zones.some(function (z) { return z.id === selId; })) {
+        if (state.mountain.zones.length === 1) {
+          state.mountain.selectedZoneId = state.mountain.zones[0].id;
+          mountainSyncGroupInput();
+        } else {
+          mountainStatus('先在画布上点击一个分区作为划分目标，再画多边形分区');
+          mountainFlashStatus();
+          return;
+        }
+      }
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'polygon' ? 'select' : 'polygon';
       ['mtnRoadMode','mtnSplitMode','mtnPolygonMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) {
@@ -2050,7 +2080,12 @@
     $('mtnRedo').addEventListener('click', function () { mountainUndoRedo(mountainRedo, mountainUndo, '重做'); });
     var svg = $('tCanvas');
     svg.addEventListener('pointerdown', function (e) {
-      if (mountainCut || mountainPolygon || mountainRoad || mountainPipe || mountainVertexDrag) return;
+      if (mountainCut || mountainRoad || mountainPipe || mountainVertexDrag) return;
+      /* [v1166] 多边形是「逐点点击」：mountainPolygon 激活时 pointerdown 必须继续
+         落到 polygon 分支加下一个顶点——旧守卫把第二次点击拦死，画完第一个点就
+         永远加不上第二个点（用户报「一点反应都没有」的真凶；v1164 探针只验了
+         按钮接线没验真实画图，漏网）。 */
+      if (mountainPolygon && mountainMode !== 'polygon') return;
       if (mountainMode === 'merge') {
         var mergeTarget = e.target.closest && e.target.closest('[data-mtn-zone]');
         if (!mergeTarget) return;
@@ -2182,7 +2217,7 @@
       if (mountainMode === 'polygon') {
         var zEl = e.target.closest && e.target.closest('[data-mtn-zone]');
         var targetId = zEl ? zEl.getAttribute('data-mtn-zone') : state.mountain.selectedZoneId;
-        if (!targetId) { mountainStatus('先点击一个分区作为划分目标'); return; }
+        if (!targetId) { mountainStatus('先点击一个分区作为划分目标'); mountainFlashStatus(); return; }
         if (mountainPolygon && mountainPolygon.zoneId !== targetId) {
           mountainStatus('一次只能在一个分区内画多边形，请先完成或按 Esc 取消'); return;
         }
