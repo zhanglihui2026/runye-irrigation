@@ -214,6 +214,27 @@ body.t-page.t-col-resizing .t-stage,
 .t-btn.danger:hover { background: var(--u-err-bg); }
 .t-btn:disabled { opacity: .45; cursor: not-allowed; }
 .t-btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+
+/* [v1162 用户实测 2026-12-12]「山地规划左侧面板的文字格式不对……比如说计算分区流量
+   设置组别这些按钮，怎么能比其他文字大呢，那是不对的，看起来不整体。」
+   实测：本栏正文（.t-sprow label / .t-spgroup / 结果区 / summary）都是 11px，
+   而这些按钮是 13px —— 因为它们只有一条 font-size:11px（无 !important），
+   被 runye-typography.css 的 `button{font-size:13px!important}` 顶回去了。
+   口径对齐「分区与管路」左栏（那里按钮就是 11px / 最小高 26px）：
+   .t-btncol 已有专门规则（v535 时期），这里把 .t-btnrow 与零散 .t-btn 一起补齐，
+   整栏按钮与正文同号，不再有「按钮比字大一号」的断层。 */
+body.t-page .t-side .t-btn,
+#terrainSection .t-side .t-btn,
+body.t-page .t-side .t-btnrow .t-btn,
+#terrainSection .t-side .t-btnrow .t-btn{
+  font-size: 11px !important;
+  min-height: 26px;
+  padding: 4px 10px;
+  line-height: 1.35;
+}
+/* 左栏卡片标题(small)与分组条已经是 11/10px：按钮不许比它们更醒目 */
+body.t-page .t-side .t-btnrow .t-btn:disabled,
+#terrainSection .t-side .t-btnrow .t-btn:disabled{ opacity: .45; }
 /* [v308 2026-10-08 用户要求] 山地喷灌设计按钮行：估算/恢复默认/轮灌演示三钮一行对齐
    （窄栏 272px 时 wrap 下三钮内容总宽 ~241px 超 cardbody 可用 ~228px，轮灌演示被挤到第二行；
    实测最宽钮「▶ 轮灌演示」文本 93px，故不做三等分——改为 nowrap + 缩 gap/padding 压总需求
