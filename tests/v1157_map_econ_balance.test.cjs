@@ -35,15 +35,24 @@ test('① 装载：经济比选模块早于 inline-09，且进 Service Worker CO
   assert.ok(read('sw.js').includes('"mod/econ-balance.js"'), '未进 sw.js CORE（离线会 404）');
 });
 
-test('② 界面：演示条里的比选入口/应用/结果区，结果按行展示', () => {
+test('② 界面：比选块已被 v1161 整块下线，左栏只剩「管径 → 反推扬程」', () => {
   const html = read('index.html');
-  const bar = sliceFrom(html, 'id="mapDemoBar"', 'id="mtnTlsStatus"') || sliceFrom(html, 'id="mapDemoBar"', '</details>');
-  assert.match(bar, /id="mapEconRun"/, '缺比选按钮');
-  assert.match(bar, /id="mapEconApply"[^>]*disabled/, '应用按钮必须初始禁用（没结果不能点）');
-  assert.match(bar, /id="mapEconResult"/, '缺结果区');
-  assert.match(bar, /管径经济比选/, '缺分区标题');
-  assert.match(read('mod/map-flow-demo.js'), /#mapEconResult\{[^}]*white-space:pre-line/,
-    '结果区需要 pre-line 才能分行展示推荐/备选/节省');
+  const bar = sliceFrom(html, 'id="mapDemoBar"', '</details>') || '';
+  /* [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」：
+     入口 / 应用 / 结果区三样必须一起消失 —— 只要剩一个 id，界面就会「复活一半」
+     （按钮在但结果区没了、或结果区在但按钮点了没反应），比彻底删掉更让人困惑。 */
+  assert.doesNotMatch(bar, /id="mapEconRun"/, '比选按钮必须已下线');
+  assert.doesNotMatch(bar, /id="mapEconApply"/, '「应用推荐」必须已下线');
+  assert.doesNotMatch(bar, /id="mapEconResult"/, '比选结果区必须已下线');
+  /* 注释里允许提历史（追溯用），但不许再有**用户看得见**的「经济比选」字样 */
+  assert.doesNotMatch(bar, />\s*经济比选/, '比选标题必须已下线（可见文本）');
+  /* 反推那块必须在位，且结果区支持分行（档位 / 最低 / 超速各占一行） */
+  assert.match(bar, /id="mapOdProbeRun"/, '缺「反推扬程」按钮');
+  assert.match(bar, /id="mapOdProbeResult"/, '缺反推结果区');
+  assert.match(read('mod/map-flow-demo.js'), /#mapOdProbeResult\{[^}]*white-space:pre-line/,
+    '反推结果区需要 pre-line 才能分行');
+  assert.doesNotMatch(read('mod/map-flow-demo.js'), /getElementById\('mapEconRun'\)/,
+    'JS 里不许再引用已下线的比选按钮');
 });
 
 test('③ 数据源与钱：逐组走演示同源路径，组合与年费走 RyEconBalance', () => {
@@ -71,7 +80,8 @@ test('③ 数据源与钱：逐组走演示同源路径，组合与年费走 RyE
   /* 「扬程损失小」必须有数：lossM 取自同一次组级计算的 totalLoss（最不利组），不另算 */
   assert.match(body, /var loss = Number\(x\.totalLoss\)/, '管损必须吃组结果的 totalLoss（同一套引擎）');
   assert.match(body, /lossM: ev\.loss/, '行里要带管损字段供界面并排展示');
-  assert.match(read('mod/map-flow-demo.js'), /（管损 ' \+ row\.lossM\.toFixed\(1\)/, '推荐行要并排写出「扬程（管损 X m）」，损失小才看得见');
+  /* [v1161] 比选推荐行随 UI 下线；反推结果行仍必须并排写出「扬程（管损 X m）」 */
+  assert.match(read('mod/map-flow-demo.js'), /（管损 ' \+ b\.lossM\.toFixed\(1\)/, '结果行要并排写出「扬程（管损 X m）」，损失小才看得见');
 });
 
 test('④ 诚实：路径缺失的组合不进榜并点名分区；试算阶段绝不写库', () => {
@@ -102,16 +112,17 @@ test('⑤ 应用：总管带修订校验、主管支管批量写、后验流速�
   assert.match(body, /RyMapFlowDemo\.refresh/, '成功后要刷新轮灌演示');
 });
 
-test('⑥ 界面接线：比选与应用都走同一份 groups，应用结果要报改了几处', () => {
+test('⑥ 界面接线：反推与应用走同一份 groups，应用结果要报改了几处', () => {
   const demo = read('mod/map-flow-demo.js');
   assert.match(demo, /function demoGroups\(d\)/, '分组口径必须抽成共用函数');
-  assert.match(demo, /function setupEcon\(\)/, '缺比选面板初始化');
-  assert.match(demo, /window\.tlEconBalanceAdvice\(demoGroups\(d\)\)/, '比选必须用同一份 groups');
+  assert.match(demo, /function setupEcon\(\)/, '缺反推面板初始化');
+  assert.match(demo, /window\.tlEconBalanceAdvice\(demoGroups\(d\), opts\)/, '反推必须用同一份 groups');
   assert.match(demo, /window\.tlApplyEconCombo\(advice, target\)/, '应用必须走引擎侧函数');
-  assert.match(demo, /setupEcon\(\);\s*\n\s*var onMap/, 'refresh 里必须初始化比选面板');
+  assert.match(demo, /setupEcon\(\);\s*\n\s*var onMap/, 'refresh 里必须初始化反推面板');
   assert.match(demo, /（改了 ' \+ res\.changes\.length \+ ' 处口径）/, '应用回执要报变更处数');
-  assert.match(demo, /缺路径未参评/, '有组合未参评时必须在界面上说明（缺路径）');
-  assert.match(demo, /超 ' \+ cap \+ ' 未参评/, '流速超限被剔除的组合也要说清剔了几组');
+  /* [v1161] 比选下线：它的两句「参评/未参评」文案必须一起消失（下线要覆盖生成/渲染/文案） */
+  assert.doesNotMatch(demo, /缺路径未参评/, '比选文案必须已下线');
+  assert.doesNotMatch(demo, /超 ' \+ cap \+ ' 未参评/, '比选文案必须已下线');
 });
 
 test('⑦ 可行性：流速超限先出榜、全不可行才扩上档、口径层级违规要点名', () => {
@@ -130,9 +141,10 @@ test('⑦ 可行性：流速超限先出榜、全不可行才扩上档、口径�
   assert.match(body, /widened = true;/, '扩过档要留痕，界面才能说明');
   /* 层级违规：当前口径 主>总 时它压根不在候选集里，必须点名而不是静默无比较 */
   assert.match(body, /designOrderViolation/, '必须标记当前口径违反「支≤主≤总」');
+  /* [v1161] 比选那两句文案随 UI 一起下线；反推侧用「不在本次档位内（或违反 支≤主≤总）」点名 */
   const demo = read('mod/map-flow-demo.js');
-  assert.match(demo, /违反「支 ≤ 主 ≤ 总」，不作比较基准/, '界面要点名层级违规');
-  assert.match(demo, /已把上档扩到 6 档重算/, '界面要说清扩过档');
+  assert.match(demo, /不在本次档位内（或违反 支≤主≤总）/, '界面要点名层级违规');
+  assert.doesNotMatch(demo, /已把上档扩到 6 档重算/, '比选文案必须已下线（反推不扩档）');
 });
 
 test('⑧ 明细抽屉：右缘第三张卡排在「总管参数」下面，收起态由标签条开合', () => {
@@ -166,15 +178,19 @@ test('⑧ 明细抽屉：右缘第三张卡排在「总管参数」下面，收�
   assert.match(demo, /el\.hidden = true;/, '面板必须默认收起（与图层/总管参数一致）');
   assert.match(demo, /setAttribute\('data-ry-has-data', '0'\)/, '初始必须标记「没有数据」');
   assert.match(demo, /setAttribute\('data-ry-has-data', '1'\)/, '算出推荐后要标记「有数据」');
-  assert.match(demo, /先点左栏「比选」/, '空面板要给可执行的提示（说清去哪点）');
+  /* [v1161] 比选下线：空态只剩「去点『反推扬程』」这一条指引 */
+  assert.match(demo, /先点左栏「反推扬程」/, '空面板要给可执行的提示（说清去哪点）');
   /* 空态不是死胡同：卡里直接给一个能点的入口，点了把左栏主按钮滚进视野并高亮 */
-  assert.match(demo, /id="mapEconJump"/, '空态卡要给「去点『比选』」入口按钮');
-  assert.match(demo, /scrollIntoView\(\{ block: 'center', behavior: 'smooth' \}\)/, '入口按钮要滚到左栏比选按钮');
+  assert.match(demo, /id="mapEconJump"/, '空态卡要给「去点『反推扬程』」入口按钮');
+  assert.match(demo, /scrollIntoView\(\{ block: 'center', behavior: 'smooth' \}\)/, '入口按钮要滚到左栏反推按钮');
   assert.match(demo, /classList\.add\('is-flash'\)/, '入口按钮要闪一下主按钮，让人知道点哪');
   /* 表格列：逐区流量/扬程/三段损失 —— 左栏放不下才挪到抽屉，列不许缩水 */
-  ['<th>区</th>', '<th>流量</th>', '<th>扬程</th>', '<th>总损</th>', '<th>总管</th>', '<th>主管</th>', '<th>支管</th>']
+  /* [v1161] 表从「逐区」换成「逐组（一行一个口径）」：列也换，但一格不许少 ——
+     扬程与总损必须并排（总损 ≠ 扬程，两个数混成一个就是误导）。 */
+  ['<th>口径</th>', '<th>扬程</th>', '<th>总损</th>', '<th>总/主流速</th>', '<th>kW</th>']
     .forEach((th) => assert.ok(demo.includes(th), '明细表缺列：' + th));
-  assert.match(demo, /class="is-worst"/, '最不利区要标出来');
+  assert.match(demo, /class="is-fast"/, '超 2 m/s 的组合要标出来');
+  assert.match(demo, /class="is-design"/, '当前图面口径那一行要标出来');
   assert.match(demo, /renderDetail\(result\);/, '比选成功后必须刷新明细');
   assert.match(demo, /renderDetail\(null\);/, '比选失败/首次进入要把明细清成提示态');
   assert.match(demo, /querySelector\('\.ep-close'\)/, '缺关闭按钮接线');

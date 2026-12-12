@@ -2377,19 +2377,9 @@
           </div>
           <div id="mapOdProbeResult" aria-live="polite">填候选口径（逗号分隔）→ 逐组算实际扬程；改口径可反复算</div>
         </div>
-        <!-- [v1157 用户 2026-12-11] 管径经济比选：把轮灌演示同源的逐区扬程/流量、按总管/主管/支管
-             三档口径组合各算一遍，用「管材÷折旧年限 + 年电费」求年均最低，并把扬程/流速/损失
-             一并列出，用来找「管道经济 + 扬程损失小」的施工平衡点。
-             [v1160] 降为参考：钱受管材单价（PE / PVC）影响，用户明说「意义不大」，
-             施工依据是上面那块的扬程反推。 -->
-        <div class="map-econ">
-          <div class="map-head-cap-row">
-            <span class="map-econ-title">经济比选（参考）</span>
-            <button id="mapEconRun" type="button" title="按当前分区（轮灌演示同源路径）枚举 总管/主管/支管 三档口径组合，按年均总成本排序">比选</button>
-            <button id="mapEconApply" type="button" disabled title="把推荐的这一组口径写回图面（手绘总管同时写入地块库，带修订校验；失败全量回滚）">应用推荐</button>
-          </div>
-          <div id="mapEconResult" aria-live="polite">按年均总成本（管材折旧 + 电费）在总管/主管/支管三档里找平衡点</div>
-        </div>
+        <!-- [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」——
+             整块下线（比选按钮 / 应用推荐 / 结果区）。判据只剩扬程反推：
+             口径由你定，扬程由水力算，钱不再参与排序。 -->
       </div>
     </details>
 

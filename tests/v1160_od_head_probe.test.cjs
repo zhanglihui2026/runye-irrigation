@@ -131,7 +131,9 @@ test('⑦ 界面：三档输入 + 反推 + 应用 + 组合表（一行一个口�
   assert.ok(page.includes('id="mapOdProbeRun"'), '缺「反推扬程」按钮');
   assert.ok(page.includes('id="mapOdProbeApply"'), '缺「应用这组」按钮');
   assert.match(page, /管径 → 反推扬程/, '块标题要写清是「口径定扬程」');
-  assert.match(page, /经济比选（参考）/, '经济比选必须降为参考（用户明说意义不大）');
+  /* [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」——整块下线 */
+  assert.doesNotMatch(page, /id="mapEconRun"/, '比选入口必须已下线');
+  assert.doesNotMatch(page, />\s*经济比选/, '比选标题必须已下线（可见文本）');
 
   assert.match(demo, /function setupOdProbe|probeRun\.addEventListener/, '缺反推按钮接线');
   assert.match(demo, /window\.tlEconBalanceAdvice\(demoGroups\(d\), opts\)/, '反推必须走同一份 groups');

@@ -3288,7 +3288,18 @@ window.tlApplyEconCombo = function (advice, combo) {
     var from = Number(advice.baseCalibers[pid] || advice.design[tier] || 0);
     if (to > 0 && to !== from) changes.push({ pid: pid, tier: tier, from: from, to: to });
   });
-  if (!changes.length) return { ok: false, reason: '这一组与当前管径相同，无需应用' };
+  /* [v1161 用户实测]「管径反推面板打开之后 选择一个管径之后点击应用，动画演示面板应该切换，
+     现在不切换」。实测点的那行恰好等于当前图面口径（蓝行），旧逻辑在
+     changes.length === 0 时直接 return「这一组与当前管径相同，无需应用」⇒ 水泵与演示
+     一个都没重算 ⇒ 用户看到的就是「点了没反应」。口径没变 ≠ 什么都不用做：
+     仍要按当前口径重算扬程/流速并刷新演示卡（库里可能被别处改过，重算正好校准）。 */
+  if (!changes.length) {
+    if (typeof window.tlPumpUpdateRun === 'function') { try { window.tlPumpUpdateRun(); } catch (eSamePump) { } }
+    if (window.RyMapFlowDemo && window.RyMapFlowDemo.refresh) {
+      try { window.RyMapFlowDemo.refresh(); } catch (eSameDemo) { }
+    }
+    return { ok: true, unchanged: true, changes: [] };
+  }
   var trunkChange = changes.filter(function (c) { return c.pid === 'front'; })[0];
   /* 只有「地图上有已保存的手绘总管」才走地块库写入（实物管线，要过修订校验）。
      没有手绘总管时，总管口径由设计侧 tlManualCals.front 承担 —— 演示与设计同一口径，
@@ -3351,6 +3362,26 @@ window.tlApplyEconCombo = function (advice, combo) {
     tlBuildPipeOverride();
     return { ok: false, reason: '应用后校验未通过（各组扬程或总管/主管流速不合格），已全部回滚' };
   }
+  /* [v1161] 应用成功后把基线同步到现场：geometryKey / areasKey 没变（几何没动），
+     但手绘总管的 revision 已经 +1、各 pid 的 from 也变了。不同步的话，用户
+     「这行点用、那行点用」连着比时，第二次会被修订校验误判成「手绘总管已变化，
+     请重新比选」——那正是本面板的核心用法（反复改口径看扬程）。
+     同步后第二次的 changes 由「新基线 vs 新目标」算，不会重复报「改了 6 处」。 */
+  function syncAdviceBaseline() {
+    if (advice.baseCalibers) {
+      changes.forEach(function (c) { advice.baseCalibers[c.pid] = c.to; });
+    }
+    if (trunkIsStored) {
+      var nowTrunk = tlMapTrunkLen();
+      if (nowTrunk && nowTrunk.plotId === advice.trunkPlotId && isFinite(Number(nowTrunk.revision))) {
+        advice.trunkRevision = Number(nowTrunk.revision);
+      }
+    }
+    if (advice.design) {
+      changes.forEach(function (c) { advice.design[c.tier] = c.to; });
+    }
+  }
+  syncAdviceBaseline();
   if (typeof window.tlPumpUpdateRun === 'function') window.tlPumpUpdateRun();
   if (window.RyMapFlowDemo && window.RyMapFlowDemo.refresh) window.RyMapFlowDemo.refresh();
   return { ok: true, changes: changes };

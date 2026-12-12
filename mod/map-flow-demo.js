@@ -1708,19 +1708,18 @@
      应用 = tlApplyEconCombo（总管写地块库、主管/支管写图面口径，后验不过整笔回滚）。
      ★口径分工写在界面上：这里是「钱驱动」，扬程上限那条是「扬程约束驱动」。 */
   function setupEcon() {
-    var run = document.getElementById('mapEconRun');
-    var apply = document.getElementById('mapEconApply');
-    var output = document.getElementById('mapEconResult');
-    /* [v1160] 反推扬程那一块（主功能）：三档口径输入 + 反推按钮 + 应用。
-       与比选共用同一张明细卡、同一套应用链路（tlApplyEconCombo 带后验与整笔回滚）。 */
+    /* [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」——
+       比选那块 UI（比选按钮 / 应用推荐 / 结果区）整块下线，左栏与右缘只剩
+       「管径 → 反推扬程」。mod/econ-balance.js 的钱口径与 tlEconBalanceAdvice 的
+       annual 排序仍保留（纯计算、单测锁着），但已没有界面入口，也不再参与任何决策。 */
     var probeRun = document.getElementById('mapOdProbeRun');
     var probeApply = document.getElementById('mapOdProbeApply');
     var probeOut = document.getElementById('mapOdProbeResult');
     var inFront = document.getElementById('mapOdFront');
     var inMain = document.getElementById('mapOdMain');
     var inBranch = document.getElementById('mapOdBranch');
-    if (!run || !apply || !output || run.__econBound) return;
-    run.__econBound = true;
+    if (!probeRun || probeRun.__econBound) return;
+    probeRun.__econBound = true;
     var advice = null, chosen = null, busy = false;
     /* ── 比选明细（右缘抽屉第三张卡，与「图层」「总管参数」同一套用法）────────────
        为什么不做成左栏展开：左栏只有 ≈200px，7 列数字挤进去必然折行；右缘抽屉本来就是
@@ -1766,7 +1765,7 @@
       if (!btn || btn.__jumpBound) return;
       btn.__jumpBound = true;
       btn.addEventListener('click', function () {
-        var runBtn = document.getElementById('mapOdProbeRun') || document.getElementById('mapEconRun');
+        var runBtn = document.getElementById('mapOdProbeRun');
         if (!runBtn) return;
         try { runBtn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
         runBtn.classList.add('is-flash');
@@ -1782,10 +1781,9 @@
       var body = el.querySelector('.ep-body');
       if (!body) return;
       var f = function (v, d) { return isFinite(v) ? Number(v).toFixed(d) : '—'; };
-      /* [v1160] 两种表：反推扬程（orderBy='head'）→ 一行一个**口径组合**；
-         比选 → 一行一个**区**（推荐组合的逐区明细）。同一张卡、同一套抽屉语义。 */
+      /* [v1160] 反推扬程（orderBy='head'）→ 一行一个**口径组合**。
+         [v1161] 比选下线后这已是唯一一种表；非反推结果一律走下面的空态。 */
       var byHead = !!(result && result.ok && result.orderBy === 'head');
-      var zones = (result && result.ok && Array.isArray(result.perZone)) ? result.perZone : null;
       if (byHead) {
         var list = Array.isArray(result.rows) ? result.rows : [];
         var bestRow = result.best || list[0] || {};
@@ -1828,8 +1826,9 @@
         try { if (window.RyMapRightDrawer && window.RyMapRightDrawer.reanchor) window.RyMapRightDrawer.reanchor('econ'); } catch (eRe1) { }
         return;
       }
-      if (!zones || !zones.length) {
-        body.innerHTML = '<div class="ep-empty">还没有明细。先点左栏「比选」或「反推扬程」，算完把逐区 / 逐组的流量、扬程、三段损失列在这里。</div>' +
+      /* [v1161] 比选下线后只剩组合表：非反推结果（含 renderDetail(null)）一律走空态。 */
+      if (!byHead) {
+        body.innerHTML = '<div class="ep-empty">还没有明细。先点左栏「反推扬程」，算完把逐组的口径 / 扬程 / 总损 / 流速列在这里。</div>' +
           '<div class="ep-actions"><button type="button" class="ep-jump" id="mapEconJump">去点「反推扬程」</button></div>';
         el.setAttribute('data-ry-has-data', '0');
         var t0 = el.querySelector('.ep-title');
@@ -1837,119 +1836,31 @@
         bindJump(el);
         return;
       }
-      var best = result.best || {};
-      var rows = zones.slice().sort(function (a, b) { return (b.head || 0) - (a.head || 0); });
-      var worst = rows[0] || null;
-      var f = function (v, d) { return isFinite(v) ? Number(v).toFixed(d) : '—'; };
-      var html = '<div class="ep-sum">推荐 Ø' + best.front + '/Ø' + best.main + '/Ø' + best.branch +
-        ' · 扬程 ' + f(best.head, 1) + ' m' + (best.lossM == null ? '' : '（管损 ' + f(best.lossM, 1) + ' m）') +
-        ' · ' + f(best.kw, 2) + ' kW · 年均 ' + money(best.annual) + ' 元</div>' +
-        '<div class="ep-sub">逐区按该轮灌组的实际合流流量算；最不利区抬到橙色。单位：流量 m³/h，长度 m。</div>' +
-        '<table class="ep-tbl"><thead><tr><th>区</th><th>流量</th><th>扬程</th><th>总损</th><th>总管</th><th>主管</th><th>支管</th></tr></thead><tbody>';
-      rows.forEach(function (z) {
-        var isWorst = worst && z.zi === worst.zi;
-        html += '<tr' + (isWorst ? ' class="is-worst"' : '') + '><td>' + (Number(z.zi) + 1) + ' 区</td>' +
-          '<td>' + f(z.flow, 2) + '</td><td>' + f(z.head, 2) + '</td><td>' + f(z.tailLoss, 2) + '</td>' +
-          '<td>' + f(z.frontLoss, 2) + '</td><td>' + f(z.mainLoss, 2) + '</td><td>' + f(z.branchLoss, 2) + '</td></tr>';
-      });
-      html += '</tbody></table><div class="ep-sub">最不利 ' + (worst ? (Number(worst.zi) + 1) + ' 区（' + f(worst.head, 2) + ' m）' : '—') +
-        ' · 参评 ' + (result.rows || []).length + (result.total ? '/' + result.total : '') + ' 组' +
-        (result.overVelocity ? '（' + result.overVelocity + ' 组超 ' + (result.velocityCap || 2) + ' m/s 未参评）' : '') +
-        (result.widened ? ' · 已扩上档 6 档' : '') + '</div>';
-      body.innerHTML = html;
-      el.setAttribute('data-ry-has-data', '1');
-      var t = el.querySelector('.ep-title');
-      if (t) t.textContent = '逐区明细 · ' + rows.length + ' 区';
-      /* 面板尺寸变了（行数不同）⇒ 让标签条重新锚一次，避免沿用上一次的高度位置 */
-      try { if (window.RyMapRightDrawer && window.RyMapRightDrawer.reanchor) window.RyMapRightDrawer.reanchor('econ'); } catch (eRe) { }
-    }
-    function reset() {
-      advice = null; chosen = null; apply.disabled = true;
-      if (probeApply) probeApply.disabled = true;
     }
     /* 应用一组口径的唯一入口（两个按钮 + 明细表每行「用」都走这里）：
        写回图面 / 地块库、后验扬程与流速、失败整笔回滚，全在 tlApplyEconCombo 里；
-       这里只负责把回执写到**发起操作的那一块**（左栏反推 / 左栏比选），不串台。 */
+       这里只负责把回执写到发起操作的那一块（左栏反推 / 明细表某行「用」）。 */
     function applyCombo(target, out) {
       if (!advice || !advice.ok || !target || typeof window.tlApplyEconCombo !== 'function') return { ok: false };
       var res = window.tlApplyEconCombo(advice, target);
+      var odText = 'Ø' + target.front + '/Ø' + target.main + '/Ø' + target.branch;
       var text = (res && res.ok)
-        ? '已应用 Ø' + target.front + '/Ø' + target.main + '/Ø' + target.branch +
-          '（改了 ' + res.changes.length + ' 处口径）；水泵扬程与流速已按新口径重算'
+        /* [v1161 用户实测] 点的这行恰好等于当前口径时，口径没变但**仍要重算水泵与演示**
+           （演示卡是按当前口径现算的），回执必须说清「没改口径、但已重算」，
+           否则用户会以为按钮失效。 */
+        ? (res.unchanged
+          ? '当前已是 ' + odText + '，口径无需改动；水泵扬程与演示已按它重算'
+          : '已应用 ' + odText + '（改了 ' + res.changes.length + ' 处口径）；水泵扬程与流速已按新口径重算')
         : '未应用：' + ((res && res.reason) || '应用失败');
-      if (out) out.textContent = text; else output.textContent = text;
-      reset();
+      if (out) out.textContent = text;
+      /* [v1161] 应用成功后**不清 advice**：口径变了但图面几何/分区面积没变 ⇒ 同一份榜单
+         仍有效，用户实际就是「这行点用、那行点用」连着比。重新反推时由 renderProbe 覆盖。
+         （旧实现把 advice 置空，点第二行会静默什么都不做。） */
+      chosen = (res && res.ok) ? target : chosen;
+      if (probeApply) probeApply.disabled = !(advice && advice.ok);
       return res;
     }
-    function pct(v) { return (isFinite(v) ? v : 0).toFixed(1) + '%'; }
-    function money(v) { return isFinite(v) ? String(Math.round(v)) : '—'; }
-    /* 「扬程损失小」要看得见：head 是需压头，lossM 是管内沿程+局部损失（同一次计算），
-       两者并排写出来，选大管径省下来的那几米才有个数。 */
-    function lineOf(row) {
-      return 'Ø' + row.front + '/Ø' + row.main + '/Ø' + row.branch +
-        ' · 扬程 ' + row.head.toFixed(1) + ' m' +
-        (row.lossM == null ? '' : '（管损 ' + row.lossM.toFixed(1) + ' m）') +
-        ' · ' + row.kw.toFixed(2) + ' kW' +
-        ' · 管材 ' + money(row.materialCost) + ' 元' +
-        ' · 年均 ' + money(row.annual) + ' 元';
-    }
-    function render(result) {
-      advice = result; chosen = (result && result.best) || null;
-      if (!result || !result.ok) {
-        output.textContent = (result && result.reason) || '比选未完成';
-        apply.disabled = true; renderDetail(null); return;
-      }
-      /* [v1157] 这块面板在地图左栏（≈200px），文案必须短：
-         一句结论 + 一句比较 + 一句流速/参评数，其余状态另起一行只在真的发生时出现。
-         可行性口径必须写在界面上，否则「为什么不是最便宜的那组」没人知道。 */
-      var cap = result.velocityCap || 2;
-      var lines = ['推荐 ' + lineOf(result.best)];
-      if (result.designRow) {
-        var saving = result.saving;
-        if (isFinite(saving) && saving > 1) {
-          lines.push('比当前 Ø' + result.design.front + '/Ø' + result.design.main + '/Ø' + result.design.branch +
-            ' 省 ' + money(saving) + ' 元/年（' + pct(result.savingPct) + '）' +
-            (result.best.materialCost <= result.designRow.materialCost ? '，管材省 ' : '，管材多 ') +
-            money(Math.abs(result.designRow.materialCost - result.best.materialCost)) + ' 元');
-        } else {
-          lines.push('当前口径已接近年均最省（差 ' + money(Math.abs(saving || 0)) + ' 元/年）');
-        }
-      } else if (result.designOrderViolation && result.design) {
-        lines.push('当前 Ø' + result.design.front + '/Ø' + result.design.main + '/Ø' + result.design.branch +
-          ' 违反「支 ≤ 主 ≤ 总」，不作比较基准');
-      } else if (result.designOverVelocity && result.designRowAll) {
-        lines.push('当前口径流速 ' + result.designRowAll.maxFrontMainV.toFixed(2) + ' m/s 已超 ' + cap + '，不参与比较');
-      }
-      var best = result.best;
-      lines.push('流速 总' + (best.velocityFront == null ? '—' : best.velocityFront.toFixed(2)) +
-        '/主' + (best.velocityMain == null ? '—' : best.velocityMain.toFixed(2)) +
-        '/支' + (best.velocityBranch == null ? '—' : best.velocityBranch.toFixed(2)) +
-        ' m/s；参评 ' + result.rows.length + (result.total ? '/' + result.total : '') + ' 组' +
-        (result.overVelocity ? '（' + result.overVelocity + ' 组超 ' + cap + ' 未参评）' : '') +
-        (result.skipped ? '（' + result.skipped + ' 组缺路径未参评）' : ''));
-      if (result.widened) lines.push('已把上档扩到 6 档重算（原窗口内无可行组）');
-      if (result.branchOverVelocity) lines.push('支管 ' + best.velocityBranch.toFixed(2) + ' m/s 超 ' + cap + '（按滴灌带口径另核）');
-      if (result.noFeasible) lines.push('★ 无可行组：加大管径档位或减少同轮分区');
-      output.textContent = lines.join('\n');
-      renderDetail(result);
-      apply.disabled = !chosen || !result.design ||
-        (chosen.front === result.design.front && chosen.main === result.design.main && chosen.branch === result.design.branch);
-    }
-    run.addEventListener('click', function () {
-      if (busy) return;
-      var d = collect();
-      if (!d || !d.total || typeof window.tlEconBalanceAdvice !== 'function') { output.textContent = '请先生成施工图并选中地块'; reset(); return; }
-      busy = true; reset();
-      output.textContent = '正在按当前管网枚举三档管径组合…';
-      setTimeout(function () {
-        var result;
-        try { result = window.tlEconBalanceAdvice(demoGroups(d)); }
-        catch (e) { result = { ok: false, reason: '计算失败：' + ((e && e.message) || e) }; }
-        busy = false;
-        render(result);
-      }, 0);
-    });
-    apply.addEventListener('click', function () { applyCombo(chosen, output); });
+    /* [v1161] 比选那块（pct/money/lineOf/render + 两个按钮）整段下线，见 index.html 注释。 */
     /* ── [v1160] 管径 → 反推扬程 ───────────────────────────────────────────────
        用户 2026-12-12：「我实际想要的就是通过管道数值反推扬程……反推完我还可以
        通过进一步改变管道直径来再次测算扬程，支管可能选 110/125/140 或 90 做实际对比。」
@@ -1987,8 +1898,6 @@
         if (probeOut) probeOut.textContent = (result && result.reason) || '反推未完成';
         return;
       }
-      /* 比选那块的「应用推荐」只服务比选结果 —— 反推后必须置灰，否则会拿旧的 chosen 去应用。 */
-      apply.disabled = true;
       if (!probeOut || !probeApply) return;
       var b = result.best;
       var tiers = result.tierLists || {};
@@ -2164,11 +2073,6 @@
       '.map-head-cap #mapHeadCapResult{margin-top:5px}' +
       /* [v1157] 管径经济比选条：与扬程上限条同一套控件口径（11px、方角、白底描边）；
          结果区是多行文本（推荐 / 备选 / 相对当前设计的节省），给 pre-line 分行。 */
-      '.map-econ{margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;color:#334155}' +
-      '.map-econ .map-econ-title{font-size:11px;font-weight:600;color:#334155;white-space:nowrap}' +
-      '.map-econ #mapEconResult{margin-top:5px;font-size:11px;line-height:1.65;color:#475569;white-space:pre-line;overflow-wrap:anywhere}' +
-      '.map-econ #mapEconResult b{color:#085041}' +
-      '.map-econ #mapEconResult .map-econ-dim{color:#94a3b8}' +
       /* [v1158] 比选明细抽屉（右缘第三张卡，与图层/总管参数同一套用法）：
          面板本体挂 .map-wrap、绝对定位右缘；标题栏吸顶、关闭按钮在右；表格紧凑 10~11px。
          不写 border-radius（全站 body *{border-radius:0!important} 会压掉）。 */
@@ -2194,7 +2098,6 @@
       '#onlineMapSection .ry-map-rail-tab.is-empty{color:#94a3b8;border-color:#e2e8f0;background:#f8fafc}' +
       '#onlineMapSection .ry-map-rail-tab.is-empty:hover{color:#244b39;background:#f2f8f4}' +
       /* 点「去点『比选』」时主按钮闪一下，视线能落上去 */
-      '.map-econ .map-head-cap-row button.is-flash{border-color:#f59e0b;background:#fffbeb;color:#92400e}' +
       /* [v1160] 管径 → 反推扬程（主功能，排在比选上面）：三行「标签 + 档位输入」，
          输入宽度自适应（左栏 ≈200px，三档逗号分隔最长如 90,110,125,140 也只占一行）。
          与比选条同一套控件口径：11px、方角、白底描边。 */
