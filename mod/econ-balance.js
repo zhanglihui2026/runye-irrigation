@@ -57,13 +57,35 @@
     return lower.concat(self, upper);
   }
 
-  /* 三档组合：先各自取候选，再按 支≤主≤总 过滤（与 tlEconPanel 的过滤条件逐条对应）。 */
+  /* [v1160] 显式档位：用户直接点名的几档（如支管 90/110/125/140），不再是「设计档 ±N」。
+     去重 + 升序 + 越界剔除，保证 combos 出来的顺序稳定（Node 单测要能锁）。 */
+  function explicitTiers(list, options) {
+    var opt = options || {};
+    var minOd = opt.minOd == null ? 0 : opt.minOd;
+    var maxOd = opt.maxOd == null ? Infinity : opt.maxOd;
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (od) {
+      var n = Number(od);
+      if (!finitePositive(n)) return;
+      if (n < minOd || n > maxOd) return;
+      if (out.indexOf(n) < 0) out.push(n);
+    });
+    return out.sort(function (a, b) { return a - b; });
+  }
+
+  /* 三档组合：先各自取候选，再按 支≤主≤总 过滤（与 tlEconPanel 的过滤条件逐条对应）。
+     [v1160] options.tiers = {front:[], main:[], branch:[]} 时改用**用户点名的档位**——
+     这是「管径 → 反推扬程」的唯一入口：口径由人定，扬程由水力算。 */
   function combos(design, series, options) {
     if (!design || !Array.isArray(series) || !series.length) return [];
     var opt = options || {};
-    var listF = tierCandidates(design.front, series, { below: opt.below, above: opt.above });
-    var listM = tierCandidates(design.main, series, { below: opt.below, above: opt.above });
-    var listB = tierCandidates(design.branch, series, { below: opt.below, above: opt.above });
+    var t = opt.tiers || null;
+    var listF = t && Array.isArray(t.front) ? explicitTiers(t.front, opt)
+      : tierCandidates(design.front, series, { below: opt.below, above: opt.above });
+    var listM = t && Array.isArray(t.main) ? explicitTiers(t.main, opt)
+      : tierCandidates(design.main, series, { below: opt.below, above: opt.above });
+    var listB = t && Array.isArray(t.branch) ? explicitTiers(t.branch, opt)
+      : tierCandidates(design.branch, series, { below: opt.below, above: opt.above });
     var out = [];
     listF.forEach(function (f) {
       listM.forEach(function (m) {
@@ -123,15 +145,28 @@
   }
 
   /* 排序与推荐：年均最低者为推荐；同时给出「相对当前设计」的节省额与百分比。
-     并列时取管材更省的一组（施工一次投入更轻），仍并列则保持输入顺序（稳定排序）。 */
+     并列时取管材更省的一组（施工一次投入更轻），仍并列则保持输入顺序（稳定排序）。
+
+     [v1160] options.orderBy = 'head' 时改按**扬程升序**排（并列取功率更小）：
+     这是「管径 → 反推扬程」的口径 —— 用户 2026-12-12「经济比选受材料价格影响，
+     我用 PE 管 PVC 管得到的结果可能都不一样，意义不大；我实际想要的就是通过管道
+     数值反推扬程」。此时不筛 annual（没配单价也要能排），也不给节省额（没有共同的
+     钱口径就不该编一个出来）。 */
   function rank(rows, options) {
     var opt = options || {};
+    var byHead = opt.orderBy === 'head';
     var design = opt.design || null;
     var list = (Array.isArray(rows) ? rows : []).filter(function (row) {
-      return row && Number.isFinite(Number(row.annual));
+      if (!row) return false;
+      return byHead ? Number.isFinite(Number(row.head)) : Number.isFinite(Number(row.annual));
     });
     if (!list.length) return { ok: false, reason: 'no-rows', rows: [], best: null, designRow: null, saving: null, savingPct: null };
     var sorted = list.slice().sort(function (a, b) {
+      if (byHead) {
+        var dh = Number(a.head) - Number(b.head);
+        if (dh !== 0) return dh;
+        return Number(a.kw || 0) - Number(b.kw || 0);
+      }
       var d = Number(a.annual) - Number(b.annual);
       if (d !== 0) return d;
       return Number(a.materialCost || 0) - Number(b.materialCost || 0);
@@ -141,7 +176,7 @@
       return row.front === design.front && row.main === design.main && row.branch === design.branch;
     })[0] || null) : null;
     var saving = null, savingPct = null;
-    if (designRow && Number.isFinite(Number(designRow.annual)) && Number(designRow.annual) > 0) {
+    if (!byHead && designRow && Number.isFinite(Number(designRow.annual)) && Number(designRow.annual) > 0) {
       saving = Number(designRow.annual) - Number(best.annual);
       savingPct = saving / Number(designRow.annual) * 100;
     }
@@ -155,8 +190,8 @@
   }
 
   return Object.freeze({
-    schema: 'runye-econ-balance', version: '0.1', DEFAULTS: DEFAULTS,
-    seriesIndex: seriesIndex, tierCandidates: tierCandidates, combos: combos,
+    schema: 'runye-econ-balance', version: '0.2', DEFAULTS: DEFAULTS,
+    seriesIndex: seriesIndex, tierCandidates: tierCandidates, explicitTiers: explicitTiers, combos: combos,
     isDesignCombo: isDesignCombo, materialCost: materialCost, annualCost: annualCost,
     rank: rank, label: label
   });

@@ -3110,8 +3110,35 @@ window.tlEconBalanceAdvice = function (groups, options) {
     var m = EB.materialCost(tierLen, combo, priceOf);
     return { materialCost: m.cost, materialByTier: m.byTier, missingLengths: m.missingLengths, missingPrices: m.missingPrices };
   }
-  var combos = EB.combos(design, CAL_SERIES, { below: opt.below == null ? 3 : opt.below, above: opt.above == null ? 2 : opt.above });
-  var maxCombos = Number(opt.maxCombos) > 0 ? Number(opt.maxCombos) : 240;
+  /* [v1160] 两个开关（默认值即 v1157 行为，不给就不变）：
+     · opt.tiers = {front:[], main:[], branch:[]} —— 口径由用户点名（「支管我可能选在
+       110 125 140 或者 90 做实际对比」），不再按设计档 ±N 机械扩展；
+     · opt.orderBy = 'head' —— 按**扬程升序**出榜，不按钱排、不按流速剔除。
+       理由（用户 2026-12-12）：「经济比选受材料价格影响，PE 管 PVC 管得到的结果可能
+       都不一样，意义不大；我实际想要的就是通过管道数值反推扬程」。 */
+  var byHead = opt.orderBy === 'head';
+  var tiers = (opt.tiers && (Array.isArray(opt.tiers.front) || Array.isArray(opt.tiers.main) || Array.isArray(opt.tiers.branch)))
+    ? opt.tiers : null;
+  var combos = EB.combos(design, CAL_SERIES, {
+    below: opt.below == null ? 3 : opt.below, above: opt.above == null ? 2 : opt.above, tiers: tiers
+  });
+  /* [v1160] 机械窗口是从「当前口径」往外取的；当前口径本身违反 支≤主≤总 时
+     （实测场景：地图手绘总管 Ø110、图面主管 Ø160），总管窗口全落在主管档**之下**
+     ⇒ 组合必然为空 ⇒ 界面只能报「分区路径都缺失」，把人看懵（真凶是层级不匹配）。
+     这里把基准口径按层级抬正（总 ≥ 主 ≥ 支）再取一次窗口；显式 tiers 不走这条
+     —— 用户点名的档要原样尊重，凑不出组合就如实报「这三档配不上」。 */
+  if (!combos.length && !tiers) {
+    var orderedDesign = {
+      front: Math.max(design.front, design.main, design.branch),
+      main: Math.max(design.main, design.branch),
+      branch: design.branch
+    };
+    combos = EB.combos(orderedDesign, CAL_SERIES, {
+      below: opt.below == null ? 3 : opt.below, above: opt.above == null ? 2 : opt.above
+    });
+  }
+  /* 用户点名的档位一个都不许丢（不按「离设计最近」截断），只有机械扩档才限量。 */
+  var maxCombos = Number(opt.maxCombos) > 0 ? Number(opt.maxCombos) : (tiers ? 1000 : 240);
   if (combos.length > maxCombos) {
     /* 超量时保留「离设计最近」的组合（按三层档位距离和排序），设计组合永远保留。 */
     function spanOf(combo) {
@@ -3159,6 +3186,8 @@ window.tlEconBalanceAdvice = function (groups, options) {
      只在**一组都不可行**时才扩，正常情况窗口不变（不影响既有"±2/3 档"口径）。
      扩过之后仍不可行 ⇒ 照实 noFeasible，仍从全量里给建议。 */
   (function () {
+    /* 按扬程反推时不扩档：用户点名的就是他要对比的那几档，扩上去会污染对比。 */
+    if (byHead) return;
     var limitAbove = (opt.above == null ? 2 : opt.above) + 4;
     var has = {};
     rows.forEach(function (row) { has[row.front + '/' + row.main + '/' + row.branch] = 1; });
@@ -3173,13 +3202,25 @@ window.tlEconBalanceAdvice = function (groups, options) {
     combos = combos.concat(extra);
   })();
   if (!rows.length) {
+    /* 空结果分两种，报错必须能归因：① 三档凑不出合规组合（用户填的档太窄/层级反了）；
+       ② 组合有了但每组都缺实际路径（要回「分区与管路」重新生成）。 */
+    if (!combos.length) {
+      return {
+        ok: false, orderBy: byHead ? 'head' : 'annual',
+        reason: '这几档凑不出「总管 ≥ 主管 ≥ 支管」的组合：把总管档调大、或把主管/支管档调小再试',
+        design: design, broken: broken, total: 0
+      };
+    }
     return { ok: false, reason: '所有组合的分区路径都缺失或为估算口径（' +
       (broken[0] && broken[0].badZones ? broken[0].badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') : '未知区') +
       '），请回「分区与管路」重新生成施工图后再比选', broken: broken };
   }
   var feasibleRows = rows.filter(function (row) { return !(Number(row.maxFrontMainV) > velCap + 1e-3); });
   var overVelocity = rows.length - feasibleRows.length;
-  var ranked = EB.rank(feasibleRows.length ? feasibleRows : rows, { design: design });
+  /* [v1160] 反推扬程时**不**按流速剔榜：用户要的是「这套口径实际要吃多少米水头」这个事实，
+     超 2 m/s 的组照样列出来（行上仍带 maxFrontMainV，界面标红即可）。比选才按钱筛。 */
+  var ranked = EB.rank(byHead ? rows : (feasibleRows.length ? feasibleRows : rows),
+    { design: design, orderBy: byHead ? 'head' : 'annual' });
   /* 当前图面口径本身超限时 designRow 会落在榜外：如实说明「它不参与比较」，
      不能退化成「当前口径已接近年均最省」（那句话会被理解成"现在挺好"）。 */
   var designRowAll = rows.filter(function (row) {
@@ -3203,6 +3244,14 @@ window.tlEconBalanceAdvice = function (groups, options) {
   }
   return {
     ok: ranked.ok, reason: ranked.ok ? '' : '没有可比较的组合',
+    /* [v1160] orderBy='head' ⇒ 反推扬程模式（systemHead = 全系统所需扬程，含提升/压力/余量/安全系数，
+       直接可比对水泵扬程；与逐区 head 同一次计算，不另算第二套）。 */
+    orderBy: byHead ? 'head' : 'annual', systemHead: ranked.best ? ranked.best.head : null,
+    tierLists: {
+      front: combos.map(function (c) { return c.front; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; }),
+      main: combos.map(function (c) { return c.main; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; }),
+      branch: combos.map(function (c) { return c.branch; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; })
+    },
     design: design, rows: ranked.rows, best: ranked.best, designRow: ranked.designRow,
     saving: ranked.saving, savingPct: ranked.savingPct, perZone: perZone,
     broken: broken, skipped: broken.length, total: combos.length,

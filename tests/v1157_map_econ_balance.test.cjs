@@ -56,9 +56,14 @@ test('③ 数据源与钱：逐组走演示同源路径，组合与年费走 RyE
   assert.match(body, /EB\.annualCost\(money\.materialCost, kw, \{ years: assum\.years, hours: assum\.hours, elecPrice: assum\.price \}\)/,
     '年均必须走 RyEconBalance.annualCost（管材÷折旧 + 电费）');
   /* [v1157 口径移交] 排序对象从「全部组合」收窄为「可行组合」（流速超限先出榜）：
-     原断言 `EB.rank(rows, ...)` 会让「推荐一个应用就被回滚的组合」这个坑悄悄回来。 */
-  assert.match(body, /EB\.rank\(feasibleRows\.length \? feasibleRows : rows, \{ design: design \}\)/,
-    '推荐必须走 RyEconBalance.rank，且只在流速可行的组合里排序');
+     原断言 `EB.rank(rows, ...)` 会让「推荐一个应用就被回滚的组合」这个坑悄悄回来。
+     [v1160 口径移交] 多了「反推扬程」模式（orderBy='head'）：那一档**不**按流速剔榜
+     —— 用户要的是「这套口径实际吃多少米水头」的事实，超速的组也要列出来（行上带流速）。
+     所以断言要说清两条分支：比选=只在可行组里排，反推=全量按扬程排。 */
+  assert.match(body, /EB\.rank\(byHead \? rows : \(feasibleRows\.length \? feasibleRows : rows\)/,
+    '推荐必须走 RyEconBalance.rank：比选只在流速可行的组合里排序');
+  assert.match(body, /orderBy: byHead \? 'head' : 'annual'/,
+    '反推扬程必须按扬程排（比选仍按年均成本排）');
   assert.match(body, /RyEconomicSettingsStore\.readAssumptions\(\)/, '经济假设必须与三级页共用 runye_tlEconAssum');
   assert.match(body, /tlPipePriceByOd\(od\)/, '管材单价必须取价目表（带覆盖层）');
   assert.match(body, /window\.RyHcCore\.power\(ev\.maxFlow, ev\.head, eff\)/, '功率必须用共享核心公式');

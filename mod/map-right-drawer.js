@@ -41,11 +41,13 @@
   var DEFS = [
     { key: 'layer', label: '图层', sel: '.rym-layer-panel', inMap: true },
     { key: 'trunk', label: '总管参数', sel: '#trunkPropPanel', inMap: false },
-    /* [v1158] 第三张卡「比选明细」：管径经济比选的逐区流量/扬程/三段损失。
+    /* [v1158] 第三张卡：最初是「比选明细」（管径经济比选的逐区流量/扬程/三段损失）。
+       [v1160] 改叫「管径反推」：这一页现在的主线是「给你点名的三档口径算实际扬程」，
+       组合表（一行一个口径）是它的主场；比选的逐区表退成同一张卡里的另一种视图。
        顺序即右缘标签顺序 ⇒ 排在「总管参数」**下面**（用户 2026-12-11 点名要的位置）。
-       面板由 mod/map-flow-demo.js 的 setupEcon() 懒创建（点「比选」后才可能有内容），
+       面板由 mod/map-flow-demo.js 的 setupEcon() 懒创建（点「反推扬程 / 比选」后才可能有内容），
        所以这里只登记选择器，attach 由 .map-wrap 的 MutationObserver 兜住。 */
-    { key: 'econ', label: '比选明细', sel: '#mapEconDetailPanel', inMap: false }
+    { key: 'econ', label: '管径反推', sel: '#mapEconDetailPanel', inMap: false }
   ];
 
   function byKey(key) {

@@ -2347,13 +2347,44 @@
           </div>
           <div id="mapHeadCapResult" aria-live="polite"></div>
         </div>
+        <!-- [v1160 用户 2026-12-12] 管径 → 反推扬程（比经济比选更重要）：口径由你定，
+             扬程由水力实测反推，改口径可反复再算。「经济比选受材料价格影响，PE 管 PVC 管
+             得到的结果可能都不一样，意义不大」；本块完全不看比选的钱数据，只走
+             tlMapGroupHydraulicsOf 的同源水力学（与轮灌演示逐区路径一致）。
+             三档输入＝你点名的候选口径（逗号分隔），组合强制 支≤主≤总。 -->
+        <div class="map-od-probe">
+          <div class="map-od-probe-title">管径 → 反推扬程</div>
+          <div class="map-od-row">
+            <label for="mapOdFront" title="总管候选口径（mm，逗号分隔；如 160,200）">总管</label>
+            <input id="mapOdFront" type="text" inputmode="numeric" placeholder="160,200"
+                   title="总管候选口径（mm）。留空＝按当前口径自动取上下相邻档；多档用逗号分隔">
+          </div>
+          <div class="map-od-row">
+            <label for="mapOdMain" title="主管候选口径（mm，逗号分隔）">主管</label>
+            <input id="mapOdMain" type="text" inputmode="numeric" placeholder="140,160"
+                   title="主管候选口径（mm）。留空＝按当前口径自动取上下相邻档；多档用逗号分隔">
+          </div>
+          <div class="map-od-row">
+            <label for="mapOdBranch" title="支管候选口径（mm，逗号分隔）">支管</label>
+            <input id="mapOdBranch" type="text" inputmode="numeric" placeholder="90,110,125,140"
+                   title="支管候选口径（mm）。留空＝按当前口径自动取上下相邻档；多档用逗号分隔">
+          </div>
+          <div class="map-head-cap-row">
+            <button id="mapOdProbeRun" type="button"
+                    title="按你填的候选口径逐组算实际扬程（与轮灌演示同一套逐区路径），按扬程从低到高排；不参与经济比选">反推扬程</button>
+            <button id="mapOdProbeApply" type="button" disabled
+                    title="把扬程最低的那组口径写回图面（手绘总管同时写入地块库，带修订校验；应用后水泵扬程按新口径重算，失败全量回滚）">应用这组</button>
+          </div>
+          <div id="mapOdProbeResult" aria-live="polite">填候选口径（逗号分隔）→ 逐组算实际扬程；改口径可反复算</div>
+        </div>
         <!-- [v1157 用户 2026-12-11] 管径经济比选：把轮灌演示同源的逐区扬程/流量、按总管/主管/支管
              三档口径组合各算一遍，用「管材÷折旧年限 + 年电费」求年均最低，并把扬程/流速/损失
              一并列出，用来找「管道经济 + 扬程损失小」的施工平衡点。
-             与上面「分区扬程上限」分工：上面按你给的扬程上限双向反推，这里按钱排。 -->
+             [v1160] 降为参考：钱受管材单价（PE / PVC）影响，用户明说「意义不大」，
+             施工依据是上面那块的扬程反推。 -->
         <div class="map-econ">
           <div class="map-head-cap-row">
-            <span class="map-econ-title">管径经济比选</span>
+            <span class="map-econ-title">经济比选（参考）</span>
             <button id="mapEconRun" type="button" title="按当前分区（轮灌演示同源路径）枚举 总管/主管/支管 三档口径组合，按年均总成本排序">比选</button>
             <button id="mapEconApply" type="button" disabled title="把推荐的这一组口径写回图面（手绘总管同时写入地块库，带修订校验；失败全量回滚）">应用推荐</button>
           </div>
