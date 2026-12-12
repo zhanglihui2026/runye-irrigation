@@ -62,6 +62,11 @@
        画框图标刻意保留顶点小圈 —— 它表达的是「点顶点围一块地」，不是「画一条线」，
        与 line（划线，两端点）区分开。 */
     pencil:    '<path d="M4.6 19.4l1.1-4.2 9.5-9.5a2.05 2.05 0 0 1 2.9 2.9l-9.5 9.5z"/><path d="M13.4 6.6l4 4"/>',
+    /* [v1165] 「主管编辑」专用图标：折线 + 顶点小圆 —— 就是编辑态里顶点手柄的样子。
+       为什么要新图标：工具轨上「手绘主管」和「主管编辑」两钮并排，原先都按
+       BY_LABEL /主管/ 落到 main（直管+箭头），并排两个同图标等于没有图标。
+       与 polygon（画框）区分：这里是「折线编辑顶点」，polygon 是「点顶点围一块地」。 */
+    mainedit:  '<path d="M4 18.6h7.4V5.4H20"/><circle cx="4" cy="18.6" r="1.5"/><circle cx="11.4" cy="18.6" r="1.5"/><circle cx="11.4" cy="5.4" r="1.5"/><circle cx="20" cy="5.4" r="1.5"/>',
     polygon:   '<path d="M12 4.6l7 5-2.7 8H7.7L4.7 9.6z"/><circle cx="12" cy="4.6" r="1.5"/><circle cx="16.2" cy="17.6" r="1.5"/>',
     check:     '<path d="M4.8 12.9l4.7 4.6L19.3 6.7"/>',
     autopipe:  '<path d="M3 16.5h6.2a3.4 3.4 0 0 0 3.4-3.4V7"/><path d="M17.6 4.2l1.2 2.7 2.7 1.2-2.7 1.2-1.2 2.7-1.2-2.7-2.7-1.2 2.7-1.2z"/>',
@@ -118,6 +123,9 @@
     ppCreatePlotGroup:'groupadd', ppFitViewBtn:'fit', ppPlotPanelToggle:'panel',
     ppRotateZones:'rotate', ppUpdatePipes:'pipenet', ppGenerate:'sheet', ppAiPlan:'autopipe', ppZoneAutoBtn:'grid',
     ppFineUp:'up', ppFineDown:'down', ppFineLeft:'left', ppFineRight:'right',
+    /* [v1165] 主管编辑按钮走精确表拿 mainedit（折线+顶点手柄），
+       不再跟「手绘主管」共用 BY_LABEL /主管/ → main 的同款图标。 */
+    ppMainEditBtn:'mainedit',
 
     tlWsFitValve:'valve', tlWsFitTee:'tee', tlWsFitElbow:'elbow', tlWsFitNode:'node',
     /* [v1152] 配件下拉入口。★ 必须在这里登记：工具栏按钮被 inline-18 写上 data-ry-icon
