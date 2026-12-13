@@ -96,8 +96,8 @@ test('⑦ 真实链路：贴边切出的两块都过 validateZone（与园区/�
   assert.ok(true);
 });
 
-test('⑧ UI 提示口径更新：贴边自动吸附写进模式提示', () => {
+test('⑧ UI 提示口径更新：贴边自动吸附写进模式提示（v1169 起文案并入 Backspace/Esc 提示）', () => {
   const ui = read('terrain/terrain-ui.js');
-  assert.ok(ui.includes('画多边形分区：在当前分区内逐点点击，双击或按 Enter 闭合；贴着地块边线画会自动吸附，画在分区外会被拒绝'),
-    '模式提示未更新贴边口径');
+  assert.ok(ui.includes('画多边形分区：在当前分区内逐点点击角点，双击/Enter/点回起点闭合，Backspace 撤销上一点，Esc 取消；贴边线会自动吸附，画在分区外会被拒绝'),
+    '模式提示未更新贴边口径（v1169 文案）');
 });

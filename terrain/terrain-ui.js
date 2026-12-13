@@ -744,10 +744,25 @@
     if (mountainPolygon && mountainPolygon.points.length) {
       var pgPts = mountainPolygon.points.slice();
       if (mountainPolygon.cursor) pgPts.push(mountainPolygon.cursor);
+      /* [v1169] 光标出界警示：当前光标点不在目标分区内 → 橡皮筋转红提前提醒，不等提交才报错。 */
+      var pgZone = state.mountain && state.mountain.zones ? state.mountain.zones.find(function (z) { return z.id === mountainPolygon.zoneId; }) : null;
+      var pgBad = !!(mountainPolygon.cursor && pgZone && MountainG && typeof MountainG.pointInPolygon === 'function'
+        && !MountainG.pointInPolygon([mountainPolygon.cursor.x, mountainPolygon.cursor.y], pgZone.polygon));
       var pgStr = pgPts.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ');
-      out.push('<polyline class="t-mountain-cut" points="' + pgStr + '"/>');
+      out.push('<polyline class="t-mountain-cut ' + (pgBad ? 't-mountain-cut-bad' : 't-mountain-cut-ok') + '" points="' + pgStr + '"/>');
       var p0 = mountainPolygon.points[0], w0 = mountainWorldPoint([p0.x, p0.y]);
-      out.push('<circle class="t-mountain-vertex" cx="' + Number(w0[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(w0[1])).toFixed(2) + '" r="3" title="点回起点闭合"/>');
+      /* [v1169] 起点圈随缩放自适应（原 r=3 世界坐标，放大后看不见、缩小后成大圆）。 */
+      var pgR = Math.max(3, (canvasView ? canvasView.w : 100) * 0.008);
+      out.push('<circle class="t-mountain-vertex" cx="' + Number(w0[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(w0[1])).toFixed(2) + '" r="' + pgR.toFixed(2) + '" title="点回起点闭合"/>');
+      /* [v1169] 实时面积预览（主线「先面积再定灌溉方式」）：画的过程中直接看到围出多大。 */
+      if (pgPts.length >= 3 && MountainG && typeof MountainG.areaM2 === 'function') {
+        var pgArea = MountainG.areaM2(pgPts.map(function (p) { return [p.x, p.y]; }));
+        if (pgArea != null && isFinite(pgArea)) {
+          var pc = pgPts[pgPts.length - 1], pwc = mountainWorldPoint([pc.x, pc.y]);
+          out.push('<text class="t-mountain-area-tip" x="' + Number(pwc[0]).toFixed(2) + '" y="' + (mountainFlip - Number(pwc[1]) - pgR * 1.6).toFixed(2)
+            + '">&#8776; ' + (pgArea / 666.67).toFixed(2) + ' 亩' + (pgBad ? ' · 出界' : '') + '</text>');
+        }
+      }
     }
     if (mountainRoad && mountainRoad.points.length > 1) {
       out.push('<polyline class="t-mountain-road-preview" points="' + mountainRoad.points.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ') + '"/>');
@@ -1996,7 +2011,7 @@
       $('mtnRoadMode').classList.toggle('on', mountainMode === 'road');
       ['mtnPolygonMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) { var b = $(id); if (b) b.classList.remove('on'); });
       drawCanvas();
-      mountainStatus(mountainMode === 'split' ? '折线分区：在目标分区内按住左键画线，松开后提交校验' : '已退出折线分区');
+      mountainStatus(mountainMode === 'split' ? '折线分区：按住左键画一条穿过分区的线，两端要画出分区边界之外，松开提交（Esc 取消）' : '已退出折线分区');
     });
     if ($('mtnPolygonMode')) $('mtnPolygonMode').addEventListener('click', function () {
       if (!state.mountain.site || !state.mountain.zones.length) {
@@ -2024,7 +2039,7 @@
       });
       drawCanvas();
       mountainStatus(mountainMode === 'polygon'
-        ? '画多边形分区：在当前分区内逐点点击，双击或按 Enter 闭合；贴着地块边线画会自动吸附，画在分区外会被拒绝'
+        ? '画多边形分区：在当前分区内逐点点击角点，双击/Enter/点回起点闭合，Backspace 撤销上一点，Esc 取消；贴边线会自动吸附，画在分区外会被拒绝'
         : '已退出多边形分区');
     });
     if ($('mtnMergeMode')) $('mtnMergeMode').addEventListener('click', function () {
@@ -2280,6 +2295,21 @@
       }
       if (mountainPolygon) {
         mountainPolygon.cursor = { x: local[0], y: local[1] };
+        /* [v1169] 状态栏实时进度：点数/面积/操作方式随手可见，不用猜怎么闭合。 */
+        var pgZoneMove = state.mountain && state.mountain.zones ? state.mountain.zones.find(function (z) { return z.id === mountainPolygon.zoneId; }) : null;
+        var pgBadMove = !!(pgZoneMove && MountainG && typeof MountainG.pointInPolygon === 'function'
+          && !MountainG.pointInPolygon([local[0], local[1]], pgZoneMove.polygon));
+        var pgN = mountainPolygon.points.length;
+        var pgMsg;
+        if (pgN >= 2 && MountainG && typeof MountainG.areaM2 === 'function') {
+          var pgA = MountainG.areaM2(mountainPolygon.points.concat([{ x: local[0], y: local[1] }]).map(function (p) { return [p.x, p.y]; }));
+          pgMsg = '多边形分区：' + pgN + ' 点 · 当前围出 ≈' + (pgA != null && isFinite(pgA) ? (pgA / 666.67).toFixed(2) + ' 亩' : '—')
+            + ' · 双击/Enter/点回起点闭合 · Backspace 撤销上一点 · Esc 取消' + (pgBadMove ? '（光标在分区外，会被拒绝）' : '');
+        } else {
+          pgMsg = '多边形分区：' + pgN + ' 点 · 继续点击下一个角点（至少 3 点才能闭合）'
+            + (pgBadMove ? '（光标在分区外，会被拒绝）' : '');
+        }
+        mountainStatus(pgMsg);
         e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
       var drawing = mountainRoad || mountainPipe || mountainCut;
@@ -2328,10 +2358,23 @@
       if (mountainCut || mountainRoad || mountainPipe) { e.preventDefault(); e.stopPropagation(); if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe(); else mountainFinishCut(); }
     });
     document.addEventListener('keydown', function (e) {
-      if (!mountainPolygon || e.key !== 'Enter') return;
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      e.preventDefault(); mountainFinishPolygon();
+      /* [v1169] Esc 取消任何绘制中的状态（此前完全没有键盘取消途径，画错只能乱画一气）。 */
+      if (e.key === 'Escape' && (mountainPolygon || mountainCut || mountainRoad || mountainPipe || mountainVertexDrag)) {
+        e.preventDefault(); mountainCancelDrawing(); return;
+      }
+      if (!mountainPolygon) return;
+      if (e.key === 'Enter') { e.preventDefault(); mountainFinishPolygon(); return; }
+      /* [v1169] Backspace/Delete 撤销上一点：画错一个点不再被迫全部重来。 */
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        if (!mountainPolygon.points.length) return;
+        mountainPolygon.points.pop();
+        var left = mountainPolygon.points.length;
+        if (!left) { mountainPolygon = null; drawCanvas(); mountainStatus('已撤完全部点，多边形分区取消'); return; }
+        drawCanvas(); mountainStatus('已撤销一个点，剩 ' + left + ' 点 · 双击/Enter/点回起点闭合 · Esc 取消');
+      }
     });
   }
 

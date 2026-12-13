@@ -546,6 +546,10 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
 .t-mountain-label{font-size:3px;font-weight:700;fill:#172b23;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
 .t-mountain-head-label{font-size:2.7px;font-weight:700;fill:#345b4b;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
 .t-mountain-cut{fill:none;stroke:#dc2626;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
+/* [v1169] 多边形橡皮筋：合法预览=绿（与分区色一致），光标出界=红（提前警示会被拒） */
+.t-mountain-cut-ok{stroke:#047857}
+.t-mountain-cut-bad{stroke:#dc2626}
+.t-mountain-area-tip{fill:#1c6b4f;font-weight:700;font-size:12px;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 .t-mountain-feature-road{fill:none;stroke:#8b5e34;stroke-width:3;stroke-dasharray:7 3;stroke-linecap:round;stroke-linejoin:round;pointer-events:stroke;cursor:pointer}
 .t-mountain-road-preview{fill:none;stroke:#7c3aed;stroke-width:2.5;stroke-dasharray:4 3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .t-mountain-pipe{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
