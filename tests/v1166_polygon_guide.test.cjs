@@ -61,9 +61,9 @@ test('⑤ ★真凶修复：多边形逐点点击不被 pointerdown 入口守卫
     '旧的全拦守卫还在 pointerdown 入口');
   assert.match(ui, /if \(mountainPolygon && mountainMode !== 'polygon'\) return;/,
     '多边形激活时的放行守卫缺失');
-  /* pointerup 保持「逐点点击、抬起不闭合」的语义 */
-  assert.match(ui, /if \(mountainPolygon\) return;\s*mountainCaptureReleasePoint\(e\);/,
-    'pointerup 不许闭合多边形（逐点点击语义）');
+  /* [v1171 口径移交] pointerup 保持「逐点点击、抬起不闭合」；折线也加入同一放行语义。 */
+  assert.match(ui, /if \(mountainPolygon \|\| mountainCut\) return;\s*mountainCaptureReleasePoint\(e\);/,
+    'pointerup 不许闭合多边形/折线（逐点点击语义）');
 });
 
 /* --- ⑥⑦⑧ 几何层行为锁：polygonOverlap 的洞语义（真实 UMD 跑 validateZone） --- */

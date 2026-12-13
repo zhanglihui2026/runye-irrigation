@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-/* v1170-cut-hint：折线切分拖画中实时反馈——「松开左键＝提交」，用户不再找不到确认键。
-   用户报「点击折线分区后一直画虚线，也没有确认键」：折线是按住拖画、松手即提交，
-   与多边形的逐点点击模式不同；补拖画中状态栏实时进度（svg + document fallback 两处）。 */
+/* v1170-cut-hint → [v1171 契约已移交]：
+   本文件原锁「折线＝拖画、松开左键提交 + 拖画中实时提示」语义。
+   v1171 用户拍板折线改成与多边形一致的「逐点点击 + 双击/Enter 提交」，旧语义整体退役。
+   本文件改为验证「旧拖画语义确已移除、新逐点语义已由 v1171 测试接管」，避免旧断言永久报红。
+   新语义的完整回归见 tests/v1171_polyline_click_edit.test.cjs。 */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
@@ -13,16 +15,15 @@ function t(name, cond) {
 }
 const ui = fs.readFileSync(path.join(R, 'terrain/terrain-ui.js'), 'utf8');
 
-const HINT = "折线切分：已画 ' + mountainCut.points.length + ' 点 · 松开左键提交（两端要画出分区边界外）· Esc 取消";
-const count = ui.split("if (mountainCut) mountainStatus('" + HINT + "')").length - 1;
-t('拖画实时提示出现两处（svg pointermove + document fallback）', count === 2);
+t('旧「松开左键提交」提示串已移除',
+  !ui.includes('松开左键提交') && !ui.includes('折线切分：已画 '));
 
-t('提示只在 mountainCut 时显示（road/pipe 不受影响）',
-  ui.includes("if (mountainCut) mountainStatus('折线切分："));
+t('旧 pointerup 末端 mountainFinishCut 提交分支已移除（逐点抬起不提交）',
+  !/else mountainFinishCut\(\);/.test(ui));
 
-/* 折线提交语义未被改动：pointerup → mountainFinishCut；dblclick 也可提交 */
-t('pointerup 仍走 mountainFinishCut（松手即提交）',
-  /if \(mountainVertexDrag\) mountainFinishVertexDrag\(\); else if \(mountainRoad\) mountainFinishRoad\(\); else if \(mountainPipe\) mountainFinishPipe\(\); else mountainFinishCut\(\);/.test(ui));
+t('新逐点语义已就位（Enter 提交、pointermove 逐点提示）——由 v1171 接管',
+  ui.includes("if (mountainCut) { e.preventDefault(); mountainFinishCut(); return; }") &&
+  ui.includes('折线分区：\' + mountainCut.points.length + \' 点'));
 
 /* 语法门 */
 let syntaxOk = true;

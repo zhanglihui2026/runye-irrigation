@@ -18,8 +18,10 @@ t('keydown 监听 Escape 且调用 mountainCancelDrawing',
   /if \(e\.key === 'Escape' && \(mountainPolygon \|\| mountainCut \|\| mountainRoad \|\| mountainPipe \|\| mountainVertexDrag\)\)/.test(ui));
 
 /* ② Backspace/Delete 撤销上一点，撤空自动取消 */
+/* [v1171 口径移交] 撤点统一用 drawingPts（多边形/折线共用），polygon/折线各自撤空文案。 */
 t('Backspace 撤点：pop + 撤空取消', /e\.key === 'Backspace' \|\| e\.key === 'Delete'/.test(ui)
-  && /mountainPolygon\.points\.pop\(\)/.test(ui) && /已撤完全部点，多边形分区取消/.test(ui));
+  && /var drawingPts = mountainPolygon \? mountainPolygon\.points : mountainCut\.points/.test(ui)
+  && /drawingPts\.pop\(\)/.test(ui) && /已撤完全部点，多边形分区取消/.test(ui));
 
 /* ③ 实时面积预览 + 出界警示（渲染层） */
 t('渲染层光标出界判定用 pointInPolygon',
@@ -36,9 +38,9 @@ t('起点圈半径随 canvasView 自适应', /pgR = Math\.max\(3, \(canvasView \
 t('状态栏实时进度：点数/面积/操作提示/出界警告',
   /当前围出 ≈'/.test(ui) && /Backspace 撤销上一点 · Esc 取消/.test(ui) && /（光标在分区外，会被拒绝）/.test(ui));
 
-/* ⑥ 模式入口提示讲清楚规则 */
-t('折线模式提示讲明「两端要画出分区边界之外」',
-  ui.includes('折线分区：按住左键画一条穿过分区的线，两端要画出分区边界之外，松开提交（Esc 取消）'));
+/* ⑥ 模式入口提示讲清楚规则（[v1172 口径移交] 先点目标再逐点画，提示同步换成新文案） */
+t('折线模式提示讲明「先点目标 + 逐点点击 + 两端穿边界闭环 + Enter/双击提交」',
+  ui.includes('折线分区：先点一下要切分的分区作为目标（这一下不落点），再逐点点击；首末点可落在分区外形成交叉闭环；双击/Enter 提交，Backspace 撤点，Esc 取消'));
 t('多边形模式提示含 Backspace/Esc',
   ui.includes('Backspace 撤销上一点，Esc 取消；贴边线会自动吸附'));
 

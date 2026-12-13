@@ -1251,6 +1251,142 @@
     return result(errors, warnings, { zones: next, changedZoneIds: changed });
   }
 
+  /* ── 顶点增删（v1171：把在线地图「⊕ 加点 / 拖到邻点合并」搬到山地分区） ──────
+     与 moveSharedVertex 共用同一套共享点口径：一处改动必须同步到所有共点分区，
+     否则相邻分区会出现 T 形缝（moveSharedVertex 的 shared-edge-without-vertex 就是拦这个）。
+     两个函数都不改入参；锁定区一律拒绝；洞顶点一律拒绝；改后逐区 validateZone + 面积守恒。 */
+
+  function cloneZonesForVertexEdit(zones) {
+    return zones.map(function (z) {
+      return Object.assign({}, z, { polygon: {
+        outer: z.polygon.outer.map(function (p) { return [p[0], p[1]]; }),
+        holes: (z.polygon.holes || []).map(function (h) { return h.map(function (p) { return [p[0], p[1]]; }); })
+      } });
+    });
+  }
+
+  /* 校验改动后的 zones：逐区 validateZone + 若原来覆盖园区则仍须覆盖（面积守恒）。 */
+  function verifyVertexEdit(zones, next, site, errors) {
+    for (var j = 0; j < next.length; j++) {
+      var checked = validateZone(next[j], { site: site, others: next.filter(function (_, n) { return n !== j; }) });
+      if (!checked.ok) { errors.push.apply(errors, checked.errors); return result(errors, [], { zones: null }); }
+      next[j] = checked.zone;
+    }
+    if (site && site.boundary) {
+      var siteArea = areaM2(site.boundary);
+      var beforeArea = zones.reduce(function (sum, z) { return sum + areaM2(z.polygon); }, 0);
+      var afterArea = next.reduce(function (sum, z) { return sum + areaM2(z.polygon); }, 0);
+      var tol = Math.max(AREA_TOL_ABS_M2, siteArea * AREA_TOL_REL);
+      if (Math.abs(beforeArea - siteArea) <= tol && Math.abs(afterArea - siteArea) > tol) {
+        push(errors, 'area-not-conserved', 'zones', { reason: 'vertex-edit-would-have-gap', beforeAreaM2: beforeArea, afterAreaM2: afterArea });
+        return result(errors, [], { zones: null });
+      }
+    }
+    return null;
+  }
+
+  /* 在 zoneId 的 outer[edgeIndex]→outer[edgeIndex+1] 之间插入 destination。
+     若这条边被相邻分区共享（两端点同坐标、含反向），对方同位置也插入，保持共享联动。 */
+  function insertSharedVertex(zones, zoneId, edgeIndex, destination, site) {
+    var errors = [], warnings = [];
+    var nextPoint = toPoint(destination);
+    if (!Array.isArray(zones) || !nextPoint) {
+      push(errors, 'invalid-vertex-insert', 'destination', { reason: 'invalid-input' });
+      return result(errors, warnings, { zones: null });
+    }
+    var target = zones.find(function (z) { return z && z.id === zoneId; });
+    var ring = target && target.polygon && target.polygon.outer;
+    if (!Array.isArray(ring) || !Number.isInteger(edgeIndex) || edgeIndex < 0 || edgeIndex >= ring.length) {
+      push(errors, 'invalid-vertex-insert', 'edgeIndex', { reason: 'missing-edge' });
+      return result(errors, warnings, { zones: null });
+    }
+    if (target.locked) { push(errors, 'zone-locked', 'zone.polygon', { zoneId: zoneId }); return result(errors, warnings, { zones: null }); }
+    var a = toPoint(ring[edgeIndex]), b = toPoint(ring[(edgeIndex + 1) % ring.length]);
+    if (!a || !b) { push(errors, 'invalid-vertex-insert', 'edgeIndex', { reason: 'invalid-endpoint' }); return result(errors, warnings, { zones: null }); }
+    /* 新点若有任一分区的洞顶点同坐标 ⇒ 破坏洞，拒绝。 */
+    for (var hi = 0; hi < zones.length; hi++) {
+      var holes = (zones[hi].polygon && zones[hi].polygon.holes) || [];
+      for (var hk = 0; hk < holes.length; hk++) {
+        for (var hp = 0; hp < holes[hk].length; hp++) {
+          if (dist(toPoint(holes[hk][hp]) || [Infinity, Infinity], nextPoint) <= 1e-6) {
+            push(errors, 'invalid-vertex-insert', 'destination', { reason: 'hole-vertex', zoneId: zones[hi].id });
+            return result(errors, warnings, { zones: null });
+          }
+        }
+      }
+    }
+    var next = cloneZonesForVertexEdit(zones);
+    var changed = [];
+    var ti = next.findIndex(function (z) { return z.id === zoneId; });
+    next[ti].polygon.outer.splice(edgeIndex + 1, 0, [nextPoint[0], nextPoint[1]]);
+    changed.push(zoneId);
+    /* 共享边联动：任何分区 outer 上一条边两端与 a/b 同坐标（含反向）⇒ 同位置插入。 */
+    for (var i = 0; i < next.length; i++) {
+      if (next[i].id === zoneId) continue;
+      var rg = next[i].polygon.outer;
+      for (var k = 0; k < rg.length; k++) {
+        var u = rg[k], v = rg[(k + 1) % rg.length];
+        var shared = (dist(u, a) <= 1e-6 && dist(v, b) <= 1e-6) || (dist(u, b) <= 1e-6 && dist(v, a) <= 1e-6);
+        if (!shared) continue;
+        if (zones[i].locked) { push(errors, 'zone-locked', 'zones[' + i + '].polygon', { zoneId: zones[i].id }); return result(errors, warnings, { zones: null }); }
+        rg.splice(k + 1, 0, [nextPoint[0], nextPoint[1]]);
+        changed.push(zones[i].id);
+        break;
+      }
+    }
+    var bad = verifyVertexEdit(zones, next, site, errors);
+    if (bad) return bad;
+    return result(errors, warnings, { zones: next, changedZoneIds: changed });
+  }
+
+  /* 删除 zoneId 的 outer[vertexIndex]；所有与它共点的分区 outer 顶点一起删。
+     环将不足 3 点、锁定区、洞顶点同坐标 ⇒ 拒绝。 */
+  function removeSharedVertex(zones, zoneId, vertexIndex, site) {
+    var errors = [], warnings = [];
+    if (!Array.isArray(zones)) { push(errors, 'invalid-vertex-remove', 'zones', { reason: 'not-an-array' }); return result(errors, warnings, { zones: null }); }
+    var target = zones.find(function (z) { return z && z.id === zoneId; });
+    var ring = target && target.polygon && target.polygon.outer;
+    if (!Array.isArray(ring) || !Number.isInteger(vertexIndex) || vertexIndex < 0 || vertexIndex >= ring.length) {
+      push(errors, 'invalid-vertex-remove', 'vertexIndex', { reason: 'missing-vertex' });
+      return result(errors, warnings, { zones: null });
+    }
+    if (target.locked) { push(errors, 'zone-locked', 'zone.polygon', { zoneId: zoneId }); return result(errors, warnings, { zones: null }); }
+    var origin = toPoint(ring[vertexIndex]);
+    if (!origin) { push(errors, 'invalid-vertex-remove', 'vertexIndex', { reason: 'invalid-origin' }); return result(errors, warnings, { zones: null }); }
+    var next = cloneZonesForVertexEdit(zones), changed = [];
+    for (var i = 0; i < next.length; i++) {
+      var holes = next[i].polygon.holes || [];
+      for (var hk = 0; hk < holes.length; hk++) {
+        for (var hp = 0; hp < holes[hk].length; hp++) {
+          if (dist(holes[hk][hp], origin) <= 1e-6) {
+            push(errors, 'invalid-vertex-remove', 'zones[' + i + '].polygon', { reason: 'hole-vertex', zoneId: zones[i].id });
+            return result(errors, warnings, { zones: null });
+          }
+        }
+      }
+      var rg = next[i].polygon.outer, hits = [];
+      for (var k = 0; k < rg.length; k++) if (dist(rg[k], origin) <= 1e-6) hits.push(k);
+      if (!hits.length) continue;
+      if (zones[i].locked) { push(errors, 'zone-locked', 'zones[' + i + '].polygon', { zoneId: zones[i].id }); return result(errors, warnings, { zones: null }); }
+      if (rg.length - hits.length < 3) { push(errors, 'invalid-vertex-remove', 'zones[' + i + '].polygon', { reason: 'ring-too-short', zoneId: zones[i].id }); return result(errors, warnings, { zones: null }); }
+      for (var d = hits.length - 1; d >= 0; d--) rg.splice(hits[d], 1);
+      changed.push(zones[i].id);
+    }
+    if (!changed.length) { push(errors, 'invalid-vertex-remove', 'vertexIndex', { reason: 'no-shared-vertex' }); return result(errors, warnings, { zones: null }); }
+    var bad = verifyVertexEdit(zones, next, site, errors);
+    if (bad) return bad;
+    return result(errors, warnings, { zones: next, changedZoneIds: changed });
+  }
+
+  /* 点到线段的垂足（供 UI 把 ⊕ 手柄拖点吸附到边上，避免插点后面积变化）。 */
+  function projectOnSegment(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    if (l2 < 1e-24) return [a[0], a[1]];
+    var t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    return [a[0] + dx * t, a[1] + dy * t];
+  }
+
   function samePolygon(a, b, tolM) {
     var tol = isFiniteNum(tolM) ? tolM : 1e-6;
     if (a.holes.length !== b.holes.length) return false;
@@ -1706,6 +1842,9 @@
 
     validateZone: validateZone,
     moveSharedVertex: moveSharedVertex,
+    insertSharedVertex: insertSharedVertex,
+    removeSharedVertex: removeSharedVertex,
+    projectOnSegment: projectOnSegment,
     snapSharedEdges: snapSharedEdges,
     mergeZones: mergeZones,
     checkAfterDelete: checkAfterDelete

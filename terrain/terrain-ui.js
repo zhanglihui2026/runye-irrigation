@@ -54,6 +54,11 @@
   /* [v1155] 出图适配器（工作包 D）：只读方案、不写页面/地块库/方案；本页只做「就绪门槛 + 三处导出」接线。 */
   var MountainD = window.RyMountainDrawing;
   var mountainMode = 'select', mountainCut = null, mountainPolygon = null, mountainRoad = null, mountainPipe = null, mountainMergeFirstId = null, mountainVertexDrag = null, mountainDrawingPointerId = null, mountainUndo = [], mountainRedo = [], mountainFlip = 0;
+  /* [v1172] 折线分区目标选择事务：点分区＝选目标（不落点），下一次点击才是第 1 个折线点。
+     没有它时，二次切“留下来的区”会先点目标、再从外侧起笔，折线折返被判自交。 */
+  var mountainSplitTargetPicked = false;
+  /* [v1171] 边线编辑：中点 ⊕ 手柄拖动（松手＝在边上插点）。与顶点拖拽共用 pointer 事务。 */
+  var mountainMidInsert = null;
   var mountainHydraulicCache = null;
   /* [v1156] C 的校核结果：{ revision, result }。只认「同修订 + hydraulics-verified」，
      方案任何改动都会抬 revision ⇒ 旧结果自动失效（面板显示过期、出图不采用）。 */
@@ -734,12 +739,47 @@
         var handleRadius = Math.max(1.5, Math.min(7, (canvasView ? canvasView.w : 200) * 0.007));
         handleRing.forEach(function (pt, index) {
           var world = mountainWorldPoint(pt);
-          out.push('<circle class="t-mountain-vertex' + (selectedZone.locked ? ' locked' : '') + '" data-mtn-zone="' + esc(selectedZone.id) + '" data-mtn-vertex="' + index + '" cx="' + Number(world[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(world[1])).toFixed(2) + '" r="' + handleRadius.toFixed(2) + '"/>');
+          out.push('<circle class="t-mountain-vertex' + (selectedZone.locked ? ' locked' : '') + '" data-mtn-zone="' + esc(selectedZone.id) + '" data-mtn-vertex="' + index + '" cx="' + Number(world[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(world[1])).toFixed(2) + '" r="' + handleRadius.toFixed(2) + '"><title>拖动改边界 · 拖到相邻点合并</title></circle>');
         });
+        /* [v1171] 中点 ⊕ 手柄：未锁定的分区每条边中点一个，拖动/点击即在该边插点（同在线地图）。 */
+        if (!selectedZone.locked && handleRing.length >= 2) {
+          var midR = Math.max(2, handleRadius * 0.8);
+          handleRing.forEach(function (pt, index) {
+            var nx = handleRing[(index + 1) % handleRing.length];
+            var mw = mountainWorldPoint([(pt[0] + nx[0]) / 2, (pt[1] + nx[1]) / 2]);
+            out.push('<circle class="t-mountain-mid" data-mtn-zone="' + esc(selectedZone.id) + '" data-mtn-mid="' + index + '" cx="' + Number(mw[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(mw[1])).toFixed(2) + '" r="' + midR.toFixed(2) + '"><title>拖动或点击 → 在此边增加边界点</title></circle>');
+          });
+        }
+        /* ⊕ 拖动中：把该边按「已插入当前拖点」预览重绘，松手才真正插点。 */
+        if (mountainMidInsert && mountainMidInsert.zoneId === selectedZone.id && MountainG && typeof MountainG.projectOnSegment === 'function') {
+          var mi = mountainMidInsert;
+          var baseRing = selectedZone.polygon.outer;
+          var e0 = baseRing[mi.edgeIndex], e1 = baseRing[(mi.edgeIndex + 1) % baseRing.length];
+          if (e0 && e1) {
+            var proj = MountainG.projectOnSegment(mi.point, e0, e1);
+            var previewRing = baseRing.slice(); previewRing.splice(mi.edgeIndex + 1, 0, proj);
+            var pvStr = previewRing.map(function (p) { var w = mountainWorldPoint(p); return w[0].toFixed(2) + ',' + (mountainFlip - w[1]).toFixed(2); }).join(' ');
+            out.push('<polyline class="t-mountain-cut t-mountain-cut-ok" points="' + pvStr + '"/>');
+            var pw = mountainWorldPoint(proj);
+            out.push('<circle class="t-mountain-vertex" cx="' + pw[0].toFixed(2) + '" cy="' + (mountainFlip - pw[1]).toFixed(2) + '" r="' + handleRadius.toFixed(2) + '"/>');
+          }
+        }
       }
     }
-    if (mountainCut && mountainCut.points.length > 1) {
-      out.push('<polyline class="t-mountain-cut" points="' + mountainCut.points.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ') + '"/>');
+    if (mountainCut && mountainCut.points.length) {
+      /* [v1171] 逐点折线：实线段＝已落点，橡皮筋＝连到光标的预览，圆点＝已落顶点。 */
+      var cutPts = mountainCut.points.slice();
+      var cutSolid = mountainCut.points.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ');
+      if (cutPts.length > 1) out.push('<polyline class="t-mountain-cut" points="' + cutSolid + '"/>');
+      if (mountainCut.cursor) {
+        var cw = mountainWorldPoint([mountainCut.cursor.x, mountainCut.cursor.y]);
+        out.push('<polyline class="t-mountain-cut t-mountain-cut-rubber" points="' + cutSolid + ' ' + cw[0].toFixed(2) + ',' + (mountainFlip - cw[1]).toFixed(2) + '"/>');
+      }
+      var cutR = Math.max(2.5, (canvasView ? canvasView.w : 100) * 0.008);
+      mountainCut.points.forEach(function (p) {
+        var wpt = mountainWorldPoint([p.x, p.y]);
+        out.push('<circle class="t-mountain-cut-pt" cx="' + wpt[0].toFixed(2) + '" cy="' + (mountainFlip - wpt[1]).toFixed(2) + '" r="' + cutR.toFixed(2) + '"/>');
+      });
     }
     if (mountainPolygon && mountainPolygon.points.length) {
       var pgPts = mountainPolygon.points.slice();
@@ -1378,7 +1418,8 @@
       Object.assign(m, D.replaceMountainSite(m, site, zone, best.id || ('st' + bestIndex)));
     })) return;
     mountainCut = null; mountainRoad = null; mountainPipe = null; mountainMergeFirstId = null;
-    mountainVertexDrag = null; mountainDrawingPointerId = null; mountainMode = 'select';
+    mountainVertexDrag = null; mountainMidInsert = null; mountainDrawingPointerId = null; mountainMode = 'select';
+    mountainSplitTargetPicked = false;
     ['mtnRoadMode', 'mtnSplitMode', 'mtnPolygonMode', 'mtnMergeMode', 'mtnBranchMode', 'mtnMainMode', 'mtnTrunkMode',
       'mtnDeletePipeMode', 'mtnInletMode', 'mtnSourceMode', 'mtnElevationMode'].forEach(function (id) {
       var button = $(id); if (button) button.classList.remove('on');
@@ -1419,7 +1460,7 @@
   }
   function mountainFinishCut() {
     if (!mountainCut) return;
-    var drawing = mountainCut; mountainCut = null; mountainDrawingPointerId = null;
+    var drawing = mountainCut; mountainCut = null; mountainDrawingPointerId = null; mountainSplitTargetPicked = false;
     if (drawing.points.length < 2) { drawCanvas(); mountainStatus('折线至少需要两个点'); return; }
     var m = state.mountain, target = (m.zones || []).find(function (z) { return z.id === drawing.zoneId; });
     if (!target) { drawCanvas(); mountainStatus('目标分区已变化，请重新选择'); return; }
@@ -1550,6 +1591,27 @@
     if (!mountainVertexDrag) return;
     var drag = mountainVertexDrag; mountainVertexDrag = null; mountainDrawingPointerId = null;
     if (Math.hypot(drag.point[0] - drag.origin[0], drag.point[1] - drag.origin[1]) < 0.01) { drawCanvas(); return; }
+    /* [v1171] 拖到相邻顶点＝并掉这个拐点（同在线地图「拖到邻点合并」）。
+       用屏幕尺度换算的世界容差，避免缩放后容差失真；只认相邻点，跳过自身。 */
+    var zone = (state.mountain.zones || []).find(function (z) { return z.id === drag.zoneId; });
+    var mergeTol = Math.max(0.6, (canvasView ? canvasView.w : 200) * 0.012);
+    var mergeAt = -1;
+    if (zone && zone.polygon && Array.isArray(zone.polygon.outer)) {
+      var ring = zone.polygon.outer;
+      [drag.vertexIndex - 1, drag.vertexIndex + 1].forEach(function (idx) {
+        var ni = (idx + ring.length) % ring.length;
+        if (ni === drag.vertexIndex || !ring[ni]) return;
+        if (Math.hypot(drag.point[0] - ring[ni][0], drag.point[1] - ring[ni][1]) <= mergeTol) mergeAt = ni;
+      });
+    }
+    if (mergeAt >= 0) {
+      var removed = MountainG.removeSharedVertex(state.mountain.zones, drag.zoneId, drag.vertexIndex, state.mountain.site);
+      if (!removed.ok) {
+        drawCanvas(); mountainStatus('合并顶点未提交：' + removed.errors.map(function (e) { return e.code; }).join('、') + '；原分区保持不变'); return;
+      }
+      mountainSaveMutation('相邻顶点已合并', function (draft) { draft.zones = removed.zones; draft.selectedZoneId = drag.zoneId; });
+      return;
+    }
     var moved = MountainG.moveSharedVertex(state.mountain.zones, drag.zoneId, drag.vertexIndex, drag.point, state.mountain.site);
     if (!moved.ok) {
       drawCanvas(); mountainStatus('顶点未移动：' + moved.errors.map(function (e) { return e.code; }).join('、') + '；原分区保持不变'); return;
@@ -1557,17 +1619,36 @@
     mountainSaveMutation('分区顶点已调整', function (draft) { draft.zones = moved.zones; draft.selectedZoneId = drag.zoneId; });
   }
 
+  /* [v1171] 中点 ⊕ 松手：把拖点投影吸附到该边上，调用几何层插点（共享边联动相邻分区）。 */
+  function mountainFinishMidInsert() {
+    if (!mountainMidInsert) return;
+    var ins = mountainMidInsert; mountainMidInsert = null; mountainDrawingPointerId = null;
+    var zone = (state.mountain.zones || []).find(function (z) { return z.id === ins.zoneId; });
+    if (!zone || !zone.polygon || !Array.isArray(zone.polygon.outer)) { drawCanvas(); mountainStatus('目标分区已变化，插点取消'); return; }
+    var ring = zone.polygon.outer;
+    var a = ring[ins.edgeIndex], b = ring[(ins.edgeIndex + 1) % ring.length];
+    if (!a || !b || !MountainG || typeof MountainG.insertSharedVertex !== 'function') { drawCanvas(); mountainStatus('插点功能不可用，原分区保持不变'); return; }
+    var proj = typeof MountainG.projectOnSegment === 'function' ? MountainG.projectOnSegment(ins.point, a, b) : ins.point;
+    var inserted = MountainG.insertSharedVertex(state.mountain.zones, ins.zoneId, ins.edgeIndex, proj, state.mountain.site);
+    if (!inserted.ok) {
+      drawCanvas(); mountainStatus('插点未提交：' + inserted.errors.map(function (e) { return e.code; }).join('、') + '；原分区保持不变'); return;
+    }
+    mountainSaveMutation('边界点已增加', function (draft) { draft.zones = inserted.zones; draft.selectedZoneId = ins.zoneId; });
+  }
+
   function mountainCancelDrawing(message) {
     mountainMergeFirstId = null;
-    if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag) return false;
+    mountainSplitTargetPicked = false;
+    if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag && !mountainMidInsert) return false;
     var wasRoad = !!mountainRoad;
     var wasPipe = !!mountainPipe;
     var wasPolygon = !!mountainPolygon;
     var wasVertex = !!mountainVertexDrag;
-    mountainCut = null; mountainPolygon = null; mountainRoad = null; mountainPipe = null; mountainVertexDrag = null; mountainDrawingPointerId = null;
+    var wasMid = !!mountainMidInsert;
+    mountainCut = null; mountainPolygon = null; mountainRoad = null; mountainPipe = null; mountainVertexDrag = null; mountainMidInsert = null; mountainDrawingPointerId = null;
     drawCanvas();
     if (message) mountainStatus(message);
-    else mountainStatus(wasVertex ? '顶点拖动取消，原分区保持不变' : wasRoad ? '道路绘制取消，原草稿保持不变' : wasPipe ? '管路绘制取消，原草稿保持不变' : wasPolygon ? '多边形分区取消，原分区保持不变' : '切割取消，原分区保持不变');
+    else mountainStatus(wasVertex ? '顶点拖动取消，原分区保持不变' : wasMid ? '插点取消，原分区保持不变' : wasRoad ? '道路绘制取消，原草稿保持不变' : wasPipe ? '管路绘制取消，原草稿保持不变' : wasPolygon ? '多边形分区取消，原分区保持不变' : '切割取消，原分区保持不变');
     return true;
   }
 
@@ -2006,12 +2087,13 @@
     $('mtnSplitMode').addEventListener('click', function () {
       if (!state.mountain.site || !state.mountain.zones.length) { mountainStatus('请先用当前地块建立园区'); return; }
       mountainCancelDrawing('已取消未完成的绘制');
+      mountainSplitTargetPicked = false;
       mountainMode = mountainMode === 'split' ? 'select' : 'split';
       $('mtnSplitMode').classList.toggle('on', mountainMode === 'split');
       $('mtnRoadMode').classList.toggle('on', mountainMode === 'road');
       ['mtnPolygonMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) { var b = $(id); if (b) b.classList.remove('on'); });
       drawCanvas();
-      mountainStatus(mountainMode === 'split' ? '折线分区：按住左键画一条穿过分区的线，两端要画出分区边界之外，松开提交（Esc 取消）' : '已退出折线分区');
+      mountainStatus(mountainMode === 'split' ? '折线分区：先点一下要切分的分区作为目标（这一下不落点），再逐点点击；首末点可落在分区外形成交叉闭环；双击/Enter 提交，Backspace 撤点，Esc 取消' : '已退出折线分区');
     });
     if ($('mtnPolygonMode')) $('mtnPolygonMode').addEventListener('click', function () {
       if (!state.mountain.site || !state.mountain.zones.length) {
@@ -2100,12 +2182,12 @@
     $('mtnRedo').addEventListener('click', function () { mountainUndoRedo(mountainRedo, mountainUndo, '重做'); });
     var svg = $('tCanvas');
     svg.addEventListener('pointerdown', function (e) {
-      if (mountainCut || mountainRoad || mountainPipe || mountainVertexDrag) return;
-      /* [v1166] 多边形是「逐点点击」：mountainPolygon 激活时 pointerdown 必须继续
-         落到 polygon 分支加下一个顶点——旧守卫把第二次点击拦死，画完第一个点就
-         永远加不上第二个点（用户报「一点反应都没有」的真凶；v1164 探针只验了
-         按钮接线没验真实画图，漏网）。 */
+      /* [v1171] 折线也是「逐点点击」（与 v1166 的多边形同理）：mountainCut 激活时
+         pointerdown 必须继续落到 split 分支加下一个顶点。旧守卫把 mountainCut 一并拦掉，
+         导致画完第一个点后续点击全部失效（真凶）。只有拖画类的 road/pipe/vertex 才拦重入。 */
+      if (mountainRoad || mountainPipe || mountainVertexDrag || mountainMidInsert) return;
       if (mountainPolygon && mountainMode !== 'polygon') return;
+      if (mountainCut && mountainMode !== 'split') return;
       if (mountainMode === 'merge') {
         var mergeTarget = e.target.closest && e.target.closest('[data-mtn-zone]');
         if (!mergeTarget) return;
@@ -2195,6 +2277,24 @@
         });
         e.preventDefault(); e.stopPropagation(); return;
       }
+      var midEl = e.target.closest && e.target.closest('[data-mtn-mid]');
+      if (mountainMode === 'select' && midEl && e.button === 0) {
+        /* [v1171] 中点 ⊕：按下记录目标边，抬起在该边插点；拖动时实时预览（落点吸附到边）。 */
+        var midZoneId = midEl.getAttribute('data-mtn-zone');
+        var midZone = (state.mountain.zones || []).find(function (z) { return z.id === midZoneId; });
+        if (!midZone) return;
+        if (midZone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.stopPropagation(); return; }
+        var midEdge = Number(midEl.getAttribute('data-mtn-mid'));
+        var midRing = midZone.polygon.outer;
+        var ma = midRing[midEdge], mb = midRing[(midEdge + 1) % midRing.length];
+        if (!ma || !mb) return;
+        var midDefault = [(ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2];
+        mountainMidInsert = { zoneId: midZoneId, edgeIndex: midEdge, point: midDefault.slice(), origin: midDefault.slice() };
+        mountainDrawingPointerId = e.pointerId;
+        try { svg.setPointerCapture(e.pointerId); } catch (err) { /* document fallback */ }
+        e.preventDefault(); e.stopPropagation(); drawCanvas();
+        return;
+      }
       var vertexEl = e.target.closest && e.target.closest('[data-mtn-vertex]');
       if (mountainMode === 'select' && vertexEl && e.button === 0) {
         var vertexZoneId = vertexEl.getAttribute('data-mtn-zone');
@@ -2263,34 +2363,78 @@
         e.stopPropagation();
         return;
       }
-      /* 折线可从目标区外开始，确保切线穿过分区边界而不是停在面内。 */
-      var id = zoneEl ? zoneEl.getAttribute('data-mtn-zone') : state.mountain.selectedZoneId;
-      if (!id) { mountainStatus('先点击一个分区将其设为切割目标'); e.preventDefault(); e.stopPropagation(); return; }
-      if (mountainMode !== 'split') {
-        state.mountain.selectedZoneId = id; mountainSyncGroupInput(); drawCanvas(); return;
-      }
-      var zone = state.mountain.zones.find(function (z) { return z.id === id; });
-      if (!zone) return;
-      if (zone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); return; }
-      if (zone.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
-          state.mountain.network.zoneInlets.some(function (inlet) { return inlet && inlet.zoneId === zone.id; })) {
-        mountainStatus('此分区已连接支管阀门；先删除对应支管，再调整分区边界'); return;
-      }
+      /* [v1172] 折线分区＝先点目标、再逐点画。v1171 把「点目标分区」同时当成第 1 个顶点：
+         二次切“留下来的区”时先点它选目标，再从外侧起笔，折线会先回到区内再穿出，
+         形成折返尖刺被 splitCommit 判 self-intersect（现场报 invalid-split-line）。
+         现在第 1 下点分区只选目标（不落点），之后所有落点固定切这个目标，
+         首点落在相邻分区/空白也不会把目标跳走。 */
       var p = svgPointFromEvent(e); if (!p) return;
-      var start = mountainLocalPoint([p.x, mountainFlip - p.y]);
-      mountainCut = { zoneId: id, points: [{ x: start[0], y: start[1] }] };
-      mountainDrawingPointerId = e.pointerId;
-      try { svg.setPointerCapture(e.pointerId); } catch (err) { /* capture 不可用时仍由 pointerup 完成 */ }
-      e.preventDefault(); e.stopPropagation();
+      var at = mountainLocalPoint([p.x, mountainFlip - p.y]);
+      if (!mountainCut && !mountainSplitTargetPicked) {
+        if (!zoneEl) {
+          mountainStatus('先点一下要切分的分区作为目标（这一下不落点）');
+          mountainFlashStatus(); e.preventDefault(); e.stopPropagation(); return;
+        }
+        var pickId = zoneEl.getAttribute('data-mtn-zone');
+        var pickZone = state.mountain.zones.find(function (z) { return z.id === pickId; });
+        if (!pickZone) { mountainStatus('目标分区已变化，请重新点选'); e.preventDefault(); e.stopPropagation(); return; }
+        if (pickZone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.preventDefault(); e.stopPropagation(); return; }
+        if (pickZone.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
+            state.mountain.network.zoneInlets.some(function (inlet) { return inlet && inlet.zoneId === pickZone.id; })) {
+          mountainStatus('此分区已连接支管阀门；先删除对应支管，再调整分区边界'); e.preventDefault(); e.stopPropagation(); return;
+        }
+        state.mountain.selectedZoneId = pickId;
+        mountainSplitTargetPicked = true;
+        mountainSyncGroupInput(); drawCanvas();
+        mountainStatus('已选「' + (pickZone.name || pickId) + '」为切割目标；现在逐点画折线（首末点可在分区外），双击/Enter 提交');
+        e.preventDefault(); e.stopPropagation(); return;
+      }
+      if (!mountainCut) {
+        var id = state.mountain.selectedZoneId;
+        var zone = state.mountain.zones.find(function (z) { return z.id === id; });
+        if (!zone) {
+          mountainSplitTargetPicked = false;
+          mountainStatus('目标分区已变化，请重新点选目标'); e.preventDefault(); e.stopPropagation(); return;
+        }
+        if (zone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.preventDefault(); e.stopPropagation(); return; }
+        if (zone.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
+            state.mountain.network.zoneInlets.some(function (inlet) { return inlet && inlet.zoneId === zone.id; })) {
+          mountainStatus('此分区已连接支管阀门；先删除对应支管，再调整分区边界'); e.preventDefault(); e.stopPropagation(); return;
+        }
+        /* [v1172] 首点可在分区外：目标由上一步点选的分区锁定，不随落点跳到相邻分区。
+           真正「能否切成两块」由提交时的 splitCommit 几何判定，不在落点阶段拦。 */
+        mountainCut = { zoneId: id, points: [{ x: at[0], y: at[1] }], cursor: null, pendingDbl: false };
+      } else {
+        /* 防重复落点：双击的第二下落在同一点，不追加；只在这一支标记「原地双击」，
+           dblclick handler 据此提交，避免浏览器把「快速点两个不同点」误判成双击提前提交。 */
+        var lastPt = mountainCut.points[mountainCut.points.length - 1];
+        var dup = Math.hypot(lastPt.x - at[0], lastPt.y - at[1]) <= 1e-6;
+        mountainCut.pendingDbl = dup;
+        if (!dup) mountainCut.points.push({ x: at[0], y: at[1] });
+      }
+      e.preventDefault(); e.stopPropagation(); drawCanvas();
     });
     svg.addEventListener('pointermove', function (e) {
-      if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag) return;
+      if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag && !mountainMidInsert) return;
       if (mountainDrawingPointerId != null && e.pointerId !== mountainDrawingPointerId) return;
       var p = svgPointFromEvent(e); if (!p) return;
       var local = mountainLocalPoint([p.x, mountainFlip - p.y]);
+      if (mountainMidInsert) {
+        /* [v1171] ⊕ 拖动：记录光标位置，渲染层投影吸附到边并预览插点。 */
+        mountainMidInsert.point = local;
+        mountainStatus('边上插点：拖动到边上合适位置松手即增加边界点（会吸附到边）· Esc 取消');
+        e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
+      }
       if (mountainVertexDrag) {
         mountainVertexDrag.point = local;
         mountainVertexDrag.previewZones.forEach(function (item) { item.indices.forEach(function (index) { item.ring[index] = local; }); });
+        e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
+      }
+      if (mountainCut) {
+        /* [v1171] 逐点模式：移动只更新橡皮筋预览，不采点；落点由 pointerdown 负责。 */
+        mountainCut.cursor = { x: local[0], y: local[1] };
+        mountainStatus('折线分区：' + mountainCut.points.length + ' 点 · 继续点击让折线两端穿出分区边界'
+          + ' · 双击/Enter 提交 · Backspace 撤销上一点 · Esc 取消');
         e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
       if (mountainPolygon) {
@@ -2312,21 +2456,20 @@
         mountainStatus(pgMsg);
         e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
-      var drawing = mountainRoad || mountainPipe || mountainCut;
+      var drawing = mountainRoad || mountainPipe;
       var q = { x: local[0], y: local[1] }, last = drawing.points[drawing.points.length - 1];
       if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) drawing.points.push(q);
-      /* [v1170] 折线切分拖画中实时反馈：松开左键＝提交，用户不再找不到「确认键」。 */
-      if (mountainCut) mountainStatus('折线切分：已画 ' + mountainCut.points.length + ' 点 · 松开左键提交（两端要画出分区边界外）· Esc 取消');
       e.preventDefault(); e.stopPropagation(); drawCanvas();
     });
     svg.addEventListener('pointerup', function (e) {
-      if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag) return;
+      if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag && !mountainMidInsert) return;
       if (mountainDrawingPointerId != null && e.pointerId !== mountainDrawingPointerId) return;
       e.preventDefault(); e.stopPropagation();
-      /* 多边形是「逐点点击」而不是拖画，抬起鼠标不能闭合；落点由 pointerdown 处理。 */
-      if (mountainPolygon) return;
+      /* [v1171] 多边形与折线都是「逐点点击」而不是拖画，抬起鼠标不能提交；落点由 pointerdown 处理。 */
+      if (mountainPolygon || mountainCut) return;
       mountainCaptureReleasePoint(e);
-      if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe(); else mountainFinishCut();
+      if (mountainMidInsert) mountainFinishMidInsert();
+      else if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe();
     });
     svg.addEventListener('pointercancel', function (e) {
       if (mountainDrawingPointerId == null || e.pointerId === mountainDrawingPointerId) mountainCancelDrawing();
@@ -2334,32 +2477,52 @@
     /* Pointer capture is not universal; document fallback completes a sketch released outside SVG. */
     document.addEventListener('pointermove', function (e) {
       if (mountainDrawingPointerId == null || e.pointerId !== mountainDrawingPointerId || svg.contains(e.target)) return;
-      if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag) return;
+      if (!mountainCut && !mountainPolygon && !mountainRoad && !mountainPipe && !mountainVertexDrag && !mountainMidInsert) return;
+      /* [v1171] 逐点模式下折线在 document fallback 只更新橡皮筋预览，不采点。 */
+      if (mountainCut) {
+        var cp = svgPointFromEvent(e); if (!cp) return;
+        var cl = mountainLocalPoint([cp.x, mountainFlip - cp.y]);
+        mountainCut.cursor = { x: cl[0], y: cl[1] };
+        e.preventDefault(); drawCanvas(); return;
+      }
       var p = svgPointFromEvent(e); if (!p) return;
       var local = mountainLocalPoint([p.x, mountainFlip - p.y]);
+      if (mountainMidInsert) {
+        mountainMidInsert.point = local;
+        e.preventDefault(); drawCanvas(); return;
+      }
       if (mountainVertexDrag) {
         mountainVertexDrag.point = local;
         mountainVertexDrag.previewZones.forEach(function (item) { item.indices.forEach(function (index) { item.ring[index] = local; }); });
         e.preventDefault(); drawCanvas(); return;
       }
-      var drawing = mountainRoad || mountainPipe || mountainCut;
+      var drawing = mountainRoad || mountainPipe;
       var q = { x: local[0], y: local[1] }, last = drawing.points[drawing.points.length - 1];
       if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) drawing.points.push(q);
-      /* [v1170] document fallback（capture 失效/移出 SVG）同样给折线切分实时反馈。 */
-      if (mountainCut) mountainStatus('折线切分：已画 ' + mountainCut.points.length + ' 点 · 松开左键提交（两端要画出分区边界外）· Esc 取消');
       e.preventDefault(); drawCanvas();
     });
     document.addEventListener('pointerup', function (e) {
-      if (mountainDrawingPointerId == null || e.pointerId !== mountainDrawingPointerId || (!mountainCut && !mountainRoad && !mountainPipe && !mountainVertexDrag)) return;
+      if (mountainDrawingPointerId == null || e.pointerId !== mountainDrawingPointerId || (!mountainCut && !mountainRoad && !mountainPipe && !mountainVertexDrag && !mountainMidInsert)) return;
       e.preventDefault();
+      /* [v1171] 逐点折线抬起不提交（落点已由 pointerdown 完成）。 */
+      if (mountainCut) return;
       mountainCaptureReleasePoint(e);
-      if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe(); else mountainFinishCut();
+      if (mountainMidInsert) mountainFinishMidInsert();
+      else if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe();
     });
     window.addEventListener('blur', function () { mountainCancelDrawing(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) mountainCancelDrawing(); });
     svg.addEventListener('dblclick', function (e) {
       if (mountainPolygon) { e.preventDefault(); e.stopPropagation(); mountainFinishPolygon(); return; }
-      if (mountainCut || mountainRoad || mountainPipe) { e.preventDefault(); e.stopPropagation(); if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe(); else mountainFinishCut(); }
+      if (mountainCut) {
+        /* [v1171] 逐点折线：浏览器会把「快速点两个不同位置」也判成 dblclick。
+           只有 pointerdown 已判定为「原地重复落点」（pendingDbl）才是真双击⇒提交；
+           否则忽略，继续逐点绘制。Enter 始终可提交。 */
+        e.preventDefault();
+        if (mountainCut.pendingDbl) { e.stopPropagation(); mountainFinishCut(); }
+        return;
+      }
+      if (mountainRoad || mountainPipe) { e.preventDefault(); e.stopPropagation(); if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe(); }
     });
     document.addEventListener('keydown', function (e) {
       var tag = e.target && e.target.tagName;
@@ -2368,16 +2531,30 @@
       if (e.key === 'Escape' && (mountainPolygon || mountainCut || mountainRoad || mountainPipe || mountainVertexDrag)) {
         e.preventDefault(); mountainCancelDrawing(); return;
       }
-      if (!mountainPolygon) return;
-      if (e.key === 'Enter') { e.preventDefault(); mountainFinishPolygon(); return; }
-      /* [v1169] Backspace/Delete 撤销上一点：画错一个点不再被迫全部重来。 */
+      /* [v1171] Enter 提交：多边形与逐点折线共用一个「确认键」。 */
+      if (e.key === 'Enter') {
+        if (mountainPolygon) { e.preventDefault(); mountainFinishPolygon(); return; }
+        if (mountainCut) { e.preventDefault(); mountainFinishCut(); return; }
+        return;
+      }
+      /* [v1169/v1171] Backspace/Delete 撤销上一点：画错一个点不再被迫全部重来。 */
       if (e.key === 'Backspace' || e.key === 'Delete') {
+        if (!mountainPolygon && !mountainCut) return;
         e.preventDefault();
-        if (!mountainPolygon.points.length) return;
-        mountainPolygon.points.pop();
-        var left = mountainPolygon.points.length;
-        if (!left) { mountainPolygon = null; drawCanvas(); mountainStatus('已撤完全部点，多边形分区取消'); return; }
-        drawCanvas(); mountainStatus('已撤销一个点，剩 ' + left + ' 点 · 双击/Enter/点回起点闭合 · Esc 取消');
+        var drawingPts = mountainPolygon ? mountainPolygon.points : mountainCut.points;
+        if (!drawingPts.length) return;
+        drawingPts.pop();
+        var left = drawingPts.length;
+        if (!left) {
+          var wasPoly = !!mountainPolygon;
+          mountainPolygon = null; mountainCut = null; mountainSplitTargetPicked = false; drawCanvas();
+          mountainStatus(wasPoly ? '已撤完全部点，多边形分区取消' : '已撤完全部点，折线分区取消；请重新点选目标分区');
+          return;
+        }
+        drawCanvas();
+        mountainStatus(mountainPolygon
+          ? '已撤销一个点，剩 ' + left + ' 点 · 双击/Enter/点回起点闭合 · Esc 取消'
+          : '已撤销一个点，剩 ' + left + ' 点 · 双击/Enter 提交 · Esc 取消');
       }
     });
   }
@@ -2387,6 +2564,7 @@
     if (!point) return;
     var local = mountainLocalPoint([point.x, mountainFlip - point.y]);
     if (!Array.isArray(local) || !isFinite(local[0]) || !isFinite(local[1])) return;
+    if (mountainMidInsert) { mountainMidInsert.point = local; return; }
     if (mountainVertexDrag) {
       mountainVertexDrag.point = local;
       mountainVertexDrag.previewZones.forEach(function (item) {
@@ -2394,7 +2572,8 @@
       });
       return;
     }
-    var drawing = mountainRoad || mountainPipe || mountainCut;
+    /* [v1171] 折线逐点模式：抬起不补点，落点只在 pointerdown 产生。 */
+    var drawing = mountainRoad || mountainPipe;
     if (!drawing || !drawing.points.length) return;
     var last = drawing.points[drawing.points.length - 1];
     if (Math.hypot(local[0] - last.x, local[1] - last.y) > 1e-6) drawing.points.push({ x: local[0], y: local[1] });
@@ -3304,7 +3483,7 @@
       state.mountain = D.loadMountainDraft(activeMountainPlotId);
       if (activeMountainPlotId && !state.mountain.boundPlotId) state.mountain.boundPlotId = activeMountainPlotId;
     }
-    mountainUndo = []; mountainRedo = []; mountainCut = null; mountainPolygon = null; mountainRoad = null; mountainPipe = null; mountainMergeFirstId = null; mountainVertexDrag = null; mountainDrawingPointerId = null; mountainMode = 'select';
+    mountainUndo = []; mountainRedo = []; mountainCut = null; mountainPolygon = null; mountainRoad = null; mountainPipe = null; mountainMergeFirstId = null; mountainVertexDrag = null; mountainMidInsert = null; mountainDrawingPointerId = null; mountainMode = 'select'; mountainSplitTargetPicked = false;
     if (mountainImageUrl) { URL.revokeObjectURL(mountainImageUrl); mountainImageUrl = null; mountainImageSize = null; }
     mountainRestoreImage();
     mountainSyncFlowInputs();

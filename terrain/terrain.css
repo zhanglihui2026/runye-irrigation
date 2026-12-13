@@ -542,10 +542,14 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
 .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
 .t-mountain-vertex{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:grab;touch-action:none}
 .t-mountain-vertex.locked{fill:#cbd5e1;stroke:#64748b;cursor:not-allowed}
+.t-mountain-mid{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:crosshair;touch-action:none}
+.t-mountain-mid:hover{fill:#d1fae5;stroke-width:2.5}
 .t-mountain-vertex:active{cursor:grabbing}
 .t-mountain-label{font-size:3px;font-weight:700;fill:#172b23;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
 .t-mountain-head-label{font-size:2.7px;font-weight:700;fill:#345b4b;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
 .t-mountain-cut{fill:none;stroke:#dc2626;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
+.t-mountain-cut-rubber{stroke-dasharray:3 3;opacity:.75}
+.t-mountain-cut-pt{fill:#fff;stroke:#dc2626;stroke-width:1.5;pointer-events:none}
 /* [v1169] 多边形橡皮筋：合法预览=绿（与分区色一致），光标出界=红（提前警示会被拒） */
 .t-mountain-cut-ok{stroke:#047857}
 .t-mountain-cut-bad{stroke:#dc2626}
