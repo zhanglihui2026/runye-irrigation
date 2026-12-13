@@ -35,6 +35,9 @@
   var SNAP_TOL_M = 0.05;
   /* 退化面积下限：小于它就是碎片，不是面 */
   var SLIVER_AREA_M2 = 1e-6;
+  /* [v1167] 贴边吸附默认容差（米）：山地分区一边贴地块线是常态，手画沿边线
+     有米级抖动；顶点距父区边界 ≤ 此值时投影吸附到边界上。 */
+  var HUG_TOL_M = 3;
 
   /* ── 基础工具 ───────────────────────────────────────────────────────── */
 
@@ -802,8 +805,143 @@
   /* [v1164 用户拍板「自由画多边形划分」] 闭合多边形不是一条「切开的线」：
      cut() 的开折线半边遍历会把内环当成洞吃掉，只返回 1 块（实测 100×100 面内画
      40×40 闭合环 → pieces=1），所以单独走这条路径。语义＝在目标区内画一个闭合环，
-     环内成为新分区，原区变成「外环 + 该环作洞」的剩余区；面积必须守恒，
-     边界不许相交/压线，否则宁可拒绝也不产出带细缝的伪分区。 */
+     环内成为新分区；面积必须守恒，否则宁可拒绝也不产出带细缝的伪分区。
+     [v1167 贴边] 山地分区一边贴地块线是常态：顶点距父区边界 ≤ hugToleranceM
+     （默认 HUG_TOL_M=3m）先投影吸附到边界上；「两端都落在父区同一条边界段上」
+     的边视为贴边共线段放行。余区不再一律以洞表达——把父区边界（在接触点处打断）
+     与吸附环的无向边放进同一个边袋、成对抵消后沿边界缝合成实心环；不贴边时仍走
+     洞路径。余区与新分区来自同一份吸附坐标、互为精确补集，面积守恒天然成立。
+     与边界只一点相触（余区在该点被捏成非简单面）仍拒绝。 */
+
+  function projOnSeg(p, a, b) {
+    var vx = b[0] - a[0], vy = b[1] - a[1];
+    var wx = p[0] - a[0], wy = p[1] - a[1];
+    var L2 = vx * vx + vy * vy;
+    var t = L2 > 0 ? (wx * vx + wy * vy) / L2 : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var q = [a[0] + vx * t, a[1] + vy * t];
+    return { pt: q, d: dist(p, q) };
+  }
+
+  function nearestBoundaryDist(p, parent) {
+    var rings = [parent.outer].concat(parent.holes);
+    var best = Infinity;
+    for (var j = 0; j < rings.length; j++) {
+      for (var k = 0; k < rings[j].length; k++) {
+        var d = projOnSeg(p, rings[j][k], rings[j][(k + 1) % rings[j].length]).d;
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+
+  function snapRingToBoundary(ring, parent, tol) {
+    var out = [], snapped = 0;
+    for (var i = 0; i < ring.length; i++) {
+      var d = nearestBoundaryDist(ring[i], parent);
+      if (d <= tol) {
+        /* 吸附：投影到最近边界段上 */
+        var rings = [parent.outer].concat(parent.holes);
+        var best = null;
+        for (var j = 0; j < rings.length; j++) {
+          for (var k = 0; k < rings[j].length; k++) {
+            var pr = projOnSeg(ring[i], rings[j][k], rings[j][(k + 1) % rings[j].length]);
+            if (!best || pr.d < best.d) best = pr;
+          }
+        }
+        out.push([best.pt[0], best.pt[1]]);
+        snapped++;
+      } else {
+        out.push([ring[i][0], ring[i][1]]);
+      }
+    }
+    return { ring: out, snapped: snapped };
+  }
+
+  /* 两端都落在父区同一条边界段上（距离 ≤ eps）⇒ 该边是贴边共线段 */
+  function edgeHugsBoundary(a, b, parent, eps) {
+    var rings = [parent.outer].concat(parent.holes);
+    for (var j = 0; j < rings.length; j++) {
+      var rg = rings[j];
+      for (var k = 0; k < rg.length; k++) {
+        if (projOnSeg(a, rg[k], rg[(k + 1) % rg.length]).d > eps) continue;
+        if (projOnSeg(b, rg[k], rg[(k + 1) % rg.length]).d <= eps) return true;
+      }
+    }
+    return false;
+  }
+
+  /* 父区各环在接触点处打断（接触点恰为环端点时不重复插入） */
+  function splitParentRingsAt(parent, contactPts) {
+    var rings = [parent.outer].concat(parent.holes);
+    var out = [];
+    for (var j = 0; j < rings.length; j++) {
+      var rg = rings[j], acc = [];
+      for (var k = 0; k < rg.length; k++) {
+        var a = rg[k], b = rg[(k + 1) % rg.length];
+        acc.push([a[0], a[1]]);
+        var hits = [];
+        for (var c = 0; c < contactPts.length; c++) {
+          var pr = projOnSeg(contactPts[c], a, b);
+          if (pr.d <= 1e-7 && dist(pr.pt, a) > 1e-9 && dist(pr.pt, b) > 1e-9) {
+            hits.push({ t: dist(a, pr.pt), pt: pr.pt });
+          }
+        }
+        hits.sort(function (x, y) { return x.t - y.t; });
+        for (var h = 0; h < hits.length; h++) acc.push([hits[h].pt[0], hits[h].pt[1]]);
+      }
+      out.push(acc);
+    }
+    return out;
+  }
+
+  /* count==1 的无向边按端点缝合成若干闭环；任一点连接数 ≠2 或走不完 ⇒ null */
+  function stitchLoops(edges) {
+    var keyOf = function (p) { return Math.round(p[0] * 1e6) + ',' + Math.round(p[1] * 1e6); };
+    var byKey = Object.create(null);
+    for (var i = 0; i < edges.length; i++) {
+      var kp = keyOf(edges[i].p), kq = keyOf(edges[i].q);
+      (byKey[kp] = byKey[kp] || []).push(i);
+      (byKey[kq] = byKey[kq] || []).push(i);
+    }
+    var used = edges.map(function () { return false; });
+    var loops = [];
+    for (var start = 0; start < edges.length; start++) {
+      if (used[start]) continue;
+      used[start] = true;
+      var loop = [edges[start].p, edges[start].q];
+      var entryKey = keyOf(edges[start].p), cur = keyOf(edges[start].q);
+      var guard = 0;
+      while (cur !== entryKey) {
+        if (++guard > edges.length + 2) return null;
+        var cands = (byKey[cur] || []).filter(function (e) { return !used[e]; });
+        if (cands.length !== 1) return null;
+        var ei = cands[0];
+        used[ei] = true;
+        var e = edges[ei];
+        var nxt = keyOf(e.p) === cur ? e.q : e.p;
+        loop.push(nxt);
+        cur = keyOf(nxt);
+      }
+      loops.push(loop);
+    }
+    return loops;
+  }
+
+  /* 闭环分类成余区：最大环为外环，其余必须落在其内部（作洞）；多块互不包含 ⇒ 拒绝 */
+  function loopsToRemainder(loops, errors) {
+    if (!loops || !loops.length) { push(errors, 'ring-hug-failed', 'ring', { reason: 'remainder-not-simple' }); return null; }
+    var areas = loops.map(function (l) { return Math.abs(signedArea(l)); });
+    var order = loops.map(function (_, idx) { return idx; }).sort(function (x, y) { return areas[y] - areas[x]; });
+    var outer = loops[order[0]];
+    var holes = [];
+    for (var i = 1; i < order.length; i++) {
+      if (pointInRing(loops[order[i]][0], outer)) holes.push(loops[order[i]]);
+      else { push(errors, 'ring-hug-failed', 'ring', { reason: 'remainder-multiple-parts' }); return null; }
+    }
+    return { outer: outer, holes: holes };
+  }
+
   function splitByRing(polygon, ring, options) {
     var opt = options || {}, errors = [], warnings = [];
     var norm = normalizePolygon(polygon, { at: 'polygon' });
@@ -812,19 +950,39 @@
     errors.push.apply(errors, vr.errors);
     if (!norm.polygon || !vr.ring) return result(errors, warnings, { pieces: null, metrics: null });
 
-    var parent = norm.polygon, inner = vr.ring;
+    var parent = norm.polygon;
+    var hugTol = isFiniteNum(opt.hugToleranceM) ? opt.hugToleranceM : HUG_TOL_M;
     var i, j, k;
-    /* 环的所有顶点必须严格落在父面内部（洞里、面上、面外都不算） */
+
+    /* [v1167] 贴边吸附：距父区边界 ≤ hugTol 的顶点投影吸附到边界上 */
+    var snap = snapRingToBoundary(vr.ring, parent, hugTol);
+    var contact = snap.snapped > 0;
+    var inner, ringArea;
+    if (contact) {
+      var vr2 = validateRing(canonicalRing(snap.ring), { at: 'ring', orientation: 'ccw' });
+      if (!vr2.ring) {
+        push(errors, 'invalid-ring', 'ring', { reason: 'snap-invalid' });
+        return result(errors, warnings, { pieces: null, metrics: null });
+      }
+      inner = vr2.ring;
+      ringArea = vr2.areaM2;
+    } else {
+      inner = vr.ring;
+      ringArea = vr.areaM2;
+    }
+
+    /* 未吸附的顶点必须严格落在父面内部（洞里、面上、面外都不算） */
     for (i = 0; i < inner.length; i++) {
-      if (locate(inner[i], parent) !== 'inside') {
+      if (nearestBoundaryDist(inner[i], parent) > hugTol && locate(inner[i], parent) !== 'inside') {
         push(errors, 'ring-outside-parent', 'ring[' + i + ']', { reason: 'vertex-not-inside' });
         return result(errors, warnings, { pieces: null, metrics: null });
       }
     }
-    /* 边采样挡住「顶点都在内、边却跨出去又回来」的情况；边界相交同样拒绝 */
+    /* 边采样挡住「顶点都在内、边却跨出去又回来」；非贴边不许真越过父区边界 */
     var boundary = [parent.outer].concat(parent.holes);
     for (i = 0; i < inner.length; i++) {
       var a = inner[i], b = inner[(i + 1) % inner.length];
+      if (edgeHugsBoundary(a, b, parent, 1e-7)) continue;   /* 贴边共线段放行 */
       for (k = 1; k <= 3; k++) {
         var t = k / 4;
         var mid = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -836,37 +994,88 @@
       for (j = 0; j < boundary.length; j++) {
         var br = boundary[j];
         for (k = 0; k < br.length; k++) {
-          if (segIntersect(a, b, br[k], br[(k + 1) % br.length])) {
-            push(errors, 'ring-crosses-boundary', 'ring[' + i + ']', { reason: 'touches-parent-ring' });
+          if (crossesProperly(a, b, br[k], br[(k + 1) % br.length])) {
+            push(errors, 'ring-crosses-boundary', 'ring[' + i + ']', { reason: 'crosses-parent-ring' });
             return result(errors, warnings, { pieces: null, metrics: null });
           }
         }
       }
     }
-    if (!(vr.areaM2 > SLIVER_AREA_M2) || !(norm.areaM2 - vr.areaM2 > SLIVER_AREA_M2)) {
-      push(errors, 'ring-consumes-parent', 'ring', { reason: 'no-remainder', ringAreaM2: vr.areaM2, parentAreaM2: norm.areaM2 });
+    if (!(ringArea > SLIVER_AREA_M2) || !(norm.areaM2 - ringArea > SLIVER_AREA_M2)) {
+      push(errors, 'ring-consumes-parent', 'ring', { reason: 'no-remainder', ringAreaM2: ringArea, parentAreaM2: norm.areaM2 });
       return result(errors, warnings, { pieces: null, metrics: null });
     }
 
-    var hole = inner.slice().reverse();   /* 洞按 cw 规范化 */
-    var rest = normalizePolygon({ outer: parent.outer, holes: parent.holes.concat([hole]) }, { at: 'remainder' });
-    errors.push.apply(errors, rest.errors);
-    if (!rest.polygon || errors.length) return result(errors, warnings, { pieces: null, metrics: null });
+    var remainder;
+    if (!contact) {
+      var hole = inner.slice().reverse();   /* 洞按 cw 规范化 */
+      var rest = normalizePolygon({ outer: parent.outer, holes: parent.holes.concat([hole]) }, { at: 'remainder' });
+      errors.push.apply(errors, rest.errors);
+      if (!rest.polygon || errors.length) return result(errors, warnings, { pieces: null, metrics: null });
+      remainder = { outer: canonicalRing(rest.polygon.outer), holes: rest.polygon.holes.map(canonicalRing), areaM2: rest.areaM2 };
+    } else {
+      /* 边袋扣减：父区边界（接触点处打断）+ 吸附环的无向边入袋、成对抵消，
+         剩余边缝合成余区（贴边切割的余区沿边界缝合，不是洞） */
+      /* [v1167] 捏点拒绝：接触顶点若没有任何贴边共线边与之相连，余区在该点
+         被捏成非简单面（边袋会把这种退化当成「外环+洞」放行，必须显式拦） */
+      for (i = 0; i < inner.length; i++) {
+        if (nearestBoundaryDist(inner[i], parent) > 1e-7) continue;
+        var hugIncident = edgeHugsBoundary(inner[i], inner[(i + 1) % inner.length], parent, 1e-7) ||
+          edgeHugsBoundary(inner[(i - 1 + inner.length) % inner.length], inner[i], parent, 1e-7);
+        if (!hugIncident) {
+          push(errors, 'ring-hug-failed', 'ring[' + i + ']', { reason: 'boundary-kiss' });
+          return result(errors, warnings, { pieces: null, metrics: null });
+        }
+      }
+      var contactPts = [];
+      for (i = 0; i < inner.length; i++) {
+        if (nearestBoundaryDist(inner[i], parent) <= 1e-7) contactPts.push(inner[i]);
+      }
+      var splitRings = splitParentRingsAt(parent, contactPts);
+      var bag = Object.create(null);
+      var addEdge = function (p, q) {
+        var ka = Math.round(p[0] * 1e6) + ',' + Math.round(p[1] * 1e6);
+        var kb = Math.round(q[0] * 1e6) + ',' + Math.round(q[1] * 1e6);
+        var key = ka < kb ? ka + '|' + kb : kb + '|' + ka;
+        if (bag[key]) bag[key].count++;
+        else bag[key] = { p: [p[0], p[1]], q: [q[0], q[1]], count: 1 };
+      };
+      splitRings.forEach(function (rg) {
+        for (var s = 0; s < rg.length; s++) addEdge(rg[s], rg[(s + 1) % rg.length]);
+      });
+      for (var e2 = 0; e2 < inner.length; e2++) addEdge(inner[e2], inner[(e2 + 1) % inner.length]);
+      var restEdges = [];
+      for (var bagKey in bag) if (bag[bagKey].count === 1) restEdges.push(bag[bagKey]);
+      var hugPoly = loopsToRemainder(stitchLoops(restEdges), errors);
+      if (!hugPoly || errors.length) return result(errors, warnings, { pieces: null, metrics: null });
+      var normHug = normalizePolygon({ outer: hugPoly.outer, holes: hugPoly.holes }, { at: 'remainder' });
+      errors.push.apply(errors, normHug.errors);
+      if (!normHug.polygon || errors.length) return result(errors, warnings, { pieces: null, metrics: null });
+      remainder = { outer: canonicalRing(normHug.polygon.outer), holes: normHug.polygon.holes.map(canonicalRing), areaM2: normHug.areaM2 };
+    }
 
     var pieces = [
-      { outer: canonicalRing(rest.polygon.outer), holes: rest.polygon.holes.map(canonicalRing), areaM2: rest.areaM2 },
-      { outer: canonicalRing(inner), holes: [], areaM2: vr.areaM2 }
+      remainder,
+      { outer: canonicalRing(inner), holes: [], areaM2: ringArea }
     ];
     pieces.sort(function (x, y) { return y.areaM2 - x.areaM2; });
+    var sum = pieces[0].areaM2 + pieces[1].areaM2;
+    var tol = areaTolerance(norm.areaM2, opt);
+    if (Math.abs(sum - norm.areaM2) > tol) {
+      push(errors, 'area-not-conserved', 'pieces', { reason: 'split-area-mismatch', expectedM2: norm.areaM2, gotM2: sum, toleranceM2: tol });
+      return result(errors, warnings, { pieces: null, metrics: null });
+    }
     return result(errors, warnings, {
       pieces: pieces,
       metrics: {
         areaBeforeM2: norm.areaM2,
-        areaAfterM2: pieces[0].areaM2 + pieces[1].areaM2,
-        areaDeltaM2: pieces[0].areaM2 + pieces[1].areaM2 - norm.areaM2,
-        toleranceM2: areaTolerance(norm.areaM2, opt),
+        areaAfterM2: sum,
+        areaDeltaM2: sum - norm.areaM2,
+        toleranceM2: tol,
         pieceCount: 2,
-        ringAreaM2: vr.areaM2
+        ringAreaM2: ringArea,
+        snappedVertices: snap.snapped,
+        mode: contact ? 'boundary-hug' : 'hole'
       }
     });
   }

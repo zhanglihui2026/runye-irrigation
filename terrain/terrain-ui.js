@@ -2019,7 +2019,7 @@
       });
       drawCanvas();
       mountainStatus(mountainMode === 'polygon'
-        ? '画多边形分区：在当前分区内逐点点击，双击或按 Enter 闭合；画在分区外或压边会被拒绝'
+        ? '画多边形分区：在当前分区内逐点点击，双击或按 Enter 闭合；贴着地块边线画会自动吸附，画在分区外会被拒绝'
         : '已退出多边形分区');
     });
     if ($('mtnMergeMode')) $('mtnMergeMode').addEventListener('click', function () {
