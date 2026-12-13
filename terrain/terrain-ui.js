@@ -982,7 +982,7 @@
     if (mountainStep === 2) mountainRenderZoneParams(true);
     if (mountainStep === 3 || mountainStep === 2) mountainStepSummary(mountainStep);
     if (!quiet && mountainStep === 1) mountainStatus('第①步：在线地图回传地块 → 设为园区 → 用「画多边形分区」或「折线分区」划区');
-    if (!quiet && mountainStep === 2) mountainStatus('第②步：逐区选滴灌/喷灌并填参数；留空的滴灌区用全局默认值');
+    if (!quiet && mountainStep === 2) mountainStatus('第②步：先看各分区面积，再逐区定灌溉方式（滴灌/喷灌）并填参数；留空的滴灌区用全局默认值');
     if (!quiet && mountainStep === 3) mountainStatus('第③步：在画布上方工具轨画总管/主管/支管，接好分区与水路');
     if (!quiet && mountainStep === 4) mountainStatus('第④步：水路连通后做水力计算；工程校核参数在下方折叠卡里');
   }
@@ -1004,8 +1004,13 @@
     box.innerHTML = zones.map(function (z) {
       var p = mountainZoneParamDefaults(z.id), mode = p.mode === 'sprinkler' ? 'sprinkler' : 'drip';
       var val = function (v) { return (v == null || !isFinite(Number(v))) ? '' : String(v); };
+      /* [v1168] 主线口径：先分区面积 → 再按面积定灌溉方式。面积与地图标注同源（MountainG.areaM2 现算）。 */
+      var areaMu = (typeof MountainG !== 'undefined' && MountainG && typeof MountainG.areaM2 === 'function')
+        ? (MountainG.areaM2(z.polygon) / 666.67) : null;
       return '<div class="t-zone-param-row" data-zp-zone="' + esc(z.id) + '">'
-        + '<div class="t-zp-head"><b>' + esc(z.name || z.id) + '</b><select data-zp-mode aria-label="灌溉方式">'
+        + '<div class="t-zp-head"><b>' + esc(z.name || z.id) + '</b>'
+        + (areaMu != null && isFinite(areaMu) ? '<span class="t-zp-area">' + areaMu.toFixed(2) + ' 亩</span>' : '')
+        + '<select data-zp-mode aria-label="灌溉方式">'
         + '<option value="drip"' + (mode === 'drip' ? ' selected' : '') + '>滴灌</option>'
         + '<option value="sprinkler"' + (mode === 'sprinkler' ? ' selected' : '') + '>喷灌</option></select></div>'
         + '<div class="t-zp-fields" data-zp-drip' + (mode === 'drip' ? '' : ' hidden') + '>'
