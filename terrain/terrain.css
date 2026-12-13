@@ -434,10 +434,8 @@ body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #3979
 
 /* 与「分区与管路」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。 */
 body.t-page .t-side{gap:0;padding:0;background:#fff}
-.t-side-head{
-  position:sticky;top:0;z-index:5;flex:none;min-height:35px;padding:9px 10px;
-  background:#173e32;color:#d9e9df;font-size:12px;font-weight:600;line-height:17px;
-}
+/* [v1174c] 用户要求取消「⚙ 工具栏」栏头与绿色底条：DOM 已从 terrain/index.html 移除，
+   本条规则一并删除。四步步骤导航（.t-stepnav）顶上来成为侧栏首行。 */
 /* [v1164] 四步向导：一步一屏，只有当前步骤的参数卡可见；
    字号必须自带 !important，否则会被全站 button{font-size:13px!important} 顶回 13px。 */
 .t-stepnav{
@@ -458,11 +456,15 @@ body.t-page .t-side{gap:0;padding:0;background:#fff}
 .t-zone-param-row .t-zp-head b{color:#1c6b4f}
 /* [v1168] 第②步每区面积徽标：先面积 → 再定灌溉方式（主线口径） */
 .t-zone-param-row .t-zp-head .t-zp-area{margin-left:auto;color:#52705f;font-size:10px;white-space:nowrap}
-.t-zone-param-row select{max-width:100%;height:22px;padding:1px 4px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px}
+/* [v1174b] 下面两条 select/input 必须带 !important：runye-typography.css 的
+   select,input{font-size:var(--ry-fs-body)!important}(13px) 带全局 !important，
+   裸 11px 会被压掉——用户实测「分区1 …滴灌 那两个字明显比其他文字大」即此根因
+   （select 的 value「滴灌」、input 的 placeholder「默认」都按 13px 渲染）。 */
+.t-zone-param-row select{max-width:100%;height:22px;padding:1px 4px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px!important}
 .t-zone-param-row .t-zp-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
 .t-zone-param-row .t-zp-fields[hidden]{display:none!important}
 .t-zone-param-row label{display:flex;flex-direction:column;gap:1px;color:#64748b;font-size:10px}
-.t-zone-param-row input{width:100%;min-width:0;height:22px;padding:1px 4px;border:1px solid #cbd5e1;font-size:11px}
+.t-zone-param-row input{width:100%;min-width:0;height:22px;padding:1px 4px;border:1px solid #cbd5e1;font-size:11px!important}
 .t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
 .t-side>details.t-fold.t-card:last-child{border-bottom:0}
 body.t-page .t-side>details.t-fold>summary{
@@ -538,6 +540,53 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
    现在状态栏与目标按钮（如 #mtnInitSite「当前地块设为园区」）短暂闪光。 */
 #mtnStatus.is-flash{color:#1d7a4f;font-weight:700}
 .t-side .t-btn.is-flash{outline:2px solid #76d2a4;outline-offset:-2px;background:#e6f2ec}
+/* [v1174-font-unify] 2026-12-13 用户实测「地块/分区 灌溉参数 画管路 水力计算这些面板
+   点开之后，文字尺寸大小不一，要统一」。根因：侧栏 v1164 起确立了紧凑口径（正文 11px /
+   卡片头 small 10px），但四个步骤面板里还散着一批旧值——.t-sprow label 12px、
+   input/select 12.5px、.t-spresult 12px、.t-spwarn 11.5px、.t-plot 12.5px、
+   .t-empty/.t-elev/.t-cs/.t-tabs button/.t-unit button 12px；.t-arearow 正文与
+   #mtnZoneParamSummary/#mtnStep3Summary 没有字号规则、继承 body 13px（runye-typography
+   层口径）；嵌套折叠卡
+   （#mtnGlobalDripDefaults / #spBomCard）的 summary 不在 `body.t-page .t-side>details.t-fold>
+   summary` 的直接子选择器里，回落 13px 且外观与顶层卡头不一致。
+   统一口径：侧栏正文一律 11px、小注 10px（.t-zone-param-row label / summary small /
+   #mtnPipeSeries 等 v1164/v1156 既定 10px 保留）；.t-big 17px（面积数字）、.t-del 14px
+   （清单 × 图标字形）属数据强调与图标，不属正文，保持不动。
+   仅作用独立页 body.t-page .t-side；嵌入 #terrainSection 维持 v535 通用口径不动。 */
+body.t-page .t-side .t-sprow{font-size:11px}
+body.t-page .t-side .t-sprow label{font-size:11px}
+body.t-page .t-side .t-sprow input,
+body.t-page .t-side .t-sprow select{font-size:11px!important}
+body.t-page .t-side .t-sprow span{font-size:11px}
+body.t-page .t-side .t-spresult,
+body.t-page .t-side .t-spwarn{font-size:11px}
+body.t-page .t-side .t-plot,
+body.t-page .t-side .t-empty,
+body.t-page .t-side .t-elev,
+body.t-page .t-side .t-cs,
+body.t-page .t-side .t-arearow{font-size:11px}
+body.t-page .t-side .t-tabs button,
+body.t-page .t-side .t-unit button{font-size:11px!important}
+/* 状态摘要行（aria-live）此前无规则、继承 body 13px，是四步面板里最大的字号断层 */
+body.t-page .t-side #mtnZoneParamSummary,
+body.t-page .t-side #mtnStep3Summary{font-size:11px;line-height:1.6}
+/* 首轮渲染探针补漏（_p1/_v1174_fonts_probe.cjs 实测）：label.t-sprow.t-sp-overlay
+   （板框过滤器/溶肥容器/图上显示布置三个勾选行）是「label 自身当行」，不命中
+   `.t-sprow label` 子选择器，回落继承 body 13px —— 给 .t-sprow 容器本体定 11px 兜住。
+   （原还有 .t-side-head 12px 归档一条，v1174c 栏头整体取消后随之删除。） */
+/* 嵌套折叠卡卡头（全局滴灌默认值 / 喷灌BOM）：字号与外观同步进紧凑口径 */
+body.t-page .t-side details.t-fold details.t-fold>summary{
+  font-size:11px!important;font-weight:600;line-height:21px;min-height:22px;
+  padding:0 10px;border-top:1px solid #cfd4d1;background:#dcdfdd;color:#2c2c2a;
+}
+body.t-page .t-side details.t-fold details.t-fold>summary::after{
+  content:'▸';font-size:10px;color:#52625b;transform:none;
+}
+body.t-page .t-side details.t-fold details.t-fold[open]>summary::after{content:'▾';transform:none}
+body.t-page .t-side details.t-fold details.t-fold>summary small{
+  font-size:10px!important;color:#64748b;font-weight:400;
+}
+body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
 .t-mountain-vertex{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:grab;touch-action:none}

@@ -2181,6 +2181,23 @@
     $('mtnUndo').addEventListener('click', function () { mountainUndoRedo(mountainUndo, mountainRedo, '撤销'); });
     $('mtnRedo').addEventListener('click', function () { mountainUndoRedo(mountainRedo, mountainUndo, '重做'); });
     var svg = $('tCanvas');
+    /* [v1173] 手柄命中仲裁：SVG 事件只会打到「最上面」的那个元素，
+       顶点/中点重叠或靠近时，用户明明想拖顶点却经常被 ⊕ 抢走。
+       这里改为按「像素距离 + 顶点优先」挑最近手柄，比 e.target.closest 更贴近操作意图。 */
+    function mountainPickZoneHandle(e) {
+      var els = svg.querySelectorAll('[data-mtn-vertex],[data-mtn-mid]');
+      if (!els.length) return null;
+      var best = null, bestScore = Infinity;
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i], rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        var d = Math.hypot(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2));
+        if (d > rect.width / 2 + 6) continue;   /* 视觉半径外 6px 内也算有效命中 */
+        var score = d - (el.hasAttribute('data-mtn-vertex') ? 5 : 0);
+        if (score < bestScore) { bestScore = score; best = el; }
+      }
+      return best;
+    }
     svg.addEventListener('pointerdown', function (e) {
       /* [v1171] 折线也是「逐点点击」（与 v1166 的多边形同理）：mountainCut 激活时
          pointerdown 必须继续落到 split 分支加下一个顶点。旧守卫把 mountainCut 一并拦掉，
@@ -2277,31 +2294,14 @@
         });
         e.preventDefault(); e.stopPropagation(); return;
       }
-      var midEl = e.target.closest && e.target.closest('[data-mtn-mid]');
-      if (mountainMode === 'select' && midEl && e.button === 0) {
-        /* [v1171] 中点 ⊕：按下记录目标边，抬起在该边插点；拖动时实时预览（落点吸附到边）。 */
-        var midZoneId = midEl.getAttribute('data-mtn-zone');
-        var midZone = (state.mountain.zones || []).find(function (z) { return z.id === midZoneId; });
-        if (!midZone) return;
-        if (midZone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.stopPropagation(); return; }
-        var midEdge = Number(midEl.getAttribute('data-mtn-mid'));
-        var midRing = midZone.polygon.outer;
-        var ma = midRing[midEdge], mb = midRing[(midEdge + 1) % midRing.length];
-        if (!ma || !mb) return;
-        var midDefault = [(ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2];
-        mountainMidInsert = { zoneId: midZoneId, edgeIndex: midEdge, point: midDefault.slice(), origin: midDefault.slice() };
-        mountainDrawingPointerId = e.pointerId;
-        try { svg.setPointerCapture(e.pointerId); } catch (err) { /* document fallback */ }
-        e.preventDefault(); e.stopPropagation(); drawCanvas();
-        return;
-      }
-      var vertexEl = e.target.closest && e.target.closest('[data-mtn-vertex]');
-      if (mountainMode === 'select' && vertexEl && e.button === 0) {
-        var vertexZoneId = vertexEl.getAttribute('data-mtn-zone');
+      var handleEl = mountainPickZoneHandle(e);
+      if (mountainMode === 'select' && handleEl && e.button === 0 && handleEl.hasAttribute('data-mtn-vertex')) {
+        /* [v1173] 顶点命中由像素距离仲裁（顶点优先），不再被中点 ⊕ 抢走。 */
+        var vertexZoneId = handleEl.getAttribute('data-mtn-zone');
         var vertexZone = (state.mountain.zones || []).find(function (z) { return z.id === vertexZoneId; });
         if (!vertexZone) return;
         if (vertexZone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.stopPropagation(); return; }
-        var vertexIndex = Number(vertexEl.getAttribute('data-mtn-vertex'));
+        var vertexIndex = Number(handleEl.getAttribute('data-mtn-vertex'));
         var origin = vertexZone.polygon.outer[vertexIndex];
         if (!origin) return;
         var previewZones = state.mountain.zones.map(function (z) {
@@ -2313,6 +2313,23 @@
         mountainDrawingPointerId = e.pointerId;
         try { svg.setPointerCapture(e.pointerId); } catch (err) { /* document fallback */ }
         e.preventDefault(); e.stopPropagation();
+        return;
+      }
+      if (mountainMode === 'select' && handleEl && e.button === 0 && handleEl.hasAttribute('data-mtn-mid')) {
+        /* [v1171] 中点 ⊕：按下记录目标边，抬起在该边插点；拖动时实时预览（落点吸附到边）。 */
+        var midZoneId = handleEl.getAttribute('data-mtn-zone');
+        var midZone = (state.mountain.zones || []).find(function (z) { return z.id === midZoneId; });
+        if (!midZone) return;
+        if (midZone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.stopPropagation(); return; }
+        var midEdge = Number(handleEl.getAttribute('data-mtn-mid'));
+        var midRing = midZone.polygon.outer;
+        var ma = midRing[midEdge], mb = midRing[(midEdge + 1) % midRing.length];
+        if (!ma || !mb) return;
+        var midDefault = [(ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2];
+        mountainMidInsert = { zoneId: midZoneId, edgeIndex: midEdge, point: midDefault.slice(), origin: midDefault.slice() };
+        mountainDrawingPointerId = e.pointerId;
+        try { svg.setPointerCapture(e.pointerId); } catch (err) { /* document fallback */ }
+        e.preventDefault(); e.stopPropagation(); drawCanvas();
         return;
       }
       var zoneEl = e.target.closest && e.target.closest('[data-mtn-zone]');
