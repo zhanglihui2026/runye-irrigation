@@ -2315,6 +2315,8 @@
       var drawing = mountainRoad || mountainPipe || mountainCut;
       var q = { x: local[0], y: local[1] }, last = drawing.points[drawing.points.length - 1];
       if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) drawing.points.push(q);
+      /* [v1170] 折线切分拖画中实时反馈：松开左键＝提交，用户不再找不到「确认键」。 */
+      if (mountainCut) mountainStatus('折线切分：已画 ' + mountainCut.points.length + ' 点 · 松开左键提交（两端要画出分区边界外）· Esc 取消');
       e.preventDefault(); e.stopPropagation(); drawCanvas();
     });
     svg.addEventListener('pointerup', function (e) {
@@ -2343,6 +2345,8 @@
       var drawing = mountainRoad || mountainPipe || mountainCut;
       var q = { x: local[0], y: local[1] }, last = drawing.points[drawing.points.length - 1];
       if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) drawing.points.push(q);
+      /* [v1170] document fallback（capture 失效/移出 SVG）同样给折线切分实时反馈。 */
+      if (mountainCut) mountainStatus('折线切分：已画 ' + mountainCut.points.length + ' 点 · 松开左键提交（两端要画出分区边界外）· Esc 取消');
       e.preventDefault(); drawCanvas();
     });
     document.addEventListener('pointerup', function (e) {
