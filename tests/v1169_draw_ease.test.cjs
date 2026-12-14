@@ -14,41 +14,33 @@ const ui = fs.readFileSync(path.join(R, 'terrain/terrain-ui.js'), 'utf8');
 const css = fs.readFileSync(path.join(R, 'terrain/terrain.css'), 'utf8');
 
 /* ① Esc 取消任何绘制状态 */
-t('keydown 监听 Escape 且调用 mountainCancelDrawing',
-  /if \(e\.key === 'Escape' && \(mountainPolygon \|\| mountainCut \|\| mountainRoad \|\| mountainPipe \|\| mountainVertexDrag\)\)/.test(ui));
+/* [v1175 契约演进] 「画多边形分区」整条功能取消，Esc 监听条件不再含 mountainPolygon。 */
+t('keydown 监听 Escape 且调用 mountainCancelDrawing（不含已取消的 polygon）',
+  /if \(e\.key === 'Escape' && \(mountainCut \|\| mountainRoad \|\| mountainPipe \|\| mountainVertexDrag\)\)/.test(ui)
+  && !/mountainPolygon/.test(ui));
 
-/* ② Backspace/Delete 撤销上一点，撤空自动取消 */
-/* [v1171 口径移交] 撤点统一用 drawingPts（多边形/折线共用），polygon/折线各自撤空文案。 */
+/* ② Backspace/Delete 撤销上一点，撤空自动取消（[v1175] 只剩折线一条链路） */
 t('Backspace 撤点：pop + 撤空取消', /e\.key === 'Backspace' \|\| e\.key === 'Delete'/.test(ui)
-  && /var drawingPts = mountainPolygon \? mountainPolygon\.points : mountainCut\.points/.test(ui)
-  && /drawingPts\.pop\(\)/.test(ui) && /已撤完全部点，多边形分区取消/.test(ui));
+  && /mountainCut\.points\.pop\(\)/.test(ui) && /已撤完全部点，折线分区取消/.test(ui));
 
 /* ③ 实时面积预览 + 出界警示（渲染层） */
-t('渲染层光标出界判定用 pointInPolygon',
-  /pgBad = !!\(mountainPolygon\.cursor && pgZone && MountainG && typeof MountainG\.pointInPolygon === 'function'/.test(ui)
-  && /!MountainG\.pointInPolygon\(\[mountainPolygon\.cursor\.x, mountainPolygon\.cursor\.y\], pgZone\.polygon\)/.test(ui));
-t('实时面积预览：areaM2(points+cursor) → ≈X.XX 亩文字',
-  /t-mountain-area-tip/.test(ui) && /MountainG\.areaM2\(pgPts\.map/.test(ui) && /亩' \+ \(pgBad \? ' · 出界'/.test(ui));
-t('多边形橡皮筋绿/红 class 切换', /t-mountain-cut-ok/.test(ui) && /t-mountain-cut-bad/.test(ui));
+/* [v1175] 这些都是 polygon 专属渲染块，随功能取消删除——断言改为「不得复活」。 */
+t('多边形专属渲染块已随功能取消，不得复活',
+  !/t-mountain-area-tip/.test(ui) && !/pgBad/.test(ui) && !/pgR = Math\.max/.test(ui));
+t('折线预览类仍在（t-mountain-cut-rubber / t-mountain-cut-pt）',
+  /t-mountain-cut-rubber/.test(ui) && /t-mountain-cut-pt/.test(ui));
 
-/* ④ 起点闭合圈随缩放自适应（原 r=3 世界坐标硬编码） */
-t('起点圈半径随 canvasView 自适应', /pgR = Math\.max\(3, \(canvasView \? canvasView\.w : 100\) \* 0\.008\)/.test(ui));
-
-/* ⑤ 状态栏实时进度（pointermove polygon 分支） */
-t('状态栏实时进度：点数/面积/操作提示/出界警告',
-  /当前围出 ≈'/.test(ui) && /Backspace 撤销上一点 · Esc 取消/.test(ui) && /（光标在分区外，会被拒绝）/.test(ui));
-
-/* ⑥ 模式入口提示讲清楚规则（[v1172 口径移交] 先点目标再逐点画，提示同步换成新文案） */
+/* ⑥ 模式入口提示（[v1172 口径] + [v1175] 多边形入口已取消） */
 t('折线模式提示讲明「先点目标 + 逐点点击 + 两端穿边界闭环 + Enter/双击提交」',
   ui.includes('折线分区：先点一下要切分的分区作为目标（这一下不落点），再逐点点击；首末点可落在分区外形成交叉闭环；双击/Enter 提交，Backspace 撤点，Esc 取消'));
-t('多边形模式提示含 Backspace/Esc',
-  ui.includes('Backspace 撤销上一点，Esc 取消；贴边线会自动吸附'));
+t('多边形模式提示不得复活',
+  !ui.includes('贴边线会自动吸附') && !ui.includes('画多边形分区：'));
 
-/* ⑦ CSS：绿合法/红出界 + 面积文字白描边（浅深背景都可读），无 border-radius */
-t('CSS 有 t-mountain-cut-ok(绿)/t-mountain-cut-bad(红)/t-mountain-area-tip',
-  /\.t-mountain-cut-ok\{stroke:#047857\}/.test(css) && /\.t-mountain-cut-bad\{stroke:#dc2626\}/.test(css)
-  && /\.t-mountain-area-tip\{/.test(css) && !/t-mountain-area-tip[^}]*border-radius/.test(css));
-t('面积文字带白描边（paint-order:stroke）', /paint-order:stroke/.test(css));
+/* ⑦ CSS：折线预览样式保留；polygon 专属红警示/面积文字已删 */
+t('CSS 折线样式在、polygon 专属样式已删',
+  /\.t-mountain-cut-ok\{stroke:#047857\}/.test(css) && !/\.t-mountain-cut-bad\{/.test(css)
+  && !/\.t-mountain-area-tip\{/.test(css) && !/t-mountain-area-tip[^}]*border-radius/.test(css));
+t('画布文字白描边（paint-order:stroke）仍覆盖分区标签', /paint-order:stroke/.test(css));
 
 /* ⑧ 语法门 */
 let syntaxOk = true;
