@@ -150,7 +150,7 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
   }
   .t-grip::before{
     content:"";position:absolute;top:0;bottom:0;left:50%;
-    width:2px;margin-left:-1px;background:var(--u-line);
+    width:2px;margin-left:-1px;background:#dde8e1; /* [v1177] 与 pp-grip 同色 */
   }
   .t-grip:hover::before,
   .t-grip.dragging::before{background:var(--g-600);width:4px;margin-left:-2px}
@@ -437,8 +437,11 @@ body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a2
 body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
 
-/* 与「分区与管路」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。 */
-body.t-page .t-side{gap:0;padding:0;background:#fff}
+/* 与「分区与管路」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。
+   [v1177] 对齐 pp 页：侧栏去 1px 外框（pp-side 无皮肤口径），画布区去外框，
+   栏与画布之间只剩拖拽列那条 2px 浅线 —— 四步面板页与 pp 页风格统一。 */
+body.t-page .t-side{gap:0;padding:0;background:#fff;border:0}
+body.t-page .t-canvas-wrap{border:0}
 /* [v1174c] 用户要求取消「⚙ 工具栏」栏头与绿色底条：DOM 已从 terrain/index.html 移除，
    本条规则一并删除。四步步骤导航（.t-stepnav）顶上来成为侧栏首行。 */
 /* [v1164] 四步向导：一步一屏，只有当前步骤的参数卡可见；
