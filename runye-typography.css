@@ -2,6 +2,15 @@
    润野灌溉 · 字号统一层
    目标：工具页面控制在 6 个常用文字层级内；少量 Hero/结果数字保留放大。
    说明：仅作用于屏幕显示，不覆盖工程图打印图框的 pt 字号。
+
+   [v1179] 三层字号架构（自上而下，层间不再互相打架）：
+   ① 默认层 —— 裸元素（button/input/select/p/td/small…）普通声明，
+      只给"没写字号的控件"兜底 13px；任何类级组件规则无需 !important 即可覆盖。
+   ② 组件层 —— 各模块 CSS 按需自由声明，普通声明即生效。
+   ③ 强制层 —— 本文件的命名类契约（.btn/.wb-field/标题层级等）保留 !important，
+      保证设计系统组件全站统一。
+   历史教训：默认层曾用 !important，逼出全站 113 处组件 !important 补丁
+   （v1174b 滴灌、v1178 工具栏三次踩坑后才彻底改掉）。
    ============================================================ */
 
 :root{
@@ -92,9 +101,32 @@
   }
 
   /* 正文、表单、按钮、表格 */
+  /* [v1179] 默认层（零压制兜底）：裸元素字号降为普通声明。
+     语义 = 「没写字号的控件给默认 13px」，不再是「写也没用的一刀切」。
+     特异性仍 (0,0,1) 且本文件在页面样式表之后加载 → 依旧压住裸元素重置
+     （mod/style-01.css 的 input{font-size:inherit}），现状渲染不变；
+     而任何类级组件规则（特异性 ≥ (0,1,0)）无需 !important 即可正常生效。
+     历史：原 font-size:13px!important 逼出全站 113 处组件 !important 补丁，
+     v1174b（滴灌 11px）/v1178（工具栏 10.5px）三次踩坑。 */
   p:where(:not(.topbar *)),
   li:where(:not(.topbar *)),
   table:where(:not(.topbar *)),
+  input:where(:not(.topbar *)),
+  select:where(:not(.topbar *)),
+  textarea:where(:not(.topbar *)),
+  button:where(:not(.topbar *)){
+    font-size:var(--ry-fs-body);
+  }
+  th:where(:not(.topbar *)),
+  td:where(:not(.topbar *)){
+    font-size:var(--ry-fs-body);
+    line-height:1.5;
+  }
+  small:where(:not(.topbar *)){
+    font-size:var(--ry-fs-note);
+    line-height:1.55;
+  }
+  /* 命名类强制层：设计系统契约组件（按钮/字段/表格类），继续 !important 锁定 */
   .ry-table:where(:not(.topbar *)),
   .wb-table:where(:not(.topbar *)),
   .selection-table:where(:not(.topbar *)),
@@ -105,10 +137,6 @@
   .wb-field input:where(:not(.topbar *)),
   .wb-field select:where(:not(.topbar *)),
   .wb-field textarea:where(:not(.topbar *)),
-  input:where(:not(.topbar *)),
-  select:where(:not(.topbar *)),
-  textarea:where(:not(.topbar *)),
-  button:where(:not(.topbar *)),
   .btn:where(:not(.topbar *)),
   .btn-primary:where(:not(.topbar *)),
   .btn-ghost:where(:not(.topbar *)),
@@ -130,8 +158,6 @@
   footer p:where(:not(.topbar *)){
     font-size:var(--ry-fs-body) !important;
   }
-  th:where(:not(.topbar *)),
-  td:where(:not(.topbar *)),
   .ry-table th:where(:not(.topbar *)),
   .ry-table td:where(:not(.topbar *)),
   .wb-table th:where(:not(.topbar *)),
@@ -142,8 +168,7 @@
     line-height:1.5;
   }
 
-  /* 辅助说明 */
-  small:where(:not(.topbar *)),
+  /* 辅助说明（v1179：裸 small 已上移到默认层，这里只留命名类强制层） */
   .sub:where(:not(.topbar *)),
   .wb-sub:where(:not(.topbar *)),
   .wb-muted:where(:not(.topbar *)),
