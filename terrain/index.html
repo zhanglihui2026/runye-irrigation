@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=346">
-<link rel="stylesheet" href="terrain.css?v=1175-poly-mode-cut">
+<link rel="stylesheet" href="terrain.css?v=1176-compact-top">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -26,17 +26,18 @@
   a{color:inherit;text-decoration:none}
   /* 页面骨架（仅本页）：复刻「地块分区」pp-body 版式 ——
      三列 grid：左工具栏(var --t-side-w，可拖拽) ｜ 拖拽条 10px ｜ 右制图区 1fr；
-     高度 = 视口减导航与模式条；拖拽条样式/行为见 terrain.css + terrain-ui.js */
+     [v1176] 顶部模式条已取消，工作区高度 = 视口减主导航，左栏与制图区直接贴住导航；
+     提示条改挂页面底部（fixed），不再占顶。拖拽条样式/行为见 terrain.css + terrain-ui.js */
   .t-body{
-    height:calc(100vh - var(--fn-nav-h,48px) - 42px); /* 42px = 模式条 */
+    height:calc(100vh - var(--fn-nav-h,48px)); /* [v1176] 原 -42px 模式条已取消 */
     min-height:480px;box-sizing:border-box;
     display:grid;
     grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
-    column-gap:0;row-gap:0;padding:8px 10px 8px 8px;
+    column-gap:0;row-gap:0;padding:0 10px 8px 8px; /* [v1176] 顶边距归零：左栏/制图区紧贴导航 */
   }
   /* 主程序 iframe 已提供全站主导航；嵌入时隐藏本页导航，并把工作区高度补回导航高度。 */
   html.ry-embedded-page .fn-nav{display:none!important}
-  html.ry-embedded-page .t-body{height:calc(100vh - 42px)}
+  html.ry-embedded-page .t-body{height:100vh}
   .t-body>.t-side{grid-column:1;grid-row:1}
   .t-body>.t-grip{grid-column:2;grid-row:1}
   .t-body>.t-stage{grid-column:3;grid-row:1}
@@ -46,6 +47,8 @@
   .t-mountain-cut{fill:none;stroke:#dc2626;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
   .t-panel{display:none;border-top:1px dashed #ddd;padding-top:8px;margin-top:4px;}
   .t-panel.on{display:block;}
+  /* [v1176] 提示条固定页底，出现/消失不再推挤工作区高度 */
+  #tBanner{position:fixed;left:0;right:0;bottom:0;z-index:80}
   .t-hintbox{font-size:11px;color:#888;background:#fafafa;border:1px dashed #ddd;border-radius:0;padding:8px 10px;margin-top:8px;line-height:1.7;}
   @media (max-width:1100px){
     .t-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr);height:auto;}
@@ -65,18 +68,10 @@
 <nav class="fn-nav" aria-label="功能区导航">
   <div class="fn-inner" data-ry-fnnav data-base="index.html#" data-root="../"></div>
 </nav>
-<script src="../runye-nav.js?v=1175-poly-mode-cut"></script>
+<script src="../runye-nav.js?v=1176-compact-top"></script>
 
-<!-- 模式条：标题 + 预览/工程切换（全宽细条，位于导航与工作区之间） -->
-<header class="t-top">
-  <h1>山地规划</h1>
-  <span class="t-sub">园区面积 · 不规则分区 · 管路与水力</span>
-  <span class="t-spacer"></span>
-  <button class="t-modebtn on" id="modePreview" title="成果不用于工程放样与水力计算">预览模式</button>
-  <button class="t-modebtn" id="modeEng" title="成果用于工程：无高程数据时将给出风险提示">工程模式</button>
-</header>
-
-<div class="t-banner t-warn" id="tBanner" hidden></div>
+<!-- [v1176] 顶部模式条（山地规划标题 + 预览/工程切换）已取消：标题不占行，
+     预览/工程按钮迁入工具轨右端（见 #modePreview/#modeEng）；提示条 #tBanner 改挂页面底部。 -->
 
 <main class="t-body">
 
@@ -368,6 +363,11 @@
       <button class="t-btn ghost" id="mtnDrawingDxf" type="button"
         title="导出 DXF（AC1018，$INSUNITS=6 米，模型坐标按方案坐标系转成东/北 XY）：分区/管段/设备/文字分层可编辑；不嵌正射影像">导出 DXF</button>
       </div>
+      <!-- [v1176] 预览/工程模式切换从顶部模式条迁入工具轨右端（模式条整行取消）。 -->
+      <div class="t-mountain-group t-mtn-modegroup" role="group" aria-label="成果模式">
+      <button class="t-modebtn on" id="modePreview" title="成果不用于工程放样与水力计算">预览模式</button>
+      <button class="t-modebtn" id="modeEng" title="成果用于工程：无高程数据时将给出风险提示">工程模式</button>
+      </div>
       <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
     </div>
     <section id="mtnCalPanel" class="t-mtn-cal-panel" hidden aria-label="底图控制点配准">
@@ -398,6 +398,9 @@
 
 </main>
 
+<!-- [v1176] 提示条改挂页面底部（fixed 不占布局流），顶部因此更紧凑 -->
+<div class="t-banner t-warn" id="tBanner" hidden></div>
+
 <script src="../core/terrain-bridge-store.js?v=601-terrain-bridge-isolation"></script>
 <script src="../core/sprinkler-bridge-store.js?v=1"></script>
 <script src="../core/measured-area-bridge-store.js?v=1"></script>
@@ -414,14 +417,14 @@
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=1175-poly-mode-cut"></script>
+<script src="mountain-network-hydraulics.js?v=1176-compact-top"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
 <script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=1175-poly-mode-cut"></script>
+<script src="mountain-drawing.js?v=1176-compact-top"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <script src="../runye-entitle.js?v=621-invite-l2"></script>
-<script src="terrain-ui.js?v=1175-poly-mode-cut"></script>
+<script src="terrain-ui.js?v=1176-compact-top"></script>
 </body>
 </html>

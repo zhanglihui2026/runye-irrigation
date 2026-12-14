@@ -115,6 +115,11 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 }
 .t-modebtn.on { background: var(--g-600); border-color: var(--g-600); color: #fff; font-weight: 700; }
 .t-modebtn:hover:not(.on) { border-color: var(--g-500); color: var(--g-700); }
+/* [v1176] 顶部模式条取消，预览/工程按钮迁入工具轨右端：高度对齐工具轨 32px 文字钮 */
+.t-mountain-tools .t-modebtn{
+  display:inline-flex;align-items:center;height:32px;padding:0 12px;line-height:1;flex:none;
+}
+.t-mtn-modegroup{border-left:1px solid #d9e2dc;margin-left:4px;padding-left:6px}
 
 /* —— 提示条 —— */
 .t-banner { padding: 7px 16px; font-size: 12.5px; border-bottom: 1px solid var(--u-line-2); }
