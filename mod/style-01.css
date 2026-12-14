@@ -2560,6 +2560,11 @@ body > .ry-nav .main-header{display:none!important}
   /* 折叠把手：钉在画布区右上角（展开态贴工具列左缘，折叠态贴 stage 右缘） */
 
   #pipePlanSection .pp-rail-toggle:hover{color:#173e32;border-color:#b9d2c5}
+  /* [v1178] 「工具栏」竖排标签字号对齐山地规划步骤导航（10.5px）——
+     实测（_p1/_v1178_toolbar_text_probe.cjs）基础字号声明丢失后回落到全站
+     button{13px!important}，比步骤导航大一号；用户要求按山地页口径统一。
+     必须 !important：否则仍被 runye-typography.css 的 button 13px !important 压掉。 */
+  #pipePlanSection .pp-rail-toggle.pp-rail-tab{font-size:10.5px!important}
   /* [v254 2026-10-06 用户要求] 折叠态把手升级为竖排文字标签条：贴右缘、写「工具栏」（竖向），
      点它展开；展开态仍是 24px 小把手（»）。默认状态即折叠（见 ppRailCollapse v254 改）。 */
 
@@ -2585,6 +2590,8 @@ body > .ry-nav .main-header{display:none!important}
        不带 !important 的圆角声明是死声明（v530 闸门会报红）。 */
     box-shadow:-2px 0 8px rgba(15,23,42,.14);
     font:12px/1.2 system-ui,-apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;
+    /* [v1178] 同上：对齐山地规划步骤导航 10.5px，压过全站 button 13px !important */
+    font-size:10.5px!important;cursor:pointer;
   }
   .pp-rail-tab-float:hover{color:#173e32;background:#f2f8f4}
 }

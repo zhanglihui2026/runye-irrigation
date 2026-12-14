@@ -1126,7 +1126,9 @@ body.ry-tool.ry-cad-vp #ryCadSide[data-ry-open="0"]{width:40px}
 #ryCadSideGrip{
   flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;
   border:0;background:#173e32;color:#d9e9df;cursor:pointer;
-  padding:9px 10px;font-size:12px;font-weight:600;letter-spacing:.5px;
+  /* [v1178] 「⚙ 工具栏」栏头字号对齐山地规划步骤导航 10.5px（原 12px 仍被全站
+     button 13px !important 顶成 13px，实测见 _p1/_v1178_toolbar_text_probe.cjs） */
+  padding:9px 10px;font-size:10.5px!important;font-weight:600;letter-spacing:.5px;
   font-family:inherit;text-align:left;
 }
 #ryCadSideGrip:hover{background:#1d4c3d}
