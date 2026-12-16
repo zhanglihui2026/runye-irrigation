@@ -1,0 +1,14 @@
+{
+  "core": "1.0.0",
+  "controlEndpoint": "https://runye-irrigation-d3e8xef4540bae5-1e50596164.ap-shanghai.app.tcloudbase.com/entitle",
+  "plugins": [
+    { "id": "archive", "path": "../plugins/archive/" },
+    { "id": "bom", "path": "../plugins/bom/" },
+    { "id": "case-lib", "path": "../plugins/case-lib/" },
+    { "id": "hydraulics", "path": "../plugins/hydraulics/" },
+    { "id": "filter-system", "path": "../plugins/filter-system/" },
+    { "id": "material-list", "path": "../plugins/material-list/" },
+    { "id": "sys-view", "path": "../plugins/sys-view/" },
+    { "id": "contour-dxf", "path": "../plugins/contour-dxf/" }
+  ]
+}

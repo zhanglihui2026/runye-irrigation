@@ -15,7 +15,7 @@
   "permissions": ["ui:nav", "event:emit"],
   "config": {
     "takeOverNav": true,
-    "legacySel": ".fn-link[data-target=detailsSection]",
+    "legacySel": ".fn-link[data-target=detailsSection],[data-ry-nav-id=\"material-list-legacy\"]",
     "sectionId": "detailsSection",
     "beforeId": "driptape-query",
     "beforeLabel": "滴灌带查询",

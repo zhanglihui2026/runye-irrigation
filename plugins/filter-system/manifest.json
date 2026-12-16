@@ -15,7 +15,7 @@
   "permissions": ["ui:nav"],
   "config": {
     "takeOverNav": true,
-    "legacySel": ".fn-link[data-target=filterSystemSection]",
+    "legacySel": ".fn-link[data-target=filterSystemSection],[data-ry-nav-id=\"filter-system-legacy\"]",
     "sectionId": "filterSystemSection",
     "beforeId": "driptape-query",
     "beforeLabel": "滴灌带查询",

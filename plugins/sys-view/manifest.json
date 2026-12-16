@@ -15,7 +15,7 @@
   "permissions": ["ui:nav"],
   "config": {
     "takeOverNav": true,
-    "legacySel": ".fn-link[data-ry-navact=sys]",
+    "legacySel": ".fn-link[data-ry-navact=sys],[data-ry-nav-id=\"sys-view-legacy\"]",
     "act": "sys",
     "beforeId": "driptape-query",
     "beforeLabel": "滴灌带查询",
