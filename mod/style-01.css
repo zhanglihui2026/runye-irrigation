@@ -2565,6 +2565,18 @@ body > .ry-nav .main-header{display:none!important}
      button{13px!important}，比步骤导航大一号；用户要求按山地页口径统一。
      必须 !important：否则仍被 runye-typography.css 的 button 13px !important 压掉。 */
   #pipePlanSection .pp-rail-toggle.pp-rail-tab{font-size:10.5px!important}
+  /* [v1182] 「工具栏」（10.5px）以下次级文字不得大于栏头：
+     ① pp 侧栏表单控件被全站默认层裸 input 13px 兜底抬高（v1179 架构下类级普通
+        声明即可覆盖，无需 !important）；② .ry-props-head 灰条单源 11px 也超 10.5，
+        只在 pp/cad 范围覆盖，不动二级/三级/多地块的单源（那些页面用户未点名）。 */
+  #pipePlanSection .pp-side input,
+  #pipePlanSection .pp-side select,
+  #pipePlanSection .pp-side textarea,
+  #pipePlanSection .pp-side button,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-side input,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-side select,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-side textarea,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-side button{font-size:10.5px}
   /* [v254 2026-10-06 用户要求] 折叠态把手升级为竖排文字标签条：贴右缘、写「工具栏」（竖向），
      点它展开；展开态仍是 24px 小把手（»）。默认状态即折叠（见 ppRailCollapse v254 改）。 */
 
