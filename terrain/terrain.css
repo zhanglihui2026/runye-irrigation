@@ -111,7 +111,9 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 .t-modebtn {
   border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink-2);
   padding: 4px 12px; border-radius: var(--radius-xs); cursor: pointer;
-  font-size: 12px !important; transition: var(--transition);
+  /* [v1185] !important 撤销（v1179 字号架构：组件层普通声明即可）：12px 仅作
+     ry-icons 挂载失败时的文字兜底；图标态由下方 data-ry-icon 规则压成 font-size:0。 */
+  font-size: 12px; transition: var(--transition);
 }
 .t-modebtn.on { background: var(--g-600); border-color: var(--g-600); color: #fff; font-weight: 700; }
 .t-modebtn:hover:not(.on) { border-color: var(--g-500); color: var(--g-700); }
@@ -162,13 +164,29 @@ body.t-page.t-col-resizing .t-stage,
 
 /* 右：制图区 */
 .t-stage{display:flex;flex-direction:column;min-width:0;min-height:0}
-.t-canvas-head{
-  display:flex;align-items:center;gap:10px;
-  padding:6px 10px;font-size:13px;color:var(--u-nav-active);
+/* [v1185] 原 .t-canvas-head 标题条（「制图区」+ 滚轮提示）整条取消（HTML 已删，样式一并清掉）；
+   地块面积与高程开关改为画布内左上角浮层（参考「分区与管路」页浮层布局），工具轨直接贴顶导航。 */
+.t-canvas-meta{
+  position:absolute;top:8px;left:8px;z-index:5;
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  max-width:calc(100% - 60px);pointer-events:none;
 }
-.t-canvas-head b{font-size:13px}
-.t-canvas-head span{color:var(--u-ink-3);font-size:11.5px}
-.t-chk{margin-left:auto;font-size:11.5px;color:var(--u-ink-2);cursor:pointer;user-select:none}
+.t-canvas-meta>*{pointer-events:auto}
+.t-canvas-meta #canvasMeta{
+  background:rgba(255,255,255,.94);border:1px solid var(--u-line);
+  padding:3px 9px;font-size:11px;color:var(--u-ink-2);line-height:1.5;
+}
+.t-canvas-meta #elevTools{
+  display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.94);border:1px solid var(--u-line);
+  padding:3px 9px;font-size:11px;
+}
+/* display:flex 会盖过 hidden 属性的 UA 规则，必须显式保住 hidden 切换 */
+.t-canvas-meta #elevTools[hidden]{display:none}
+.t-canvas-meta .t-chk{margin-left:0;font-size:11px;color:var(--u-ink-2)}
+/* [v1185] .t-chk 原为标题条右对齐设计（margin-left:auto）；现只用于画布左上角浮层内，
+   由上方 .t-canvas-meta .t-chk 覆盖为左对齐 11px，本条仅留基础色与指针。 */
+.t-chk{margin-left:0;font-size:11px;color:var(--u-ink-2);cursor:pointer;user-select:none}
 .t-canvas-wrap{
   flex:1 1 auto;min-height:0;position:relative;
   background:var(--u-canvas);border:1px solid var(--u-line);border-radius:0;
@@ -192,7 +210,6 @@ body.t-page.t-col-resizing .t-stage,
   box-shadow:none;
 }
 .t-canvas-nav button:hover{background:var(--g-50);color:var(--g-700);border-color:var(--g-400)}
-.t-navhint{margin-left:auto;font-size:11px;color:var(--u-ink-3);opacity:.8}
 
 /* —— 卡片（左栏内；白卡直角 + 1px 边，同主页扁平面板） —— */
 .t-card {
@@ -425,14 +442,40 @@ body.t-page .t-side .t-btnrow .t-btn:disabled,
 }
 .t-mountain-tools .t-mountain-group + .t-mountain-group{margin-left:10px}
 .t-mountain-tools.is-flash{outline:2px solid #76d2a4;outline-offset:-2px;background:#e6f2ec}
-/* 与在线地图 .map-draw-tools 的文字按钮同尺寸、同三态；保持本页独立样式。 */
+/* 与在线地图 .map-draw-tools 的文字按钮同尺寸、同三态；保持本页独立样式。
+   [v1185] 工具轨图标化（用户：用图标，更紧凑，做法跟「分区与管路」页一样）：
+   挂上 data-ry-icon 的按钮压成 32×32 图标钮、font-size:0 隐藏文字（完整语义走 title），
+   .ry-ico SVG 18px——基础描边样式自带（本页不加载 style-01.css，不能依赖主站的 .ry-ico 规则）；
+   文字声明保留作兜底：ry-icons.js 加载/挂载失败时按钮仍以 11px 文字可读。 */
 body.t-page .t-mountain-tools .t-btn.ghost{
   display:flex;align-items:center;justify-content:center;flex:none;
   width:auto;min-width:32px;height:32px;min-height:0;margin:0;padding:0 8px;
   border:1px solid transparent;background:transparent;color:#3f4a45;
-  box-shadow:none;font-size:11px!important;font-weight:400;line-height:1!important;
+  box-shadow:none;font-size:11px;font-weight:400;line-height:1!important;
   white-space:nowrap;
 }
+/* 特异性说明：兜底 ghost 规则 body.t-page .t-mountain-tools .t-btn.ghost = (0,4,1)，
+   图标钮必须加 .t-btn.ghost / .t-modebtn 前缀才能在 font-size 上赢过它（v1185 首轮实测：
+   只写 button[data-ry-icon]=(0,3,2) 会被 ghost 的 11px 压住，文字叠在图标上）。 */
+body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon],
+body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon]{
+  flex:0 0 32px;width:32px;min-width:32px;max-width:32px;
+  height:32px;min-height:32px;max-height:32px;
+  padding:0;margin:0;border:1px solid transparent;
+  font-size:0;line-height:30px;
+}
+body.t-page .t-mountain-tools .ry-ico{
+  width:18px;height:18px;flex:0 0 18px;display:block;
+  fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+  pointer-events:none;
+}
+/* 悬停/激活三态沿用既有墨色口径：普通 #3f4a45、悬停加深+浅灰底、激活品牌绿。
+   .t-modebtn 的 .on 态由下方既有规则承担，这里只补图标钮的墨色统一。 */
+body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]:hover,
+body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon]:hover{color:#1f2a24;background:#eef2f6}
+body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon].on,
+body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon].on{color:#173e32}
 body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a24;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}

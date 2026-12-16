@@ -46,7 +46,8 @@ test('④ 其余工具轨模式数组保持完整（polygon 移除后不许误�
 });
 
 test('⑤ ★逐点点击语义保持：pointerup 抬起不提交（折线）', () => {
-  assert.match(ui, /if \(mountainCut\) return;\s*mountainCaptureReleasePoint\(e\);/,
+  /* [v1185] cut return 之后新增了逐点管路的 return（抬起同样不提交），改为非贪婪跨行匹配 */
+  assert.match(ui, /if \(mountainCut\) return;[\s\S]*?mountainCaptureReleasePoint\(e\);/,
     'pointerup 不许闭合折线（逐点点击语义）');
   assert.ok(!/mountainPolygon && mountainMode !== 'polygon'/.test(ui),
     'polygon 放行守卫不得复活');

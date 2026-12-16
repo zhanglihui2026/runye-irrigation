@@ -796,8 +796,20 @@
     if (mountainRoad && mountainRoad.points.length > 1) {
       out.push('<polyline class="t-mountain-road-preview" points="' + mountainRoad.points.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ') + '"/>');
     }
-    if (mountainPipe && mountainPipe.points.length > 1) {
-      out.push('<polyline class="t-mountain-pipe-preview t-mountain-pipe-' + mountainPipe.kind + '" points="' + mountainPipe.points.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ') + '"/>');
+    if (mountainPipe && mountainPipe.points.length) {
+      /* [v1185] 逐点管路预览（与折线分区同款）：实线段＝已落点，橡皮筋＝连到光标，
+         圆点＝已落顶点（复用 .t-mountain-cut-pt 样式）。 */
+      var pipeSolid = mountainPipe.points.map(function (p) { var wpt = mountainWorldPoint([p.x, p.y]); return wpt[0].toFixed(2) + ',' + (mountainFlip - wpt[1]).toFixed(2); }).join(' ');
+      if (mountainPipe.points.length > 1) out.push('<polyline class="t-mountain-pipe-preview t-mountain-pipe-' + mountainPipe.kind + '" points="' + pipeSolid + '"/>');
+      if (mountainPipe.cursor) {
+        var pw = mountainWorldPoint([mountainPipe.cursor.x, mountainPipe.cursor.y]);
+        out.push('<polyline class="t-mountain-pipe-preview t-mountain-pipe-' + mountainPipe.kind + ' t-mountain-cut-rubber" points="' + pipeSolid + ' ' + pw[0].toFixed(2) + ',' + (mountainFlip - pw[1]).toFixed(2) + '"/>');
+      }
+      var pipeR = Math.max(2.5, (canvasView ? canvasView.w : 100) * 0.008);
+      mountainPipe.points.forEach(function (p) {
+        var wpt = mountainWorldPoint([p.x, p.y]);
+        out.push('<circle class="t-mountain-cut-pt" cx="' + wpt[0].toFixed(2) + '" cy="' + (mountainFlip - wpt[1]).toFixed(2) + '" r="' + pipeR.toFixed(2) + '"/>');
+      });
     }
     var spLg = $('spLegend'); if (spLg) spLg.hidden = !spCount; /* 图例随叠加层显隐 */
     if (spDemoTimer) applySpDemo(); /* 动画进行中重绘后恢复当前组高亮 */
@@ -1531,7 +1543,13 @@
 
   function mountainFinishPipe() {
     if (!mountainPipe) return;
-    var drawing = mountainPipe; mountainPipe = null; mountainDrawingPointerId = null;
+    var drawing = mountainPipe;
+    /* [v1185] 逐点管路：只有一个点不成管——不吞掉进行中的绘制，提示后继续画（可撤点/取消）。 */
+    if (drawing.points.length < 2) {
+      drawing.pendingDbl = false;
+      drawCanvas(); mountainStatus('管路至少需要两个点形成一段直线；继续点击落点，或按 Esc 取消'); return;
+    }
+    mountainPipe = null; mountainDrawingPointerId = null;
     if (!MountainN || !state.mountain || !state.mountain.site) { drawCanvas(); mountainStatus('管路绘制模块或园区不可用'); return; }
     var points = drawing.points.map(function (p) { return [p.x, p.y]; });
     if (drawing.kind !== 'trunk') {
@@ -2079,7 +2097,7 @@
         mountainMode = mountainMode === item[0] ? 'select' : item[0];
         ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) { var b = $(id); if (b) b.classList.toggle('on', id === item[1] && mountainMode === item[0]); });
         drawCanvas();
-        mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：按住左键拖画，松开后保存；管径将由后续流量与水力计算确定' : '已退出管路绘制');
+        mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：逐点点击画折线（一段一段直线段），双击/Enter 提交，Backspace 撤点，Esc 取消；管径将由后续流量与水力计算确定' : '已退出管路绘制');
       });
     });
     if ($('mtnDeletePipeMode')) $('mtnDeletePipeMode').addEventListener('click', function () {
@@ -2143,8 +2161,10 @@
     svg.addEventListener('pointerdown', function (e) {
       /* [v1171] 折线也是「逐点点击」（与 v1166 的多边形同理）：mountainCut 激活时
          pointerdown 必须继续落到 split 分支加下一个顶点。旧守卫把 mountainCut 一并拦掉，
-         导致画完第一个点后续点击全部失效（真凶）。只有拖画类的 road/pipe/vertex 才拦重入。 */
-      if (mountainRoad || mountainPipe || mountainVertexDrag || mountainMidInsert) return;
+         导致画完第一个点后续点击全部失效（真凶）。只有拖画类的 road/vertex 才拦重入。
+         [v1185] 管路同样改「逐点点击」：mountainPipe 激活时 pointerdown 继续落到管路分支
+         加下一个顶点（与 mountainCut 同理），不再拦重入。 */
+      if (mountainRoad || mountainVertexDrag || mountainMidInsert) return;
       if (mountainCut && mountainMode !== 'split') return;
       if (mountainMode === 'merge') {
         var mergeTarget = e.target.closest && e.target.closest('[data-mtn-zone]');
@@ -2318,12 +2338,22 @@
         return;
       }
       if (mountainMode === 'branch' || mountainMode === 'main' || mountainMode === 'trunk') {
-        var pipeStart = svgPointFromEvent(e); if (!pipeStart) return;
-        var localStart = mountainLocalPoint([pipeStart.x, mountainFlip - pipeStart.y]);
-        mountainPipe = { kind: mountainMode, points: [{ x: localStart[0], y: localStart[1] }] };
-        mountainDrawingPointerId = e.pointerId;
-        try { svg.setPointerCapture(e.pointerId); } catch (err) { /* document fallback */ }
-        e.preventDefault(); e.stopPropagation(); return;
+        /* [v1185] 管路折线化（用户：画总管/主管/支管都用折线画，一段一段直线段，
+           不要任意曲线——现实里水管就是一段一段接起来的）：
+           落点只由 pointerdown 产生——首点开线，其后每次点击加一个顶点；
+           移动只更新橡皮筋预览；原地双击/Enter 提交，Backspace 撤点，Esc 取消。 */
+        var pipePt = svgPointFromEvent(e); if (!pipePt) return;
+        var pipeLocal = mountainLocalPoint([pipePt.x, mountainFlip - pipePt.y]);
+        if (!mountainPipe) {
+          mountainPipe = { kind: mountainMode, points: [{ x: pipeLocal[0], y: pipeLocal[1] }], cursor: null, pendingDbl: false };
+        } else {
+          var pipeLast = mountainPipe.points[mountainPipe.points.length - 1];
+          var pipeDup = Math.hypot(pipeLast.x - pipeLocal[0], pipeLast.y - pipeLocal[1]) <= 1e-6;
+          /* 与折线分区同款防误判（v1171）：双击的第二下落在同一点 ⇒ 只标记 pendingDbl，不追加顶点 */
+          mountainPipe.pendingDbl = pipeDup;
+          if (!pipeDup) mountainPipe.points.push({ x: pipeLocal[0], y: pipeLocal[1] });
+        }
+        e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
       if (mountainMode !== 'split') {
         if (!zoneEl) return;
@@ -2406,9 +2436,16 @@
           + ' · 双击/Enter 提交 · Backspace 撤销上一点 · Esc 取消');
         e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
-      var drawing = mountainRoad || mountainPipe;
-      var q = { x: local[0], y: local[1] }, last = drawing.points[drawing.points.length - 1];
-      if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) drawing.points.push(q);
+      if (mountainPipe) {
+        /* [v1185] 逐点管路：移动只更新橡皮筋预览，不采点（落点由 pointerdown 负责）。 */
+        mountainPipe.cursor = { x: local[0], y: local[1] };
+        mountainStatus('画' + (mountainPipe.kind === 'trunk' ? '总管' : mountainPipe.kind === 'main' ? '主管' : '支管') + '：' + mountainPipe.points.length + ' 点 · 继续点击加一段直线 · 双击/Enter 提交 · Backspace 撤点 · Esc 取消');
+        e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
+      }
+      if (mountainRoad) {
+        var q = { x: local[0], y: local[1] }, last = mountainRoad.points[mountainRoad.points.length - 1];
+        if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) mountainRoad.points.push(q);
+      }
       e.preventDefault(); e.stopPropagation(); drawCanvas();
     });
     svg.addEventListener('pointerup', function (e) {
@@ -2417,9 +2454,11 @@
       e.preventDefault(); e.stopPropagation();
       /* [v1171] 逐点折线是「逐点点击」而不是拖画，抬起鼠标不能提交；落点由 pointerdown 处理。 */
       if (mountainCut) return;
+      /* [v1185] 逐点管路同理：抬起不提交，提交走原地双击/Enter。 */
+      if (mountainPipe) return;
       mountainCaptureReleasePoint(e);
       if (mountainMidInsert) mountainFinishMidInsert();
-      else if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe();
+      else if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad();
     });
     svg.addEventListener('pointercancel', function (e) {
       if (mountainDrawingPointerId == null || e.pointerId === mountainDrawingPointerId) mountainCancelDrawing();
@@ -2446,9 +2485,15 @@
         mountainVertexDrag.previewZones.forEach(function (item) { item.indices.forEach(function (index) { item.ring[index] = local; }); });
         e.preventDefault(); drawCanvas(); return;
       }
-      var drawing = mountainRoad || mountainPipe;
-      var q = { x: local[0], y: local[1] }, last = drawing.points[drawing.points.length - 1];
-      if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) drawing.points.push(q);
+      if (mountainPipe) {
+        /* [v1185] 逐点管路同理：fallback 移动只更新橡皮筋。 */
+        mountainPipe.cursor = { x: local[0], y: local[1] };
+        e.preventDefault(); drawCanvas(); return;
+      }
+      if (mountainRoad) {
+        var q = { x: local[0], y: local[1] }, last = mountainRoad.points[mountainRoad.points.length - 1];
+        if (Math.hypot(q.x - last.x, q.y - last.y) > Math.max(0.1, (canvasView ? canvasView.w : 100) * 0.002)) mountainRoad.points.push(q);
+      }
       e.preventDefault(); drawCanvas();
     });
     document.addEventListener('pointerup', function (e) {
@@ -2456,9 +2501,11 @@
       e.preventDefault();
       /* [v1171] 逐点折线抬起不提交（落点已由 pointerdown 完成）。 */
       if (mountainCut) return;
+      /* [v1185] 逐点管路同理：抬起不提交，提交走原地双击/Enter。 */
+      if (mountainPipe) return;
       mountainCaptureReleasePoint(e);
       if (mountainMidInsert) mountainFinishMidInsert();
-      else if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe();
+      else if (mountainVertexDrag) mountainFinishVertexDrag(); else if (mountainRoad) mountainFinishRoad();
     });
     window.addEventListener('blur', function () { mountainCancelDrawing(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) mountainCancelDrawing(); });
@@ -2471,7 +2518,14 @@
         if (mountainCut.pendingDbl) { e.stopPropagation(); mountainFinishCut(); }
         return;
       }
-      if (mountainRoad || mountainPipe) { e.preventDefault(); e.stopPropagation(); if (mountainRoad) mountainFinishRoad(); else if (mountainPipe) mountainFinishPipe(); }
+      if (mountainPipe) {
+        /* [v1185] 与折线分区同款（v1171）：只有「原地重复落点」（pendingDbl）的真双击才提交；
+           快速点两个不同位置被浏览器判成 dblclick 时继续逐点绘制。Enter 始终可提交。 */
+        e.preventDefault();
+        if (mountainPipe.pendingDbl) { e.stopPropagation(); mountainFinishPipe(); }
+        return;
+      }
+      if (mountainRoad) { e.preventDefault(); e.stopPropagation(); mountainFinishRoad(); }
     });
     document.addEventListener('keydown', function (e) {
       var tag = e.target && e.target.tagName;
@@ -2480,25 +2534,36 @@
       if (e.key === 'Escape' && (mountainCut || mountainRoad || mountainPipe || mountainVertexDrag)) {
         e.preventDefault(); mountainCancelDrawing(); return;
       }
-      /* [v1171] Enter 提交：逐点折线的「确认键」。 */
+      /* [v1171] Enter 提交：逐点折线的「确认键」。[v1185] 逐点管路同样用 Enter 提交。 */
       if (e.key === 'Enter') {
         if (mountainCut) { e.preventDefault(); mountainFinishCut(); return; }
+        if (mountainPipe) { e.preventDefault(); mountainFinishPipe(); return; }
         return;
       }
-      /* [v1171] Backspace/Delete 撤销上一点：画错一个点不再被迫全部重来。 */
+      /* [v1171] Backspace/Delete 撤销上一点：画错一个点不再被迫全部重来。
+         [v1185] 逐点管路同样支持撤点；撤完全部点即取消本次绘制。 */
       if (e.key === 'Backspace' || e.key === 'Delete') {
-        if (!mountainCut) return;
+        if (!mountainCut && !mountainPipe) return;
         e.preventDefault();
-        if (!mountainCut.points.length) return;
-        mountainCut.points.pop();
-        var left = mountainCut.points.length;
+        var drawing = mountainCut || mountainPipe;
+        if (!drawing.points.length) return;
+        drawing.points.pop();
+        if (drawing === mountainPipe) drawing.pendingDbl = false;
+        var left = drawing.points.length;
         if (!left) {
-          mountainCut = null; mountainSplitTargetPicked = false; drawCanvas();
-          mountainStatus('已撤完全部点，折线分区取消；请重新点选目标分区');
+          if (drawing === mountainCut) {
+            mountainCut = null; mountainSplitTargetPicked = false; drawCanvas();
+            mountainStatus('已撤完全部点，折线分区取消；请重新点选目标分区');
+          } else {
+            mountainPipe = null; drawCanvas();
+            mountainStatus('已撤完全部点，管路绘制取消');
+          }
           return;
         }
         drawCanvas();
-        mountainStatus('已撤销一个点，剩 ' + left + ' 点 · 双击/Enter 提交 · Esc 取消');
+        var bkLabel = drawing === mountainCut ? '折线分区'
+          : (drawing.kind === 'trunk' ? '总管' : drawing.kind === 'main' ? '主管' : '支管');
+        mountainStatus(bkLabel + '：已撤销一个点，剩 ' + left + ' 点 · 双击/Enter 提交 · Esc 取消');
       }
     });
   }
@@ -2516,8 +2581,9 @@
       });
       return;
     }
-    /* [v1171] 折线逐点模式：抬起不补点，落点只在 pointerdown 产生。 */
-    var drawing = mountainRoad || mountainPipe;
+    /* [v1171] 折线逐点模式：抬起不补点，落点只在 pointerdown 产生。
+       [v1185] 逐点管路同理（pointerup 已提前 return）；本函数现在只服务道路拖画。 */
+    var drawing = mountainRoad;
     if (!drawing || !drawing.points.length) return;
     var last = drawing.points[drawing.points.length - 1];
     if (Math.hypot(local[0] - last.x, local[1] - last.y) > 1e-6) drawing.points.push({ x: local[0], y: local[1] });

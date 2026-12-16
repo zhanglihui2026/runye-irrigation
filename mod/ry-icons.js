@@ -108,7 +108,26 @@
     /* [v1118] 「重排状态」= 状态/信息圈语义（感叹号圆圈），与 clipboard（改径结果）区分 */
     status: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5"/><path d="M12 7.8v.1"/>',
     /* [v1124] 「组件」= 两块对角叠置积木（可扩展组合的语义），与 each（2×2 方格）区分 */
-    components: '<rect x="3.5" y="12.5" width="8" height="8"/><rect x="12.5" y="3.5" width="8" height="8"/>'
+    components: '<rect x="3.5" y="12.5" width="8" height="8"/><rect x="12.5" y="3.5" width="8" height="8"/>',
+
+    /* [v1185] 山地规划工具轨（terrain 页 .t-mountain-tools）新增图标：
+       同一支笔画（24 网格 / 1.7px 圆头 / currentColor），语义见各条注释。 */
+    /* 道路：两条平行边线 + 中虚线（现实道路断面） */
+    road:      '<path d="M4.6 19.8L13.4 4.9"/><path d="M10.6 19.8L19.4 4.9"/><path d="M12 8.8v2.2"/><path d="M12 13.6v2.2"/>',
+    /* 合并分区：两块对角叠置的地块 + 连接折线 */
+    merge:     '<rect x="3.5" y="3.5" width="9.5" height="9.5"/><rect x="11" y="11" width="9.5" height="9.5"/><path d="M8.2 11v4.8H13"/>',
+    /* 共享边吸附：U 形磁铁（吸到一起） */
+    snap:      '<path d="M7 3.8v7.4a5 5 0 0 0 10 0V3.8"/><path d="M7 3.8h3.4v5.4"/><path d="M13.6 3.8H17v5.4"/>',
+    /* 总管：比 main（直管+箭头）更重的双端帽单管 */
+    trunk:     '<path d="M3 12h18"/><path d="M3 8.6v6.8"/><path d="M21 8.6v6.8"/>',
+    /* 节点高程：山形 + 内棱 */
+    elev:      '<path d="M3 19.5L9.6 6.8l4.3 7.8 2.3-4.1 4.8 9z"/><path d="M9.6 6.8l1.9 3.4"/>',
+    /* 预览模式（成果不用于工程）：眼睛 */
+    eye:       '<path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    /* 工程模式（成果用于工程放样）：安全帽 */
+    eng:       '<path d="M4.4 15.6a7.6 7.6 0 0 1 15.2 0"/><path d="M2.8 15.6h18.4"/><path d="M10 6.4v3.6"/><path d="M14 6.4v3.6"/>',
+    /* 重做：undo 的镜像 */
+    redo:      '<path d="M19.5 9.5H9.9a4.9 4.9 0 0 0 0 9.8h5.9"/><path d="M15.9 5.4L20 9.5l-4.1 4.1"/>'
   };
 
   /* 按钮 id → 图标名（精确表，优先于标签正则）。
@@ -154,7 +173,18 @@
     btnPlaceReservoir:'water', btnPlaceNode:'node', btnDrawTrunk:'line', btnFinishTrunk:'save',
     btnUndoTrunk:'undo', btnEditTrunk:'pencil', btnDraw:'polygon',
     btnFinish:'check', btnAddPt:'node', btnUndo:'back', btnMeasure:'length',
-    btnClear:'trash'
+    btnClear:'trash',
+
+    /* [v1185] 山地规划工具轨（terrain 页 .t-mountain-tools）——全部走精确表：
+       「画支管/连接分区支管/画总管」这类标签与 BY_LABEL 的 /支管/ 等正则交叉，
+       靠标签匹配必然错配；modePreview/modeEng 两枚成果模式钮也在这里登记。 */
+    mtnRoadMode:'road', mtnSplitMode:'polygon', mtnMergeMode:'merge', mtnRename:'pencil',
+    mtnLock:'lock', mtnSnap:'snap',
+    mtnBranchMode:'branch', mtnMainMode:'main', mtnTrunkMode:'trunk',
+    mtnDeletePipeMode:'trash', mtnInletMode:'tee', mtnSourceMode:'water',
+    mtnElevationMode:'elev', mtnUndo:'undo', mtnRedo:'redo',
+    mtnDrawingPreview:'print', mtnDrawingDxf:'cad',
+    modePreview:'eye', modeEng:'eng'
   };
 
   /* 无 id 的按钮（主管/支管/水源/阀门/遮蔽管线/调网格/整组…）走标签规则。

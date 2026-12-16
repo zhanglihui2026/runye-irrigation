@@ -66,7 +66,14 @@ t('选中态 = 淡绿底 + 品牌绿左条', /pp-recipe-lib-item\.selected\{[^}]
 t('列表项/存当前按钮字号带 !important（11px/10px 压回）',
   /pp-recipe-lib-item\{[^}]*font-size:11px !important/.test(rp) &&
   /pp-recipe-lib-save\{[^}]*font-size:10px !important/.test(rp));
-t('库标题与灰条同基准（11px/600）', /pp-recipe-lib-title\{[^}]*font-size:11px;font-weight:600/.test(rp));
+/* [v1183 契约演进] 库标题字号收编进 style-01「pp 左侧工具栏字号单源块」（10.5px，栏头同基准）；
+   ry-panel.css 本体只留 600 字重（原 11px 声明已删）。本断言锁新契约：本体无字号 + 单源块供给 10.5px。 */
+const style01 = fs.readFileSync(path.join(__dirname, '..', 'mod', 'style-01.css'), 'utf8').replace(/\r\n/g, '\n');
+const singleSrc = style01.slice(style01.indexOf('pp 左侧工具栏字号单源块'), style01.indexOf('font-size:10.5px;', style01.indexOf('pp 左侧工具栏字号单源块')));
+t('库标题字重 600 在位，字号由 style-01 单源块供给（v1183，10.5px）',
+  /pp-recipe-lib-title\{[^}]*font-weight:600/.test(rp) &&
+  !/pp-recipe-lib-title\{[^}]*font-size/.test(rp) &&
+  singleSrc.includes('pp-recipe-lib-title') && singleSrc.length > 200);
 t('index.html 内联 style 无 .pp-recipe-lib 新选择器（⑥b）', (() => {
   const blocks = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1].replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   return !blocks.includes('.pp-recipe-lib');

@@ -19,9 +19,10 @@ t('keydown 监听 Escape 且调用 mountainCancelDrawing（不含已取消的 po
   /if \(e\.key === 'Escape' && \(mountainCut \|\| mountainRoad \|\| mountainPipe \|\| mountainVertexDrag\)\)/.test(ui)
   && !/mountainPolygon/.test(ui));
 
-/* ② Backspace/Delete 撤销上一点，撤空自动取消（[v1175] 只剩折线一条链路） */
+/* ② Backspace/Delete 撤销上一点，撤空自动取消（[v1185] 与逐点管路共用 drawing 撤点链路） */
 t('Backspace 撤点：pop + 撤空取消', /e\.key === 'Backspace' \|\| e\.key === 'Delete'/.test(ui)
-  && /mountainCut\.points\.pop\(\)/.test(ui) && /已撤完全部点，折线分区取消/.test(ui));
+  && /var drawing = mountainCut \|\| mountainPipe;/.test(ui) && /drawing\.points\.pop\(\)/.test(ui)
+  && /已撤完全部点，折线分区取消/.test(ui) && /已撤完全部点，管路绘制取消/.test(ui));
 
 /* ③ 实时面积预览 + 出界警示（渲染层） */
 /* [v1175] 这些都是 polygon 专属渲染块，随功能取消删除——断言改为「不得复活」。 */
