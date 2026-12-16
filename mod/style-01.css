@@ -2560,15 +2560,18 @@ body > .ry-nav .main-header{display:none!important}
   /* 折叠把手：钉在画布区右上角（展开态贴工具列左缘，折叠态贴 stage 右缘） */
 
   #pipePlanSection .pp-rail-toggle:hover{color:#173e32;border-color:#b9d2c5}
-  /* [v1178] 「工具栏」竖排标签字号对齐山地规划步骤导航（10.5px）——
-     实测（_p1/_v1178_toolbar_text_probe.cjs）基础字号声明丢失后回落到全站
-     button{13px!important}，比步骤导航大一号；用户要求按山地页口径统一。
-     必须 !important：否则仍被 runye-typography.css 的 button 13px !important 压掉。 */
-  #pipePlanSection .pp-rail-toggle.pp-rail-tab{font-size:10.5px!important}
-  /* [v1182] 「工具栏」（10.5px）以下次级文字不得大于栏头：
-     ① pp 侧栏表单控件被全站默认层裸 input 13px 兜底抬高（v1179 架构下类级普通
-        声明即可覆盖，无需 !important）；② .ry-props-head 灰条单源 11px 也超 10.5，
-        只在 pp/cad 范围覆盖，不动二级/三级/多地块的单源（那些页面用户未点名）。 */
+  /* [v1183] 字号收编进本文件末尾的「pp 左侧工具栏字号单源块」（唯一出处） */
+
+  /* ============================================================
+     [v1183] 「分区与管路」左侧工具栏字号 —— 单源块（唯一出处）
+     口径（v1178 定）：「工具栏」栏头 10.5px；下一级一律 10.5px，不得大于栏头。
+     左侧栏的 font-size 只允许出现在本块；改字号只动这里，其他文件禁止再写。
+     v1179 字号架构下类级普通声明即压过裸元素默认层，无需 !important；
+     图标符号（« / ⚙ / ▸）非文字，视觉尺寸留在各自组件规则里。
+     ============================================================ */
+  #pipePlanSection .pp-rail-toggle.pp-rail-tab,
+  #pipePlanSection .pp-rail-toggle.pp-rail-tab-float,
+  #ryCadSideGrip,
   #pipePlanSection .pp-side input,
   #pipePlanSection .pp-side select,
   #pipePlanSection .pp-side textarea,
@@ -2576,7 +2579,19 @@ body > .ry-nav .main-header{display:none!important}
   #ryCadSide [data-pp="pipePlanSection"] .pp-side input,
   #ryCadSide [data-pp="pipePlanSection"] .pp-side select,
   #ryCadSide [data-pp="pipePlanSection"] .pp-side textarea,
-  #ryCadSide [data-pp="pipePlanSection"] .pp-side button{font-size:10.5px}
+  #ryCadSide [data-pp="pipePlanSection"] .pp-side button,
+  #ryCadSide .ry-cad-grp>summary,
+  #ryCadSide .ry-cad-set-btn,
+  #pipePlanSection .pp-recipe-lib-title,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-recipe-lib-title,
+  #pipePlanSection #ppZoneCalHead,
+  #ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead,
+  #pipePlanSection #ppZoneCalDetail,
+  #ryCadSide [data-pp="pipePlanSection"] #ppZoneCalDetail,
+  #pipePlanSection .pp-zone-cal-header,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-header{
+    font-size:10.5px;
+  }
   /* [v254 2026-10-06 用户要求] 折叠态把手升级为竖排文字标签条：贴右缘、写「工具栏」（竖向），
      点它展开；展开态仍是 24px 小把手（»）。默认状态即折叠（见 ppRailCollapse v254 改）。 */
 
@@ -2601,9 +2616,8 @@ body > .ry-nav .main-header{display:none!important}
        body,body *{border-radius:0!important}（本文件 2827 行）有意压平，
        不带 !important 的圆角声明是死声明（v530 闸门会报红）。 */
     box-shadow:-2px 0 8px rgba(15,23,42,.14);
+    /* [v1183] 字号由「pp 左侧工具栏字号单源块」统一供给；这里只留行高 */
     font:12px/1.2 system-ui,-apple-system,"Microsoft YaHei",sans-serif;cursor:pointer;
-    /* [v1178] 同上：对齐山地规划步骤导航 10.5px，压过全站 button 13px !important */
-    font-size:10.5px!important;cursor:pointer;
   }
   .pp-rail-tab-float:hover{color:#173e32;background:#f2f8f4}
 }

@@ -691,8 +691,8 @@ body.ry-tool :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-to
   border-bottom:1px solid #e8ecea;background:#f7fafa;
 }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-recipe-lib-title{
-  /* [v1182] 11px→10.5px：不大于「工具栏」栏头（v1178 口径） */
-  flex:1;font-size:10.5px;font-weight:600;color:var(--ry-s-700,#334155);line-height:1.4;   /* [v1001] 700→600：与 .ry-props-head 灰条同基准 */
+  /* [v1183] 字号由 style-01「pp 左侧工具栏字号单源块」统一供给 */
+  flex:1;font-weight:600;color:var(--ry-s-700,#334155);line-height:1.4;   /* [v1001] 700→600：与 .ry-props-head 灰条同基准 */
 }
 /* [v1001 2026-11-06 用户反馈「文字大小要跟其他的统一」] .pp-recipe-lib-item/-save 都是
    <button>，被 runye-typography.css 的 button{font-size:13px!important} 压成 13px，
@@ -1127,9 +1127,8 @@ body.ry-tool.ry-cad-vp #ryCadSide[data-ry-open="0"]{width:40px}
 #ryCadSideGrip{
   flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;
   border:0;background:#173e32;color:#d9e9df;cursor:pointer;
-  /* [v1178] 「⚙ 工具栏」栏头字号对齐山地规划步骤导航 10.5px（原 12px 仍被全站
-     button 13px !important 顶成 13px，实测见 _p1/_v1178_toolbar_text_probe.cjs） */
-  padding:9px 10px;font-size:10.5px!important;font-weight:600;letter-spacing:.5px;
+  /* [v1183] 字号由 style-01「pp 左侧工具栏字号单源块」统一供给 */
+  padding:9px 10px;font-weight:600;letter-spacing:.5px;
   font-family:inherit;text-align:left;
 }
 #ryCadSideGrip:hover{background:#1d4c3d}
@@ -1143,7 +1142,7 @@ body.ry-tool.ry-cad-vp #ryCadSide[data-ry-open="0"]{width:40px}
 #ryCadSide[data-ry-open="0"] #ryCadSideGrip .ry-cad-grip-i{
   writing-mode:horizontal-tb;margin-bottom:10px;font-size:17px;opacity:1;
 }
-.ry-cad-set-btn{margin-left:auto;padding:2px 8px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-weight:500;cursor:pointer;font-size:10.5px!important;line-height:1.5} /* [v1182] 11px→10.5px 不大于栏头 */
+.ry-cad-set-btn{margin-left:auto;padding:2px 8px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-weight:500;cursor:pointer;line-height:1.5} /* [v1183] 字号=单源块 */
 .ry-cad-set-btn:hover{border-color:#173e32;color:#14532d}
 #ryCadSide .ry-cad-grps{flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
 #ryCadSide .ry-cad-grps::-webkit-scrollbar, .pp-side::-webkit-scrollbar{width:5px;height:5px}
@@ -1155,8 +1154,8 @@ body.ry-tool.ry-cad-vp #ryCadSide[data-ry-open="0"]{width:40px}
 #ryCadSide .ry-cad-grp:not(#ryCadGrpPipe):last-child{border-bottom:0}
 #ryCadSide .ry-cad-grp>summary{
   list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;
-  /* [v1182] 12px→10.5px：不得大于「工具栏」栏头（v1178 口径 10.5px） */
-  padding:9px 10px;font-size:10.5px;font-weight:600;color:#24443a;
+  /* [v1183] 字号由 style-01「pp 左侧工具栏字号单源块」统一供给 */
+  padding:9px 10px;font-weight:600;color:#24443a;
   /* [v620 2026-10-20 用户要求] 分组标题吸顶。
      用户原话：「三级管线工具栏向下点开下拉菜单后，具体显示内容超过屏幕时，需要滚动之后查看里面的内容，
      滚动时，三级管网参数/生成与输出这个大标题应该是不动的；二级 地块与灌溉参数、地形高程应该同样的道理。」
@@ -1422,8 +1421,8 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
 #ppQuickBar .pp-btn-ghost,#ppQuickBar .pp-btn-generate{height:26px;padding:0 8px;font-size:11px!important;line-height:1}
 
 /* 分区管径明细：紧凑五列，值与表头均居中；单位省略以节省侧栏宽度。 */
-#pipePlanSection #ppZoneCalHead,#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{font-size:10.5px /* [v1182] 不大于工具栏栏头 10.5px */;font-weight:400}
-#pipePlanSection #ppZoneCalDetail{width:100%;font-size:10.5px /* [v1182] 不大于工具栏栏头 10.5px */;line-height:1.2;color:#334155}
+#pipePlanSection #ppZoneCalHead,#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{/* [v1183] 字号=单源块 */font-weight:400}
+#pipePlanSection #ppZoneCalDetail{width:100%;/* [v1183] 字号=单源块 */line-height:1.2;color:#334155}
 #pipePlanSection .pp-zone-cal-table{width:100%;background:#fff}
 #pipePlanSection .pp-zone-cal-row{
   display:grid;grid-template-columns:.82fr 1fr 1fr 1fr 1fr;align-items:center;
@@ -1432,12 +1431,12 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
 }
 #pipePlanSection .pp-zone-cal-row>span{min-width:0;padding:2px 1px;box-sizing:border-box;white-space:nowrap}
 #pipePlanSection .pp-zone-cal-header{
-  min-height:24px;background:#f5f7f6;color:#5a656a;font-size:10.5px /* [v1182] 不大于工具栏栏头 10.5px */;font-weight:400;
+  min-height:24px;background:#f5f7f6;color:#5a656a;/* [v1183] 字号=单源块 */font-weight:400;
   border-bottom:1px solid #dce2df;
 }
 /* CAD宿主将管路面板移出#pipePlanSection；这一组显式宿主选择器与上方桌面规则同值。 */
-#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{font-size:10.5px /* [v1182] 不大于工具栏栏头 10.5px */;font-weight:400}
-#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalDetail{width:100%;font-size:10.5px /* [v1182] 不大于工具栏栏头 10.5px */;line-height:1.2;color:#334155}
+#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{/* [v1183] 字号=单源块 */font-weight:400}
+#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalDetail{width:100%;/* [v1183] 字号=单源块 */line-height:1.2;color:#334155}
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-table{width:100%;background:#fff}
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-row{
   display:grid;grid-template-columns:.82fr 1fr 1fr 1fr 1fr;align-items:center;
@@ -1446,6 +1445,6 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
 }
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-row>span{min-width:0;padding:2px 1px;box-sizing:border-box;white-space:nowrap}
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-header{
-  min-height:24px;background:#f5f7f6;color:#5a656a;font-size:10.5px /* [v1182] 不大于工具栏栏头 10.5px */;font-weight:400;
+  min-height:24px;background:#f5f7f6;color:#5a656a;/* [v1183] 字号=单源块 */font-weight:400;
   border-bottom:1px solid #dce2df;
 }
