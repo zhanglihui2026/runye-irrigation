@@ -1060,6 +1060,100 @@
     if ($('mtnAgronomyConfirm')) $('mtnAgronomyConfirm').checked = agrC.confirmed === true;
     mountainSyncGroupInput();
   }
+  /* ---------------- [v1188 ③汇聚结构画图引导] ----------------
+     按汇聚树口径审查管网拓扑：水源 → 总管(trunk) → 主管(main) → 支管(branch) → 分区入口。
+     纯派生读数：不写草稿、不抬修订；每次第③步摘要刷新时重算。
+     err = 水力计算会拒的硬伤（悬空段 / 未标水源 / 分区未接支管）；
+     warn = 能跑但偏离常规汇聚树（跳级接入 / 级联颠倒），画图者确认有意可忽略。 */
+  function mountainTopologyReview(draft) {
+    var network = (draft && draft.network) || {};
+    var nodes = Array.isArray(network.nodes) ? network.nodes : [];
+    var segments = Array.isArray(network.segments) ? network.segments : [];
+    var inlets = Array.isArray(network.zoneInlets) ? network.zoneInlets : [];
+    var zones = Array.isArray(draft && draft.zones) ? draft.zones : [];
+    var devices = Array.isArray(draft && draft.devices) ? draft.devices : [];
+    var KIND = { trunk: '总管', main: '主管', branch: '支管' };
+    var nodeById = {};
+    nodes.forEach(function (n) { if (n && typeof n.id === 'string') nodeById[n.id] = n; });
+    var sourceNodeId = null;
+    devices.forEach(function (d) {
+      if (d && d.kind === 'reservoir' && typeof d.nodeId === 'string' && nodeById[d.nodeId]) sourceNodeId = d.nodeId;
+    });
+    var problems = [];
+    var counts = { trunk: 0, main: 0, branch: 0 };
+    var zoneRows = [];
+    if (!segments.length) {
+      zones.forEach(function (z) { if (z && typeof z.id === 'string') zoneRows.push({ zoneId: z.id, name: z.name || z.id, ok: false }); });
+      return { sourceNodeId: sourceNodeId, counts: counts, zoneRows: zoneRows, errCount: 1, warnCount: 0,
+        problems: [{ level: 'err', text: '还没有画管路：按 总管 → 主管 → 支管 顺序画，总管起点稍后标记水源' }] };
+    }
+    if (!sourceNodeId) problems.push({ level: 'err', text: '未标记水源：请在总管起点节点点「标记水源」' });
+    var adj = {};
+    nodes.forEach(function (n) { if (n && n.id) adj[n.id] = []; });
+    segments.forEach(function (s) {
+      if (!s || typeof s.fromNodeId !== 'string' || typeof s.toNodeId !== 'string') return;
+      if (adj[s.fromNodeId]) adj[s.fromNodeId].push({ to: s.toNodeId, seg: s });
+      if (adj[s.toNodeId]) adj[s.toNodeId].push({ to: s.fromNodeId, seg: s });
+    });
+    /* 水源 BFS：不可达段 = 悬空段（水力计算会拒） */
+    var seen = {}, segOk = {};
+    if (sourceNodeId) {
+      seen[sourceNodeId] = true;
+      var queue = [sourceNodeId];
+      while (queue.length) {
+        var cur = queue.shift();
+        (adj[cur] || []).forEach(function (edge) {
+          segOk[edge.seg.id] = true;
+          if (!seen[edge.to]) { seen[edge.to] = true; queue.push(edge.to); }
+        });
+      }
+    }
+    segments.forEach(function (s) {
+      if (!s) return;
+      counts[s.kind] = (counts[s.kind] || 0) + 1;
+      if (!segOk[s.id]) problems.push({ level: 'err', text: '「' + (KIND[s.kind] || s.kind) + '」段 ' + String(s.id).slice(-6) + ' 未连通到水源（悬空段，水力计算会拒绝）' });
+    });
+    /* 分级检查（只对可达段）：看该段起点（上游端）还挂着哪些种类的段 */
+    function upstreamKinds(segId, nodeId) {
+      var kinds = [];
+      (adj[nodeId] || []).forEach(function (edge) { if (edge.seg.id !== segId) kinds.push(edge.seg.kind); });
+      return kinds;
+    }
+    segments.forEach(function (s) {
+      if (!s || !segOk[s.id]) return;
+      var ups = upstreamKinds(s.id, s.fromNodeId);
+      var has = function (k) { return ups.indexOf(k) >= 0; };
+      if (s.kind === 'main' && !has('trunk') && !has('main')) {
+        problems.push({ level: has('branch') ? 'warn' : 'warn',
+          text: '「主管」段 ' + String(s.id).slice(-6) + ' 未接入总管/主管' + (has('branch') ? '（接在支管下游，级联颠倒，建议重画）' : '（悬空起点，建议接入总管）') });
+      } else if (s.kind === 'branch' && !has('main') && !has('branch')) {
+        if (has('trunk') || s.fromNodeId === sourceNodeId) {
+          problems.push({ level: 'warn', text: '「支管」段 ' + String(s.id).slice(-6) + ' 跳级接入（常规应经主管；确认有意可忽略）' });
+        }
+      }
+    });
+    /* 分区接入清单 */
+    var inletByZone = {};
+    inlets.forEach(function (i) { if (i && i.zoneId) inletByZone[i.zoneId] = i; });
+    var segById = {};
+    segments.forEach(function (s) { if (s && s.id) segById[s.id] = s; });
+    zones.forEach(function (z) {
+      if (!z || typeof z.id !== 'string') return;
+      var inlet = inletByZone[z.id];
+      if (!inlet) {
+        problems.push({ level: 'err', text: '分区「' + (z.name || z.id) + '」还没有接支管（点「连接分区支管」后点该分区）' });
+        zoneRows.push({ zoneId: z.id, name: z.name || z.id, ok: false });
+        return;
+      }
+      var seg = segById[inlet.segmentId];
+      var ok = !!(seg && seg.kind === 'branch');
+      if (!ok) problems.push({ level: 'warn', text: '分区「' + (z.name || z.id) + '」接入的段不是支管（' + (seg ? (KIND[seg.kind] || seg.kind) : '段已删除') + '）' });
+      zoneRows.push({ zoneId: z.id, name: z.name || z.id, ok: ok });
+    });
+    var errCount = problems.filter(function (p) { return p.level === 'err'; }).length;
+    return { sourceNodeId: sourceNodeId, counts: counts, zoneRows: zoneRows,
+      problems: problems, errCount: errCount, warnCount: problems.length - errCount };
+  }
   /* ---------------- [v1164] 分步向导 + 逐区灌溉参数 ---------------- */
   var mountainStep = 1, mountainZoneParamsSig = '';
   var ZP_LABEL = { drip: '滴灌', sprinkler: '喷灌' };
@@ -1068,14 +1162,31 @@
     var box = $(boxId); if (!box) return;
     var draft = state.mountain || {}, op = draft.operation || {};
     if (step === 3) {
+      /* [v1188 ③] 升级为汇聚结构审查：拓扑审查为主（画图引导只管拓扑——
+         悬空/跳级/分区接入逐条点名），流量连通检查（MountainNF）作附加行如实显示——
+         旧文案把「设计输入缺」（design-inputs-missing，分区流量参数没填）误报成
+         「水路未连通」，用户在画图步骤被误导去修水路，实际该去填参数。 */
+      var review = mountainTopologyReview(draft);
       var net = MountainNF && typeof MountainNF.calculate === 'function' ? MountainNF.calculate(draft) : null;
-      if (!net || !net.ok) {
-        box.textContent = '水路未连通：' + (net && net.error || '先画总管/主管/支管，并把每条支管接到分区、标记水源');
-        return;
+      var segTotal = review.counts.trunk + review.counts.main + review.counts.branch;
+      if (!segTotal) { box.textContent = review.problems[0] ? review.problems[0].text : '水路状态待检查'; return; }
+      var okZones = review.zoneRows.filter(function (r) { return r.ok; }).length;
+      var html = '汇聚 ' + (review.sourceNodeId ? '✓ 水源' : '✗ 未标水源')
+        + ' · 总管 ' + review.counts.trunk + ' 段 · 主管 ' + review.counts.main + ' 段 · 支管 ' + review.counts.branch + ' 段'
+        + ' · 分区接入 ' + okZones + '/' + review.zoneRows.length;
+      if (review.problems.length) {
+        review.problems.forEach(function (p) {
+          html += '<br><span style="color:' + (p.level === 'err' ? '#a31515' : '#8a6d00') + '">'
+            + (p.level === 'err' ? '✗ ' : '△ ') + esc(p.text) + '</span>';
+        });
+      } else if (net && net.ok) {
+        html += '<br><span style="color:#1d7a4f">✓ 汇聚结构完整（总管→主管→支管→分区），水路连通 · 设计流量 '
+          + (net.designFlowM3h || 0).toFixed(2) + ' m³/h · 可进入第④步水力校核</span>';
+      } else {
+        html += '<br><span style="color:#8a6d00">△ 拓扑已完整，但流量检查未过：' + esc(String((net && net.error) || '未知'))
+          + '（多为分区流量参数未填/轮灌组未配——去第②步补齐后即可水力校核）</span>';
       }
-      box.innerHTML = '水路已连通 · 管段 ' + (draft.network ? draft.network.segments.length : 0)
-        + ' 段 · 分区接入 ' + (draft.network ? draft.network.zoneInlets.length : 0) + ' 个 · 设计流量 '
-        + (net.designFlowM3h || 0).toFixed(2) + ' m³/h';
+      box.innerHTML = html;
       return;
     }
     var flow = MountainF && MountainF.calculate(draft.zones || [], op.agronomy, op.groups, op.zoneParams);
@@ -1396,6 +1507,46 @@
     lines.push('最不利需压头' + flatTag + '：' + (typeof result.requiredHeadM === 'number' && isFinite(result.requiredHeadM)
       ? mountainFixed(result.requiredHeadM, 2) + ' m' : '未知（缺输入或存在错误，不能以 0 计）'));
     return lines;
+  }
+  /* ---------------- [v1188 ④扬程→泵选型闭环] ----------------
+     前提 = C 严格口径校核已 verified（requiredHeadM 有限）。
+     工作点取**控制组**（需求扬程最大的轮灌组）——轮灌组不同时运行，泵按控制组选，
+     流量 = 控制组 flowM3h、扬程 = 控制组 requiredHeadM（已含高程/需压头/沿程/安全系数）。
+     轴功率 P = 2.725e-3·Q·H/η（与主页 runye-hydraulics-core 同式）；
+     建议电机档 = RyDesignCore.motor（IEC 标准功率系列，与主页同口径）。
+     未校核/修订过期/缺项绝不编数，只提示先重跑校核。 */
+  function mountainPumpSelect() {
+    var box = $('mtnPumpSummary'); if (!box) return;
+    var plan = state.mountain;
+    var cached = mountainHydraulicsResult;
+    if (!plan || !cached || !cached.result
+        || cached.result.designRevision !== plan.revision
+        || cached.result.status !== 'hydraulics-verified'
+        || !(typeof cached.result.requiredHeadM === 'number' && isFinite(cached.result.requiredHeadM))) {
+      box.textContent = '暂无可用校核结果：先点「水力校核」，缺项补齐重跑后选泵才有依据';
+      return;
+    }
+    var result = cached.result;
+    var control = null;
+    (result.groupRows || []).forEach(function (g) {
+      if (g && typeof g.requiredHeadM === 'number' && isFinite(g.requiredHeadM)
+          && (!control || g.requiredHeadM > control.requiredHeadM)) control = g;
+    });
+    var q = control ? control.flowM3h : null;
+    var h = control ? control.requiredHeadM : result.requiredHeadM;
+    if (!(typeof q === 'number' && isFinite(q) && q > 0) || !(typeof h === 'number' && isFinite(h) && h > 0)) {
+      box.textContent = '校核结果缺控制组工作点（Q/H 非有限值），不能选泵；请检查轮灌组与分区流量输入';
+      return;
+    }
+    var eff = mountainInputNumber('mtnPumpEff');
+    if (eff === null || !(eff > 0 && eff <= 1)) eff = 0.6;
+    var p = 2.725e-3 * q * h / eff; /* kW，与主页同式 */
+    var motor = (window.RyDesignCore && typeof window.RyDesignCore.motor === 'function') ? window.RyDesignCore.motor(p) : null;
+    box.innerHTML = '泵工作点：流量 Q ' + mountainFixed(q, 2) + ' m³/h · 扬程 H ' + mountainFixed(h, 2) + ' m'
+      + '（控制组「' + esc(String((control && control.groupId) || '—')) + '」，轮灌组不同时运行，泵按控制组选）'
+      + '<br>轴功率 ' + mountainFixed(p, 2) + ' kW（泵组总效率 ' + eff + '，与主页水力口径同式）'
+      + ' · 建议电机档 ' + (motor ? mountainFixed(motor, 2) + ' kW' : '未知（design-core 未加载）')
+      + '<br><span style="color:#8a6d00">选泵口径：样本扬程 ≥ H 且额定点流量 ≥ Q；山地高扬程小流量工况优先多级离心泵，最终以泵样本 Q-H 曲线覆盖工作点为准。</span>';
   }
   /* 面板刷新是「派生读数」：结果修订 ≠ 当前方案修订就显示过期，不去改结果本身。 */
   function mountainHydraulicSummaryRefresh() {
@@ -1818,6 +1969,8 @@
       catch (err) { mountainStatus('水力校核未完成：' + (err && err.message || '计算异常') + '；原草稿保持不变'); return; }
       mountainHydraulicsResult = { revision: prepared.plan.revision, result: result };
       mountainHydraulicSummaryRefresh();
+      /* [v1188 ④] 校核结果一变，泵选型摘要同步失效重读（未校核/过期时它如实显示暂不可选）。 */
+      mountainPumpSelect();
       var warn = inputs.warnings.length ? '；提示：' + inputs.warnings.join('；') : '';
       var blocker = prepared.blockers.length ? '；方案就绪拦项：' + prepared.blockers.join(' / ') : '';
       if (result.status === 'hydraulics-verified') {
@@ -1831,6 +1984,8 @@
           + '；结果见参数卡下方' + blocker + warn);
       }
     });
+    /* [v1188 ④] 泵选型：显式动作，从最新校核缓存读控制组工作点（未校核/过期如实提示）。 */
+    if ($('mtnPumpBtn')) $('mtnPumpBtn').addEventListener('click', mountainPumpSelect);
     $('mtnImport').addEventListener('click', function () { $('mtnFile').click(); });
     /* ── [v1155 出图接线（工作包 D）] ───────────────────────────────────────────
        模块 terrain/mountain-drawing.js 只读方案（不写页面/方案/地块库），原先声明为
