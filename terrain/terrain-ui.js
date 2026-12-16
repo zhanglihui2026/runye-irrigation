@@ -668,7 +668,10 @@
       var labelWorld = mountainWorldPoint(labelLocal);
       var cx = Number(labelWorld[0]), cy = mountainFlip - Number(labelWorld[1]);
       out.push('<polygon class="t-mountain-zone' + (z.id === state.mountain.selectedZoneId ? ' selected' : '') + '" data-mtn-zone="' + esc(z.id) + '" points="' + xy + '"><title>' + esc(z.name || z.id) + ' · ' + (MountainG ? (MountainG.areaM2(z.polygon) / 666.67).toFixed(2) : '—') + ' 亩</title></polygon>');
-      out.push('<text class="t-mountain-label" x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '">' + esc(z.name || z.id) + ' ' + (MountainG ? (MountainG.areaM2(z.polygon) / 666.67).toFixed(1) : '—') + '亩' + (groupByZone[z.id] ? ' · 组' + esc(groupByZone[z.id]) : '') + (flowByZone[z.id] ? ' · ' + flowByZone[z.id].toFixed(2) + 'm³/h' : '') + '</text>');
+      /* [v1181] 接入状态上标签：已接恒显；「待接」只在接驳模式提示目标，避免平时噪声。 */
+      var inletLinked = z.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
+        state.mountain.network.zoneInlets.some(function (item) { return item && item.zoneId === z.id; });
+      out.push('<text class="t-mountain-label" x="' + cx.toFixed(2) + '" y="' + cy.toFixed(2) + '">' + esc(z.name || z.id) + ' ' + (MountainG ? (MountainG.areaM2(z.polygon) / 666.67).toFixed(1) : '—') + '亩' + (groupByZone[z.id] ? ' · 组' + esc(groupByZone[z.id]) : '') + (flowByZone[z.id] ? ' · ' + flowByZone[z.id].toFixed(2) + 'm³/h' : '') + (inletLinked ? ' · 已接' : (mountainMode === 'inlet' ? ' · 待接' : '')) + '</text>');
       if (headByZone[z.id]) {
         var headLabel = supply && supply.ok ? '需压头' : elevationHead && elevationHead.ok ? '沿程+高差' : '沿程损失';
         out.push('<text class="t-mountain-head-label" x="' + cx.toFixed(2) + '" y="' + (cy + 4).toFixed(2) + '">' + headLabel + ' ' + headByZone[z.id].value.toFixed(1) + 'm（试算）</text>');
@@ -704,15 +707,22 @@
         out.push('<text class="t-mountain-pipe-label" x="' + Number(labelPoint[0]).toFixed(2) + '" y="' + (mountainFlip - Number(labelPoint[1]) - 5).toFixed(2) + '">' + esc(segment.kind === 'trunk' ? '总管' : segment.kind === 'main' ? '主管' : '支管') + ' ' + peakByPipe[segment.id].toFixed(2) + 'm³/h' + (size && size.status === 'preliminary' ? ' · 初选Ø' + size.outerDiameterMm : '') + '</text>');
       }
     });
-    if (mountainMode === 'inlet') pipeSegments.forEach(function (segment) {
-      if (!segment || segment.kind !== 'branch') return;
-      [segment.fromNodeId, segment.toNodeId].forEach(function (id) {
-        var node = state.mountain.network.nodes.find(function (item) { return item.id === id; });
-        if (!node || node.deviceId || pipeSegments.filter(function (item) { return item.fromNodeId === id || item.toNodeId === id; }).length !== 1) return;
-        var p = mountainWorldPoint(node.point);
-        out.push('<circle class="t-mountain-inlet-handle" data-mtn-inlet-node="' + esc(id) + '" data-mtn-inlet-segment="' + esc(segment.id) + '" cx="' + Number(p[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(p[1])).toFixed(2) + '" r="5"><title>点击将选中分区接到此支管端点</title></circle>');
+    if (mountainMode === 'inlet') {
+      /* [v1181] 手柄 title 带上当前待接分区名，鼠标悬停即知接的是谁 */
+      var inletSelected = mtnZones.find(function (z) { return z.id === state.mountain.selectedZoneId; });
+      var inletPending = inletSelected && !inletSelected.valveId &&
+        !(state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
+          state.mountain.network.zoneInlets.some(function (item) { return item && item.zoneId === inletSelected.id; }));
+      pipeSegments.forEach(function (segment) {
+        if (!segment || segment.kind !== 'branch') return;
+        [segment.fromNodeId, segment.toNodeId].forEach(function (id) {
+          var node = state.mountain.network.nodes.find(function (item) { return item.id === id; });
+          if (!node || node.deviceId || pipeSegments.filter(function (item) { return item.fromNodeId === id || item.toNodeId === id; }).length !== 1) return;
+          var p = mountainWorldPoint(node.point);
+          out.push('<circle class="t-mountain-inlet-handle" data-mtn-inlet-node="' + esc(id) + '" data-mtn-inlet-segment="' + esc(segment.id) + '" cx="' + Number(p[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(p[1])).toFixed(2) + '" r="5"><title>' + (inletPending ? '点击把「' + esc(inletSelected.name || inletSelected.id) + '」接到此支管端点' : '点击将选中分区接到此支管端点') + '</title></circle>');
+        });
       });
-    });
+    }
     if (mountainMode === 'source') pipeSegments.forEach(function (segment) {
       if (!segment || segment.kind !== 'trunk') return;
       [segment.fromNodeId, segment.toNodeId].forEach(function (id) {
@@ -2081,13 +2091,18 @@
       drawCanvas(); mountainStatus(mountainMode === 'delete-pipe' ? '点击要删除的管段；关联的失效阀门或水源会一并清理，可撤销' : '已退出管段删除');
     });
     if ($('mtnInletMode')) $('mtnInletMode').addEventListener('click', function () {
-      if (!state.mountain.selectedZoneId) { mountainStatus('先点选一个分区'); return; }
+      /* [v1181] 不再强制"先选分区才能进模式"：没选分区也能进，进去直接点分区选目标。 */
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'inlet' ? 'select' : 'inlet';
       ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnInletMode' && mountainMode === 'inlet');
       });
-      drawCanvas(); mountainStatus(mountainMode === 'inlet' ? '点击目标支管端点的白色圆点，连接已选分区' : '已退出分区接驳');
+      drawCanvas();
+      mountainStatus(mountainMode === 'inlet'
+        ? (state.mountain.selectedZoneId
+          ? '点支管端点白色圆点连接「' + (state.mountain.zones.find(function (z) { return z.id === state.mountain.selectedZoneId; }) || {}).name + '」；点其他分区可切换目标'
+          : '先点画布上的一个分区，再点支管端点白色圆点连接')
+        : '已退出分区接驳');
     });
     if ($('mtnSourceMode')) $('mtnSourceMode').addEventListener('click', function () {
       mountainCancelDrawing('已取消未完成的绘制');
@@ -2211,13 +2226,46 @@
       }
       if (mountainMode === 'inlet') {
         var inlet = e.target.closest && e.target.closest('[data-mtn-inlet-node]');
-        if (!inlet) return;
+        if (!inlet) {
+          /* [v1181] 模式内直接点分区切换连接目标，不用退出再进；
+             已接的分区点了只提示，不改变选中（防误触打乱批量节奏）。 */
+          var inletZoneHit = e.target.closest && e.target.closest('[data-mtn-zone]');
+          if (!inletZoneHit) return;
+          var inletZone = state.mountain.zones.find(function (z) { return z.id === inletZoneHit.getAttribute('data-mtn-zone'); });
+          if (!inletZone) return;
+          var inletZoneLinked = inletZone.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
+            state.mountain.network.zoneInlets.some(function (item) { return item && item.zoneId === inletZone.id; });
+          if (inletZoneLinked) {
+            mountainStatus('「' + (inletZone.name || inletZone.id) + '」已接支管阀门；要重接请先删除对应支管');
+          } else {
+            state.mountain.selectedZoneId = inletZone.id; mountainSyncGroupInput(); drawCanvas();
+            mountainStatus('已选「' + (inletZone.name || inletZone.id) + '」（未接）· 点支管端点白色圆点连接');
+          }
+          e.preventDefault(); e.stopPropagation(); return;
+        }
+        if (!state.mountain.selectedZoneId) { mountainStatus('先点画布上的一个分区，再点支管端点连接'); e.preventDefault(); e.stopPropagation(); return; }
         var linked = MountainN && MountainN.linkZoneInlet(state.mountain, state.mountain.selectedZoneId,
           inlet.getAttribute('data-mtn-inlet-segment'), inlet.getAttribute('data-mtn-inlet-node'));
         if (!linked || !linked.ok) { mountainStatus('分区接驳未保存：' + (linked && linked.error || '模块不可用')); return; }
-        mountainSaveMutation('分区已接到支管阀门', function (m) {
+        var savedInlet = mountainSaveMutation('分区已接到支管阀门', function (m) {
           m.zones = linked.draft.zones; m.devices = linked.draft.devices; m.network = linked.draft.network;
         });
+        /* [v1181] 接入成功后自动选下一个未接分区：批量接驳 = 连点空闲端点即可，不用反复进出模式 */
+        if (savedInlet !== false && state.mountain && Array.isArray(state.mountain.zones)) {
+          var zsAfter = state.mountain.zones, insAfter = state.mountain.network && state.mountain.network.zoneInlets || [];
+          var linkedCount = zsAfter.filter(function (z) {
+            return z.valveId || insAfter.some(function (item) { return item && item.zoneId === z.id; });
+          }).length;
+          var nextZone = zsAfter.find(function (z) {
+            return !z.valveId && !insAfter.some(function (item) { return item && item.zoneId === z.id; });
+          });
+          if (nextZone) {
+            state.mountain.selectedZoneId = nextZone.id; mountainSyncGroupInput(); drawCanvas();
+            mountainStatus('已接 ' + linkedCount + '/' + zsAfter.length + ' · 已自动选下一个未接「' + (nextZone.name || nextZone.id) + '」· 点下一根支管端点继续');
+          } else {
+            mountainStatus('全部分区已接驳（' + linkedCount + '/' + zsAfter.length + '）· 可进入水力校核');
+          }
+        }
         e.preventDefault(); e.stopPropagation(); return;
       }
       var handleEl = mountainPickZoneHandle(e);
