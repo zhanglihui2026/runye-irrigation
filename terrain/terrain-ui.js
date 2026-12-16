@@ -197,6 +197,49 @@
     try { return MountainA ? MountainA.fromWorld(point, mountainFrameForDisplay()) : point; }
     catch (e) { return point; }
   }
+  /* [v1186] 管路端点吸附（方案 A：吸附可视化）——底层能力 addRoute 早就有
+     （0.5m 内复用既有节点 / 投影到既有管段 T 接拆分成节点），本版补三件事：
+     ①容差按画布像素自适应（12px，最小 0.5m）——固定 0.5m 在画布上只有几个像素，用户根本打不中；
+     ②画线时橡皮筋端点给出吸附预览（绿色磁吸圈 + 状态条提示）；
+     ③全部管网节点常显小圆点（阀门/水源节点绿色），一眼看出哪里已连上。 */
+  function mountainSnapTolM() {
+    var svg = $('tCanvas');
+    var cw = svg && svg.clientWidth;
+    var worldW = canvasView && canvasView.w;
+    if (!cw || !worldW) return 0.5;
+    return Math.max(0.5, 12 * worldW / cw);
+  }
+  /* 点到线段投影（与 mountain-network-draft.js 的 projection 同式：垂直投影落在段内才有效） */
+  function mountainProjection(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1];
+    var len2 = dx * dx + dy * dy;
+    if (!len2) return null;
+    var t = ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / len2;
+    if (t < 0 || t > 1) return null;
+    return [a[0] + t * dx, a[1] + t * dy];
+  }
+  /* 光标/落点附近的吸附目标：优先既有节点，其次管段投影（T 接点） */
+  function mountainSnapTarget(local) {
+    var net = state.mountain && state.mountain.network;
+    if (!net || !Array.isArray(net.nodes) || !Array.isArray(net.segments)) return null;
+    var tol = mountainSnapTolM();
+    var best = null;
+    (net.nodes).forEach(function (node) {
+      if (!node || !Array.isArray(node.point)) return;
+      var d = Math.hypot(node.point[0] - local.x, node.point[1] - local.y);
+      if (d <= tol && (!best || d < best.d)) best = { kind: 'node', x: node.point[0], y: node.point[1], d: d };
+    });
+    (net.segments).forEach(function (segment) {
+      if (!segment || !Array.isArray(segment.vertices)) return;
+      for (var i = 1; i < segment.vertices.length; i++) {
+        var proj = mountainProjection(local, segment.vertices[i - 1], segment.vertices[i]);
+        if (!proj) continue;
+        var d = Math.hypot(proj[0] - local.x, proj[1] - local.y);
+        if (d <= tol && (!best || d < best.d)) best = { kind: 'pipe', x: proj[0], y: proj[1], d: d };
+      }
+    });
+    return best;
+  }
   function mountainBoundaryMatchesPlot(mountain, plot) {
     var assembly = window.RyMountainPlanAssembly;
     if (!assembly || !plot || !Array.isArray(plot.poly)) return false;
@@ -707,6 +750,16 @@
         out.push('<text class="t-mountain-pipe-label" x="' + Number(labelPoint[0]).toFixed(2) + '" y="' + (mountainFlip - Number(labelPoint[1]) - 5).toFixed(2) + '">' + esc(segment.kind === 'trunk' ? '总管' : segment.kind === 'main' ? '主管' : '支管') + ' ' + peakByPipe[segment.id].toFixed(2) + 'm³/h' + (size && size.status === 'preliminary' ? ' · 初选Ø' + size.outerDiameterMm : '') + '</text>');
       }
     });
+    /* [v1186] 管网节点常显：白圈小圆点（阀门/水源节点绿底）——一眼看出哪里已连接成水路 */
+    if (state.mountain.network && Array.isArray(state.mountain.network.nodes) && pipeSegments.length) {
+      var netNodeR = Math.max(2.5, (canvasView ? canvasView.w : 100) * 0.006);
+      state.mountain.network.nodes.forEach(function (node) {
+        if (!node || !Array.isArray(node.point)) return;
+        var np = mountainWorldPoint(node.point);
+        var isDevice = !!node.deviceId;
+        out.push('<circle class="t-mountain-net-node' + (isDevice ? ' t-mountain-net-node-device' : '') + '" cx="' + Number(np[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(np[1])).toFixed(2) + '" r="' + netNodeR.toFixed(2) + '"><title>' + (isDevice ? '阀门/水源节点' : '管路节点') + '</title></circle>');
+      });
+    }
     if (mountainMode === 'inlet') {
       /* [v1181] 手柄 title 带上当前待接分区名，鼠标悬停即知接的是谁 */
       var inletSelected = mtnZones.find(function (z) { return z.id === state.mountain.selectedZoneId; });
@@ -810,6 +863,11 @@
         var wpt = mountainWorldPoint([p.x, p.y]);
         out.push('<circle class="t-mountain-cut-pt" cx="' + wpt[0].toFixed(2) + '" cy="' + (mountainFlip - wpt[1]).toFixed(2) + '" r="' + pipeR.toFixed(2) + '"/>');
       });
+      /* [v1186] 吸附预览：端点将吸附到既有节点/管段时画绿色磁吸圈 */
+      if (mountainPipe.snap) {
+        var swp = mountainWorldPoint([mountainPipe.snap.x, mountainPipe.snap.y]);
+        out.push('<circle class="t-mountain-snap-target" cx="' + swp[0].toFixed(2) + '" cy="' + (mountainFlip - swp[1]).toFixed(2) + '" r="' + (pipeR * 2.2).toFixed(2) + '"/>');
+      }
     }
     var spLg = $('spLegend'); if (spLg) spLg.hidden = !spCount; /* 图例随叠加层显隐 */
     if (spDemoTimer) applySpDemo(); /* 动画进行中重绘后恢复当前组高亮 */
@@ -1566,7 +1624,7 @@
     }
     var id = 'pipe-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     var network = state.mountain.network || { nodes: [], segments: [], zoneInlets: [] };
-    var added = MountainN.addRoute(network, drawing.kind, points, { id: id, snapToleranceM: 0.5 });
+    var added = MountainN.addRoute(network, drawing.kind, points, { id: id, snapToleranceM: mountainSnapTolM() });
     if (!added.ok) { drawCanvas(); mountainStatus('管路未保存：' + added.error + '；原草稿保持不变'); return; }
     mountainSaveMutation((drawing.kind === 'trunk' ? '总管' : drawing.kind === 'main' ? '主管' : '支管') + '路由已绘制', function (draft) { draft.network = added.network; });
   }
@@ -2097,7 +2155,7 @@
         mountainMode = mountainMode === item[0] ? 'select' : item[0];
         ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) { var b = $(id); if (b) b.classList.toggle('on', id === item[1] && mountainMode === item[0]); });
         drawCanvas();
-        mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：逐点点击画折线（一段一段直线段），双击/Enter 提交，Backspace 撤点，Esc 取消；管径将由后续流量与水力计算确定' : '已退出管路绘制');
+        mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：逐点点击画折线（一段一段直线段），双击/Enter 提交，Backspace 撤点，Esc 取消；端点靠近既有管路/节点会自动吸附连接成节点（绿圈提示）' : '已退出管路绘制');
       });
     });
     if ($('mtnDeletePipeMode')) $('mtnDeletePipeMode').addEventListener('click', function () {
@@ -2437,9 +2495,13 @@
         e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
       if (mountainPipe) {
-        /* [v1185] 逐点管路：移动只更新橡皮筋预览，不采点（落点由 pointerdown 负责）。 */
+        /* [v1186] 逐点管路：移动只更新橡皮筋预览，不采点（落点由 pointerdown 负责）；
+           端点接近既有节点/管路时给出磁吸预览（提交时 addRoute 会按同一容差吸附）。 */
         mountainPipe.cursor = { x: local[0], y: local[1] };
-        mountainStatus('画' + (mountainPipe.kind === 'trunk' ? '总管' : mountainPipe.kind === 'main' ? '主管' : '支管') + '：' + mountainPipe.points.length + ' 点 · 继续点击加一段直线 · 双击/Enter 提交 · Backspace 撤点 · Esc 取消');
+        var snapHit = mountainSnapTarget({ x: local[0], y: local[1] });
+        mountainPipe.snap = snapHit ? { x: snapHit.x, y: snapHit.y, kind: snapHit.kind } : null;
+        mountainStatus('画' + (mountainPipe.kind === 'trunk' ? '总管' : mountainPipe.kind === 'main' ? '主管' : '支管') + '：' + mountainPipe.points.length + ' 点 · 继续点击加一段直线 · 双击/Enter 提交 · Backspace 撤点 · Esc 取消'
+          + (snapHit ? ' · ★端点将吸附' + (snapHit.kind === 'node' ? '既有节点' : '管路并生成节点') : ''));
         e.preventDefault(); e.stopPropagation(); drawCanvas(); return;
       }
       if (mountainRoad) {

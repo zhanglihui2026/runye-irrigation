@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=346">
-<link rel="stylesheet" href="terrain.css?v=1185-canvas-compact">
+<link rel="stylesheet" href="terrain.css?v=1186-snap-visual">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -28,70 +28,15 @@
      三列 grid：左工具栏(var --t-side-w，可拖拽) ｜ 拖拽条 10px ｜ 右制图区 1fr；
      [v1176] 顶部模式条已取消，工作区高度 = 视口减主导航，左栏与制图区直接贴住导航；
      提示条改挂页面底部（fixed），不再占顶。拖拽条样式/行为见 terrain.css + terrain-ui.js */
-  /* ===== RY-NAV: 主导航栏（与主页 index.html / 二级系统图页同构） =====
-     [v1184] 用户要求：山地页导航与其他页面一致、右上角版本号可见。
-     皮肤段与二级系统图页同源同值（唯一行为出处仍是共享的 runye-nav.js）；
-     本页差异仅路径前缀（terrain/ 子目录，站内链接统一 ../ 上跳一级）。 */
-  .ry-nav{
-    position:sticky;top:0;z-index:1500;
-    --g-50:var(--ry-green-50);--g-100:var(--ry-green-100);--g-200:var(--ry-green-200);--g-300:#86efac;--g-400:#4ade80;--g-500:var(--ry-green-500);--g-600:var(--ry-green-600);--g-700:var(--ry-green-700);--g-800:var(--ry-green-800);--g-900:var(--ry-green-900);
-    --teal:var(--ry-teal);--teal-700:var(--ry-teal-700);
-    --s-50:var(--ry-s-50);--s-100:var(--ry-s-100);--s-200:var(--ry-s-200);--s-300:var(--ry-s-300);--s-400:var(--ry-s-400);--s-500:var(--ry-s-500);--s-600:var(--ry-s-600);--s-700:var(--ry-s-700);--s-800:var(--ry-s-800);--s-900:var(--ry-s-900);
-    --shadow-sm:0 2px 8px rgba(15,23,42,.06);
-    --transition:all .2s ease;
-    --maxw:1280px;
-    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,-apple-system,sans-serif;
-  }
-  .ry-nav .main-header{background:#fff;box-shadow:var(--shadow-sm);border-bottom:1px solid var(--s-100);padding:0;margin:0;}
-  .ry-nav .header-inner{max-width:var(--maxw);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:72px;}
-  .ry-nav .brand{display:flex;align-items:center;gap:12px;text-decoration:none;}
-  .ry-nav .brand-logo{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--g-700),var(--teal));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;box-shadow:0 4px 12px rgba(22,163,74,.25);}
-  .ry-nav .brand-text{display:flex;flex-direction:column;line-height:1.2;}
-  .ry-nav .brand-name{font-size:18px;font-weight:800;color:var(--g-800);letter-spacing:.5px;}
-  .ry-nav .brand-sub{font-size:11px;color:var(--s-500);letter-spacing:1px;text-transform:uppercase;}
-  .ry-nav .main-nav{display:flex;align-items:center;gap:4px;}
-  .ry-nav .nav-item{position:relative;}
-  .ry-nav .nav-link{position:relative;display:flex;align-items:center;gap:4px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--s-700);transition:var(--transition);white-space:nowrap;text-decoration:none;}
-  .ry-nav .nav-link::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;background:var(--g-600);opacity:0;transform:scaleX(.4);transition:var(--transition);}
-  .ry-nav .nav-link:hover{color:var(--g-700);}
-  .ry-nav .nav-link:hover::after{opacity:1;transform:scaleX(1);}
-  .ry-nav .nav-link.active{color:var(--g-700);}
-  .ry-nav .nav-link.active::after{opacity:1;transform:scaleX(1);}
-  .ry-nav .header-actions{display:flex;align-items:center;gap:16px;}
-  .ry-nav .search-btn{width:36px;height:36px;border:1px solid var(--s-200);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition);color:var(--s-600);}
-  .ry-nav .search-btn:hover{background:var(--g-700);border-color:var(--g-700);color:#fff;}
-  .ry-nav .mobile-menu-btn{display:none;flex-direction:column;gap:5px;padding:8px;cursor:pointer;}
-  .ry-nav .mobile-menu-btn span{display:block;width:22px;height:2px;background:var(--s-700);border-radius:0;}
-  .ry-nav .nav-home-btn{margin-left:8px;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;background:var(--g-700);color:#fff;font-size:14px;font-weight:700;text-decoration:none;border:0;border-radius:0;cursor:pointer;transition:var(--transition);white-space:nowrap;letter-spacing:.5px;}
-  .ry-nav .nav-home-btn:hover{background:var(--g-800);}
-  .ry-nav .nav-home-btn{display:none;} /* 与主页一致：隐藏「返回主页」 */
-  /* 容器整体吸顶后，fn-nav 不再自行 sticky（避免同位竞争） */
-  .ry-nav .fn-nav{position:static}
-  @media(max-width:768px){
-    .ry-nav .main-header{height:auto}
-    .ry-nav .header-inner{flex-wrap:wrap;height:auto;align-items:center;padding:8px 14px 0;gap:0;}
-    .ry-nav .brand{height:46px;flex:1 1 auto}
-    .ry-nav .header-actions{margin-left:auto;order:2}
-    .ry-nav .mobile-menu-btn{display:none !important}
-    .ry-nav .nav-home-btn{display:none !important}
-    .ry-nav .main-nav{display:flex !important;position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:100%;order:3;gap:0;margin-top:6px;padding:0;background:#fff;box-shadow:none;border-top:1px solid var(--s-100);}
-    .ry-nav .main-nav::-webkit-scrollbar{display:none}
-    .ry-nav .main-nav .nav-item{flex:0 0 auto}
-    .ry-nav .nav-link{padding:11px 15px;font-size:13px;border-bottom:none;border-right:1px solid var(--s-50);white-space:nowrap;}
-    .ry-nav .nav-link::after{display:none}
-  }
-  /* ===== /RY-NAV ===== */
-  /* [v1184] 工作区高度 = 视口 − 功能区导航 − 品牌条（72px 内高 + 1px 下边框 = 73px）
-     （嵌入态由下方规则补回） */
   .t-body{
-    height:calc(100vh - var(--fn-nav-h,48px) - 73px);
+    height:calc(100vh - var(--fn-nav-h,48px)); /* [v1176] 原 -42px 模式条已取消；[v1186] 回归裸 fn-nav（-73px 品牌条随品牌条一并撤） */
     min-height:480px;box-sizing:border-box;
     display:grid;
     grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
     column-gap:0;row-gap:0;padding:0; /* [v1177] 四周满铺：与「分区与管路」pp-body 同口径，栏与画布只隔拖拽线 */
   }
-  /* 主程序 iframe 已提供全站主导航；嵌入时隐藏本页整套导航（含品牌条），并把工作区高度补回导航高度。 */
-  html.ry-embedded-page .ry-nav{display:none!important}
+  /* 主程序 iframe 已提供全站主导航；嵌入时隐藏本页 fn-nav，并把工作区高度补回导航高度。 */
+  html.ry-embedded-page .fn-nav{display:none!important}
   html.ry-embedded-page .t-body{height:100vh}
   .t-body>.t-side{grid-column:1;grid-row:1}
   .t-body>.t-grip{grid-column:2;grid-row:1}
@@ -113,51 +58,27 @@
   }
 </style>
     <link rel="stylesheet" href="../runye-theme.css?v=1">
-  <link rel="stylesheet" href="../runye-typography.css?v=1185-canvas-compact">
+  <link rel="stylesheet" href="../runye-typography.css?v=1186-snap-visual">
 </head>
 <body class="t-page">
 
-<!-- ===== 主导航栏（v1184：与主页 index.html 同构 —— 品牌条 + 功能区导航 + 右上角版本号） =====
-     行为与按钮清单唯一出处 = 共享的 runye-nav.js（不复制清单）；本页只放页面级静态项。
-     链接带 ../ 前缀（terrain/ 子目录，站内链接统一上跳一级，见 [v286g]）。 -->
-<div class="ry-nav">
-  <header class="main-header">
-    <div class="header-inner">
-      <a href="../runye-landing.html" class="brand">
-        <div class="brand-logo">润</div>
-        <div class="brand-text">
-          <span class="brand-name">润野灌溉</span>
-          <span class="brand-sub">Runye Irrigation</span>
-        </div>
-      </a>
-      <nav class="main-nav" id="mainNav">
-        <div class="nav-item"><a href="../index.html" class="nav-link">精准灌溉</a></div>
-        <div class="nav-item"><a href="../耐特菲姆滴灌带长度查询器.html" class="nav-link">滴灌带查询</a></div>
-      </nav>
-      <a href="../runye-landing.html" class="nav-home-btn">⌂ 返回主页</a>
-      <div class="header-actions">
-        <button class="search-btn" title="搜索" aria-label="搜索">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
-        </button>
-        <div class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
-          <span></span><span></span><span></span>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- 顶部功能区导航（与主页/在线地图页同一份清单：runye-nav.js 唯一出处）
-     data-root="../"：本页在 terrain/ 子目录 —— [v286g] 站内相对链接统一上跳一级，
-     否则锚点项跳回本页、跨页项 404（act 项还会被误判成主页内按钮）。
-     [v1184] fn-inner 静态区加版本号胶囊（主页同款，order:1000 钉在最右）。 -->
-  <nav class="fn-nav" aria-label="功能区导航">
-    <div class="fn-inner" data-ry-fnnav data-base="index.html#" data-root="../">
-      <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:auto;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
-    </div>
-  </nav>
-</div>
-<!-- ===== /主导航栏 ===== -->
-<script src="../runye-nav.js?v=1185-canvas-compact"></script>
+<!-- [v1186] 顶部导航栏整块重做（用户三次纠偏后的最终口径）：**不带品牌条**——
+     用户原话：「不带品牌条，你看在线地图 分区与管路 这些页面根本没什么品牌条」。
+     根因：主页在线地图/分区与管路等工作视角下品牌条随页面滚走，吸顶的只有 fn-nav 一条；
+     山地页 v1184-v1185 的品牌条却固定常驻 73px，成了"只有山地页才有的东西"。
+     现整块删除，回归与其他页面完全同构的裸 fn-nav（皮肤=runye-nav.css、
+     清单=runye-nav.js 唯一出处，按 href 自动高亮，无需本页写 active）。
+     仅两处子目录必要差异：① href 带 ../ 前缀；② data-root="../"（否则锚点项
+     跳回本页、跨页项 404）。版本号胶囊保留（用户 v1184 起的既定要求：钉 fn-nav 右上角）。
+     [v1185] 工作区高度=calc(100vh - fn-nav)（无品牌条占位）。 -->
+<nav class="fn-nav" aria-label="功能区导航">
+  <div class="fn-inner" data-ry-fnnav data-base="index.html#" data-root="../">
+    <!-- [v1184] 版本号胶囊：主页同款（#ryNavVersion）；山地页 fn-nav 无 ⚙️设置钮吸走空白
+         ⇒ margin-left:auto 钉最右端。脚本 ref 走 runye-nav.js 的 ?v=（六文件主串之一）。 -->
+    <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:auto;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
+  </div>
+</nav>
+<script src="../runye-nav.js?v=1186-snap-visual"></script>
 <script>
   /* [v1184] 导航栏版本号：主页同款逻辑（从主资源版本串读取，发布时随主串自动同步）。
      山地页不引 mod/style-01.css ⇒ ref 走 runye-nav.js 的 ?v=（六文件主串之一，同抬）。
@@ -541,19 +462,19 @@
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=1185-canvas-compact"></script>
+<script src="mountain-network-hydraulics.js?v=1186-snap-visual"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
 <script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=1185-canvas-compact"></script>
+<script src="mountain-drawing.js?v=1186-snap-visual"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <script src="../runye-entitle.js?v=621-invite-l2"></script>
-<script src="terrain-ui.js?v=1185-canvas-compact"></script>
+<script src="terrain-ui.js?v=1186-snap-visual"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「分区与管路」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->
-<script src="../mod/ry-icons.js?v=1185-canvas-compact"></script>
+<script src="../mod/ry-icons.js?v=1186-snap-visual"></script>
 <script>
 (function () {
   try {

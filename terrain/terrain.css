@@ -661,6 +661,10 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-pipe-main{stroke:#2563eb;stroke-width:3}
 .t-mountain-pipe-trunk{stroke:#1d4ed8;stroke-width:4}
 .t-mountain-pipe-preview{stroke-dasharray:5 3;opacity:.7}
+/* [v1186] 管路吸附可视化：磁吸圈（画线端点将吸附时的预览）+ 管网节点常显（阀门/水源绿底） */
+.t-mountain-snap-target{fill:rgba(29,122,79,.12);stroke:#1d7a4f;stroke-width:1.5;stroke-dasharray:3 2;pointer-events:none}
+.t-mountain-net-node{fill:#fff;stroke:#8ba39a;stroke-width:1.2;pointer-events:none}
+.t-mountain-net-node-device{fill:#1d7a4f;stroke:#fff}
 .t-mountain-pipe-label{fill:#153e35;font-size:9px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:2px;pointer-events:none}
 .t-mountain-inlet-handle{fill:#fff;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 .t-mtn-cal-panel{padding:8px;margin:0 0 8px;border:1px solid #b8c9bf;background:#f8fbf9;color:#233b31}
