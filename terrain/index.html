@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=346">
-<link rel="stylesheet" href="terrain.css?v=1179-font-layer">
+<link rel="stylesheet" href="terrain.css?v=1180-flat-mode">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -58,7 +58,7 @@
   }
 </style>
     <link rel="stylesheet" href="../runye-theme.css?v=1">
-  <link rel="stylesheet" href="../runye-typography.css?v=1179-font-layer">
+  <link rel="stylesheet" href="../runye-typography.css?v=1180-flat-mode">
 </head>
 <body class="t-page">
 
@@ -68,7 +68,7 @@
 <nav class="fn-nav" aria-label="功能区导航">
   <div class="fn-inner" data-ry-fnnav data-base="index.html#" data-root="../"></div>
 </nav>
-<script src="../runye-nav.js?v=1179-font-layer"></script>
+<script src="../runye-nav.js?v=1180-flat-mode"></script>
 
 <!-- [v1176] 顶部模式条（山地规划标题 + 预览/工程切换）已取消：标题不占行，
      预览/工程按钮迁入工具轨右端（见 #modePreview/#modeEng）；提示条 #tBanner 改挂页面底部。 -->
@@ -231,6 +231,10 @@
         <div class="t-sprow"><label for="mtnHazenC">Hazen C</label><input id="mtnHazenC" type="number" min="0" step="1" placeholder="150" aria-label="Hazen-Williams 粗糙系数 C"><span>—</span></div>
         <div class="t-sprow"><label for="mtnMaxVelocity">最大流速</label><input id="mtnMaxVelocity" type="number" min="0" step="0.1" placeholder="2.0" aria-label="允许最大流速，米每秒"><span>m/s</span></div>
         <div class="t-sprow"><label for="mtnSafetyFactor">安全系数</label><input id="mtnSafetyFactor" type="number" min="0" step="0.05" placeholder="1.1" aria-label="需压头安全系数"><span>—</span></div>
+        <!-- [v1180 平地模式] 高程未接入阶段的显式口径：勾选 = 全园按 0 m 平地算扬程，
+             水源/分区高程一律以 0 提交并随方案存档 flatMode 标记（用户显式选择，不是系统拿 0 偷顶替）；
+             手填的水源高程仍优先。将来接入真实高程后取消勾选，回到「没录高程 = 缺项」的严格口径。 -->
+        <div class="t-sprow t-sp-check"><label for="mtnFlatMode"><input id="mtnFlatMode" type="checkbox" checked> 平地模式（高程按 0 m 计）</label></div>
         <div class="t-sprow"><label for="mtnSourceElevation">水源高程</label><input id="mtnSourceElevation" type="number" step="0.01" placeholder="取水源节点" aria-label="水源节点高程，米；留空则取水源节点已录高程"><span>m</span></div>
         <div class="t-sprow"><label for="mtnSegmentLocalLoss">逐段局部损失</label><input id="mtnSegmentLocalLoss" type="number" min="0" step="0.01" placeholder="0" aria-label="每一管段的局部损失，米；0 表示该段确无局部损失"><span>m</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnHydraulicVerify" type="button" title="按 C 的严格输入口径校核管网水力：缺项只列出缺什么，不会宣称已校核">水力校核</button></div>
@@ -417,14 +421,14 @@
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=1179-font-layer"></script>
+<script src="mountain-network-hydraulics.js?v=1180-flat-mode"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
 <script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=1179-font-layer"></script>
+<script src="mountain-drawing.js?v=1180-flat-mode"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <script src="../runye-entitle.js?v=621-invite-l2"></script>
-<script src="terrain-ui.js?v=1179-font-layer"></script>
+<script src="terrain-ui.js?v=1180-flat-mode"></script>
 </body>
 </html>

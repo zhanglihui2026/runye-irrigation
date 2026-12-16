@@ -975,6 +975,8 @@
     });
     /* 水源高程留空表示「取水源节点实测高程」，不把派生值写成人工值。 */
     if ($('mtnSourceElevation')) $('mtnSourceElevation').value = '';
+    /* [v1180] 平地模式回显：未存过 flatMode 的老方案默认勾选（当前阶段按平地绘制）。 */
+    if ($('mtnFlatMode')) $('mtnFlatMode').checked = limits.flatMode !== false;
     if ($('mtnAgronomyConfirm')) $('mtnAgronomyConfirm').checked = agrC.confirmed === true;
     mountainSyncGroupInput();
   }
@@ -1227,7 +1229,19 @@
     if (emitters !== null) agronomy.emittersPerPlant = emitters;
     if (emitterFlow !== null) agronomy.emitterFlowLph = emitterFlow;
     var elevations = mountainHydraulicsElevations(state.mountain);
-    var sourceZ = read.sourceElevationMInput !== null ? read.sourceElevationMInput : elevations.sourceElevationM;
+    /* [v1180 平地模式] 高程未接入阶段的显式口径：勾选 = 全园按 0 m 平地算扬程，
+       水源/分区高程一律以 0 提交并随方案存档 flatMode 标记（用户显式选择，不是系统拿 0 偷顶替）；
+       手填的水源高程仍优先。取消勾选 = 回到「没录高程 = 缺项」的严格口径。 */
+    var flatMode = !!($('mtnFlatMode') && $('mtnFlatMode').checked);
+    var sourceZ, zoneElevById;
+    if (flatMode) {
+      sourceZ = read.sourceElevationMInput !== null ? read.sourceElevationMInput : 0;
+      zoneElevById = {};
+      Object.keys(elevations.zoneElevationMById || {}).forEach(function (id) { zoneElevById[id] = 0; });
+    } else {
+      sourceZ = read.sourceElevationMInput !== null ? read.sourceElevationMInput : elevations.sourceElevationM;
+      zoneElevById = elevations.zoneElevationMById;
+    }
     var network = (state.mountain.network) || {};
     var segLossMap = {};
     if (read.segmentLocalLossM !== null) {
@@ -1242,7 +1256,8 @@
       requiredInletPressureM: outletPressure,
       safetyFactor: read.safetyFactor,
       sourceElevationM: sourceZ,
-      zoneElevationMById: elevations.zoneElevationMById,
+      zoneElevationMById: zoneElevById,
+      flatMode: flatMode,
       localLossMBySegmentId: segLossMap
     };
     /* 交叉核对：C 的流量口径是「面积 × 种植密度 × 每株滴头数 × 滴头流量」，
@@ -1258,6 +1273,7 @@
     }
     if (elevations.reservoirCount !== 1) warnings.push(
       '方案里 reservoir 设备必须有且只有一个，当前 ' + elevations.reservoirCount + ' 个 ⇒ C 会报水源缺项');
+    if (flatMode) warnings.push('平地模式开启：水源与分区高程按 0 m 计，接入真实高程后请取消勾选');
     return { ok: true, agronomy: agronomy, designLimits: limits, warnings: warnings };
   }
   function mountainHydraulicsPlan() {
@@ -1294,7 +1310,10 @@
       return (row.groupId || '—') + ' ' + mountainFixed(row.flowM3h, 3) + ' m³/h · 需 '
         + (typeof row.requiredHeadM === 'number' && isFinite(row.requiredHeadM) ? mountainFixed(row.requiredHeadM, 2) + ' m' : '未知');
     }).join(' ｜ '));
-    lines.push('最不利需压头：' + (typeof result.requiredHeadM === 'number' && isFinite(result.requiredHeadM)
+    /* [v1180] 平地模式在结果行显式标注，避免 0 m 高程被误读为实测值。 */
+    var flatTag = (state.mountain && state.mountain.operation && state.mountain.operation.designLimits
+      && state.mountain.operation.designLimits.flatMode === true) ? '（平地 0 m）' : '';
+    lines.push('最不利需压头' + flatTag + '：' + (typeof result.requiredHeadM === 'number' && isFinite(result.requiredHeadM)
       ? mountainFixed(result.requiredHeadM, 2) + ' m' : '未知（缺输入或存在错误，不能以 0 计）'));
     return lines;
   }

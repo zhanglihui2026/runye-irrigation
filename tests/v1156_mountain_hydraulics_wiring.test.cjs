@@ -100,7 +100,13 @@ test('③ 装配口径：空=未填、高程只取节点实测、逐段展开、
     '未填的键不能写入（否则 C 看不到缺项）');
   assert.match(ui, /if \(series && series\.error\) return \{ ok: false, error: series\.error \};/,
     '外径系列格式错必须中止，不猜');
-  assert.match(ui, /zoneElevationMById: elevations\.zoneElevationMById,/);
+  /* [v1180] 平地模式接入后，高程表改为经 flatMode 分支组装：
+     平地开 = 显式 0 m（用户显式选择，非系统偷顶替）；平地关 = 原样透传 elevations。 */
+  assert.match(ui, /var sourceZ, zoneElevById;/, 'v1180 平地模式分支声明');
+  assert.match(ui, /if \(flatMode\) \{[\s\S]{0,400}?zoneElevById\[id\] = 0;/, '平地模式必须显式按 0 m 组装高程表');
+  assert.match(ui, /zoneElevationMById: zoneElevById,/, '提交组装后的高程表');
+  assert.match(ui, /flatMode: flatMode,/, 'flatMode 标记必须随 designLimits 存档');
+  assert.match(ui, /limits\.flatMode !== false/, '回显：老方案（无标记）默认勾选平地模式');
   assert.match(ui, /localLossMBySegmentId: segLossMap/);
 });
 
