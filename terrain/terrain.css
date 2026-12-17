@@ -463,6 +463,9 @@ body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon]{
   height:32px;min-height:32px;max-height:32px;
   padding:0;margin:0;border:1px solid transparent;
   font-size:0;line-height:30px;
+  /* [v1189] 补 justify-content:center（ghost 基础规则有、模式钮迁入工具轨时缺）——
+     缺它图标贴左（实测 .ry-ico x=1，应居中 x=7），悬停/激活色块里图标偏。 */
+  justify-content:center;
 }
 body.t-page .t-mountain-tools .ry-ico{
   width:18px;height:18px;flex:0 0 18px;display:block;
@@ -470,12 +473,17 @@ body.t-page .t-mountain-tools .ry-ico{
   stroke-linecap:round;stroke-linejoin:round;
   pointer-events:none;
 }
-/* 悬停/激活三态沿用既有墨色口径：普通 #3f4a45、悬停加深+浅灰底、激活品牌绿。
-   .t-modebtn 的 .on 态由下方既有规则承担，这里只补图标钮的墨色统一。 */
+/* 悬停/激活三态沿用既有墨色口径：普通 #3f4a45、悬停加深+浅灰底、激活浅绿底深绿字。
+   [v1189] 模式钮 .on 激活态补浅绿底（对齐 ghost.on 同观感）——原走 .t-modebtn.on 的
+   var(--g-600) 深灰绿实底（#4b7264），在浅色工具轨上是一大块闷色，与整排按钮的
+   浅绿激活态割裂（用户实测截图反馈"填充色偏的"）。本规则特异性 (0,4,2) 同 hover
+   平级但源序在后 ⇒ 悬停也不回深色。 */
 body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]:hover,
 body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon]:hover{color:#1f2a24;background:#eef2f6}
 body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon].on,
-body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon].on{color:#173e32}
+body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon].on{
+  color:#173e32;background:#e6f2ec;border-color:transparent;
+}
 body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a24;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
