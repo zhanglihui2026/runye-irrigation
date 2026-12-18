@@ -254,7 +254,7 @@
             'm（长度差 ' + lenDiff.toFixed(1) + 'm ⇒ 支管没铺满）') +
         '（' + offCount + ' 区同向同量）⇒ 分区框与管路不是同一代/同一坐标框：' +
         '多半是地图框线/坐标基准变过之后，分区框沿用了旧基准而管路已按新基准重发 —— ' +
-        '回「分区与管路」重新生成施工图后复测；若平移量不变，则是投影基准本身的 bug。';
+        '回「② 分区与布管」重新生成施工图后复测；若平移量不变，则是投影基准本身的 bug。';
     }
     else if (offCount) text = offCount + '/' + valid + ' 区支管超出分区框（第 ' + offZones.slice(0, 10).join('、') + ' 区）⇒ 个别区管线数据本身偏';
     else text = valid + '/' + valid + ' 区支管都落在各自分区框内（|偏移| ≤ 3m）';
@@ -628,11 +628,11 @@
         return null;
       }
       if(!network){
-        collectBlockReason='当前地块没有可核验的管路快照，已停止轮灌演示。请先回「分区与管路」生成并保存当前地块管线。';
+        collectBlockReason='当前地块没有可核验的管路快照，已停止轮灌演示。请先回「② 分区与布管」生成并保存当前地块管线。';
         return null;
       }
       if(network&&network.needsReplan){
-        collectBlockReason='当前分区已变化，管路快照标记为需重新规划；请回「分区与管路」重新生成管线。';
+        collectBlockReason='当前分区已变化，管路快照标记为需重新规划；请回「② 分区与布管」重新生成管线。';
         return null;
       }
       if(network&&mapPlotId!=null&&String(network.plotId==null?'':network.plotId)!==String(mapPlotId)){
@@ -648,7 +648,7 @@
       /* [v1107] 几何签名只管管线形状；水力数值由设计页 computeThreeLevel() 现读 tl_* 参数。
          发布时冻结这张签名，参数改了却没重新生成施工图就拒绝演示，避免浮卡换数、图面仍旧。 */
       if(!network.hydraulicSignature){
-        collectBlockReason='当前管网快照缺少水力参数版本，请回「分区与管路」重新生成施工图后再演示。';
+        collectBlockReason='当前管网快照缺少水力参数版本，请回「② 分区与布管」重新生成施工图后再演示。';
         return null;
       }
       if(typeof window.tlHydraulicInputSignature!=='function'){
@@ -657,19 +657,19 @@
       }
       var hydroSig=window.tlHydraulicInputSignature();
       if(hydroSig&&String(network.hydraulicSignature)!==String(hydroSig)){
-        collectBlockReason='灌溉参数已变化，当前地图管网未同步新参数，请回「分区与管路」重新生成施工图后再演示。';
+        collectBlockReason='灌溉参数已变化，当前地图管网未同步新参数，请回「② 分区与布管」重新生成施工图后再演示。';
         return null;
       }
       if(!network.publishedNodes||network.publishedNodes.version!==2||
           network.publishedNodes.geometrySig!==network.diagramGeometrySig||!Array.isArray(network.publishedNodes.items)){
-        collectBlockReason='当前管网快照尚未包含同版施工节点，请回「分区与管路」重新生成施工图后再演示。';
+        collectBlockReason='当前管网快照尚未包含同版施工节点，请回「② 分区与布管」重新生成施工图后再演示。';
         return null;
       }
       if(!network.routeGeometry||network.routeGeometry.version!==2||
           network.routeGeometry.geometrySig!==network.diagramGeometrySig||
           !Array.isArray(network.routeGeometry.mains)||!Array.isArray(network.routeGeometry.branches)||
           !Array.isArray(network.routeGeometry.valves)||!Array.isArray(network.routeGeometry.nodes)){
-        collectBlockReason='当前管网快照尚未包含同版寻路几何，请回「分区与管路」重新生成施工图后再演示。';
+        collectBlockReason='当前管网快照尚未包含同版寻路几何，请回「② 分区与布管」重新生成施工图后再演示。';
         return null;
       }
     }else{
@@ -767,7 +767,7 @@
         placementWarned = true;
         try {
           console.warn('[轮灌演示] 管路与分区框整体错开：' + placement.text +
-            '。这不是动画画歪，是发布快照里两代几何不一致 —— 回「分区与管路」重新生成施工图即可对齐。' +
+            '。这不是动画画歪，是发布快照里两代几何不一致 —— 回「② 分区与布管」重新生成施工图即可对齐。' +
             '明细：RyMapFlowDemo.auditZones()');
         } catch (eW) {}
       }
@@ -1503,7 +1503,7 @@
   function start(g, silentChips) {
     var d = collect();
     lastD = d;   /* 自动播放定时器取组数用；start 每次都收集最新数据，故不另收一次 */
-    if (!d) { stop(); if (ctx.tip) ctx.tip(collectBlockReason||'轮灌演示需要先在「分区与管路」生成管线图，且与当前地块一致。'); return false; }
+    if (!d) { stop(); if (ctx.tip) ctx.tip(collectBlockReason||'轮灌演示需要先在「② 分区与布管」生成管线图，且与当前地块一致。'); return false; }
     /* [perf-20261106] 数据对象被替换（换地块 / 恢复工程 / 重生成管线）⇒ 强制失效；
        同一对象被原地改写（拖动分区、编辑节点或总管）⇒ 由坐标签名兜住。 */
     var v = ensureValidation(d);         /* 与空闲预热共用同一缓存入口 */
@@ -1517,7 +1517,7 @@
       if (ctx.tip) {
         if (v.code === 'no-trunk') ctx.tip('还没有手动绘制的总管：请先在在线地图绘制总管（并打开捕捉吸到「驳接点」），再演示水流。');
         else if (v.code === 'no-data') ctx.tip('图面上没有分区主管，无法演示水流。');
-        else if (v.code === 'no-node') ctx.tip('已发布管网没有主管施工节点。请在「分区与管路」主管上放置节点并重新生成施工图。');
+        else if (v.code === 'no-node') ctx.tip('已发布管网没有主管施工节点。请在「② 分区与布管」主管上放置节点并重新生成施工图。');
         else if (v.code === 'node-not-connected') ctx.tip('手绘总管还没接到已发布主管施工节点上：请把总管画到紫色主管节点处（线从节点 ' + NODE_ATTACH_EPS_M + ' m 内经过就算接通，不必刚好落在折点上）。');
         else if (v.code === 'partial') {
           var gs = (v.brokenGroups || []).map(function (g) { return g + 1; }).join('、');
@@ -1535,7 +1535,7 @@
           });
           ctx.tip('轮灌组 ' + gs + ' 的主管还没接到总管上（已通 ' + done + '/' + (d.gCount || '?') +
             ' 组，容差 ' + TOL_M + ' m），暂无法演示水流。图中红色主管就是还没接通的——延伸总管，让每根红色主管贴到总管 ' +
-            TOL_M + ' m 内（在它附近点一个拐点，或吸它的施工节点）；也可在「分区与管路」为每根主管放施工节点并重新生成管线图后，回地图吸附。');
+            TOL_M + ' m 内（在它附近点一个拐点，或吸它的施工节点）；也可在「② 分区与布管」为每根主管放施工节点并重新生成管线图后，回地图吸附。');
         }
         else ctx.tip('手动绘制的总管与分区主管没有连接（最近 ' + (v.minM == null ? '?' : v.minM.toFixed(1)) + ' m > 容差 ' + TOL_M + ' m），暂无法演示水流。请把总管画到「驳接点」或主管端点附近。');
       }
@@ -2041,7 +2041,7 @@
         hint.style.cssText = 'margin-top:4px;color:#9a3412';
         bar.appendChild(hint);
       }
-      hint.textContent = collectBlockReason||'尚未拾取到当前地块的分区主管/支管：请先到「分区与管路」页生成分区图面（并保存总管），再回这里演示。';
+      hint.textContent = collectBlockReason||'尚未拾取到当前地块的分区主管/支管：请先到「② 分区与布管」页生成分区图面（并保存总管），再回这里演示。';
       if (active != null || playing) stop();
       return;
     }
@@ -2343,7 +2343,7 @@
           (isFinite(adv.velocity)?' · 最不利组流速 '+Number(adv.velocity).toFixed(2)+' m/s':'')+'（按分区反推）</div>'+
           '<div class="mfg-advice-note">全项目一根管，口径按最不利组（'+Number(adv.zoneCount)+' 区同轮 Q '+
           Number(adv.flow).toFixed(2)+' m³/h）定一次 · 总管不小于下游主管/支管 Ø '+Number(adv.minDownstreamOd)+' mm</div>'+
-          '<div class="mfg-unavailable">扬程与最不利路径损失要等「分区与管路」页生成管线图后才有（那两项需要真实管道长度）</div>';
+          '<div class="mfg-unavailable">扬程与最不利路径损失要等「② 分区与布管」页生成管线图后才有（那两项需要真实管道长度）</div>';
       }else if(adv&&adv.ok===false&&adv.text){
         lines+='<div class="mfg-unavailable">'+adv.text+'</div>';
       }else{

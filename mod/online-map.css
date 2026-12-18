@@ -23,10 +23,10 @@
     box-shadow:0 3px 10px rgba(0,0,0,.25);padding:5px 10px;pointer-events:none}#onlineMapSection .ry-area-tip .ab-t{font-size:14px;font-weight:800;color:#ea580c;white-space:nowrap}#onlineMapSection .ry-area-tip .ab-s{font-size:11px;font-weight:600;color:var(--ry-s-500);margin-top:1px;white-space:nowrap}#onlineMapSection .leaflet-container.drawing{ cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2730%27%20height%3D%2730%27%3E%3Cg%20stroke%3D%27black%27%20stroke-width%3D%273%27%3E%3Cline%20x1%3D%2715%27%20y1%3D%273%27%20x2%3D%2715%27%20y2%3D%2712%27%2F%3E%3Cline%20x1%3D%2715%27%20y1%3D%2718%27%20x2%3D%2715%27%20y2%3D%2727%27%2F%3E%3Cline%20x1%3D%273%27%20y1%3D%2715%27%20x2%3D%2712%27%20y2%3D%2715%27%2F%3E%3Cline%20x1%3D%2718%27%20y1%3D%2715%27%20x2%3D%2727%27%20y2%3D%2715%27%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%27white%27%20stroke-width%3D%271.5%27%3E%3Cline%20x1%3D%2715%27%20y1%3D%273%27%20x2%3D%2715%27%20y2%3D%2712%27%2F%3E%3Cline%20x1%3D%2715%27%20y1%3D%2718%27%20x2%3D%2715%27%20y2%3D%2727%27%2F%3E%3Cline%20x1%3D%273%27%20y1%3D%2715%27%20x2%3D%2712%27%20y2%3D%2715%27%2F%3E%3Cline%20x1%3D%2718%27%20y1%3D%2715%27%20x2%3D%2727%27%20y2%3D%2715%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2715%27%20r%3D%272.5%27%20fill%3D%27white%27%20stroke%3D%27black%27%20stroke-width%3D%271%27%2F%3E%3C%2Fsvg%3E") 15 15, crosshair !important; }#onlineMapSection .leaflet-container.drawing .leaflet-grab{ cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2730%27%20height%3D%2730%27%3E%3Cg%20stroke%3D%27black%27%20stroke-width%3D%273%27%3E%3Cline%20x1%3D%2715%27%20y1%3D%273%27%20x2%3D%2715%27%20y2%3D%2712%27%2F%3E%3Cline%20x1%3D%2715%27%20y1%3D%2718%27%20x2%3D%2715%27%20y2%3D%2727%27%2F%3E%3Cline%20x1%3D%273%27%20y1%3D%2715%27%20x2%3D%2712%27%20y2%3D%2715%27%2F%3E%3Cline%20x1%3D%2718%27%20y1%3D%2715%27%20x2%3D%2727%27%20y2%3D%2715%27%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%27white%27%20stroke-width%3D%271.5%27%3E%3Cline%20x1%3D%2715%27%20y1%3D%273%27%20x2%3D%2715%27%20y2%3D%2712%27%2F%3E%3Cline%20x1%3D%2715%27%20y1%3D%2718%27%20x2%3D%2715%27%20y2%3D%2727%27%2F%3E%3Cline%20x1%3D%273%27%20y1%3D%2715%27%20x2%3D%2712%27%20y2%3D%2715%27%2F%3E%3Cline%20x1%3D%2718%27%20y1%3D%2715%27%20x2%3D%2727%27%20y2%3D%2715%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2715%27%20r%3D%272.5%27%20fill%3D%27white%27%20stroke%3D%27black%27%20stroke-width%3D%271%27%2F%3E%3C%2Fsvg%3E") 15 15, crosshair !important; }#onlineMapSection .leaflet-container.drawing .leaflet-overlay-pane path{ pointer-events:none !important; }@media(max-width:700px){#onlineMapSection .main{flex-direction:column}#onlineMapSection .side{width:100%;max-height:46vh;border-right:0;border-bottom:1px solid var(--s-300)}#onlineMapSection .side-grip{display:none}
   }#onlineMapSection *::-webkit-scrollbar-track{background:transparent}#onlineMapSection *::-webkit-scrollbar-thumb{background:rgba(188,211,198,.25)}#onlineMapSection *::-webkit-scrollbar-thumb:hover{background:rgba(188,211,198,.8)}#onlineMapSection *::-webkit-scrollbar-corner{background:transparent}#onlineMapSection .side{border-right-color:transparent}
 /* ===== [v951 2026-11-04 用户要求] 地图绘制工具条：从「浮在卫星图上的拖动横条」
-   改成「吸附在画布顶端的固定条」，外观**逐项对齐**「分区与管路」的
+   改成「吸附在画布顶端的固定条」，外观**逐项对齐**「② 分区与布管」的
    #ryDrawingHost>.ry-drawing-toolbar（style-01.css v824/v815 段）。
-   用户原话：「红框中的工具栏跟分区与管路页面一样，也放在顶部吧，能用图例（图标）的尽量用
-   图例，手放在上面提示功能，图例样式跟分区与管路页面的统一。」
+   用户原话：「红框中的工具栏跟② 分区与布管页面一样，也放在顶部吧，能用图例（图标）的尽量用
+   图例，手放在上面提示功能，图例样式跟② 分区与布管页面的统一。」
    为什么那条不能直接复用：它的每条规则都挂在 `#ryDrawingHost ...` 三层 id 下，
    本工具条不在那个宿主里；所以这里按值镜像一份，并由
    tests/map_toolbar_unified.test.cjs 把两边的关键数值逐项比对锁住（改一边不改另一边 = 红）。
@@ -81,7 +81,7 @@
 }
 #onlineMapSection .map-draw-tools .mdt-btn:disabled{opacity:.45;cursor:default;background:transparent;color:#3f4a45}
 #onlineMapSection .map-draw-tools .mdt-btn:disabled:hover{background:transparent;color:#3f4a45}
-/* 图标尺寸：与「分区与管路」工具栏同值（18×18 / 1.7 描边 / currentColor）。 */
+/* 图标尺寸：与「② 分区与布管」工具栏同值（18×18 / 1.7 描边 / currentColor）。 */
 #onlineMapSection .map-draw-tools .mdt-btn .ry-ico{
   width:18px;height:18px;flex:0 0 18px;display:block;
   fill:none;stroke:currentColor;stroke-width:1.7;
@@ -92,7 +92,7 @@
 #onlineMapSection #map{top:40px}
 /* ===== [v953 2026-11-04 用户截图] 地图左栏 dock 里「联合灌溉 / 面积成组」两行，
    左沿要与下方「轮灌演示（在线地图）」文字对齐。
-   病因：#tlPlanBar 带的是基础 .pp-plan-bar{padding:10px 14px}——在「分区与管路」页里
+   病因：#tlPlanBar 带的是基础 .pp-plan-bar{padding:10px 14px}——在「② 分区与布管」页里
    那条 padding 被 `#tlPipePlanSection .pp-side .pp-plan-bar{padding:0}` 清零过，
    搬到地图 dock（#mapDemoDock 不在那两个选择器里）就又吃回了 14px，
    于是内容整体比 #mapDemoBar 里的标题多缩进 14px（实测 24 vs 10）。
@@ -457,7 +457,7 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
 
 /* ===== [v961 2026-11-04 用户要求] 地图右缘抽屉：图层面板 + 总管参数面板
    用户原话：「在线地图的图层悬浮面板及总管参数设置面板都靠右侧收起来，做法参照
-   分区与管路页面中的多地块编辑 与图层控制面板。」
+   ② 分区与布管页面中的多地块编辑 与图层控制面板。」
    参照物 = #ppPlotDrawerTab / #tlWsLayerDrawerTab（mod/style-01.css v789/v803/v825 那一段），
    外观逐项对齐：竖排字、12px、白底细边、min-height 96px、展开态深绿底白字。
    ★ font-size 必须带 !important：runye-typography 的 `button{font-size:13px!important}`

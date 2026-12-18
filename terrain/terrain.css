@@ -165,7 +165,7 @@ body.t-page.t-col-resizing .t-stage,
 /* 右：制图区 */
 .t-stage{display:flex;flex-direction:column;min-width:0;min-height:0}
 /* [v1185] 原 .t-canvas-head 标题条（「制图区」+ 滚轮提示）整条取消（HTML 已删，样式一并清掉）；
-   地块面积与高程开关改为画布内左上角浮层（参考「分区与管路」页浮层布局），工具轨直接贴顶导航。 */
+   地块面积与高程开关改为画布内左上角浮层（参考「② 分区与布管」页浮层布局），工具轨直接贴顶导航。 */
 .t-canvas-meta{
   position:absolute;top:8px;left:8px;z-index:5;
   display:flex;flex-direction:column;align-items:flex-start;gap:4px;
@@ -242,7 +242,7 @@ body.t-page.t-col-resizing .t-stage,
    实测：本栏正文（.t-sprow label / .t-spgroup / 结果区 / summary）都是 11px，
    而这些按钮是 13px —— 因为它们只有一条 font-size:11px（无 !important），
    被 runye-typography.css 的 `button{font-size:13px!important}` 顶回去了。
-   口径对齐「分区与管路」左栏（那里按钮就是 11px / 最小高 26px）：
+   口径对齐「② 分区与布管」左栏（那里按钮就是 11px / 最小高 26px）：
    .t-btncol 已有专门规则（v535 时期），这里把 .t-btnrow 与零散 .t-btn 一起补齐，
    整栏按钮与正文同号，不再有「按钮比字大一号」的断层。 */
 body.t-page .t-side .t-btn,
@@ -443,7 +443,7 @@ body.t-page .t-side .t-btnrow .t-btn:disabled,
 .t-mountain-tools .t-mountain-group + .t-mountain-group{margin-left:10px}
 .t-mountain-tools.is-flash{outline:2px solid #76d2a4;outline-offset:-2px;background:#e6f2ec}
 /* 与在线地图 .map-draw-tools 的文字按钮同尺寸、同三态；保持本页独立样式。
-   [v1185] 工具轨图标化（用户：用图标，更紧凑，做法跟「分区与管路」页一样）：
+   [v1185] 工具轨图标化（用户：用图标，更紧凑，做法跟「② 分区与布管」页一样）：
    挂上 data-ry-icon 的按钮压成 32×32 图标钮、font-size:0 隐藏文字（完整语义走 title），
    .ry-ico SVG 18px——基础描边样式自带（本页不加载 style-01.css，不能依赖主站的 .ry-ico 规则）；
    文字声明保留作兜底：ry-icons.js 加载/挂载失败时按钮仍以 11px 文字可读。 */
@@ -488,7 +488,7 @@ body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a2
 body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
 
-/* 与「分区与管路」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。
+/* 与「② 分区与布管」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。
    [v1177] 对齐 pp 页：侧栏去 1px 外框（pp-side 无皮肤口径），画布区去外框，
    栏与画布之间只剩拖拽列那条 2px 浅线 —— 四步面板页与 pp 页风格统一。 */
 body.t-page .t-side{gap:0;padding:0;background:#fff;border:0}

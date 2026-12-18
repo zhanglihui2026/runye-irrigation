@@ -53,7 +53,7 @@ const rendered = items.filter(i => !i.routeOnly)
   .concat(items.filter(i => !i.routeOnly && !i.pre).map(i => i.label));
 
 test('① 多地块规划带 pre:1；地形模块不再上顶栏（v974 剥离为独立页）', () => {
-  const g = items.find(i => i.label === '多地块规划');
+  const g = items.find(i => i.label === '④ 多地块');
   assert.ok(g, 'ITEMS 里必须有多地块规划');
   assert.equal(g.pre, true, '多地块规划必须 pre:1 —— 渲染规则里 pre 组才排得进前段');
   assert.equal(g.hash, 'grPipeSection');
@@ -64,13 +64,13 @@ test('① 多地块规划带 pre:1；地形模块不再上顶栏（v974 剥离�
 });
 
 test('② 渲染后：分区与管路 → 多地块规划（智能规划已于 v1132 剥离主程序）', () => {
-  const iP = rendered.indexOf('分区与管路');
-  const iG = rendered.indexOf('多地块规划');
+  const iP = rendered.indexOf('② 分区与布管');
+  const iG = rendered.indexOf('④ 多地块');
   const iS = rendered.indexOf('智能规划');
   /* [v1132 口径移交] 智能规划入口摘除（用户指令「从主程序剥离，功能保留」），
      顶栏不再出现；恢复须按 runye-nav.js 注释里的两步方法（导航条目+plugins.json）。 */
   assert.ok(iP >= 0 && iG >= 0, '两个入口都要在顶栏出现：' + rendered.join(' / '));
-  assert.ok(iG > iP, '多地块规划要在分区与管路之后');
+  assert.ok(iG > iP, '④ 多地块要在② 分区与布管之后');
   assert.equal(iS, -1, '智能规划不许出现在顶栏（v1132 已剥离；要恢复走 runye-nav.js 注释流程）');
 });
 

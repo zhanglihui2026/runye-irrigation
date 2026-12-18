@@ -1280,7 +1280,7 @@
       try{ if(typeof tlUpdatePlanBar==='function') tlUpdatePlanBar(); }catch(e){}
       try{ if(typeof atShowToast==='function') atShowToast(_staleCut
         ? '分区参数已变化，旧管线已清空——请点「生成施工图」重新生成'
-        : (_stalePipeVersion?'已恢复旧版管线和节点；请到「分区与管路」点「更新管路」，检查后再生成施工图'
+        : (_stalePipeVersion?'已恢复旧版管线和节点；请到「② 分区与布管」点「更新管路」，检查后再生成施工图'
           :(snap.ppGenCutSig?'已恢复上次生成的施工图':'已恢复上次生成的施工图（若分区参数改过，请点「生成施工图」重新生成）'))); }catch(e){}
     }catch(e){ try{ console.warn('[v355] ppGen restore skipped:',e&&e.message); }catch(_){} }
   }

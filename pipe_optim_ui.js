@@ -60,7 +60,7 @@
     var out = { ok: false, reason: '', data: null, poly: [], flowModel: null, plot: null, source: null };
     var snap = (typeof global !== 'undefined') ? global.tlDiagramData : null;
     if (!snap) {
-      out.reason = '未检测到三级管线图数据（window.tlDiagramData 为空）。请先在「管路规划」中生成三级管线平面图，再打开本分析。';
+      out.reason = '未检测到三级管线图数据（window.tlDiagramData 为空）。请先在「③ 管线编辑」中生成三级管线平面图，再打开本分析。';
       return out;
     }
     // —— 深拷贝：与原站对象完全独立，只读使用，绝不写回 ——

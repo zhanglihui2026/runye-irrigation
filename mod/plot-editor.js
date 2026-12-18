@@ -5053,7 +5053,7 @@
     var __clrNote=(__clearedManual>0)?('分区参数已变化：原 '+__clearedManual+' 条手绘主管已自动清空，请在地图上重新绘制；'):'';
     var msg=__clrNote+'管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' 条 / 支管 '+nb+' 条 / 三级 '+ns+' 条 / 阀门 '+nv+' 个。确认无误后点顶部「生成施工图」同步到在线地图。';
     /* [v1112 用户要求「让它停留在屏幕上」] 手动回执同样画成右上常驻绿色回执
-       （此前只走 window.atShowToast——该通道在「分区与管路」页不可见），本次落到图面。 */
+       （此前只走 window.atShowToast——该通道在「② 分区与布管」页不可见），本次落到图面。 */
     try{
       /* [v1129] 同自动路径：标题+条数单行 + 提示行共两行（520px 下不再折行）
          [v1143 需求①] 清空时首行换为清空口径（手绘主管已清、需重画），第二行不变。 */
@@ -5529,7 +5529,7 @@
          （目标流速、改径重算交互不受影响）。
          CSS 侧：标题行箭头按五宿主重写 ::before content；字段行 display:none!important。
          [v306 2026-10-08 用户要求] 默认态按页面区分：地块分区页（二级 ppPlanBar2）
-         保持载入即折叠（v252 原行为）；管路规划页（三级 tlPlanBar2）默认展开 ——
+         保持载入即折叠（v252 原行为）；③ 管线编辑页（三级 tlPlanBar2）默认展开 ——
          init 增加 defaultOff 参数，tlPlanBar2 只加 pp-res-head（点击可折叠）不加
          pp-res-off（初始展开）。两宿主均为静态 HTML，init 载入一次可靠。 ===== */
   (function ppResCollapse(){

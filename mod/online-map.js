@@ -645,7 +645,7 @@
         /* [v1143 需求②] 先取配件名再退出（setNodePlaceMode(false) 会复位 nodePlaceFit）。 */
         var __fitLbl=nodePlaceFit?nodeFitLabel(nodePlaceFit):null;
         setNodePlaceMode(false);
-        tip('已创建 '+placed.id+(__fitLbl?('（'+__fitLbl+'）'):'')+'（'+placed.name+'，桩号 '+placed.atM.toFixed(1)+' m）；分区与管路页和在线地图共用此节点'+(__fitLbl?'，材料清单已计入对应配件':'')+'。');
+        tip('已创建 '+placed.id+(__fitLbl?('（'+__fitLbl+'）'):'')+'（'+placed.name+'，桩号 '+placed.atM.toFixed(1)+' m）；② 分区与布管页和在线地图共用此节点'+(__fitLbl?'，材料清单已计入对应配件':'')+'。');
       }
       return;
     }
@@ -1250,7 +1250,7 @@
   function placeSharedNodeAt(e){
     var N=window.RyTlNodes,A=window.RyTlAutoEdits,dd=window.tlDiagramData;
     if(!currentMapPlotId){tip('请先在地图中选中并保存一个地块，再绘制施工节点。');return null;}
-    if(!N||typeof N.addAt!=='function'||!A||typeof A.effPts!=='function'||!dd){tip('施工图尚未就绪，请先在「分区与管路」页生成施工图。');return null;}
+    if(!N||typeof N.addAt!=='function'||!A||typeof A.effPts!=='function'||!dd){tip('施工图尚未就绪，请先在「② 分区与布管」页生成施工图。');return null;}
     var snap=window.RyPlotLibraryStore&&window.RyPlotLibraryStore.read();
     var matches=snap&&snap.ok?(snap.plots||[]).filter(function(p){return p&&String(p.id)===String(currentMapPlotId);}):[];
     if(matches.length!==1||matches[0].merged||matches[0].grouped||matches[0].mergedInto){tip('当前地图地块无法唯一匹配到单地块施工图，未创建节点。');return null;}
@@ -1346,7 +1346,7 @@
     if(trunkMode!=='idle')setTrunkMode('idle');
     if(!currentMapPlotId){setNodePlaceMode(false);tip('请先在地图中选中并保存一个地块，再绘制施工节点。');return;}
     map.dragging.disable();
-    tip('点击主管或支管放置'+(nodePlaceFit?('「'+nodeFitLabel(nodePlaceFit)+'」配件节点'):'节点')+'；节点会沿用分区与管路页的同一份节点数据，配件计数自动进材料清单。按 Esc 退出。');
+    tip('点击主管或支管放置'+(nodePlaceFit?('「'+nodeFitLabel(nodePlaceFit)+'」配件节点'):'节点')+'；节点会沿用② 分区与布管页的同一份节点数据，配件计数自动进材料清单。按 Esc 退出。');
   }
 
   /* 分区网格交点数上限：nearest() 每帧对全部候选做一次投影，
@@ -2866,7 +2866,7 @@
 
   // ===== 按钮 =====
   /* [v951] 工具条图标钮（用户：「能用图例的尽量用图例，手放在上面提示功能，
-     图例样式跟分区与管路页面的统一」）。
+     图例样式跟② 分区与布管页面的统一」）。
      - 图标来自 mod/ry-icons.js（18px 线性 SVG，按 BY_ID 精确挂：本组里有**两组同名**
        的「完成」和一对「撤销点 / 撤销」，标签正则必然错配，所以必须走精确表）；
      - decorate 幂等。[v952] 主装饰点是 ry-icons.js 载入时的 iconizeAll（容器带
@@ -3787,7 +3787,7 @@
   var partitionHandle=window.RyMapPartition && RyMapPartition.attach(map);
   /* ===== [v975] 三级施工节点变更 → 地图节点标记/吸附候选自动刷新。
      此前 snapExtras（含 v917 三级施工节点 → mainCouplers）只在进绘制/编辑态、
-     拖白点等动作时经 refreshSnapTargets() 重建；用户在「分区与管路」删除施工
+     拖白点等动作时经 refreshSnapTargets() 重建；用户在「② 分区与布管」删除施工
      节点（RyTlNodes.removeNode）后地图侧没有任何钩子 ⇒ v918 常显标记层残留
      已删节点，切回地图页也不更新。两路触发、共用 300ms 防抖：
      ① 订阅 RyTlNodes 通知（增删节点/改桩号/连线变化）；
@@ -3809,7 +3809,7 @@
           if(ps&&!ps.ok&&ps.reason==='network-stale'&&typeof tip==='function'){
             if(window.__tlNodesStaleTipAt==null||Date.now()-(window.__tlNodesStaleTipAt||0)>15000){
               window.__tlNodesStaleTipAt=Date.now();
-              tip('施工节点已保存在设计页，但管线快照待更新——请到「分区与管路」页点击「生成施工图」，节点就会同步到地图。');
+              tip('施工节点已保存在设计页，但管线快照待更新——请到「② 分区与布管」页点击「生成施工图」，节点就会同步到地图。');
             }
           }
         }catch(eTip){}
@@ -4373,19 +4373,19 @@
       if(window.RyMapFlowDemo&&typeof window.RyMapFlowDemo.stop==='function')window.RyMapFlowDemo.stop();
       if(rymHandle&&typeof rymHandle.refresh==='function')rymHandle.refresh();
     }catch(eDisp){}
-    if(!opts.silent) tip('已清空在线地图发布图层：管网快照 '+clearedNet+' 份、手绘总管 '+clearedTrunk+' 份。地块边界与设计数据未动；请回「分区与管路」点「生成施工图」重新发布，再重画总管。');
+    if(!opts.silent) tip('已清空在线地图发布图层：管网快照 '+clearedNet+' 份、手绘总管 '+clearedTrunk+' 份。地块边界与设计数据未动；请回「② 分区与布管」点「生成施工图」重新发布，再重画总管。');
     return {ok:true,net:clearedNet,trunk:clearedTrunk};
   }
   var clearLayersBtn=document.getElementById('btnClearLayers');
   if(clearLayersBtn)clearLayersBtn.onclick=function(){
-    if(!window.confirm('清空在线地图的管网图层与手绘总管？\n（地块边界、分区划分与设计数据保留；清空后请回「分区与管路」点「生成施工图」重新发布）'))return;
+    if(!window.confirm('清空在线地图的管网图层与手绘总管？\n（地块边界、分区划分与设计数据保留；清空后请回「② 分区与布管」点「生成施工图」重新发布）'))return;
     clearPublishedOverlays();
   };
   /* [v1080] 刷新即清空（用户拍板）：每次页面加载先清掉上次的管网发布快照与手绘
      总管，杜绝新旧几何叠加；内容只能由「生成施工图」重新发布回来。 */
   (function(){
     var r=clearPublishedOverlays({silent:true});
-    if(r&&(r.net||r.trunk)) tip('本次加载已清空上次的管网图层（快照 '+r.net+' 份）与手绘总管 '+r.trunk+' 份；请回「分区与管路」点「生成施工图」重新发布，再重画总管。');
+    if(r&&(r.net||r.trunk)) tip('本次加载已清空上次的管网图层（快照 '+r.net+' 份）与手绘总管 '+r.trunk+' 份；请回「② 分区与布管」点「生成施工图」重新发布，再重画总管。');
   })();
   importCloudRingFromUrl();
 })();

@@ -2,7 +2,7 @@
 /* tests/map_right_drawer.test.cjs —— 在线地图右缘抽屉：图层面板 + 总管参数面板（v961）
  *
  * 用户 2026-11-04：「在线地图的图层悬浮面板及总管参数设置面板都靠右侧收起来，
- * 做法参照分区与管路页面中的多地块编辑 与图层控制面板。」
+ * 做法参照② 分区与布管页面中的多地块编辑 与图层控制面板。」
  *
  * 参照物口径（mod/inline-18.js + mod/style-01.css 的 #ppPlotDrawerTab / #tlWsLayerDrawerTab）：
  * 平时收起 → 右缘一枚竖排标签（vertical-rl / 12px / min-height 96）→ 点击展开、再点收起 →

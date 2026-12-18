@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=346">
-<link rel="stylesheet" href="terrain.css?v=1202-lazy-load">
+<link rel="stylesheet" href="terrain.css?v=1203-nav-steps">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -33,7 +33,7 @@
     min-height:480px;box-sizing:border-box;
     display:grid;
     grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
-    column-gap:0;row-gap:0;padding:0; /* [v1177] 四周满铺：与「分区与管路」pp-body 同口径，栏与画布只隔拖拽线 */
+    column-gap:0;row-gap:0;padding:0; /* [v1177] 四周满铺：与「② 分区与布管」pp-body 同口径，栏与画布只隔拖拽线 */
   }
   /* 主程序 iframe 已提供全站主导航；嵌入时隐藏本页 fn-nav，并把工作区高度补回导航高度。 */
   html.ry-embedded-page .fn-nav{display:none!important}
@@ -58,7 +58,7 @@
   }
 </style>
     <link rel="stylesheet" href="../runye-theme.css?v=1">
-  <link rel="stylesheet" href="../runye-typography.css?v=1202-lazy-load">
+  <link rel="stylesheet" href="../runye-typography.css?v=1203-nav-steps">
 </head>
 <body class="t-page">
 
@@ -78,7 +78,7 @@
     <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:auto;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
   </div>
 </nav>
-<script src="../runye-nav.js?v=1202-lazy-load"></script>
+<script src="../runye-nav.js?v=1203-nav-steps"></script>
 <script>
   /* [v1184] 导航栏版本号：主页同款逻辑（从主资源版本串读取，发布时随主串自动同步）。
      山地页不引 mod/style-01.css ⇒ ref 走 runye-nav.js 的 ?v=（六文件主串之一，同抬）。
@@ -108,6 +108,16 @@
      预览/工程按钮迁入工具轨右端（见 #modePreview/#modeEng）；提示条 #tBanner 改挂页面底部。 -->
 
 <main class="t-body">
+
+  <!-- [v1203-nav-steps] 层级条：常驻流程指引（方案A）。山地页不引 mod/style-01.css，
+       样式内联（与主页 .ry-step-bar 同规格）；山地内部四步（①分区②流量③汇聚④泵选型）
+       是本页自己的流程，与全站第⑤步编号不冲突。 -->
+  <div aria-label="第⑤步 山地" style="display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:6px 10px;border:1px solid rgba(46,125,79,.35);background:rgba(46,125,79,.08);font-size:12px;color:#275c3b;border-radius:6px">
+    <span style="font-weight:700;padding:2px 7px;background:#2E7D4F;color:#fff;font-size:10.5px;white-space:nowrap;border-radius:3px">第⑤步</span>
+    <strong style="font-size:12.5px;color:#1e4630;white-space:nowrap">山地</strong>
+    <span style="color:rgba(46,125,79,.5)">·</span>
+    <span style="color:#3c6e52">独立工作区：① 分区 → ② 流量 → ③ 汇聚 → ④ 泵选型（平地灌区请回第②步「分区与布管」）</span>
+  </div>
 
   <!-- 左：工具栏（[v287] 现有内容包进 <details> 默认全部折叠；底部新增山地喷灌设计参数区） -->
   <aside class="t-side">
@@ -373,10 +383,10 @@
   <!-- 右：制图区（SVG 画布，绘制已导入地块轮廓 / RTK 高程点；空态给引导提示）
        [v1185] 原 .t-canvas-head 标题条（「制图区」+ 滚轮提示）整条取消：
        工具轨 .t-mountain-tools 直接贴页面顶部导航栏；地块面积与高程显示开关
-       挪进画布内左上角浮层（对齐「分区与管路」页的浮层布局），顶部更紧凑。 -->
+       挪进画布内左上角浮层（对齐「② 分区与布管」页的浮层布局），顶部更紧凑。 -->
   <section class="t-stage">
     <div class="t-mountain-tools" role="toolbar" aria-label="山地分区规划工具">
-      <!-- [v1185] 工具轨图标化（用户：用图标表示，更紧凑，做法跟「分区与管路」页面一样）：
+      <!-- [v1185] 工具轨图标化（用户：用图标表示，更紧凑，做法跟「② 分区与布管」页面一样）：
            按钮由 mod/ry-icons.js 挂 18px 线性 SVG（32×32 图标钮、font-size:0 隐藏文字），
            完整语义走 title 悬停提示；图标映射在 ry-icons.js BY_ID 山地段（精确表）。 -->
       <div class="t-mountain-group" role="group" aria-label="园区与分区">
@@ -481,19 +491,19 @@
 <script src="mountain-network-flow.js?v=stage2-network-flow-1"></script>
 <script src="mountain-pipe-sizing.js?v=stage2-pipe-sizing-1"></script>
 <!-- [v1192 G] 管件库：段上管件清单解析与 Σζ·v²/2g 自动局部损失 -->
-<script src="mountain-fittings.js?v=1202-lazy-load"></script>
+<script src="mountain-fittings.js?v=1203-nav-steps"></script>
 <script src="mountain-head-loss.js?v=stage2-head-loss-1"></script>
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=1202-lazy-load"></script>
+<script src="mountain-network-hydraulics.js?v=1203-nav-steps"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
-<script src="../core/mountain-plan-assembly.js?v=1202-lazy-load"></script>
+<script src="../core/mountain-plan-assembly.js?v=1203-nav-steps"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=1202-lazy-load"></script>
+<script src="mountain-drawing.js?v=1203-nav-steps"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
-<!-- [v1187] 导航栏与主页完全对齐（用户指令：直接用在线地图/分区与管路页面的现成顶部导航栏）：
+<!-- [v1187] 导航栏与主页完全对齐（用户指令：直接用在线地图/② 分区与布管页面的现成顶部导航栏）：
      主页 fn-nav 的插件项（项目档案/案例推荐/等高线解析等）由 core/bootstrap.js 插件体系注入
      （loader 读 plugins.json → ui-shell.registerNav 往 .fn-inner[data-ry-fnnav] 追加按钮，
       山地页 fn-inner 同挂载点直接兼容）。本页在 terrain/ 子目录 ⇒ loader 以文档 baseURI
@@ -503,13 +513,13 @@
 <script src="../runye-entitle.js?v=621-invite-l2"></script>
 <!-- [v1187] 登录 / 云同步入口：主页同款三件套（cloud-sync + member-ui；SDK 已改按需，
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
-<script src="../runye-member-ui.js?v=1202-lazy-load"></script>
-<script type="module" src="../core/bootstrap.js?v=1202-lazy-load"></script>
-<script src="terrain-ui.js?v=1202-lazy-load"></script>
-<!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「分区与管路」页同一支笔画）。
+<script src="../runye-member-ui.js?v=1203-nav-steps"></script>
+<script type="module" src="../core/bootstrap.js?v=1203-nav-steps"></script>
+<script src="terrain-ui.js?v=1203-nav-steps"></script>
+<!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->
-<script src="../mod/ry-icons.js?v=1202-lazy-load"></script>
+<script src="../mod/ry-icons.js?v=1203-nav-steps"></script>
 <script>
 (function () {
   try {

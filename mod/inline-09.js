@@ -2787,7 +2787,7 @@ window.tlHeadCapAdvice = function (limit, groups) {
   var before = evalAll(base), current = Object.assign({}, base), state = before;
   if (!before.ok) return { ok: false, reason: '存在缺失或估算的分区路径（' +
     before.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') +
-    '），无法可靠反推；请回「分区与管路」重新生成施工图并回传地图后再试' };
+    '），无法可靠反推；请回「② 分区与布管」重新生成施工图并回传地图后再试' };
   /* 未逐段确认的主管由路径复核选档决定，不能仍按较细的设计代表档做层级判断。 */
   var mainFloor = 0, branchFloor = 0;
   before.results.forEach(function (result) {
@@ -3208,7 +3208,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
   })();
   if (!rows.length) {
     /* 空结果分两种，报错必须能归因：① 三档凑不出合规组合（用户填的档太窄/层级反了）；
-       ② 组合有了但每组都缺实际路径（要回「分区与管路」重新生成）。 */
+       ② 组合有了但每组都缺实际路径（要回「② 分区与布管」重新生成）。 */
     if (!combos.length) {
       return {
         ok: false, orderBy: byHead ? 'head' : 'annual',
@@ -3218,7 +3218,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
     }
     return { ok: false, reason: '所有组合的分区路径都缺失或为估算口径（' +
       (broken[0] && broken[0].badZones ? broken[0].badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') : '未知区') +
-      '），请回「分区与管路」重新生成施工图后再比选', broken: broken };
+      '），请回「② 分区与布管」重新生成施工图后再比选', broken: broken };
   }
   var feasibleRows = rows.filter(function (row) { return !(Number(row.maxFrontMainV) > velCap + 1e-3); });
   var overVelocity = rows.length - feasibleRows.length;
@@ -3398,7 +3398,7 @@ window.tlApplyEconCombo = function (advice, combo) {
    不复制第二份）。
 
    为什么不能只靠 tlMapGroupHydraulicsOf：那条链要 computeThreeLevel 的 inversePath，
-   而 inversePath 的前置是 wp.fromFigure —— 需要分区与管路页生成过**段总管**（d.segTrunk）。
+   而 inversePath 的前置是 wp.fromFigure —— 需要② 分区与布管页生成过**段总管**（d.segTrunk）。
    手绘总管的用户走的是「地图画线」路线，设计侧常常只有主管/支管、没有段总管 ⇒
    inversePath 为空 ⇒ 那条链直接返回 null，界面上就是「分区管路路径或水力参数尚未齐备」。
    但「分区面积 + 滴灌参数 + 主管/支管管径」这三样**本来就有**，足够反推口径。
@@ -3415,7 +3415,7 @@ window.tlTrunkOdAdvice = function (opts) {
     if (!r) return null;
     var areas = r.zoneAreas;
     if (!Array.isArray(areas) || !areas.length) {
-      return { ok: false, reason: 'no-zone-area', text: '当前地块没有分区面积（先在「分区与管路」划出分区）。' };
+      return { ok: false, reason: 'no-zone-area', text: '当前地块没有分区面积（先在「② 分区与布管」划出分区）。' };
     }
     var groups = (Array.isArray(opts.groups) && opts.groups.length) ? opts.groups : null;
     if (!groups) groups = tlResolveGroups(areas, r);
@@ -4928,13 +4928,13 @@ function tlGenerateDiagramToMap(){
   try{
     var poly=window.measuredPolygon||[];
     if(!poly||poly.length<3){
-      alert('请先到「在线地图」画框并回传地块，再到「分区与管路」页完成分区（管线会自动生成）。');
+      alert('请先到「在线地图」画框并回传地块，再到「② 分区与布管」页完成分区（管线会自动生成）。');
       return;
     }
     var ppShare=window.RunyeBridge&&typeof window.RunyeBridge.getPartitionSnapshot==='function'
       ?window.RunyeBridge.getPartitionSnapshot():null;
     if(!ppShare||!(ppShare.mainPipes&&ppShare.mainPipes.length)){
-      alert('当前地块还没有管线成果。请回「分区与管路」页完成分区——管线会自动生成——再回来点「生成施工图」。');
+      alert('当前地块还没有管线成果。请回「② 分区与布管」页完成分区——管线会自动生成——再回来点「生成施工图」。');
       return;
     }
     /* 发布只能消费当前算法与当前分区同代的二级几何。旧存档的切线即使没变，
@@ -4943,7 +4943,7 @@ function tlGenerateDiagramToMap(){
     if(!(groupEdit&&groupEdit.active)&&typeof window.ppCurrentCutSignature==='function'){
       var currentPipeSig=window.ppCurrentCutSignature();
       if(currentPipeSig&&ppShare.genCutSig!==currentPipeSig){
-        alert('当前管线来自旧生成版本，可能与分区边界错位。请回「分区与管路」点「更新管路」，检查阀门和管线位置后，再点「生成施工图」同步到在线地图。');
+        alert('当前管线来自旧生成版本，可能与分区边界错位。请回「② 分区与布管」点「更新管路」，检查阀门和管线位置后，再点「生成施工图」同步到在线地图。');
         return;
       }
     }
@@ -4977,7 +4977,7 @@ try{
 
 /* [v948] 「联合灌溉 1/2/3/4 区」这一排在在线地图上是搬进 #mapDemoDock 显示的
    （mod/map-flow-demo.js 的 v864 dock）。在地图上点它只是换个分区分组看效果，
-   不该把人弹去「分区与管路」——所以判一下这一排现在归谁。
+   不该把人弹去「② 分区与布管」——所以判一下这一排现在归谁。
    判据两条（任一成立即视为"在地图上"）：① #tlPlanBar 的祖先是 #mapDemoDock；
    ② 在线地图功能区正是当前激活的那一个（dock 被拆/临时搬回时的兜底）。 */
 function tlPlanBarOnMap(){
@@ -5792,7 +5792,7 @@ function tlAutoGenerate(options) {
      typeof window.ppCurrentCutSignature==='function'){
     var publishPipeSig=window.ppCurrentCutSignature();
     if(publishPipeSig&&ppShare.genCutSig!==publishPipeSig)
-      throw new Error('二级管线与当前分区或布管算法不同代；请先在「分区与管路」更新管路，再生成施工图');
+      throw new Error('二级管线与当前分区或布管算法不同代；请先在「② 分区与布管」更新管路，再生成施工图');
   }
   /* [v1053 2026-11-13 数据唯一性] 复用二级管线前先校验代际：ppState 里的管线是
      「生成施工图」时的存档几何，滴灌带/分区标签却是本函数按当前分区切割现算的——
@@ -6496,7 +6496,7 @@ function tlAutoGenerate(options) {
   var _tlAxisHintText = '';
   try {
     if (window.__tlPipesReusedStale) {
-      var _txStale = '⚠ 二级管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「分区与管路」页点「生成施工图」重新生成后再回传';
+      var _txStale = '⚠ 二级管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「② 分区与布管」页点「生成施工图」重新生成后再回传';
       _tlAxisHintText = _txStale;
       parts.push('<g id="tlAxisHintStaleGroup"><text x="40" y="' + (iy + 38) + '" font-size="9.5" font-weight="700" fill="#b91c1c">' + _txStale + '</text></g>');
     }
@@ -6531,7 +6531,7 @@ function tlAutoGenerate(options) {
   document.getElementById('tlDiagramContent').innerHTML=svgStr;
   var _tlOutputDeg=0;try{_tlOutputDeg=Number(localStorage.getItem('tlOutputRotationDeg'))||0;}catch(eTlOutputStore){}
   tlApplyOutputRotation(_tlOutputDeg,false);
-  /* 分区与管路页不恢复轮灌演示状态；在线地图独立负责播放。 */
+  /* ② 分区与布管页不恢复轮灌演示状态；在线地图独立负责播放。 */
   /* [map-enhance] 管网反投卫星图（2026-09-26）：把 tlDiagramData 米坐标管线按当前 geo 基准
      反投成经纬度，经 RyIrrigationDataStore 写入 runye_network_layout，地图页 runye-map-enhance.js 读取后
      在卫星图叠加真实主管/支管/水源点。无 geo 基准（手动画矩形、未经地图回传）时静默跳过。
@@ -6763,7 +6763,7 @@ function tlAutoGenerate(options) {
   /* v170c：options.stay 为真时不跳视图 —— AE 订阅（front 平移→重建简图）每帧触发本函数，
      若每次都 tlShowWorkspace 会把用户从简图视图强行切走（且拖动中每帤 rySetTab）。其余调用方不传 stay，行为不变。
      [v948] 在在线地图上同样不跳：那里的「联合灌溉 1/2/3/4 区」「面积成组 / 按亩组合」都在
-     同一排（#tlPlanBar 被 dock 到 #mapDemoDock），点一下只为换分组看效果，被弹到「分区与管路」
+     同一排（#tlPlanBar 被 dock 到 #mapDemoDock），点一下只为换分组看效果，被弹到「② 分区与布管」
      属于打断操作（用户 2026-11-04：「这步要省略掉」）。图面照旧重生成，只是人留在原地。 */
   var _onMapNow = tlPlanBarOnMap();
   if(!options.stay && !_onMapNow){ try{ tlShowWorkspace(); }catch(e){}
@@ -7948,7 +7948,7 @@ function rySetTab(sectionId, view) {
           }
         } catch (eHidRestore) { }
       } else {
-        wsCtn.innerHTML = '<div class="tl-ws-empty">请先在「分区与管路」页点击「生成施工图」</div>';
+        wsCtn.innerHTML = '<div class="tl-ws-empty">请先在「② 分区与布管」页点击「生成施工图」</div>';
       }
     }
     /* 工具栏只在施工图已生成后显示管线编辑工具。 */

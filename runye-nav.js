@@ -62,12 +62,17 @@
     { label: '地块绘制',     hash: 'areaTool',                 pre: 1, feat: 'pro-others', title: '地块绘制工具（比例尺 / 绘制边界 / 地块库）' },
     */
     /* [v250] 在线地图 移到 地块绘制 之前（v346 起地块绘制折叠进「更多」；v391 按用户指令对调回来） */
-    { id: 'online-map',     label: '在线地图',     hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
-    /* [v250] 「二级管路」改名「地块分区」、「三级管路编辑」改名「管路规划」（hash/id 不变，仅显示名变） */
-    { id: 'zone-split',     label: '分区与管路',   hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1 },
-    { id: 'pipe-layout',    label: '管路规划',     hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1 },
-    { id: 'mountain-plan',   label: '山地规划',     href: 'terrain/index.html',       pre: 1, feat: '', title: '独立打开山地园区、分区和管路绘制工作区' },
-    /* [v949 2026-11-04 用户指令]「多地块规划」移到「分区与管路」之后、「智能规划」之前。
+    /* [v1203-nav-steps 方案A 导航序号+层级条] 5 个工作流入口按使用顺序编号，
+       label 加序号 + 术语统一（旧名保留在 title/注释里），hash/id/feat 全部不动
+       （v1105 起 data-ry-nav-id 锚点不受影响）；每个 section 顶部配套层级条
+       （index.html .ry-step-bar / terrain 顶部条），写清「第几步 → 结果进入哪步」。 */
+    { id: 'online-map',     label: '① 在线地图',   hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
+    /* [v250] 「二级管路」改名「地块分区」、「三级管路编辑」改名「③ 管线编辑」（hash/id 不变，仅显示名变）
+       [v1203] 再改名「② 分区与布管」：与层级条/全站文案同步（旧名「② 分区与布管」保留在此注释） */
+    { id: 'zone-split',     label: '② 分区与布管', hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1, oldLabel: '分区与管路' },
+    { id: 'pipe-layout',    label: '③ 管线编辑',   hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1, oldLabel: '管路规划' },
+    { id: 'mountain-plan',   label: '⑤ 山地',      href: 'terrain/index.html',       pre: 1, feat: '', title: '山地规划：独立打开山地园区、分区和管路绘制工作区（第⑤步）' },
+    /* [v949 2026-11-04 用户指令]「④ 多地块」移到「② 分区与布管」之后、「智能规划」之前。
        实现方式：加 pre:1 进 pre 组。
        ★ 渲染顺序规则（本文件下面的 ITEMS.forEach）：带 pre 的项 insertBefore(marker)
          （恒排在静态项之前、组内按数组顺序），不带 pre 的项 appendChild 到末尾
@@ -76,8 +81,9 @@
        [v974 2026-11-05 用户指令] 地形模块已彻底剥离出主程序（原 terrainSection 整段
          与 runye-terrain.js/css 引用删除），功能只保留独立页 terrain/index.html；
          在线地图「回传地形」走 RyTerrainBridgeStore 桥后自动跳独立页。 */
-    /* [v391 2026-10-12 用户指令] 多地块规划 恢复上线（v386 剥离时业务全保留，此处按原条目加回） */
-    { id: 'multi-plot',     label: '多地块规划',   hash: 'grPipeSection',            pre: 1, feat: 'pro-others', title: '成组地块：展示各块二级主管/支管 + 手动画组级总管' },
+    /* [v391 2026-10-12 用户指令] 多地块规划 恢复上线（v386 剥离时业务全保留，此处按原条目加回）
+       [v1203] 改名「④ 多地块」（旧名「④ 多地块」保留在 oldLabel） */
+    { id: 'multi-plot',     label: '④ 多地块',     hash: 'grPipeSection',            pre: 1, feat: 'pro-others', oldLabel: '多地块规划', title: '多地块规划：成组地块，展示各块二级主管/支管 + 手动画组级总管（第④步）' },
     /* [v311 2026-10-08 用户要求] 水力校核顶级导航项：主页面功能区自动读 runye_network_layout，
        展示树状拓扑、全链路水损、滴灌带多孔出流、水泵选型和 EPANET WASM 对照。 */
     { id: 'hydraulic-check-legacy', label: '水力校核', hash: 'hydraulicsSection', feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },
@@ -86,7 +92,7 @@
        与将来恢复的功能项。 */
     /* [v358] feat 说明：'pro-others' = 高级会员通配键（L1 四大功能之外的全部）；
        feat:'' = 完全免费、不参与门控。滴灌带查询器是公开查询小工具，保持免费。 */
-    /* [v949 2026-11-04] 地形模块 / 多地块规划 已上移到「管路规划」之后（pre 组），
+    /* [v949 2026-11-04] 地形模块 / 多地块规划 已上移到「③ 管线编辑」之后（pre 组），
        此处不再重复声明 —— 同一 label 出现两次会让顶栏重复渲染两个入口。 */
     /* [v385 2026-10-12 用户指令] 四项功能剥离下线（入口摘除，业务代码/页面全部保留，将来需要时
        把对应行加回 MORE_ITEMS 或 ITEMS 即可恢复）：多地块规划(已于 v391 恢复)、管路拼装(独立页+

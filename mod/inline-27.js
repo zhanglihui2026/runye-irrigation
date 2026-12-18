@@ -852,7 +852,7 @@
        材料清单页从三级简图口径取数用；加法扩展，既有消费方（lines/ods/pump）零感知。 */
     return { lines: [l1, l2], ods: ods, odsTxt: odsTxt, pump: pump, lens: { front: lF, main: lM, branch: lB } };
   };
-  /* [v307 2026-10-08 用户反馈「改径结果未传递给水力计算页」] 把管路规划页最新改径结果
+  /* [v307 2026-10-08 用户反馈「改径结果未传递给水力计算页」] 把③ 管线编辑页最新改径结果
      （管径三项+扬程）同步进 localStorage 快照 runye_hydraulic_design_v1——水力计算页
      (runye-hydraulics.html) readDesign/computeDesign 的唯一数据源。只覆盖 pumpHead 与
      三类管 od + caliberAppliedAt 时间戳，其余字段保留生成管线图时的设计口径；水力页按

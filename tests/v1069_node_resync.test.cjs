@@ -1,7 +1,7 @@
 'use strict';
 /* tests/v1069_node_resync.test.cjs —— [v1069] 节点回传地图：几何换代参数迁移替代整表清空
  *
- * 用户实测：「分区与管路页面的节点，不能回传给在线地图」。
+ * 用户实测：「② 分区与布管页面的节点，不能回传给在线地图」。
  * 破案链（三层叠加缺陷）：
  *   ① 几何签名变化时三处 RyTlNodes.reset() 把节点整表清空——
  *      inline-09 tlAutoGenerate 几何绑定块（5764）、runye-map-partition capture 提交后（134）、

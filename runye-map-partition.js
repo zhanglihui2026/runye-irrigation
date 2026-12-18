@@ -153,7 +153,7 @@
  function attach(map){
   var box=root.document.getElementById('mapPartitionTools');if(!box)return;var select=box.querySelector('select'),input=box.querySelector('input'),status=box.querySelector('[role=status]'),layer=root.L.layerGroup().addTo(map),iframe=null,busy=false;
   var sendBtn=box.querySelector('[data-angle-send]');
-  /* [v673 2026-10-23 隔离] 成组地块（merged）的分区角度只在「多地块规划」页按块调整，
+  /* [v673 2026-10-23 隔离] 成组地块（merged）的分区角度只在「④ 多地块」页按块调整，
      在线地图端**只读**：角度输入/±1°/应用/回传全部禁用 —— 地图整组一把转会与组页
      逐块角度打架（用户原话：「在线地图不能对这些分区角度调整，不然容易乱」）。
      单地块记录不受影响，原有交互一分不改。 */
@@ -161,7 +161,7 @@
   function gate(p){
     var g=isGrouped(p);
     [input,applyBtn,sendBtn].forEach(function(el){if(el)el.disabled=g;});
-    if(g){input.value='';setStatus('成组地块：分区角度请在「多地块规划」页按块调整，地图端只读。');}
+    if(g){input.value='';setStatus('成组地块：分区角度请在「④ 多地块」页按块调整，地图端只读。');}
   }
   function library(){var state=readLibrary();return state.ok?state.plots:[];}
   function current(){return library().find(p=>p.id===select.value);}
@@ -328,7 +328,7 @@
    if(busy)return false;
    var p=current(),angle=Number(input.value);
    /* [v673] 双保险：成组地块一律拒绝在地图端应用角度（控件已禁用，这里兜 API 直调） */
-   if(isGrouped(p)){setStatus('成组地块的分区角度请在「多地块规划」页按块调整，地图端不能改。','err');return false;}
+   if(isGrouped(p)){setStatus('成组地块的分区角度请在「④ 多地块」页按块调整，地图端不能改。','err');return false;}
    if(!p||input.value.trim()===''||!Number.isFinite(angle)||angle<-180||angle>180){setStatus('请选择地块，角度范围为 −180° 至 180°。','err');return false;}
    busy=true;applyBtn.disabled=true;setStatus('正在按二级规则重新划分…');
    try{
@@ -361,7 +361,7 @@
    finally{busy=false;applyBtn.disabled=false;}
   }
   applyBtn.onclick=applyNow;
-  box.querySelector('[data-angle-send]').onclick=async function(){var p=current();if(!p||busy)return;if(isGrouped(p)){setStatus('成组地块的分区角度请在「多地块规划」页按块调整，地图端不能改。','err');return;}var saved=valid(p.partitionPlan)?p.partitionPlan.angle:0;if(input.value.trim()===''||!Number.isFinite(Number(input.value))){setStatus('请先填写 −180° 至 180° 之间的角度。','err');return;}
+  box.querySelector('[data-angle-send]').onclick=async function(){var p=current();if(!p||busy)return;if(isGrouped(p)){setStatus('成组地块的分区角度请在「④ 多地块」页按块调整，地图端不能改。','err');return;}var saved=valid(p.partitionPlan)?p.partitionPlan.angle:0;if(input.value.trim()===''||!Number.isFinite(Number(input.value))){setStatus('请先填写 −180° 至 180° 之间的角度。','err');return;}
    /* [v481] 旧版角度未应用时在这里**静默拒绝**（只有状态行小字，用户看不到 ⇒ 以为
       「调整角度后回传不了地块分区页」）。现改为：自动先「应用并重新划分」，
       成功后才回二级；失败则停在地图页并显示红色错误。 */

@@ -1,12 +1,12 @@
 'use strict';
 /* tests/zone_chip_no_jump.test.cjs —— 「在线地图上点联合灌溉 1/2/3/4 区不跳页」
  *
- * 用户口径（2026-11-04）：「这轮罐区切换 1区 2区 点击按钮就会跳转到分区与管路页面，这步要省略掉」。
+ * 用户口径（2026-11-04）：「这轮罐区切换 1区 2区 点击按钮就会跳转到② 分区与布管页面，这步要省略掉」。
  *
  * 根因链（写清楚，别让后人又"顺手恢复"）：
  *   #tlZoneCountGroup 的 click → tlAutoGenerate() → 函数尾部 `if(!options.stay) tlShowWorkspace()`
  *   → rySetTab('tlPipePlanSection','ws') → inline-17 的 rySetTab 末尾发现该功能区未激活就
- *   `window.ryShowSection(sec)` ⇒ 整个页面被切到「分区与管路」。
+ *   `window.ryShowSection(sec)` ⇒ 整个页面被切到「② 分区与布管」。
  *   而 map-flow-demo 的 v864 dock 把 #tlPlanBar（正是这一排按钮）搬进了 #mapDemoDock，
  *   于是"在在线地图上点分组"这条路必然被弹走。
  *

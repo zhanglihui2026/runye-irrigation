@@ -171,7 +171,7 @@
     lastFull = full;
     if (!full.valid) {
       $('warnBox').textContent = '⛔ 无法启动水力校核：\n' + full.blockers.map(function (x) { return '• ' + x; }).join('\n') +
-        '\n\n请回三级管路规划页重新生成管线图后再读取。';
+        '\n\n请回三级③ 管线编辑页重新生成管线图后再读取。';
       $('out').style.display = 'none';
       $('emptyBox').style.display = '';
       $('emptyBox').textContent = '当前没有可用的三级规划最终水力数据。';

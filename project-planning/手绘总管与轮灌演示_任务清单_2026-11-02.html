@@ -146,7 +146,7 @@
 <table>
 <tr><th style="width:36px">#</th><th>决策</th><th>内容与理由</th></tr>
 <tr><td>1</td><td><b>节点定位权威 = 主管签名 + 沿线距离 s（米）</b></td><td>坐标全部派生不入库：图面坐标（米）与地图经纬度均由参数现算。重生成/旋转角度后按 s 重挂节点不丢。</td></tr>
-<tr><td>2</td><td><b>两边同体 = 同一份参数、两条派生渲染</b></td><td>分区与管路页与在线地图读同一份参数，不存在"同步"问题——根本不存两份数据。</td></tr>
+<tr><td>2</td><td><b>两边同体 = 同一份参数、两条派生渲染</b></td><td>② 分区与布管页与在线地图读同一份参数，不存在"同步"问题——根本不存两份数据。</td></tr>
 <tr><td>3</td><td><b>职责划分 = 方案 A</b></td><td>设计页 = 插入/删除节点唯一入口 + undo 归属；地图 = 拖动微调 + 定位面板 + 手绘吸附。插节点属设计行为，设计页是它的家。</td></tr>
 <tr><td>4</td><td><b>地图端不加「插入节点」按钮</b></td><td>避免双入口认知混乱。若日后"看着地图想插节点"高频发生，可按方案 B（三道闸门）补加——加得回去，收回来难。</td></tr>
 <tr><td>5</td><td><b>捕捉优先级：点目标优先、线段兜底</b></td><td>10px 内有预生成点（阀门/驳接点等 7 类）吸点；无点才吸主管/总管线段垂足。Shift 正交仍优先于一切捕捉（v852 语义不变）。</td></tr>
@@ -158,7 +158,7 @@
 <svg viewBox="0 0 680 300">
 <title>两端职责划分</title>
 <rect x="40" y="50" width="270" height="150" rx="12" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
-<text x="175" y="76" text-anchor="middle" font-size="14" fill="#26215C">分区与管路页 —— 结构的家</text>
+<text x="175" y="76" text-anchor="middle" font-size="14" fill="#26215C">② 分区与布管页 —— 结构的家</text>
 <text x="175" y="100" text-anchor="middle" font-size="12" fill="#3C3489">插入节点 / 删除节点（唯一入口）</text>
 <text x="175" y="120" text-anchor="middle" font-size="12" fill="#3C3489">拖动调位 / 输入距离精确定位</text>
 <text x="175" y="140" text-anchor="middle" font-size="12" fill="#3C3489">撤销（undo）归属在这页</text>
@@ -254,7 +254,7 @@
 <line x1="430" y1="188" x2="530" y2="228" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#aP)"/>
 <rect x="45" y="232" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
 <text x="150" y="252" text-anchor="middle" font-size="13" fill="#042C53">图面坐标（米）</text>
-<text x="150" y="270" text-anchor="middle" font-size="11" fill="#0C447C">分区与管路页：节点画在主管上</text>
+<text x="150" y="270" text-anchor="middle" font-size="11" fill="#0C447C">② 分区与布管页：节点画在主管上</text>
 <rect x="425" y="232" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
 <text x="530" y="252" text-anchor="middle" font-size="13" fill="#042C53">经纬度</text>
 <text x="530" y="270" text-anchor="middle" font-size="11" fill="#0C447C">地图：渲染 / 捕捉 / 手绘吸附</text>

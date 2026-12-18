@@ -9,7 +9,7 @@
      / #btnSendHome / #btnClear = 13px  ← 断层就出在这里
    根因：这些按钮只写了 font-size:11px（无 !important），被 runye-typography.css 的
    `button:where(:not(.topbar *)){font-size:13px!important}` 顶回去了。
-   参照口径 = 「分区与管路」左栏：按钮 11px / 最小高 26px。
+   参照口径 = 「② 分区与布管」左栏：按钮 11px / 最小高 26px。
 
    这里锁的是「左栏按钮不许比左栏正文大」这一条，以及它为什么必须带 !important。 */
 const test = require('node:test');
@@ -32,7 +32,7 @@ function ruleBody(selector) {
 test('① 左栏按钮统一 11px，且必须带 !important（否则被全局 13px 兜底顶回去）', () => {
   const body = ruleBody('body.t-page .t-side .t-btn,');
   assert.match(body, /font-size:\s*11px\s*!important/, '字号必须 11px 且带 !important');
-  assert.match(body, /min-height:\s*26px/, '最小高对齐「分区与管路」左栏（26px）');
+  assert.match(body, /min-height:\s*26px/, '最小高对齐「② 分区与布管」左栏（26px）');
   /* 三种写法都要覆盖：.t-btn 本体、.t-btnrow 里、以及嵌入形态 #terrainSection */
   assert.match(css, /#terrainSection \.t-side \.t-btn,/, '嵌入形态 #terrainSection 也要管');
   assert.match(css, /body\.t-page \.t-side \.t-btnrow \.t-btn,/, '.t-btnrow 里的按钮（计算分区流量/设置组别）');
