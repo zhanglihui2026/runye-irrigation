@@ -12,8 +12,8 @@
 import { createEventBus, EVENTS } from './event-bus.js';
 import { createRuntimeGuard } from './runtime-guard.js';
 import { createDataService } from './data-service.js';
-import { createUiShell } from './ui-shell.js?v=1203-nav-steps';
-import { createLoader } from './loader.js?v=1';
+import { createUiShell } from './ui-shell.js?v=1a089990';
+import { createLoader } from './loader.js?v=0b36379a';
 
 export var CORE_VERSION = '1.0.0';
 

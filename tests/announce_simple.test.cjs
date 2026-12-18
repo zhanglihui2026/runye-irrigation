@@ -54,6 +54,8 @@ test('④ 公告脚本 ?v= 与 sw VERSION 同抬（公告内容已改，必须�
   const ver = m[1];
   const swVersion = (sw.match(/^const VERSION = 'v([^']+)';/m) || [])[1];
   assert.ok(swVersion, 'sw.js 缺少 VERSION 主版本串');
-  assert.equal(ver, swVersion, '公告内容已改，?v= 必须与 sw VERSION 同抬');
+  /* [H09·2026-12-18] 串=内容哈希；「公告内容改了必须刷新缓存」由哈希自动成立 */
+  const { refSha8 } = require('./_verhash_lib.cjs');
+  assert.equal(ver, refSha8(path.join(ROOT, 'runye-announce.js')), '公告 ?v= 必须等于 runye-announce.js 内容哈希（H09 内容派生）');
   assert.match(sw, /"runye-announce\.js"/, 'runye-announce.js 必须在 CORE 名单里（缓存优先级不受 ?v= 影响）');
 });

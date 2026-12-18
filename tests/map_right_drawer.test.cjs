@@ -107,7 +107,10 @@ test('⑥ 资源真的被引入：index.html + sw.js CORE 同名版本串', () =
   assert.ok(m, 'index.html 里没有 mod/map-right-drawer.js 的 <script>（线上永远不生效）');
   const ver = m[1];
   assert.ok(sw.includes('"mod/map-right-drawer.js"'), 'sw.js 的 CORE 名单里没有它 ⇒ 离线/首屏拿不到');
-  assert.ok(html.includes('style-01.css?v=' + ver), 'index.html 版本串没抬：css 与脚本必须同一个 v');
-  assert.match(sw, new RegExp("const VERSION = 'v" + ver.replace(/[-.]/g, '\\$&') + "'"),
-    'sw.js 的 VERSION 必须是 v' + ver + '（去 v 后与 ?v= 逐字相等）');
+  /* [H09·2026-12-18] 串=各自文件内容哈希（同值同抬的旧口径退役） */
+  const { refSha8 } = require('./_verhash_lib.cjs');
+  assert.ok(html.includes('style-01.css?v=' + refSha8(path.join(ROOT, 'mod/style-01.css'))),
+    'index.html 的 style-01.css 引用串与内容哈希不符');
+  assert.equal(ver, refSha8(path.join(ROOT, 'mod/map-right-drawer.js')),
+    'map-right-drawer.js 引用串必须等于文件内容哈希（H09 内容派生）');
 });

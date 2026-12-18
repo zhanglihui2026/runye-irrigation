@@ -88,8 +88,9 @@ t('设置弹窗渲染灌溉页签后当场重填下拉（RyRecipes.refresh）',
 console.log('[version] 同抬闸门（动态口径）');
 const ver = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
 t('sw VERSION 形如 vNNN-xxx', /^v\d+-[a-z0-9-]+$/.test(ver || ''));
-const vref = html.split('?v=' + (ver || '').replace(/^v/, '')).length - 1;
-t('index.html ?v= 全部同抬（24 处）', vref >= 24);
+const { countHashRefs } = require('./_verhash_lib.cjs');
+const vref = countHashRefs(html);
+t('index.html ？v= 均为内容哈希（H09 契约，>=24 处）', vref >= 24);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

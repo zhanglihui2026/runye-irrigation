@@ -40,6 +40,7 @@ test('[v1070] 版本纪律：版本串动态等于 sw VERSION', () => {
   /* [v1071] 改动态：本锁只要求「index 版本串与 sw VERSION 同值同抬」，
      不写死版本号（写死会让之后每次抬版都炸）。 */
   assert.ok(v && /^v\d{3,4}-[\w-]+$/.test(v[1]), 'sw VERSION 必须存在且形如 vNNNN- slug');
-  const want = v[1].replace(/^v/, '');
-  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
+  /* [H09·2026-12-18] 同抬退役：串=内容哈希，数量下限保留 */
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(html) >= 24, '主串引用数不得意外减少（下限 24）');
 });

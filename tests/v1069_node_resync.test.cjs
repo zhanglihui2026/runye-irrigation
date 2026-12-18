@@ -88,10 +88,10 @@ test('[v1069] live-sync 拒绝原因暴露 + 地图端一次性指引 tip', () =
 test('[v1069] 版本纪律：主串动态等于 sw VERSION；tl-nodes 独立串', () => {
   const v = sw.match(/^const VERSION = '([^']+)';/m);
   assert.ok(v, 'sw.js 必须有 VERSION');
-  const want = v[1].replace(/^v/, '');
-  /* 动态闸门：[v1071] 起 17 处（主串 15 + runye-map-enhance.js + trunk-snap.js 并入同值），
-     tl-nodes.js 独立串随版本演进（1069-nodes-resync | 107x- | 108x-…）。 */
-  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
-  const nodeVersion = html.match(/tl-workspace\/tl-nodes\.js\?v=(\d+)-([a-z0-9-]+)/);
-  assert.ok(nodeVersion && Number(nodeVersion[1]) >= 1069, 'tl-nodes.js 必须有有效抬版串，版本可自然增长到 1200 及以后');
+  /* [H09·2026-12-18] 同抬退役：串=内容哈希（tl-nodes 独立串也一并哈希化） */
+  const { countHashRefs, refSha8 } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(html) >= 24, '主串引用数不得意外减少（下限 24）');
+  const nodeVersion = html.match(/tl-workspace\/tl-nodes\.js\?v=([0-9a-f]{8})/);
+  assert.ok(nodeVersion && nodeVersion[1] === refSha8(path.join(ROOT, 'tl-workspace/tl-nodes.js')),
+    'tl-nodes.js 引用串必须等于文件内容哈希（H09 内容派生）');
 });

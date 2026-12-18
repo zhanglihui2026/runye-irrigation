@@ -65,8 +65,8 @@ ok(demo.includes('routes=groupRoutes.filter(function(r){return !r.redundant;});'
 /* 锁6：版本纪律——动态读 sw VERSION；17 处同值（主串 15 + map-enhance + trunk-snap） */
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1073] sw VERSION 存在且形如 vNNNN- slug：' + (m && m[1]));
-const want = m ? m[1].replace(/^v/, '') : '';
-const hits = html.split('?v=' + want).length - 1;
+const { countHashRefs } = require('./_verhash_lib.cjs');   /* [H09] 串=内容哈希，同值计数改为哈希引用计数 */
+const hits = countHashRefs(html);
 ok(hits >= 24, '[v1073] index.html 版本串 24 处同值，实际 ' + hits);
 
 console.log(process.exitCode ? '\n[v1073] 有断言失败' : '\n[v1073] 全部通过');

@@ -68,7 +68,8 @@ ok(oml.includes('编辑态（edit）不降级，v914「编辑时抢点行为不�
 /* 锁4：版本纪律（动态读 sw VERSION，勿写死版本号） */
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1078] sw VERSION 存在且形如 vNNNN- slug：' + (m && m[1]));
-const want = m ? m[1].replace(/^v/, '') : '';
-ok(html.split('?v=' + want).length - 1 >= 24, '[v1078] index.html 版本串 24 处同值');
+const { countHashRefs } = require('./_verhash_lib.cjs');   /* [H09] 串=内容哈希 */
+const hits = countHashRefs(html);
+ok(hits >= 24, '[v1078] index.html 版本串 24 处同值');
 
 console.log(process.exitCode ? '\n[v1078] 有断言失败' : '\n[v1078] 全部通过');

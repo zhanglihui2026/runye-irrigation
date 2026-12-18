@@ -87,14 +87,16 @@ function ok(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } el
   ok('自动重算失败提示明示旧版已移除', /旧版管线已移除，请调整分区参数后重试/.test(pe));
 
   console.log('— ⑦ 版本纪律 —');
-  /* [v1058] 主串动态读 sw VERSION（每版同抬，测试零维护） */
+  /* [H09·2026-12-18] 串=内容哈希：数量下限保留防引用丢失；tl-workspace 引用断哈希；
+     VERSION 形态检查保留（激活 prune / 胶囊仍用它）。 */
+  const { countHashRefs, refSha8 } = require('./_verhash_lib.cjs');
   const swDyn = read('sw.js');
-  const verPlainDyn = ((swDyn.match(/const VERSION = '([^']+)';/) || [])[1] || '').replace(/^v/, '');
-  const cnt = (ix.match(new RegExp(verPlainDyn, 'g')) || []).length;
-  ok('index.html 主串正好 24 处动态版本串 ' + verPlainDyn + '（实测 ' + cnt + '）', cnt >= 24);
-  /* [M14] tl-workspace.js 已并入主串同抬（不再独立串）；入口按键随 M14 单一节点源下线。 */
-  ok('tl-workspace.js 并入主串同抬', new RegExp('tl-workspace/tl-workspace\\.js\\?v=' + verPlainDyn).test(ix));
-  ok('sw.js VERSION 动态与主串同款', swDyn.includes("const VERSION = 'v" + verPlainDyn + "';"));
+  const cnt = countHashRefs(ix);
+  ok('index.html 主串引用 ≥24 处（8 位内容哈希，实测 ' + cnt + '）', cnt >= 24);
+  ok('tl-workspace.js 引用串等于文件内容哈希',
+    /tl-workspace\/tl-workspace\.js\?v=[0-9a-f]{8}/.test(ix) &&
+    ix.includes('tl-workspace/tl-workspace.js?v=' + refSha8(path.join(ROOT, 'tl-workspace/tl-workspace.js'))));
+  ok('sw.js VERSION 形态（vNNN-slug）', /^const VERSION = 'v\d{3,4}-[a-z0-9-]+';/m.test(swDyn));
   ok('M13 不变量：publishToMap 仍为显式 ===true 判断（发布规则零改动）', /options\.publishToMap===true/.test(i09));
   ok('M13 不变量：轮灌演示动画未被挪动（map-flow-demo 引用仍在）', /map-flow-demo\.js/.test(ix));
 

@@ -82,14 +82,12 @@ test('⑥ CSS：把手可拖、折叠生效、tp-fold 有样式、不写 border-
 });
 
 test('⑦ 版本三处同抬：855-panel-drag-fold', () => {
-  const swV = (swSrc.match(/const VERSION = '([^']+)';/) || [])[1];
-  assert.ok(swV, 'sw.js 应有 VERSION');
-  const tag = swV.replace(/^v/, '');
+  const { refSha8 } = require('./_verhash_lib.cjs');
   const styleV = (indexSrc.match(/mod\/style-01\.css\?v=([^"]+)/) || [])[1];
-  assert.equal(styleV, tag, 'style-01.css?v= 必须逐字等于 sw VERSION（去 v）');
+  assert.equal(styleV, refSha8(path.join(ROOT, 'mod/style-01.css')), 'style-01.css?v= 必须等于内容哈希（H09）');
   for (const f of ['mod/online-map.css', 'mod/trunk-panel.js', 'mod/online-map.js']) {
     const v = (indexSrc.match(new RegExp(f.replace(/\//g, '\\/') + '\\?v=([^"]+)')) || [])[1];
-    assert.equal(v, tag, f + ' 的 ?v= 应同抬为 ' + tag);
+    assert.equal(v, refSha8(path.join(ROOT, f)), f + ' 的 ?v= 必须等于内容哈希（H09）');
   }
   assert.ok(panelSrc.includes('v855-panel-drag-fold') && cssSrc.includes('v855-panel-drag-fold'),
     '改动文件应带 v855 标记注释');

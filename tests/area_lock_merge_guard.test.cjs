@@ -104,9 +104,10 @@ test('源码契约：静态闸门 + 版本引用同步', () => {
     '主闸门 must 要锁新调用点');
   const version = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
   assert.ok(version, 'sw.js 必须能读出 VERSION');
-  /* sw.VERSION 带前缀 v（v994-…），页面 ?v= 后缀不带（994-…），按项目既有口径比对 */
-  assert.ok(html.includes('mod/plot-editor.js?v=' + version.replace(/^v/, '') + '"'),
-    'index.html 的 plot-editor.js ?v= 必须与 sw VERSION 一致，否则 PWA 拿旧脚本');
+  /* [H09·2026-12-18] 串=内容哈希；「改了不刷新」由哈希自动成立 */
+  const { refSha8 } = require('./_verhash_lib.cjs');
+  assert.ok(html.includes('mod/plot-editor.js?v=' + refSha8(path.join(ROOT, 'mod/plot-editor.js')) + '"'),
+    'index.html 的 plot-editor.js ?v= 必须等于文件内容哈希（H09 内容派生），否则 PWA 拿旧脚本');
 });
 
 test('行为：未锁定时一律不豁免（走原有单线拖动 / 吸附合并）', () => {

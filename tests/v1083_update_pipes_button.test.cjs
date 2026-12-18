@@ -71,7 +71,8 @@ ok(pe.includes('请点「更新管路」重排（再点「生成施工图」发�
 /* 锁6：版本纪律（动态读 sw VERSION） */
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1083] sw VERSION 存在且形如 vNNNN- slug：' + (m && m[1]));
-const want = m ? m[1].replace(/^v/, '') : '';
-ok(html.split('?v=' + want).length - 1 >= 24, '[v1083] index.html 版本串 24 处同值');
+const { countHashRefs } = require('./_verhash_lib.cjs');   /* [H09] 串=内容哈希 */
+const hits = countHashRefs(html);
+ok(hits >= 24, '[v1083] index.html 版本串 24 处同值');
 
 console.log(process.exitCode ? '\n[v1083] 有断言失败' : '\n[v1083] 全部通过');

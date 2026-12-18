@@ -73,25 +73,25 @@ test('v1105 导航：已有插件 beforeLabel 映射为 beforeId，门控字段�
     .forEach((rel) => assert.match(read(rel), /beforeId:/, rel + ' 未把 beforeId 传给 registerNav'));
 });
 
-test('发布纪律：CORE 文件改动后主版本串与 sw VERSION 已同抬', () => {
-  const swVersion = (swText.match(/^const VERSION = 'v([^']+)';/m) || [])[1];
-  assert.ok(swVersion, 'sw.js 缺少 VERSION 主版本串');
-  const refs = [...indexText.matchAll(/\?v=([0-9]+-[^"'<>\s)]+)/g)].map((m) => m[1]);
-  const main = refs.filter((v) => v === swVersion);
-  assert.ok(main.length >= 24, 'index.html 主版本串数量不足：' + main.length);
+test('发布纪律：CORE 文件改动后引用串已内容哈希化（H09）', () => {
+  /* [H09·2026-12-18] 「同抬」退役：串=内容哈希，一致性由 version-hash --check 全量接管；
+     这里保留数量下限与旧串残留检查（防引用意外丢失/旧串回流） */
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(indexText) >= 24, 'index.html 主串引用数不足：' + countHashRefs(indexText));
   assert.ok(!indexText.includes('1105-nav-stable-id'), 'index.html 仍有 v1105 主版本串残留');
   assert.ok(!indexText.includes('1104-zone-head-cap-label'), 'index.html 仍有 v1104 主版本串残留');
 });
 
-test('发布纪律：改过的 CORE 文件脚本引用已带新版本查询串', () => {
-  const swVersion = (swText.match(/^const VERSION = 'v([^']+)';/m) || [])[1];
-  assert.ok(swVersion, 'sw.js 缺少 VERSION 主版本串');
-  const qv = '?v=' + swVersion;
-  assert.ok(indexText.includes('runye-nav.js' + qv), 'runye-nav.js 查询串未同抬');
-  assert.ok(indexText.includes('core/bootstrap.js' + qv), 'core/bootstrap.js 查询串未同抬');
-  assert.ok(read('core/bootstrap.js').includes('./ui-shell.js' + qv), 'ui-shell.js 查询串未同抬');
+test('发布纪律：改过的 CORE 文件脚本引用已带内容哈希查询串（H09）', () => {
+  const { refSha8 } = require('./_verhash_lib.cjs');
+  const qvNav = '?v=' + refSha8(path.join(ROOT, 'runye-nav.js'));
+  const qvBoot = '?v=' + refSha8(path.join(ROOT, 'core/bootstrap.js'));
+  const qvShell = '?v=' + refSha8(path.join(ROOT, 'core/ui-shell.js'));
+  assert.ok(indexText.includes('runye-nav.js' + qvNav), 'runye-nav.js 查询串与内容哈希不符');
+  assert.ok(indexText.includes('core/bootstrap.js' + qvBoot), 'core/bootstrap.js 查询串与内容哈希不符');
+  assert.ok(read('core/bootstrap.js').includes('./ui-shell.js' + qvShell), 'ui-shell.js 查询串与内容哈希不符');
   ['terrain/index.html', '管路接驳拼装.html', '耐特菲姆滴灌带长度查询器.html'].forEach((rel) => {
-    assert.ok(read(rel).includes('runye-nav.js' + qv), rel + ' 的导航脚本查询串未同抬');
+    assert.ok(read(rel).includes('runye-nav.js' + qvNav), rel + ' 的导航脚本查询串与内容哈希不符');
   });
 });
 

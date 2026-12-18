@@ -99,7 +99,8 @@ ok(/覆盖口径=按目标点数/.test(txt), '[v1084e] whyNotText 明写口径�
 /* ---------- 锁4：版本纪律 ---------- */
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1084e] sw VERSION 形如 vNNNN- slug：' + (m && m[1]));
-const want = m ? m[1].replace(/^v/, '') : '';
-ok(html.split('?v=' + want).length - 1 >= 24, '[v1084e] index.html 版本串 24 处同值');
+const { countHashRefs } = require('./_verhash_lib.cjs');   /* [H09] 串=内容哈希 */
+const hits = countHashRefs(html);
+ok(hits >= 24, '[v1084e] index.html 版本串 24 处同值');
 
 console.log(process.exitCode ? '\n[v1084e] 有断言失败' : '\n[v1084e] 全部通过');

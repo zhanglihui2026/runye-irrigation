@@ -71,9 +71,9 @@ test('[v979] CSS 双色钉死 + v979 段无 border-radius 数值', () => {
   assert.ok(!/border-radius:\s*\d/.test(seg), 'v979 段禁止 border-radius 数值（v855 段锁延伸）');
 });
 
-test('[v979] 版本同抬：index 14 处主版本串动态等于 sw VERSION', () => {
-  const v = sw.match(/^const VERSION = '([^']+)';/m);
-  const want = v[1].replace(/^v/, '');
-  /* 动态对齐 sw VERSION：写死版本号会让每次抬版本都误红（input_persist 的教训） */
-  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24，随 CORE 增量上调）');
+test('[v979→H09] 版本纪律：index 主串引用 ≥24 处且为内容哈希', () => {
+  /* [H09·2026-12-18] 串改为内容哈希后不再有「同抬」可比——逐条一致性由
+     version-hash --check / version_sync 契约全量接管；这里保留数量下限防引用意外丢失 */
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(html) >= 24, '主串引用数不得意外减少（下限 24，随 CORE 增量上调）');
 });

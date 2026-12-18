@@ -112,14 +112,12 @@ test('[v993] 探针出口与既有归属契约未被破坏', () => {
   assert.ok(schema.includes('function pickMainTrunk'), '主干选择口径未动');
 });
 
-test('[v994] 版本闸门：14 处 ?v= 与 sw.js VERSION 同步（动态，不写死版本号）', () => {
-  /* [v994] 原断言把 v993-trunk-owner 写死，之后每抬一次版本都要改测试 ——
-     改成与 v982/v988 等闸门同口径：从 sw.js 动态读 VERSION，再数 index.html 的命中数。 */
-  const m = sw.match(/^const VERSION = '([^']+)';/m);
-  assert.ok(m, 'sw.js 必须有 VERSION 常量');
-  const ver = m[1].replace(/^v/, '');
-  assert.ok(html.split('?v=' + ver).length - 1 >= 24,
-    'index.html 主串引用数不得因漏抬而减少（下限 24，动态版本锁口径）');
+test('[v994→H09] 版本闸门：index.html 引用均为内容哈希（下限 24，防退化）', () => {
+  /* [v994] 原断言把 v993-trunk-owner 写死，v1148 起改动态读 sw VERSION。
+     [H09] 资源串与 VERSION 解绑，改为内容哈希口径（防退化闸门）。 */
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(html) >= 24,
+    'index.html 内容哈希引用数不得因退化而减少（下限 24）：' + countHashRefs(html));
   assert.ok(!html.includes('992-cold-prune') && !html.includes('993-trunk-owner'),
     'index.html 不得残留旧版本串');
   assert.ok(!sw.includes('992-cold-prune') && !sw.includes("const VERSION = 'v993-trunk-owner'"),

@@ -22,13 +22,16 @@ function tag(file) {
   return m ? m[1] : null;
 }
 
-test('[v887] index.html 的 zone-geometry.js 缓存串与主页版本串同 token（不许再停摆）', () => {
+test('[v887→H09] index.html 的 zone-geometry.js / style-01.css 缓存串等于各自内容哈希（不许再停摆）', () => {
+  const { refSha8 } = require('./_verhash_lib.cjs');
   const zg = tag('mod/zone-geometry.js');
   const main = tag('mod/style-01.css');
   assert.ok(zg, 'index.html 必须以 ?v= 引用 zone-geometry.js');
   assert.ok(main, 'index.html 必须以 ?v= 引用 style-01.css（version_sync 基准）');
-  assert.strictEqual(zg, main,
-    'zone-geometry.js 的 ?v= 串 (' + zg + ') 必须随发布抬到与主页一致 (' + main + ')——v883/v886 曾停摆在 v425');
+  assert.strictEqual(zg, refSha8(path.join(ROOT, 'mod', 'zone-geometry.js')),
+    'zone-geometry.js 的 ?v= 串 (' + zg + ') 必须等于其内容哈希——v883/v886 曾停摆在 v425');
+  assert.strictEqual(main, refSha8(path.join(ROOT, 'mod', 'style-01.css')),
+    'style-01.css 的 ?v= 串 (' + main + ') 必须等于其内容哈希');
 });
 
 test('[v887] RyZoneGeometry.VERSION 必须存在、为数字且 >= 887（页面闸门判据）', () => {
@@ -48,13 +51,13 @@ test('[v887] plot-editor.js 必须含页面级缓存守卫（落后即 reload �
   assert.ok(gatePos > -1 && iifePos > -1 && gatePos < iifePos, '守卫必须先于主体 IIFE 执行');
 });
 
-/* [v887 → 2026-11-07 同步] 原判据 /^v?(8[7-9]\d|9\d\d)-/ 只认三位数版本号，
-   项目进入 v1011 后会把合规的新缓存串误判为「落后」。保留原意（数字不得低于 870，
-   v873 曾实质修改过 inline-18.js），改为按数值比较，兼容四位数及以后。 */
-test('[v887] inline-18.js 缓存串不得落后于其实质修改版本（v873 曾停摆在 v823）', () => {
+/* [v887 → 2026-11-07] 原判据按版本号数值比较（数字 >= 870）。
+   [H09] 资源串改为内容哈希，停摆形态在物理上不再存在——只要 inline-18.js
+   字节变了，version-hash --write 就会换串；此处锁「引用必须等于内容哈希」。 */
+test('[v887→H09] inline-18.js 缓存串等于内容哈希（v873 曾停摆在 v823，哈希口径根治）', () => {
+  const { refSha8 } = require('./_verhash_lib.cjs');
   const t = tag('mod/inline-18.js');
   assert.ok(t, 'index.html 必须以 ?v= 引用 inline-18.js');
-  const m = t && t.match(/^v?(\d+)-/);
-  assert.ok(m && Number(m[1]) >= 870,
-    'inline-18.js ?v= (' + t + ') 数字部分必须 >= 870（v873 实质修改过它）');
+  assert.strictEqual(t, refSha8(path.join(ROOT, 'mod', 'inline-18.js')),
+    'inline-18.js ?v= (' + t + ') 必须等于其内容哈希');
 });

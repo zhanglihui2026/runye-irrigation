@@ -1,25 +1,28 @@
 'use strict';
-/* tests/version_sync.test.cjs —— 发布版本号「同抬」与 CORE 登记卫生
+/* tests/version_sync.test.cjs —— 资源串卫生契约
  *
  * 为什么要有这个文件（不是风格洁癖，是已经出过线上故障）：
  *   v632 那次只把 `sw.js` 的 VERSION 抬了，忘了抬 index.html 里 `style-01.css?v=`。
- *   结果老用户浏览器按旧的 `?v=` 命中 HTTP 缓存 ⇒ 拿到旧 CSS，界面看起来"没生效"，
- *   于是一路怀疑到 SW 和构建上去查，实际只差一个查询串。
- *   这个一致性到今天为止**只靠人记着**，没有任何脚本守它。
+ *   结果老用户浏览器按旧的 `?v=` 命中 HTTP 缓存 ⇒ 拿到旧 CSS，界面看起来"没生效"。
+ *
+ * [H09 · 2026-12-18] 契约改写：资源串 ?v= 改为**目标文件内容 sha1 前 8 位**
+ *   （scripts/version-hash.cjs 生成）。原来的「?v= 与 VERSION 同抬」纪律退役——
+ *   人工同抬的根本问题（忘抬 / 只抬一半 / 一抬 32 键全失效）由内容派生自动消灭：
+ *   内容不变串不变，内容变了串必变。VERSION 只保留两件事：activate prune、导航胶囊。
  *
  * 钉三件事：
- *   ① `sw.js` 的 `VERSION`（去掉开头的 v）必须逐字等于每个页面 `style-01.css?v=` 的值；
+ *   ① 每个页面每条本地 .js/.css 引用的 ?v= 必须等于目标文件内容哈希（auditPageRefs）；
  *   ② 审计函数本身要被反向用例证明会红（拿合成文本喂它，不是只跑真仓库——真仓库全绿
  *      只说明"今天没坏"，不说明"坏了会响"）；
  *   ③ `CORE` 条目不许带 `?v=`：install 会按原样 addAll（带着查询串），而 fetch 侧按
  *      `key()`（抹掉查询串）去查 ⇒ 存的和查的不是同一个 key，离线必然 miss。
- *      名单里现在一条都没有，加一条就是给离线态埋一颗只在断网时才炸的雷。
  */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { refSha8, auditPageRefs, countHashRefs } = require('./_verhash_lib.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -30,19 +33,13 @@ function readVersion(swText) {
   return m ? m[1] : null;
 }
 
-function styleRefVersions(htmlText) {
-  return [...htmlText.matchAll(/style-01\.css\?v=([^"'<>\s)]*)/g)].map((m) => m[1]);
-}
-
-/* version: sw.js 的 VERSION；pages: [{ path, text }]；返回不一致清单 */
-function auditVersionSync(version, pages) {
-  const want = version.replace(/^v/, '');
+/* pages: [{ path, text }]；返回与内容哈希不符的引用清单 */
+function auditVersionSync(pages) {
   const bad = [];
   for (const page of pages) {
-    const got = styleRefVersions(page.text);
-    if (!got.length) continue;
-    const wrong = got.filter((v) => v !== want);
-    if (wrong.length) bad.push({ path: page.path, want, got: wrong });
+    for (const r of auditPageRefs(page.path, page.text)) {
+      if (r.got !== r.want) bad.push({ path: page.path, rel: r.rel, got: r.got, want: r.want });
+    }
   }
   return bad;
 }
@@ -61,54 +58,56 @@ const pages = fs.readdirSync(ROOT)
   .filter((f) => f.endsWith('.html') && !/^_/.test(f))
   .map((f) => ({ path: f, text: fs.readFileSync(path.join(ROOT, f), 'utf8') }));
 
-test('发布纪律：sw.js 里存在 VERSION 常量', () => {
+test('发布纪律：sw.js 里存在 VERSION 常量（activate prune / 导航胶囊仍需要它）', () => {
   const v = readVersion(swText);
-  assert.ok(v, 'sw.js 里应有一行 `const VERSION = \'v...\';`（activate 靠它清旧缓存）');
-  assert.ok(/^v/.test(v), 'VERSION 应以 v 开头，如 v836-coord-frame，实际 ' + v);
+  assert.ok(v, 'sw.js 里应有一行 `const VERSION = \'v...\';`');
+  assert.ok(/^v\d+-[a-z0-9-]+$/.test(v), 'VERSION 形如 v1203-nav-steps，实际 ' + v);
 });
 
-test('发布纪律：每个页面的 style-01.css?v= 都等于 sw VERSION 去 v', () => {
-  const v = readVersion(swText);
-  assert.ok(v, '先要有 VERSION 才能谈同抬');
-  const bad = auditVersionSync(v, pages);
+test('发布纪律：每个页面每条本地引用的 ?v= 都等于目标文件内容哈希', () => {
+  const bad = auditVersionSync(pages);
   assert.deepEqual(bad, [],
-    '版本号没同抬（v632 就栽在这里：SW 抬了、CSS 查询串没抬 ⇒ 老用户命中旧缓存，界面"没生效"）。\n' +
-    bad.map((b) => '  ' + b.path + '：sw=' + b.want + '，页面写的是 ' + b.got.join(' / ')).join('\n') + '\n' +
-    '  ⇒ 要么把 VERSION 改成匹配页面，要么把页面的 ?v= 改成 ' + v.replace(/^v/, ''));
+    '资源串与文件内容不符（H09 后由 scripts/version-hash.cjs 派生，不该手写）。\n' +
+    bad.slice(0, 10).map((b) => '  ' + b.path + '：' + b.rel + ' 页面写 ' + b.got + '，期望 ' + b.want).join('\n') +
+    (bad.length > 10 ? '\n  …共 ' + bad.length + ' 条' : '') +
+    '\n  ⇒ 运行 `node scripts/version-hash.cjs --write` 修正。');
 });
 
-test('发布纪律：至少有一个页面真的引用了 style-01.css?v=（否则上一条是空断言）', () => {
-  const withRef = pages.filter((p) => styleRefVersions(p.text).length > 0);
-  assert.ok(withRef.length > 0,
-    '没有页面引用 mod/style-01.css?v= —— 上一条测试会「因为没东西可比对」而恒绿，必须当成红处理');
+test('发布纪律：至少有 100 条哈希引用（否则上一条是空断言）', () => {
+  const total = pages.reduce((n, p) => n + countHashRefs(p.text), 0);
+  assert.ok(total >= 100, '全站 ?v=<8位哈希> 引用仅 ' + total + ' 条 —— H09 契约疑似整体退化');
 });
 
-/* ---------- ①b 导航栏版本徽标（v1031） ---------- */
-test('导航栏版本号：徽标存在，且由主版本串动态填充（不许写死）', () => {
+/* ---------- ①b 导航栏版本徽标（v1031 → H09 改数据源） ---------- */
+test('导航栏版本号：徽标存在，数据源为 sw.js VERSION（fetch 解析，哈希化后样式表串不再是版本号）', () => {
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(idx, /id="ryNavVersion"/, '顶栏「设置」右侧的版本徽标应存在');
-  assert.match(idx, /link\[href\^="mod\/style-01\.css"\]/, '版本号应从主样式表版本串读取');
+  assert.match(idx, /fetch\('sw\.js'/, '徽标应 fetch sw.js 解析 VERSION（H09 后样式表 ?v= 是内容哈希，不能当版本号显示）');
+  assert.match(idx, /data-ry-version-full/, '完整版本标识应写入属性便于核对');
   const tag = idx.match(/<span[^>]*id="ryNavVersion"[^>]*>([\s\S]*?)<\/span>/);
   assert.ok(tag, '应能解析版本徽标标签');
   assert.equal(tag[1].trim(), '', '版本号必须由 JS 填充；写死会在下次发布时变成过期版本号');
-  assert.match(idx, /data-ry-version-full/, '完整版本标识应写入属性便于核对');
-  /* 徽标脚本/注释不许制造一条「空 ?v= 引用」—— styleRefVersions 会把它当不一致 */
-  const bad = auditVersionSync(readVersion(swText), [{ path: 'index.html', text: idx }]);
-  assert.deepEqual(bad, [], 'index.html 里主样式表的 ?v= 引用必须与 sw VERSION 一致');
 });
 
 /* ---------- ② 反向自检：审计函数真的会红 ---------- */
-test('审计自检：版本不一致必须被点名（合成文本，不碰真仓库）', () => {
-  const html = '<link rel="stylesheet" href="mod/style-01.css?v=835-old">';
-  const bad = auditVersionSync('v836-coord-frame', [{ path: 'index.html', text: html }]);
-  assert.equal(bad.length, 1, '版本不一致时审计函数必须报出来');
-  assert.deepEqual(bad[0].got, ['835-old']);
+test('审计自检：引用串与内容哈希不符必须被点名（合成文本，不碰真仓库）', () => {
+  /* 造一个临时文件做真实哈希源（auditPageRefs 需要目标文件存在） */
+  const tmp = path.join(ROOT, 'tests', '_verhash_probe_target.js');
+  fs.writeFileSync(tmp, '/* probe content v1 */\n', 'utf8');
+  try {
+    const want = refSha8(tmp);
+    const text = '<script src="tests/_verhash_probe_target.js?v=' + want + '"></script>';
+    const ok = auditVersionSync([{ path: 'index.html', text }]);
+    assert.deepEqual(ok, [], '一致时不许有输出');
 
-  const ok = auditVersionSync('v836-coord-frame', [{ path: 'index.html', text: html.replace('835-old', '836-coord-frame') }]);
-  assert.deepEqual(ok, [], '一致时不许有输出');
-
-  const noRef = auditVersionSync('v836-coord-frame', [{ path: 'x.html', text: '<html></html>' }]);
-  assert.deepEqual(noRef, [], '没引用这个样式表的页面跳过（如 plugin-admin.html）');
+    const badText = text.replace(want, '00000000');
+    const bad = auditVersionSync([{ path: 'index.html', text: badText }]);
+    assert.equal(bad.length, 1, '引用串 ≠ 内容哈希时审计必须报出来');
+    assert.equal(bad[0].got, '00000000');
+    assert.equal(bad[0].want, want);
+  } finally {
+    fs.unlinkSync(tmp);
+  }
 });
 
 /* ---------- ③ CORE 名单不许带查询串 ---------- */

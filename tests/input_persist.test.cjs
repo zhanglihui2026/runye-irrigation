@@ -30,7 +30,9 @@ test('[v978] inline-33 挂载在 index.html 所有脚本之后', () => {
   const tagAt = htmlText.indexOf(m[0]);
   const swVer = (swText.match(/^const VERSION = '([^']+)';/m) || [])[1];
   assert.ok(swVer, 'sw.js 必须有 VERSION');
-  assert.equal(m[1], swVer.replace(/^v/, ''), '挂载版本串必须与 sw VERSION 同抬（动态对齐，抬版本不再红）');
+  /* [H09·2026-12-18] 串=内容哈希（version-hash 派生），与 VERSION 解绑 */
+  const { refSha8 } = require('./_verhash_lib.cjs');
+  assert.equal(m[1], refSha8(path.join(ROOT, 'mod/inline-33.js')), '挂载串必须等于 mod/inline-33.js 内容哈希（H09 内容派生）');
   /* 不得有脚本排在它后面（type=module 的 bootstrap/shoelace CDN 除外：模块天然异步） */
   const after = htmlText.slice(tagAt + m[0].length);
   const later = [...after.matchAll(/<script src="([^"]+)"><\/script>/g)]
@@ -67,9 +69,7 @@ test('[v978] sw.js CORE 登记 inline-33 且不带 ?v=；版本同抬', () => {
   const entries = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
   assert.ok(entries.includes('mod/inline-33.js'), 'CORE 必须含 inline-33');
   assert.ok(entries.every((e) => !e.includes('?v=')), 'CORE 条目不许带 ?v=（离线 key miss 雷）');
-  const v = swText.match(/^const VERSION = '([^']+)';/m);
-  const want = v[1].replace(/^v/, '');
-  /* 版本串动态对齐 sw VERSION：只要全网同抬就绿，写死版本号会让每次抬版本都误红。
-     数量 14 = 13 处主引用 + 1 处 inline-33 挂载；若有漏抬，计数必然 <14 而红。 */
-  assert.ok(htmlText.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
+  /* [H09·2026-12-18] 数量下限保留防引用丢失；逐条一致性由 version-hash --check 接管 */
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(htmlText) >= 24, '主串引用数不得意外减少（下限 24）');
 });

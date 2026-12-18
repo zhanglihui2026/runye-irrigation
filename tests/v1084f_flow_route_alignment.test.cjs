@@ -246,7 +246,8 @@ ok(typeof snapAudit.text === 'string' && snapAudit.text.indexOf('结论：') > 0
 /* ---------- 版本纪律 ---------- */
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);
 ok(!!m && /^v\d{3,4}-[\w-]+$/.test(m[1]), '[v1084f] sw VERSION 形如 vNNNN- slug：' + (m && m[1]));
-const want = m ? m[1].replace(/^v/, '') : '';
-ok(html.split('?v=' + want).length - 1 >= 24, '[v1084f] index.html 版本串 24 处同值');
+const { countHashRefs } = require('./_verhash_lib.cjs');   /* [H09] 串=内容哈希 */
+const hits = countHashRefs(html);
+ok(hits >= 24, '[v1084f] index.html 版本串 24 处同值');
 
 console.log(process.exitCode ? '\n[v1084f] 有断言失败' : '\n[v1084f] 全部通过');

@@ -63,9 +63,7 @@ test('[v1058] 版本纪律：主串动态等于 sw VERSION', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const v = sw.match(/^const VERSION = '([^']+)';/m);
-  const want = v[1].replace(/^v/, '');
-  /* [v1069] 口径演进：v1059 时代 14 处（tl-workspace 独立串）；M14 起 tl-workspace.js
-     并入主串同抬 ⇒ 15 处（含 tl-workspace.js）；[v1071] 起 runye-map-enhance.js 与
-     trunk-snap.js 版本串并入同值 ⇒ 17 处。tl-nodes.js 另有独立串。 */
-  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
+  /* [H09·2026-12-18] 同抬退役：串=内容哈希，数量下限保留防引用丢失 */
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(html) >= 24, '主串引用数不得意外减少（下限 24）');
 });

@@ -40,9 +40,8 @@ test('[v982→M13] 底层数据链保留（pipeKey+桩号绑定）', () => {
   assert.ok(fs.existsSync(path.join(ROOT, 'tests', 'coupler_nodes.test.cjs')), '底层落点锁仍在');
 });
 
-test('[v982→M13] 版本同抬：14 处主版本串动态等于 sw VERSION', () => {
-  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const v = sw.match(/^const VERSION = '([^']+)';/m);
-  const want = v[1].replace(/^v/, '');
-  assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
+test('[v982→M13→H09] 版本闸门：index.html 引用均为内容哈希（下限 24，防退化）', () => {
+  const { countHashRefs } = require('./_verhash_lib.cjs');
+  assert.ok(countHashRefs(html) >= 24,
+    'index.html 内容哈希引用数不得因退化而减少（下限 24）：' + countHashRefs(html));
 });
