@@ -289,7 +289,18 @@
           }
         }
         var applied = seg.chosenOuterDiameterMm != null ? chosen : suggested;
+        /* [v1192 G] 逐段局部损失：人工值优先（localLossMBySegmentId[id]）；人工留空且段上挂了
+           管件清单时按 Σζ·v²/2g 自动算——流速与摩擦损失同源（design.pipes 的 applied.velocityMps）。
+           fittings 模块经 options 注入（保持本模块零依赖）；引擎缺/流速不可算/清单无效 ⇒ 宁可
+           如实缺项（missing 输入），不编数。 */
         var local = lim.localLossMBySegmentId && lim.localLossMBySegmentId[id];
+        var localSource = 'manual';
+        var ftModule = options && options.fittings;
+        if (!finite(local) && lim.autoLocalLossWhenFittings === true && ftModule && typeof ftModule.localLossM === 'function'
+          && Array.isArray(seg.fittings) && seg.fittings.length > 0 && applied && finite(applied.velocityMps)) {
+          var autoLoss = ftModule.localLossM(seg.fittings, applied.velocityMps);
+          if (autoLoss && autoLoss.ok && finite(autoLoss.lossM)) { local = autoLoss.lossM; localSource = 'fittings-auto'; }
+        }
         if (!finite(local) || local < 0) { missing('operation.designLimits.localLossMBySegmentId.' + id); headReady = false; }
         losses[id] = applied && applied.frictionLossM !== null && finite(local) ? applied.frictionLossM + local : null;
         var segmentMissing = [];
@@ -303,14 +314,14 @@
           manualOverrideReason: seg.manualOverrideReason || null,
           appliedOuterDiameterMm: applied && applied.outerDiameterMm,
           velocityMps: applied && applied.velocityMps, frictionLossM: applied && applied.frictionLossM,
-          localLossM: finite(local) ? local : null, totalLossM: losses[id],
+          localLossM: finite(local) ? local : null, localLossSource: localSource, totalLossM: losses[id],
           missingInputs: segmentMissing,
           units: { lengthM: 'm', flowM3h: 'm3/h', outerDiameterMm: 'mm', innerDiameterMm: 'mm',
             velocityMps: 'm/s', frictionLossM: 'm', localLossM: 'm', totalLossM: 'm' },
           inputEvidence: { geometry: 'network.segments.' + id + '.vertices',
             downstreamZones: item.zoneIds.slice(), agronomy: 'operation.agronomy',
             pipeSeries: 'operation.designLimits.pipeSeriesMm',
-            localLoss: 'operation.designLimits.localLossMBySegmentId.' + id,
+            localLoss: localSource === 'fittings-auto' ? 'network.segments.' + id + '.fittings' : 'operation.designLimits.localLossMBySegmentId.' + id,
             manualDiameter: seg.chosenOuterDiameterMm == null ? null : 'network.segments.' + id + '.chosenOuterDiameterMm' } });
       });
       active.forEach(function (id) {

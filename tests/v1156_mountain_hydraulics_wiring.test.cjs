@@ -118,7 +118,7 @@ test('④ 顺序：先存输入再在新修订上算，方案来自 planReadines
   assert.ok(analyzeAt > saveAt, '必须先保存（抬 revision）再算，否则结果与方案修订对不上');
   assert.match(ui, /var prepared = mountainHydraulicsPlan\(\);\s*\n\s*if \(!prepared\.ok\)/);
   assert.match(ui, /planReadiness\(state\.mountain, plotId\)/, 'analyze 的 plan 必须走 planReadiness 组装');
-  assert.match(ui, /MountainH\.analyze\(prepared\.plan, \{ currentRevision: prepared\.plan\.revision \}\)/,
+  assert.match(ui, /MountainH\.analyze\(prepared\.plan, \{ currentRevision: prepared\.plan\.revision, fittings: MountainFT \}\)/,
     '必须把当前修订传给 C，让 stale 由模块自己判');
 });
 
