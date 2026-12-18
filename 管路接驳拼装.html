@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>润野灌溉 · 管路接驳拼装子模块</title>
-<link rel="stylesheet" href="runye-nav.css?v=346" />
+<link rel="stylesheet" href="runye-nav.css?v=f117944d" />
 <!-- [v203] 不引 runye-typography.css：全站其他页面（index/在线地图/查询器/系统图）都不引它，
      且它带全局 `input,select,button,td…{font-size:13px !important}`，会把本页按主站口径
      写的 11/11.5px 侧栏字号整体顶掉 —— 正是「两侧工具栏文字大小与其他页不统一」的元凶。 -->
@@ -238,8 +238,8 @@
   .pa-left{border-right-color:transparent}
   .pa-right{border-left-color:transparent}
 </style>
-    <link rel="stylesheet" href="runye-theme.css?v=1">
-  <link rel="stylesheet" href="runye-typography.css?v=1203-nav-steps">
+    <link rel="stylesheet" href="runye-theme.css?v=13046282">
+  <link rel="stylesheet" href="runye-typography.css?v=d6843e04">
 </head>
 <body>
   <!-- [v203] 顶部功能区导航：与其他工具页（在线地图等）完全同源 ——
@@ -248,11 +248,11 @@
   <nav class="fn-nav" aria-label="功能区导航">
     <div class="fn-inner" data-ry-fnnav data-base="index.html#"></div>
   </nav>
-  <script src="runye-nav.js?v=1203-nav-steps"></script>
+  <script src="runye-nav.js?v=ffa192c9"></script>
   <!-- [v1099] 与 terrain/index.html 同款：本页 packingAccess() 取不到 RyEntitle 就 fail-closed
        ⇒ 独立打开时所有人都被拦。补上权益层后本页听同一个总闸（MEMBER_GATE_ENABLED）；
        恢复会员限制时本页同样缺 cloud-sync，需一并处理「取不到状态」的降级。 -->
-  <script src="runye-entitle.js?v=1106-member-free"></script>
+  <script src="runye-entitle.js?v=76a10983"></script>
 
   <!-- [v204] 用户原话：「红框的标题 没啥用取消吧」—— 品牌标题条（润 logo +
        「管路接驳拼装 / 面板·绘图区·单向水力计算」）整行撤掉：顶部 fn-nav 已写明当前页，
