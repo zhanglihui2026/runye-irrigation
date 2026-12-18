@@ -61,3 +61,18 @@ assert.ok(/id="retryBtn"/.test(admin) && /function bootFail/.test(admin) && /fun
   'plugin-admin.html 应有「重新连接」按钮 + 原因提示（bootFail/retryBoot）');
 
 console.log('sw_vendor_cache：VENDOR 缓存 × SDK 等待 × 失败提示 7 组契约通过');
+
+require('node:test')('activation preserves unchanged content hashes and bounds retained history', async () => {
+  const vm = require('node:vm'), handlers = {};
+  let entries = [{url:'https://test.local/core.js?v=deadbeef'}, {url:'https://test.local/old.js?v=1203-nav-steps'}];
+  const cache = {keys:async()=>entries.slice(),delete:async req=>{entries=entries.filter(r=>r.url!==req.url);return true;}};
+  const ctx={URL,Request,Response,console,
+    self:{location:{href:'https://test.local/sw.js'},clients:{claim:async()=>{}},addEventListener:(type,fn)=>{handlers[type]=fn;}},
+    caches:{keys:async()=>[],open:async()=>cache,delete:async()=>true}};
+  vm.runInNewContext(sw,ctx);
+  let done;handlers.activate({waitUntil:p=>{done=p;}});await done;
+  assert.deepEqual(entries.map(r=>r.url),['https://test.local/core.js?v=deadbeef']);
+  entries=Array.from({length:330},(_,i)=>({url:'https://test.local/'+i+'.js?v='+i.toString(16).padStart(8,'0')}));
+  handlers.activate({waitUntil:p=>{done=p;}});await done;
+  assert.equal(entries.length,320);assert.equal(entries[0].url,'https://test.local/10.js?v=0000000a');
+});
