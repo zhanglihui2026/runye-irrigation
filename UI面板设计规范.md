@@ -736,3 +736,16 @@ function rypDraggable(rootEl){ /* 实现 */ }
 >   （runye-typography.css:131/136）——卡内表格想用别的字号必须带 `!important`，
 >   原写的 10.5px 从未生效过。
 > - 验收：`_probe_card_rhythm.mjs`（24 项，可直连线上）+ `_probe_float_cards.mjs` 基线树 A/B。
+
+## 13. `!important` 预算棘轮（H11 · 2026-12-18 定论）
+
+**新增规则禁止 `!important`。** 确需覆盖既有样式时，用更高特异性的类名链（如
+`.ry-float-card .ry-float-chip`）或 `@layer` 分层，而不是再加一层 `!important`。
+
+- 背景：存量 1,076 处（css 1,001 + html 75，v1202 实测；`style-01.css` 独占 651）
+  是历次"按住优先级"式修复的产物——调一个字号要先试错"哪个 `!important` 赢"。
+- 棘轮口径：`scripts/css-budget.cjs` 统计 `*.css` + `*.html` 的出现次数（排除
+  `.js` 注释、`_archive_`/`feature-archive` 归档、`pwa/vendor` 第三方），
+  基线在 `style-budget.json`；任一文件超出即退 1（只制止增长，不清理存量）。
+- 现阶段（D-4）`npm run check` 里**只告警不阻断**；稳定 3 次提交后单独提交转硬门。
+- 存量清理已延后（D04），不在本规范范围内。

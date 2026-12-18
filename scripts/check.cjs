@@ -138,4 +138,16 @@ try {
   }
 } catch (e) { /* doc-sync 缺失/异常不阻断 check */ }
 
+/* [H11 · 2026-12-18] !important 预算棘轮：只打印告警不阻断（D-4：稳定 3 次提交后单独提交改阻断）。
+   超基线时 css-budget 退出码 1，但这里不 process.exit：check 保持绿，仅指出超预算文件。 */
+try {
+  const cb = spawnSync('node', [path.join(__dirname, 'css-budget.cjs'), '--check'], { cwd: root, encoding: 'utf8' });
+  const out = (cb.stdout || '').trim() + '\n' + (cb.stderr || '').trim();
+  for (const l of out.split('\n').filter(l => l.includes('[css-budget]'))) console.log('  ' + l.trim());
+  if (cb.status !== 0) {
+    console.log('\n⚠ !important 用量超基线（H11 棘轮）。新增规则禁止 !important（UI面板设计规范.md）。');
+    console.log('    ⇒ 本次 check 不阻断；确需突破基线时评审后 `node scripts/css-budget.cjs --write` 抬升。');
+  }
+} catch (e) { /* css-budget 缺失/异常不阻断 check */ }
+
 console.log('\n全部检查通过。');
