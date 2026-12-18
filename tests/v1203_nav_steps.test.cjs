@@ -1,0 +1,85 @@
+/* ============================================================
+   tests/v1203_nav_steps.test.cjs —— [v1203-nav-steps] 方案A 导航序号+层级条
+   ------------------------------------------------------------
+   审计第 6 条（4 个入口层级混乱）用户拍板方案 A：
+     ① 导航 5 个工作流入口加序号：① 在线地图 ② 分区与布管 ③ 管线编辑
+        ④ 多地块 ⑤ 山地（hash/id/feat 全部不动，仅显示名）；
+     ② 每个 section 顶部加常驻层级条（.ry-step-bar），写清第几步与结果去向；
+     ③ 全站用户可见文案的页名同步（「分区与管路」→「② 分区与布管」等）。
+   ============================================================ */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+
+/* 与 nav_order.test.cjs 同口径：模拟 pre 组 → 非 pre 组的渲染顺序 */
+const nav = read('runye-nav.js');
+const itemsSrc = nav.slice(nav.indexOf('var ITEMS'), nav.indexOf('var MORE_ITEMS') >= 0 ? nav.indexOf('var MORE_ITEMS') : nav.length);
+function labelsOf(src) {
+  const labels = [];
+  const re = /label:\s*'([^']+)'/g;
+  let m;
+  while ((m = re.exec(src)) !== null) labels.push(m[1]);
+  return labels;
+}
+const allLabels = labelsOf(itemsSrc);
+
+test('① 导航 5 个工作流入口带序号（label 改名，hash/id 不动）', () => {
+  assert.ok(allLabels.includes('① 在线地图'), '① 在线地图');
+  assert.ok(allLabels.includes('② 分区与布管'), '② 分区与布管');
+  assert.ok(allLabels.includes('③ 管线编辑'), '③ 管线编辑');
+  assert.ok(allLabels.includes('④ 多地块'), '④ 多地块');
+  assert.ok(allLabels.includes('⑤ 山地'), '⑤ 山地');
+  /* hash/id 锚点不动（v1105 data-ry-nav-id 契约） */
+  for (const h of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection', 'grPipeSection']) {
+    assert.ok(itemsSrc.includes(h), 'hash 锚点保留：' + h);
+  }
+  assert.ok(/id:\s*'mountain-plan'.*href:\s*'terrain\/index\.html'/.test(itemsSrc), '山地 href 不变');
+});
+
+test('② 序号映射旧名：oldLabel 字段保留旧显示名（溯源用）', () => {
+  assert.ok(/label:\s*'② 分区与布管'[^]*?oldLabel:\s*'分区与管路'/.test(itemsSrc), 'zone-split oldLabel');
+  assert.ok(/label:\s*'③ 管线编辑'[^]*?oldLabel:\s*'管路规划'/.test(itemsSrc), 'pipe-layout oldLabel');
+  assert.ok(/label:\s*'④ 多地块'[^]*?oldLabel:\s*'多地块规划'/.test(itemsSrc), 'multi-plot oldLabel');
+});
+
+test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
+  const html = read('index.html');
+  for (const id of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection', 'grPipeSection']) {
+    const at = html.indexOf('id="' + id + '"');
+    assert.ok(at > 0, 'section 存在：' + id);
+    const seg = html.slice(at, at + 1600);
+    assert.ok(seg.includes('ry-step-bar'), id + ' 顶部应有层级条');
+    assert.ok(seg.includes('ry-step-tag'), id + ' 层级条应有步骤徽章');
+  }
+  /* 层级条文案写清「结果进入哪一步」 */
+  assert.ok(/第②步「分区与布管」|进入第③步「管线编辑」/.test(html), '① 条写去向');
+  assert.ok(html.includes('管线生成后自动进入第③步「管线编辑」'), '② 条写去向（含自动进入与顶栏无③说明）');
+  assert.ok(html.includes('「生成施工图」定稿并同步在线地图') && html.includes('自动进入（顶栏无③按钮）'), '③ 条写来源与定稿动作');
+});
+
+test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
+  const t = read('terrain/index.html');
+  assert.ok(t.includes('第⑤步'), '山地层级条徽章');
+  assert.ok(t.includes('① 分区 → ② 流量 → ③ 汇聚 → ④ 泵选型'), '山地内部四步流程');
+});
+
+test('⑤ 层级条 CSS 在 style-01.css（不与 .gr-tl-bar 合并）', () => {
+  const css = read('mod/style-01.css');
+  assert.ok(css.includes('.ry-step-bar{'), '.ry-step-bar 规则存在');
+  assert.ok(css.includes('.ry-step-tag{'), '.ry-step-tag 规则存在');
+  assert.ok(css.includes('[v1203-nav-steps] 层级条'), '带版本注释');
+  assert.ok(css.includes('.gr-tl-bar{'), '返回条 .gr-tl-bar 保留（职责不同）');
+});
+
+test('⑥ 全站可见文案页名同步（抽查产品字符串字面量）', () => {
+  const i09 = read('mod/inline-09.js');
+  assert.ok(i09.includes('请先在「② 分区与布管」页点击「生成施工图」'), 'inline-09 空态文案');
+  assert.ok(!i09.includes('「分区与管路」'), 'inline-09 不再引用旧页名（字符串字面量内）');
+  const mp = read('runye-map-partition.js');
+  assert.ok(mp.includes('「④ 多地块」'), 'map-partition 文案同步');
+  const cs = read('cloud-sync.js');
+  assert.ok(!cs.includes('分区与管路'), 'cloud-sync 无旧页名');
+});

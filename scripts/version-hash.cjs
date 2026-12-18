@@ -43,30 +43,35 @@ const PAGES = [
   'peanut-tool.html',           /* 花生小工具页：同上 */
   'runye-irrigation-illustrated-manual.html', /* 图解手册页：同上 */
   '数字农业.html',               /* 数字农业页：同上 */
-  'core/bootstrap.js'          /* ESM 入口：内部 import 带 ?v=，同入契约 */
+  '操作指南.html',              /* v1205 使用前必读指南页：version_sync 全量扫描会审计到，须同入契约 */
+  'core/bootstrap.js',         /* 内部依赖更新后须再计算页面对入口本身的哈希 */
+  'cloud-sync.js'              /* SDK_BUNDLE_FILE 动态加载本地资源 */
 ];
 /* html 用 src|href 属性；bootstrap.js 用 from '…' / import('…') */
 const REF_RE_HTML = /((?:src|href)=")([^"]+?\.(?:js|css))(\?v=[^"]*)(")/g;
 const REF_RE_JS = /(from\s+|import\(\s*)(['"])([^'"]+?\.(?:js|css))(\?v=[^'"]*)\2/g;
+const REF_RE_DYNAMIC = /(\b(?:[\w$.]+\.src|SDK_BUNDLE_FILE)\s*=\s*)(['"])([^'"]+?\.(?:js|css))(\?v=[^'"]*)\2/g;
 
 function sha8(absPath) {
   return crypto.createHash('sha1').update(fs.readFileSync(absPath)).digest('hex').slice(0, 8);
 }
 
 /* 收集全部引用点：{ page, rel, abs, oldV, newV }；缺目标文件的引用收集进 missing */
-function scan() {
+function scan(root = ROOT, pages = PAGES) {
   const points = [];
   const missing = [];
-  for (const page of PAGES) {
-    const abs = path.join(ROOT, page);
+  for (const page of pages) {
+    const abs = path.join(root, page);
     if (!fs.existsSync(abs)) { missing.push(page + '（页面本身不存在）'); continue; }
     const isJs = page.endsWith('.js');
     const src = fs.readFileSync(abs, 'utf8');
-    const re = isJs ? REF_RE_JS : REF_RE_HTML;
+    for (const re of [isJs ? REF_RE_JS : REF_RE_HTML, REF_RE_DYNAMIC]) {
     let m;
     re.lastIndex = 0;
     while ((m = re.exec(src)) !== null) {
-      const rel = isJs ? m[3] : m[2];
+      const jsStyle = re !== REF_RE_HTML;
+      const rel = jsStyle ? m[3] : m[2];
+      if (/^(?:https?:)?\/\//i.test(rel)) continue;
       const absRef = path.resolve(path.dirname(abs), rel.split('?')[0]);
       if (!fs.existsSync(absRef)) {
         missing.push(page + ' → ' + rel);
@@ -74,8 +79,9 @@ function scan() {
       }
       const newV = '?v=' + sha8(absRef);
       /* next = 原引用形态整体重建（属性形态 m1+rel+newV+m4 / import 形态 m1+q+rel+newV+q） */
-      const next = isJs ? m[1] + m[2] + rel + newV + m[2] : m[1] + rel + newV + m[4];
-      points.push({ page, absPage: abs, full: m[0], rel, oldV: isJs ? m[4] : m[3], newV, next });
+      const next = jsStyle ? m[1] + m[2] + rel + newV + m[2] : m[1] + rel + newV + m[4];
+      points.push({ page, absPage: abs, full: m[0], rel, oldV: jsStyle ? m[4] : m[3], newV, next });
+    }
     }
   }
   return { points, missing };
@@ -85,6 +91,7 @@ function apply(points) {
   /* 按页面分组整串替换：同页同一引用串（含 ?v=）全部替换 */
   const byPage = new Map();
   for (const p of points) {
+    if (p.oldV === p.newV) continue;
     if (!byPage.has(p.absPage)) byPage.set(p.absPage, new Map());
     const map = byPage.get(p.absPage);
     if (!map.has(p.full)) map.set(p.full, p.next);
@@ -99,6 +106,16 @@ function apply(points) {
     changed.push(path.relative(ROOT, absPage));
   }
   return changed;
+}
+
+function refresh(root = ROOT, pages = PAGES) {
+  const initial = scan(root, pages);
+  if (initial.missing.length) throw new Error('引用目标不存在：' + initial.missing.join('；'));
+  // Update loaders before hashing their bytes in parent pages. Scan again so
+  // changing ui-shell -> bootstrap -> index is consistent in a single command.
+  const changed = new Set(apply(initial.points.filter(p => p.page.endsWith('.js'))));
+  for (const file of apply(scan(root, pages).points)) changed.add(file);
+  return [...changed];
 }
 
 function checkLineMixing() {
@@ -118,8 +135,10 @@ function main() {
   const mode = process.argv[2] || '--dry-run';
   const { points, missing } = scan();
   if (missing.length) {
-    console.warn('[version-hash] ⚠ 引用目标不存在的条目（跳过，不参与哈希）：');
+    console.error('[version-hash] 引用目标不存在，拒绝通过或写入：');
     for (const l of missing) console.warn('    ' + l);
+    process.exitCode = 1;
+    return;
   }
   if (mode === '--check') {
     const mixed = checkLineMixing();
@@ -149,7 +168,7 @@ function main() {
     return;
   }
   if (mode === '--write') {
-    const changed = apply(points);
+    const changed = refresh();
     console.log('[version-hash] --write 已更新页面：' + changed.join('、'));
     return;
   }
@@ -157,4 +176,5 @@ function main() {
   process.exit(2);
 }
 
-main();
+if (require.main === module) main();
+module.exports = { scan, refresh };

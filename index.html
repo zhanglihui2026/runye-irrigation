@@ -32,11 +32,11 @@
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
 <script>
 /* [v1202-lazy] ai-plan 81KB 仅智能规划窗口（?smart=1）注入，主页面不再加载。
-   版本串字面量与 sw.js VERSION 保持一致，随全局 sed 联动抬版本。 */
+   动态脚本引用也由 scripts/version-hash.cjs 更新为内容哈希。 */
 (function () {
   if (!/[?&]smart=1(?:&|$)/.test(location.search)) return;
   var s = document.createElement('script');
-  s.src = 'runye-ai-plan.js?v=1203-nav-steps';
+  s.src = 'runye-ai-plan.js?v=1e838ac0';
   (document.head || document.documentElement).appendChild(s);
 })();
 </script>
@@ -256,6 +256,46 @@
 </head>
 <body>
 
+<!-- ===== [v1205-guide-gate] 使用前必读闸门：每次新开会话（浏览器 sessionStorage 粒度）
+     第一次打开工具先读操作流程，点「开始使用」进入；同会话刷新/切页不重复打扰。
+     「每次都先读」= 关掉浏览器重新打开就会再看到；不做永久跳过项（用户拍板口径）。
+     完整指南独立成页（操作指南.html），闸门只放精简五步。要恢复常开状态：把
+     #guideGate 的 display 改回 flex 删除本注释即可。 ==================== -->
+<div id="guideGate" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(16,34,26,.55);backdrop-filter:blur(3px)">
+  <div style="max-width:640px;margin:6vh auto;background:#fff;border-radius:14px;padding:26px 28px;max-height:88vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.25);font-family:'Microsoft YaHei','PingFang SC',Arial,sans-serif;color:#14221a;line-height:1.7">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <span style="width:34px;height:34px;border-radius:10px;background:#166534;color:#fff;display:inline-grid;place-items:center;font-weight:900">润</span>
+      <strong style="font-size:18px;color:#103d2a">使用前必读 · 五步操作流程</strong>
+    </div>
+    <p style="margin:4px 0 12px;font-size:13px;color:#5b6b60">先读一遍再上手，每一步的产出自动交给下一步：</p>
+    <ol style="margin:0 0 14px;padding-left:22px;font-size:13.5px">
+      <li><b>① 在线地图</b>：卫星图上画地块、量亩、存地块库 → 回传。</li>
+      <li><b>② 分区与布管</b>：划分区、自动布管；主管用手绘主管画。</li>
+      <li><b>③ 管线编辑</b>：②画完分区后<b>自动进入</b>（顶栏没有③按钮）；细化后点「生成施工图」定稿同步在线地图。</li>
+      <li><b>④ 多地块</b>：成组汇总，统一布组级总管。</li>
+      <li><b>⑤ 山地</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
+    </ol>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button id="guideGateStart" type="button" style="background:#166534;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-weight:800;font-size:14px;cursor:pointer">我已了解，开始使用 →</button>
+      <a href="操作指南.html" target="_blank" rel="noopener" style="color:#185FA5;font-weight:700;font-size:13px">查看完整图文指南（新窗口）</a>
+    </div>
+  </div>
+</div>
+<script>
+/* [v1205-guide-gate] 闸门开合：仅本会话未读过时显示；按钮关闭并写会话标记。 */
+(function(){
+  try{
+    if(sessionStorage.getItem('runye_guide_read')!=='1'){
+      var g=document.getElementById('guideGate');
+      if(g){ g.style.display='flex';
+        var b=document.getElementById('guideGateStart');
+        if(b) b.addEventListener('click',function(){ sessionStorage.setItem('runye_guide_read','1'); g.style.display='none'; });
+      }
+    }
+  }catch(e){}
+})();
+</script>
+
 <!-- ===== RY-TOOL 引导：解析早期决定是否进入「单视口工具模式」 =================
      必须放在 body 最前 —— 后面的导航脚本要靠 body 上的 ry-tool 类判断定位方式。
      条件：视口 ≥1101px 且非打印（1101px 是本项目桌面版式的既有分界，窄于此值
@@ -357,14 +397,14 @@
        cloud-sync cloudInit() 发现 SDK 缺失时主动拉起；CDN ESM 兜底保留在
        cloud-sync ensureCloudbase / member-ui whenSdk 两处。未触发时权益门控
        保持「无 SDK = 全放行」（v361 契约），首屏不再下载大件。 -->
-  <script src="cloud-sync.js?v=c29d4691"></script>
+  <script src="cloud-sync.js?v=4835f3d2"></script>
   <script src="runye-entitle.js?v=76a10983"></script>
   <script src="runye-member-ui.js?v=1f527515"></script>
   <!-- [v605-announce-modal] 首页公告弹窗（每次访问展示）：删掉本行即卸载，样式随脚本注入 #ryAnnCss -->
   <script src="runye-announce.js?v=d5e5058a"></script>
   <!-- 顶部导航动作按钮（系统图，runye-nav.js act 项）：动作映射须先于 runye-nav.js 注册 -->
   <script src="mod/inline-05.js?v=72787182"></script>
-  <script src="runye-nav.js?v=ffa192c9"></script>
+  <script src="runye-nav.js?v=c344c3db"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=a130d13c"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
@@ -857,7 +897,7 @@
     <span class="ry-step-tag">第②步</span>
     <strong>分区与布管</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">接收第①步「在线地图」回传的地块，划分区、自动布管（主管/支管/阀门）→ 结果进入第③步「管线编辑」</span>
+    <span class="ry-step-flow">接收第①步「在线地图」回传的地块，划分区、自动布管（主管/支管/阀门）→ 管线生成后自动进入第③步「管线编辑」（顶栏无③按钮，由②自动带入）</span>
   </div>
   <!-- 标题栏「04 二级管路规划与施工简图 · 未测量」已按要求取消（原 .pp-title 整条删除）。
        如需恢复：从 git 历史取回该 .pp-title 整块即可（含 span.badge 04 与 span#planAreaTag）。
@@ -1363,7 +1403,7 @@
     <span class="ry-step-tag">第③步</span>
     <strong>管线编辑</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">细化第②步「分区与布管」生成的管线（管径 / 管段 / 节点）→ 生成施工图与材料清单</span>
+    <span class="ry-step-flow">由第②步「分区与布管」管线生成后自动进入（顶栏无③按钮）；细化管线（管径 / 管段 / 节点）→ 点「生成施工图」定稿并同步在线地图</span>
   </div>
   <!-- [v194] 按块进入三级页时的返回条：只在「从成组管路页进来」时显示。
        ★ 必须有这条：三级页按单地块口径算，用户在这一页改的是**某一块**，

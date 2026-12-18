@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>润野灌溉设计工具｜操作指南（使用前必读）</title>
+<style>
+:root{
+  --green-dark:#103d2a;
+  --green:#185FA5;
+  --ink:#14221a;
+  --muted:#5b6b60;
+  --line:#d8e2dc;
+  --paper:#f7f5f0;
+  --card:#ffffff;
+  --amber:#b45309;
+  --amber-bg:#fffbeb;
+  --blue-bg:#eff6ff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;font-size:14px;color:var(--ink);background:var(--paper);line-height:1.75}
+.page{max-width:900px;margin:0 auto;padding:28px 22px 60px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:19px;color:var(--green-dark)}
+.mark{width:38px;height:38px;border-radius:11px;background:#166534;color:#fff;display:grid;place-items:center;font-weight:900}
+.start{background:#166534;color:#fff;border:none;border-radius:9px;padding:10px 20px;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}
+.start:hover{background:#14532d}
+h1{font-size:22px;margin:26px 0 6px;color:var(--green-dark)}
+.lede{color:var(--muted);margin:0 0 18px}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:18px 0 8px}
+.flow .node{flex:1;min-width:120px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center}
+.flow .node b{display:block;font-size:13px}
+.flow .node span{font-size:11px;color:var(--muted)}
+.flow .arrow{display:flex;align-items:center;padding:0 6px;color:var(--green-dark);font-weight:900}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+.step h2{font-size:16px;margin:0 0 8px;color:var(--green-dark)}
+.step h2 .tag{display:inline-block;background:#166534;color:#fff;border-radius:6px;font-size:12px;padding:2px 9px;margin-right:9px;vertical-align:2px}
+.step ul{margin:6px 0 0;padding-left:20px}
+.step li{margin:4px 0}
+.step .kbd{background:#eef2ee;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-weight:700;white-space:nowrap}
+.note{background:var(--amber-bg);border:1px solid #fde68a;border-radius:10px;padding:12px 14px;margin:14px 0;font-size:13px}
+.note b{color:var(--amber)}
+.tip{background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:10px;padding:12px 14px;margin:14px 0;font-size:13px}
+.faq h3{font-size:14px;margin:14px 0 4px;color:var(--green-dark)}
+.faq p{margin:0 0 8px}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center}
+@media print{.topbar .start{display:none}.page{max-width:none;padding:10mm}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div class="brand"><span class="mark">润</span>操作指南 · 使用前必读</div>
+    <a class="start" href="index.html">我已了解，开始使用 →</a>
+  </div>
+
+  <h1>五步操作流程</h1>
+  <p class="lede">整条主线是：先在卫星图上画地块 → 分区布管 → 编辑管线 → 多地块汇总 → 山地专项。按下面顺序做，每一步的产出会自动交给下一步。</p>
+
+  <div class="flow">
+    <div class="node"><b>① 在线地图</b><span>画地块 · 量亩</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>② 分区与布管</b><span>划分区 · 自动布管</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>③ 管线编辑</b><span>自动进入 · 细化定稿</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>④ 多地块</b><span>组级总管</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>⑤ 山地</b><span>独立页 · 专项设计</span></div>
+  </div>
+
+  <div class="step">
+    <h2><span class="tag">第①步</span>在线地图</h2>
+    <ul>
+      <li>在卫星图上搜索定位你的园区（支持坐标搜索，定位后自动记住位置）。</li>
+      <li>画地块边界、量亩，把地块存入<b>地块库</b>。</li>
+      <li>点<b>回传地块</b>，地块进入第②步。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2><span class="tag">第②步</span>分区与布管</h2>
+    <ul>
+      <li>接收第①步回传的地块，调整<b>分区角度</b>、划分灌溉分区。</li>
+      <li>系统按分区<b>自动布管</b>（支管、三级管、阀门）。主管需要时用 <span class="kbd">手绘主管</span> 自己画（靠近阀门自动吸附）。</li>
+      <li>改完分区角度点 <span class="kbd">更新管路</span> 可立即按新角度重排并带回执（主管/支管/阀门条数）。</li>
+      <li>分区画完、管线生成后，系统会<b>自动跳到第③步</b>，不需要你找入口。</li>
+    </ul>
+  </div>
+
+  <div class="note"><b>最容易找不到的一步：</b>顶栏菜单里<b>没有「③ 管线编辑」按钮</b>——它由第②步管线生成后<b>自动进入</b>。如果你在顶栏数序号找不到③，不是丢了，是设计如此。</div>
+
+  <div class="step">
+    <h2><span class="tag">第③步</span>管线编辑</h2>
+    <ul>
+      <li>细化第②步生成的管线：管径、管段、节点都可以编辑。</li>
+      <li>画完总管等所有信息后，点图区上方的 <span class="kbd">生成施工图</span> 定稿——这一步会把最新成果同步回在线地图。</li>
+      <li>需要「生成系统图」时用页内 <span class="kbd">⚙️ 生成 / 重绘系统图</span>。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2><span class="tag">第④步</span>多地块</h2>
+    <ul>
+      <li>多个地块成组规划：汇总各块管线成果，统一布置<b>组级总管</b>。</li>
+      <li>单块需要细化时走 <span class="kbd">按块编辑</span> 回到第③步，改完保存返回。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2><span class="tag">第⑤步</span>山地</h2>
+    <ul>
+      <li>山地是独立工作区（顶栏「⑤ 山地」新页打开）。</li>
+      <li>流程：画地块 → 自由画多边形划分区 → 逐区定灌溉方式（滴灌/喷灌）并填参数 → 画管网（可用 <span class="kbd">拖拽管段端点</span> 调整）→ 水力校核 → 出图 / 导出 DXF。</li>
+      <li>山地成果可回传主页接收。</li>
+    </ul>
+  </div>
+
+  <div class="tip"><b>辅助功能：</b>水力校核（逐段流量/流速/水损 + 泵选型）、材料清单、系统图、滴灌带查询器都在顶栏「更多」区；改径结果与重排状态面板在工具栏。</div>
+
+  <div class="faq">
+    <h2 style="font-size:16px;color:var(--green-dark)">常见问题</h2>
+    <h3>顶栏为什么没有「③ 管线编辑」？</h3>
+    <p>它由第②步管线生成后自动进入，顶栏不放按钮。画完分区系统会自动把你切到这一页。</p>
+    <h3>「更新管路」和「生成施工图」什么区别？</h3>
+    <p>「更新管路」只按当前分区角度重排管线，<b>不</b>推送在线地图；「生成施工图」（第③步）才是定稿并同步在线地图的动作。</p>
+    <h3>打开页面显示的还是旧版？</h3>
+    <p>按 <span class="kbd">Ctrl+F5</span> 强制刷新一次即可，之后缓存会自动换新。</p>
+    <h3>画错了想重来？</h3>
+    <p>分区、管线都有撤销；「清空管网」会清除已发布的分区/管线/阀门快照（地块边界与设计数据保留），清空后回第②步重新「生成施工图」发布。</p>
+  </div>
+
+  <footer>润野灌溉设计工具 · 操作指南 ｜ 本页随主程序一同更新 ｜ <a href="index.html">进入系统</a></footer>
+</div>
+</body>
+</html>
