@@ -54,5 +54,5 @@ test('version-hash contract covers the new page', () => {
 test('step bars explain the step-3 handoff', () => {
   const h = read('index.html');
   assert.ok(h.includes('管线生成后自动进入第③步「管线编辑」（顶栏无③按钮，由②自动带入）'), '② 条断链文案');
-  assert.ok(h.includes('由第②步「分区与布管」管线生成后自动进入（顶栏无③按钮）'), '③ 条来源文案');
+  assert.ok(h.includes('由第②步管线生成后自动进入（顶栏无③按钮）'), '③ 条来源文案');
 });

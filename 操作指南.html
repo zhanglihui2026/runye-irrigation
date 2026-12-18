@@ -55,14 +55,16 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
   </div>
 
   <h1>五步操作流程</h1>
-  <p class="lede">整条主线是：先在卫星图上画地块 → 分区布管 → 编辑管线 → 多地块汇总 → 山地专项。按下面顺序做，每一步的产出会自动交给下一步。</p>
+  <p class="lede">整条主线是：卫星图画地块 → 分区自动布管 → 画主管节点生成施工图 → 回地图画总管闭环看演示 → 多地块汇总与山地专项。按下面顺序做，每一步的产出自动交给下一步。</p>
 
   <div class="flow">
     <div class="node"><b>① 在线地图</b><span>画地块 · 量亩</span></div>
     <div class="arrow">→</div>
     <div class="node"><b>② 分区与布管</b><span>划分区 · 自动布管</span></div>
     <div class="arrow">→</div>
-    <div class="node"><b>③ 管线编辑</b><span>自动进入 · 细化定稿</span></div>
+    <div class="node"><b>③ 管线编辑</b><span>画主管节点 · 生成施工图</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>回①画总管</b><span>闭环 · 动画演示</span></div>
     <div class="arrow">→</div>
     <div class="node"><b>④ 多地块</b><span>组级总管</span></div>
     <div class="arrow">→</div>
@@ -82,9 +84,9 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
     <h2><span class="tag">第②步</span>分区与布管</h2>
     <ul>
       <li>接收第①步回传的地块，调整<b>分区角度</b>、划分灌溉分区。</li>
-      <li>系统按分区<b>自动布管</b>（支管、三级管、阀门）。主管需要时用 <span class="kbd">手绘主管</span> 自己画（靠近阀门自动吸附）。</li>
-      <li>改完分区角度点 <span class="kbd">更新管路</span> 可立即按新角度重排并带回执（主管/支管/阀门条数）。</li>
-      <li>分区画完、管线生成后，系统会<b>自动跳到第③步</b>，不需要你找入口。</li>
+      <li>系统按分区<b>自动生成支管、滴灌带与阀门</b>（主管不用在这里画，第③步绘制）。</li>
+      <li>改完分区角度点 <span class="kbd">更新管路</span> 可立即按新角度重排并带回执（支管/阀门条数）。</li>
+      <li>自动布管完成后，系统会<b>自动跳到第③步</b>，不需要你找入口。</li>
     </ul>
   </div>
 
@@ -93,9 +95,17 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
   <div class="step">
     <h2><span class="tag">第③步</span>管线编辑</h2>
     <ul>
-      <li>细化第②步生成的管线：管径、管段、节点都可以编辑。</li>
-      <li>画完总管等所有信息后，点图区上方的 <span class="kbd">生成施工图</span> 定稿——这一步会把最新成果同步回在线地图。</li>
-      <li>需要「生成系统图」时用页内 <span class="kbd">⚙️ 生成 / 重绘系统图</span>。</li>
+      <li>第②步自动布管后自动进入。在这里<b>绘制主管及节点</b>：</li>
+      <li>用 <span class="kbd">划线</span> 在节点圆点之间拖线连接，生成主管线路（自动吸附节点）；用 <span class="kbd">节点（配件组合）</span> 插入三通 / 弯头 / 阀门 / 变径，配件自动计入材料清单。</li>
+      <li>画完点 <span class="kbd">生成施工图</span> 定稿，把主管/支管/阀门/节点成果<b>传给在线地图</b>。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2><span class="tag">闭环</span>回在线地图画总管 · 看演示</h2>
+    <ul>
+      <li>回到第①步在线地图，用顶部工具条 <span class="kbd">绘制</span> 画<b>手绘总管</b>（点「完成」保存，可随时「编辑总管」调整）。</li>
+      <li>总管把水源与各分区主管接通、<b>水路闭环</b>之后，点左栏 <span class="kbd">分组组合 · 轮灌演示</span> 的动画，就能看到<b>各分区的流量与扬程</b>（水从水源经总管 → 主管 → 阀门 → 支管逐段流动）。</li>
     </ul>
   </div>
 
