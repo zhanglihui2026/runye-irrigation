@@ -166,6 +166,13 @@ function splice(doc, beginMark, endMark, next) {
   return doc.slice(0, b + beginMark.length) + next + doc.slice(e);
 }
 
+/* [2026-12-18] HEAD 行是「快照生成时点」元信息：每次提交后必然落后一拍，
+   若纳入严格比对会形成"刷快照→新提交→又过期"的死循环。
+   --check 时把两侧 HEAD 行归一化后再比（--write 仍如实刷新该行，不算漂移）。 */
+function stripHeadLine(s) {
+  return s.replace(/^\| HEAD \| `[^`]*`（[^）]*） \|$/mg, '| HEAD | · |');
+}
+
 function main() {
   const mode = process.argv[2] || '--check';
   if (mode !== '--check' && mode !== '--write') {
@@ -184,8 +191,13 @@ function main() {
     let out;
     try { out = splice(doc, t.begin, t.end, t.body); }
     catch (e) { console.error('ERROR: ' + e.message); process.exit(2); }
-    if (out === doc) {
-      console.log('[doc-sync] ' + t.file + ' 已是最新');
+    if (stripHeadLine(out) === stripHeadLine(doc)) {
+      if (out !== doc && mode === '--write') {
+        fs.writeFileSync(p, out, 'utf8');
+        console.log('[doc-sync] ' + t.file + ' HEAD 行已刷新（快照时点元信息，不计漂移）');
+      } else {
+        console.log('[doc-sync] ' + t.file + ' 已是最新');
+      }
       continue;
     }
     dirty++;
