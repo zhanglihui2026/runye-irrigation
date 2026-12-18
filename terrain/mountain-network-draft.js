@@ -449,5 +449,20 @@
       })
     }) };
   }
-  return Object.freeze({ addRoute: addRoute, linkZoneInlet: linkZoneInlet, markSource: markSource, setNodeElevation: setNodeElevation, removeRoute: removeRoute, moveNode: moveNode, setOutletDemand: setOutletDemand, switchFlowMode: switchFlowMode, routeLength: routeLength });
+  /* Upstream path excludes the terminal branch; shared by drawing review and hydraulics. */
+  function validateSupplyPath(upstream) {
+    var path = Array.isArray(upstream) ? upstream : [], seenMain = false;
+    var missingKinds = ['trunk', 'main'].filter(function (kind) {
+      return !path.some(function (seg) { return seg && seg.kind === kind; });
+    });
+    var ordered = path.every(function (seg) {
+      if (!seg) return false;
+      if (seg.kind === 'main') seenMain = true;
+      return seg.kind === 'main' || (seg.kind === 'trunk' && !seenMain);
+    });
+    var ok = !!path.length && !!path[0] && path[0].kind === 'trunk' && seenMain && ordered;
+    return { ok: ok, missingKinds: missingKinds,
+      message: ok ? '' : (missingKinds.length ? '供水路径缺少' + missingKinds.map(function (k) { return k === 'trunk' ? '总管' : '主管'; }).join('、') : '供水管路顺序错误') + '；应按总管→主管→支管连接' };
+  }
+  return Object.freeze({ addRoute: addRoute, linkZoneInlet: linkZoneInlet, markSource: markSource, setNodeElevation: setNodeElevation, removeRoute: removeRoute, moveNode: moveNode, setOutletDemand: setOutletDemand, switchFlowMode: switchFlowMode, routeLength: routeLength, validateSupplyPath: validateSupplyPath });
 });

@@ -1,8 +1,8 @@
 /* Compute each route's peak simultaneous flow from explicit source and zone inlets. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mountain-flow-demand.js'));
-  else root.RyMountainNetworkFlow = factory(root.RyMountainFlowDemand);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Demand) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mountain-flow-demand.js'), require('./mountain-network-draft.js'));
+  else root.RyMountainNetworkFlow = factory(root.RyMountainFlowDemand, root.RyMountainNetworkDraft);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Demand, Routes) {
   'use strict';
   function calculate(draft) {
     var network = draft && draft.network, devices = draft && draft.devices;
@@ -50,6 +50,15 @@
     }
     if (demand.zoneFlows.some(function (z) { return !inlets[z.zoneId]; }) || Object.keys(inlets).length !== demand.zoneFlows.length)
       return { ok: false, error: 'inlets-incomplete' };
+    var supplyPathIssues = [];
+    demand.zoneFlows.forEach(function (d) {
+      var path = [], current = inlets[d.zoneId];
+      while (current !== sourceId) {
+        var parent = parents[current]; path.unshift(segments[parent.segmentId]); current = parent.node;
+      }
+      var check = Routes && Routes.validateSupplyPath ? Routes.validateSupplyPath(path.slice(0, -1)) : { ok: false, message: '管路顺序检查模块未加载' };
+      if (!check.ok) supplyPathIssues.push({ demandId: d.zoneId, code: 'invalid-path-order', message: check.message, missingKinds: check.missingKinds || [] });
+    });
     var zoneFlow = Object.create(null), peaks = Object.create(null), groupResults = [];
     demand.zoneFlows.forEach(function (z) { zoneFlow[z.zoneId] = z.flowM3h; });
     network.segments.forEach(function (s) { peaks[s.id] = 0; });
@@ -66,7 +75,7 @@
       Object.keys(flows).forEach(function (id) { peaks[id] = Math.max(peaks[id], flows[id]); });
       groupResults.push({ groupId: group.groupId, zoneIds: group.zoneIds.slice(), segmentFlowsM3h: flows });
     });
-    return { ok: true, sourceNodeId: sourceId, designFlowM3h: demand.designFlowM3h,
+    return { ok: true, sourceNodeId: sourceId, designFlowM3h: demand.designFlowM3h, supplyPathIssues: supplyPathIssues,
       segmentFlows: network.segments.map(function (s) { return { segmentId: s.id, kind: s.kind, peakFlowM3h: peaks[s.id] }; }), groupResults: groupResults };
   }
   return Object.freeze({ calculate: calculate });

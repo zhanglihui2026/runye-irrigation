@@ -1108,7 +1108,7 @@
      按汇聚树口径审查管网拓扑：水源 → 总管(trunk) → 主管(main) → 支管(branch) → 分区入口。
      纯派生读数：不写草稿、不抬修订；每次第③步摘要刷新时重算。
      err = 水力计算会拒的硬伤（悬空段 / 未标水源 / 分区未接支管）；
-     warn = 能跑但偏离常规汇聚树（跳级接入 / 级联颠倒），画图者确认有意可忽略。 */
+     warn = 局部接法提示；完整供水路径另用共享规则判定，不能以提示替代正式校核。 */
   function mountainTopologyReview(draft) {
     var network = (draft && draft.network) || {};
     var nodes = Array.isArray(network.nodes) ? network.nodes : [];
@@ -1172,7 +1172,7 @@
           text: '「主管」段 ' + String(s.id).slice(-6) + ' 未接入总管/主管' + (has('branch') ? '（接在支管下游，级联颠倒，建议重画）' : '（悬空起点，建议接入总管）') });
       } else if (s.kind === 'branch' && !has('main') && !has('branch')) {
         if (has('trunk') || s.fromNodeId === sourceNodeId) {
-          problems.push({ level: 'warn', text: '「支管」段 ' + String(s.id).slice(-6) + ' 跳级接入（常规应经主管；确认有意可忽略）' });
+          problems.push({ level: 'warn', text: '「支管」段 ' + String(s.id).slice(-6) + ' 跳级接入（应经主管；完整路径检查未通过时不能水力校核）' });
         }
       }
     });
@@ -1209,7 +1209,7 @@
       var flow = MountainF && MountainF.calculateOutlets(draft);
       var network = MountainNF && MountainNF.calculate(draft);
       box.textContent = '末端流量模式：' + (flow && flow.ok ? flow.outletFlows.length + ' 个末端 · 最大工况 ' + flow.designFlowM3h.toFixed(2) + ' m³/h' : '请在第③步点击「设置末端流量」，再点支管末端')
-        + (step === 3 ? (network && network.ok ? ' · 水路已连通，可进入水力计算' : ' · 待检查：' + (network && network.error || '未画管网')) : '');
+        + (step === 3 ? (network && network.ok ? ((network.supplyPathIssues || []).length ? ' · 待修正：' + network.supplyPathIssues.map(function (p) { return p.demandId + '：' + p.message; }).join('；') : ' · 水路已连通，可进入水力计算') : ' · 待检查：' + (network && network.error || '未画管网')) : '');
       if (flow && flow.ok) box.textContent += '\n' + (draft.network.outletDemands || []).map(function (d, i) {
         return '末端' + (i + 1) + '：' + d.flowM3h + ' m³/h · 需 ' + d.requiredInletPressureM + ' m · ' + (d.groupId ? '轮灌组 ' + d.groupId : '独立轮灌');
       }).join('\n');
@@ -1222,6 +1222,9 @@
          「水路未连通」，用户在画图步骤被误导去修水路，实际该去填参数。 */
       var review = mountainTopologyReview(draft);
       var net = MountainNF && typeof MountainNF.calculate === 'function' ? MountainNF.calculate(draft) : null;
+      if (net && net.ok) (net.supplyPathIssues || []).forEach(function (p) {
+        review.problems.push({ level: 'err', text: p.demandId + '：' + p.message }); review.errCount++;
+      });
       var segTotal = review.counts.trunk + review.counts.main + review.counts.branch;
       if (!segTotal) { box.textContent = review.problems[0] ? review.problems[0].text : '水路状态待检查'; return; }
       var okZones = review.zoneRows.filter(function (r) { return r.ok; }).length;
@@ -1420,6 +1423,7 @@
      （局部损失 0 = 该段确无局部损失），把「没填」读成「确无」就是把缺项洗成已校核。 */
   function mountainInputNumber(id) {
     var input = $(id); if (!input) return null;
+    if (input.validity && input.validity.badInput) return NaN;
     var raw = String(input.value == null ? '' : input.value).trim();
     if (!raw) return null;
     var value = Number(raw);
@@ -1650,7 +1654,11 @@
      建议电机档 = RyDesignCore.motor（IEC 标准功率系列，与主页同口径）。
      未校核/修订过期/缺项绝不编数，只提示先重跑校核。 */
   function mountainHydraulicFormChanged() {
-    return mountainPendingInputs.water || mountainPendingInputs.flow || mountainPendingInputs.zones;
+    return mountainPendingInputs.water || mountainActiveDemandFormChanged();
+  }
+  function mountainActiveDemandFormChanged() {
+    var op = state.mountain && state.mountain.operation || {};
+    return op.flowMode !== 'outlets' && (mountainPendingInputs.flow || mountainPendingInputs.zones);
   }
   function mountainTrackPendingInputs(event) {
     var target = event.target;
@@ -2256,7 +2264,7 @@
        所以结果天然与当前方案同修订；status 四态如实展示，missingInputs/errors 一字不藏，
        requiredHeadM 为 null 就写「未知」，绝不以 0 充当已知。 */
     if ($('mtnHydraulicVerify')) $('mtnHydraulicVerify').addEventListener('click', function () {
-      if (mountainPendingInputs.flow || mountainPendingInputs.zones) { mountainStatus('请先保存第②步修改的分区流量参数，再重新水力校核；未保存的值不会被当成已保存方案'); return; }
+      if (mountainActiveDemandFormChanged()) { mountainStatus('请先保存第②步修改的分区流量参数，再重新水力校核；未保存的值不会被当成已保存方案'); return; }
       if (!MountainH || typeof MountainH.analyze !== 'function') {
         mountainStatus('水力校核未执行：mountain-network-hydraulics.js 未加载（检查脚本顺序与 SW 缓存）'); return;
       }

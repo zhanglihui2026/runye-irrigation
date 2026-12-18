@@ -226,13 +226,9 @@
             }
             upstream = upstream.slice(0, -1);
           }
-          var seenMain = false;
-          var ordered = upstream.every(function (seg) {
-            if (seg.kind === 'main') seenMain = true;
-            return seg.kind === 'main' || (seg.kind === 'trunk' && !seenMain);
-          });
-          if (!upstream.length || upstream[0].kind !== 'trunk' || !seenMain || !ordered) {
-            error('invalid-path-order', zone.id, 'source → trunk → main → valve → branch');
+          var supplyPath = routes && routes.validateSupplyPath ? routes.validateSupplyPath(upstream) : { ok: false, message: '管路顺序检查模块未加载' };
+          if (!supplyPath.ok) {
+            error('invalid-path-order', zone.id, supplyPath.message);
           } else {
             zonePaths[zone.id] = upstream.concat([branch]);
           }

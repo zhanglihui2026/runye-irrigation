@@ -108,12 +108,61 @@ test('pending water or zone edits block pump and old engineering output until sa
   assert.match(boxes.mtnHydraulicSummary.textContent,/尚未重新/);
   ctx.plan=plan;assert.equal(vm.runInContext('mountainHydraulicsForDrawing(plan)',ctx),null);
   ctx.mountainPendingInputs={water:false,flow:false,zones:false};
+  draft.operation.flowMode='zones';
   vm.runInContext("mountainTrackPendingInputs({target:{closest:()=>({})}});",ctx);
   const verify=source.slice(source.indexOf("    if ($('mtnHydraulicVerify'))"),source.indexOf('    /* [v1188 ④] 泵选型：显式动作'));
   let handler;boxes.mtnHydraulicVerify={addEventListener(type,fn){handler=fn;}};
   ctx.mountainStatus=m=>{status=m;};ctx.mountainSaveMutation=()=>{throw Error('must not save unsubmitted flow edits');};
   vm.runInContext(verify,ctx);handler();
   assert.match(status,/先保存第②步/);
+  draft.operation.flowMode='outlets';
+  assert.equal(vm.runInContext('mountainHydraulicFormChanged()',ctx),false);
+  assert.notEqual(vm.runInContext('mountainHydraulicsForDrawing(plan)',ctx),null);
+  ctx.MountainH=null;status='';handler();
+  assert.match(status,/未加载/);
+  assert.equal(ctx.mountainPendingInputs.zones,true,'inactive edits remain available when switching back');
+  draft.operation.flowMode='zones';
+  assert.equal(vm.runInContext('mountainHydraulicFormChanged()',ctx),true);
+});
+
+test('browser bad numeric input is rejected before the empty-efficiency default', () => {
+  const fs=require('node:fs'),vm=require('node:vm');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const parse=source.slice(source.indexOf('  function mountainInputNumber('),source.indexOf('  function mountainInputSeries('));
+  const pump=source.slice(source.indexOf('  function mountainPumpSelect('),source.indexOf('  /* 面板刷新'));
+  const controls={mtnPumpEff:{value:'',validity:{badInput:true}},mtnPumpSummary:{}};
+  const draft=outletDraft(),H=require('../terrain/mountain-network-hydraulics.js');let calls=0;
+  const ctx={state:{mountain:draft},$:id=>controls[id],mountainFixed:(n,p)=>Number(n).toFixed(p),esc:String,
+    mountainHydraulicsResult:{revision:draft.revision,result:H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'))},
+    window:{RyDesignCore:{motor(){calls++;return 11;}}}};
+  vm.createContext(ctx);vm.runInContext(parse+pump+';mountainPumpSelect();',ctx);
+  assert.equal(calls,0);assert.match(controls.mtnPumpSummary.textContent,/效率/);
+  assert(Number.isNaN(vm.runInContext("mountainInputNumber('mtnPumpEff')",ctx)));
+  controls.mtnPumpEff.validity.badInput=false;
+  assert.equal(vm.runInContext("mountainInputNumber('mtnPumpEff')",ctx),null);
+  vm.runInContext('mountainPumpSelect()',ctx);assert.equal(calls,1);
+});
+
+test('drawing and formal hydraulics share supply-path order diagnostics', () => {
+  const fs=require('node:fs'),vm=require('node:vm'),H=require('../terrain/mountain-network-hydraulics.js');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const start=source.indexOf('  function mountainStepSummary('),end=source.indexOf('  function ',start+12);
+  for(const change of ['missing-main','missing-trunk','reversed','valid']) {
+    const draft=outletDraft();
+    if(change==='missing-main') draft.network.segments.forEach(s=>{if(s.kind==='main')s.kind='trunk';});
+    if(change==='missing-trunk') draft.network.segments.forEach(s=>{if(s.kind==='trunk')s.kind='main';});
+    if(change==='reversed') draft.network.segments.forEach(s=>{if(s.kind==='trunk')s.kind='main';else if(s.kind==='main')s.kind='trunk';});
+    const flow=Flow.calculate(draft),formal=H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'));
+    assert.equal(flow.ok,true,'flows remain usable independently of formal path eligibility');
+    assert.equal(flow.supplyPathIssues.length===0,change==='valid');
+    assert.equal(formal.errors.some(e=>e.code==='invalid-path-order'),change!=='valid');
+    const box={};vm.runInNewContext(source.slice(start,end)+';mountainStepSummary(3);',{
+      state:{mountain:draft},$:()=>box,MountainF:Demand,MountainNF:Flow});
+    if(change==='valid')assert.match(box.textContent,/可进入水力计算/);
+    else {assert.doesNotMatch(box.textContent,/可进入水力计算/);assert.match(box.textContent,/待修正/);}
+    if(change==='missing-main')assert.match(box.textContent,/缺少主管/);
+    if(change==='missing-trunk')assert.match(box.textContent,/缺少总管/);
+  }
 });
 
 test('rebuilding a site clears physical evidence while retaining reusable preferences', () => {

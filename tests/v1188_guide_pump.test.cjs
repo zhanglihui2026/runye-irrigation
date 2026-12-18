@@ -17,7 +17,7 @@ test('③-a 拓扑审查纯函数存在且口径完整', () => {
   assert.ok(ui.includes('未标记水源：请在总管起点节点点「标记水源」'), '未标水源 err 文案');
   assert.ok(ui.includes('未连通到水源（悬空段，水力计算会拒绝）'), '悬空段 err 文案');
   assert.ok(ui.includes('还没有接支管（点「连接分区支管」后点该分区）'), '分区未接支管 err 文案');
-  assert.ok(ui.includes('跳级接入（常规应经主管；确认有意可忽略）'), '跳级 warn 文案');
+  assert.ok(ui.includes('跳级接入（应经主管；完整路径检查未通过时不能水力校核）'), '跳级提示不得承诺忽略正式门槛');
   assert.ok(ui.includes('级联颠倒，建议重画'), '级联颠倒 warn 文案');
 });
 
