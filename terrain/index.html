@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=346">
-<link rel="stylesheet" href="terrain.css?v=1192-fittings">
+<link rel="stylesheet" href="terrain.css?v=1201-interpolation-dirty">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -58,7 +58,7 @@
   }
 </style>
     <link rel="stylesheet" href="../runye-theme.css?v=1">
-  <link rel="stylesheet" href="../runye-typography.css?v=1192-fittings">
+  <link rel="stylesheet" href="../runye-typography.css?v=1201-interpolation-dirty">
 </head>
 <body class="t-page">
 
@@ -78,7 +78,7 @@
     <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:auto;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
   </div>
 </nav>
-<script src="../runye-nav.js?v=1192-fittings"></script>
+<script src="../runye-nav.js?v=1201-interpolation-dirty"></script>
 <script>
   /* [v1184] 导航栏版本号：主页同款逻辑（从主资源版本串读取，发布时随主串自动同步）。
      山地页不引 mod/style-01.css ⇒ ref 走 runye-nav.js 的 ?v=（六文件主串之一，同抬）。
@@ -114,6 +114,7 @@
     <!-- [v1174c] 用户要求取消「⚙ 工具栏」栏头及其绿色底条，DOM 已移除。 -->
     <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
          高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
+    <div class="t-sprow"><label for="mtnDemandMode">流量来源</label><select id="mtnDemandMode"><option value="zones">按分区灌溉参数</option><option value="outlets">按支管末端流量（仍需地块）</option></select></div>
     <div class="t-stepnav" id="mtnStepNav" role="tablist" aria-label="山地设计步骤">
       <button type="button" data-mtn-goto="1" class="on">地块 / 分区</button>
       <button type="button" data-mtn-goto="2">灌溉参数</button>
@@ -221,7 +222,7 @@
         <div class="t-btnrow" style="margin-top:6px">
           <button class="t-btn ghost" id="mtnZoneParamApply" type="button">保存并计算分区流量</button>
         </div>
-        <div id="mtnZoneParamSummary" aria-live="polite">分区流量待计算</div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnGoPipes" type="button">下一步：画管路</button></div><div id="mtnZoneParamSummary" aria-live="polite">分区流量待计算</div>
       </div>
     </details>
 
@@ -233,7 +234,7 @@
              逐条点名，画一条看一眼，水力计算前就修好拓扑。 -->
         <div class="t-hintbox">按汇聚树顺序画：<b>总管</b>（从水源出发）→ <b>主管</b>（接入总管）→ <b>支管</b>（接入主管）→「连接分区支管」（每条支管接一个分区）→「标记水源」（总管起点）。画完看下方<b>汇聚检查</b>，逐条修红。</div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnStep3Focus" type="button">定位到绘图工具轨</button></div>
-        <div id="mtnStep3Summary" aria-live="polite">水路状态待检查</div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnGoHydraulics" type="button">进入水力计算</button></div><div id="mtnStep3Summary" aria-live="polite">水路状态待检查</div>
       </div>
     </details>
 
@@ -256,7 +257,7 @@
         <div class="t-sprow"><label for="mtnTargetVelocity">目标流速</label><input id="mtnTargetVelocity" type="number" min="0" step="0.1" placeholder="—" aria-label="目标流速，米每秒"><span>m/s</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnSizeApply" type="button">初选管径</button></div>
         <div class="t-sprow"><label for="mtnSourcePressureHead">水源可用压头</label><input id="mtnSourcePressureHead" type="number" min="0" step="0.1" placeholder="—" aria-label="水源出口可用压头，米"><span>m</span></div>
-        <div class="t-sprow"><label for="mtnOutletPressureHead">分区所需压头</label><input id="mtnOutletPressureHead" type="number" min="0" step="0.1" placeholder="—" aria-label="分区入口所需压头，米"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnOutletPressureHead">默认末端压头</label><input id="mtnOutletPressureHead" type="number" min="0" step="0.1" placeholder="—" aria-label="默认末端所需压头，米；各分区或末端已设置的压力优先"><span>m</span></div>
         <div class="t-sprow"><label for="mtnLocalLossAllowance">局部损失预留</label><input id="mtnLocalLossAllowance" type="number" min="0" step="0.1" placeholder="—" aria-label="局部损失预留，米"><span>m</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnHeadApply" type="button">试算供水压头</button></div>
         <!-- [v1156 管网水力校核（工作包 C）] 上方「试算供水压头」是「局部损失用人工预留」的快速试算；
@@ -272,11 +273,12 @@
         <div class="t-sprow"><label for="mtnSdr">SDR</label><input id="mtnSdr" type="number" min="0" step="0.1" placeholder="13.6" aria-label="标准尺寸比 SDR，须大于 2"><span>—</span></div>
         <div class="t-sprow"><label for="mtnHazenC">Hazen C</label><input id="mtnHazenC" type="number" min="0" step="1" placeholder="150" aria-label="Hazen-Williams 粗糙系数 C"><span>—</span></div>
         <div class="t-sprow"><label for="mtnMaxVelocity">最大流速</label><input id="mtnMaxVelocity" type="number" min="0" step="0.1" placeholder="2.0" aria-label="允许最大流速，米每秒"><span>m/s</span></div>
-        <div class="t-sprow"><label for="mtnSafetyFactor">安全系数</label><input id="mtnSafetyFactor" type="number" min="0" step="0.05" placeholder="1.1" aria-label="需压头安全系数"><span>—</span></div>
+        <div class="t-sprow"><label for="mtnSafetyFactor">安全系数</label><input id="mtnSafetyFactor" type="number" min="1" step="0.05" placeholder="1.1" aria-label="需压头安全系数"><span>—</span></div>
+        <div class="t-sprow"><label for="mtnHydraulicFlowCap">轮灌流量上限</label><input id="mtnHydraulicFlowCap" type="number" min="0" step="0.1" placeholder="留空不限制" aria-label="单组轮灌供水流量上限"><span>m³/h</span></div>
         <!-- [v1180 平地模式] 高程未接入阶段的显式口径：勾选 = 全园按 0 m 平地算扬程，
              水源/分区高程一律以 0 提交并随方案存档 flatMode 标记（用户显式选择，不是系统拿 0 偷顶替）；
              手填的水源高程仍优先。将来接入真实高程后取消勾选，回到「没录高程 = 缺项」的严格口径。 -->
-        <div class="t-sprow t-sp-check"><label for="mtnFlatMode"><input id="mtnFlatMode" type="checkbox" checked> 平地模式（高程按 0 m 计）</label></div>
+        <div class="t-sprow t-sp-check"><label for="mtnFlatMode"><input id="mtnFlatMode" type="checkbox"> 平地模式（高程按 0 m 计）</label></div>
         <div class="t-sprow"><label for="mtnSourceElevation">水源高程</label><input id="mtnSourceElevation" type="number" step="0.01" placeholder="取水源节点" aria-label="水源节点高程，米；留空则取水源节点已录高程"><span>m</span></div>
         <div class="t-sprow"><label for="mtnSegmentLocalLoss">逐段局部损失</label><input id="mtnSegmentLocalLoss" type="number" min="0" step="0.01" placeholder="0" aria-label="每一管段的局部损失，米；0 表示该段确无局部损失"><span>m</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnHydraulicVerify" type="button" title="按 C 的严格输入口径校核管网水力：缺项只列出缺什么，不会宣称已校核">水力校核</button></div>
@@ -285,9 +287,9 @@
              工作点 Q/H → 轴功率（与主页 runye-hydraulics-core 同式 2.725e-3·Q·H/η）→ 建议电机档
              （RyDesignCore.motor IEC 标准功率系列，与主页同口径）。未校核/缺项绝不编数。 -->
         <div class="t-spgroup">泵选型（扬程 → 水泵）</div>
-        <div class="t-sprow"><label for="mtnPumpEff">泵组总效率</label><input id="mtnPumpEff" type="number" min="0" step="0.05" placeholder="0.6" aria-label="泵组总效率，0 到 1，留空按 0.6"><span>—</span></div>
+        <div class="t-sprow"><label for="mtnPumpEff">泵组总效率</label><input id="mtnPumpEff" type="number" min="0.000001" max="1" step="0.05" placeholder="0.6" aria-label="泵组总效率，大于 0 且不超过 1，只有留空时按 0.6"><span>—</span></div>
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnPumpBtn" type="button" title="按最新水力校核的控制组工作点选泵：Q/H/轴功率/建议电机档，与主页水力口径一致">按校核结果选泵</button></div>
-        <div id="mtnPumpSummary" aria-live="polite">先完成水力校核，再按控制组工作点选泵</div>
+        <div id="mtnPumpSummary" aria-live="polite">先完成水力校核，再按全部轮灌工况选泵</div>
       </div>
     </details>
 
@@ -391,9 +393,10 @@
       <button class="t-btn ghost" id="mtnMainMode" type="button" title="画主管：逐点画折线，汇接各分区支管">画主管</button>
       <button class="t-btn ghost" id="mtnTrunkMode" type="button" title="画总管：逐点画折线，汇接各主管并接向水源">画总管</button>
       <button class="t-btn ghost" id="mtnDeletePipeMode" type="button" title="删除管段：点选要删的管段">删除管段</button>
+      <button class="t-btn ghost" id="mtnAddVertexMode" type="button" title="仅在此模式显示边中点，点击或拖动增加顶点">增加顶点</button>
       <button class="t-btn ghost" id="mtnInletMode" type="button" title="连接分区支管：点分区把它接到最近的支管口">连接分区支管</button>
       <button class="t-btn ghost" id="mtnSourceMode" type="button" title="标记水源：在图上点出水源位置">标记水源</button>
-      <button class="t-btn ghost" id="mtnElevationMode" type="button" title="填写节点高程：给管段节点填高程（当前平地模式按 0 m 计）">填写节点高程</button>
+      <button class="t-btn ghost" id="mtnElevationMode" type="button" title="填写水源、阀门及中途管路节点的实测高程；中途高点须先设节点再登记">填写节点高程</button>
       <!-- [v1191 C 管段端点拖拽] 拖动管网节点调整端点：拖到既有节点并入 / 拖到管段中段 T 接拆分 -->
       <button class="t-btn ghost" id="mtnPipeEditMode" type="button" title="拖拽管段端点：拖动管路节点调整走向；拖到既有节点并入，拖到管段中段 T 接拆分">拖拽管段端点</button>
       <!-- [v1192 G 管件库自动局部损失] 点管段挂管件清单（弯头/三通/变径 ζ 值），校核时自动算 Σζ·v²/2g -->
@@ -478,16 +481,16 @@
 <script src="mountain-network-flow.js?v=stage2-network-flow-1"></script>
 <script src="mountain-pipe-sizing.js?v=stage2-pipe-sizing-1"></script>
 <!-- [v1192 G] 管件库：段上管件清单解析与 Σζ·v²/2g 自动局部损失 -->
-<script src="mountain-fittings.js?v=1192-fittings"></script>
+<script src="mountain-fittings.js?v=1201-interpolation-dirty"></script>
 <script src="mountain-head-loss.js?v=stage2-head-loss-1"></script>
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=1192-fittings"></script>
+<script src="mountain-network-hydraulics.js?v=1201-interpolation-dirty"></script>
 <script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
-<script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
+<script src="../core/mountain-plan-assembly.js?v=1201-interpolation-dirty"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=1192-fittings"></script>
+<script src="mountain-drawing.js?v=1201-interpolation-dirty"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <!-- [v1187] 导航栏与主页完全对齐（用户指令：直接用在线地图/分区与管路页面的现成顶部导航栏）：
@@ -501,13 +504,13 @@
 <!-- [v1187] 登录 / 云同步入口：主页同款三件套（cloudbase SDK defer + cloud-sync + member-ui），
      member-ui 自注入 .ry-account 胶囊到 fn-inner（order:998，与主页同位）。 -->
 <script defer src="../pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v=359"></script>
-<script src="../runye-member-ui.js?v=1192-fittings"></script>
-<script type="module" src="../core/bootstrap.js?v=1192-fittings"></script>
-<script src="terrain-ui.js?v=1192-fittings"></script>
+<script src="../runye-member-ui.js?v=1201-interpolation-dirty"></script>
+<script type="module" src="../core/bootstrap.js?v=1201-interpolation-dirty"></script>
+<script src="terrain-ui.js?v=1201-interpolation-dirty"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「分区与管路」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->
-<script src="../mod/ry-icons.js?v=1192-fittings"></script>
+<script src="../mod/ry-icons.js?v=1201-interpolation-dirty"></script>
 <script>
 (function () {
   try {

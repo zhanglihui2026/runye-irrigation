@@ -187,7 +187,7 @@
         }
         var calibrationProved=calibrationDeclared&&typeof calibrationRms==='number'&&
           isFinite(calibrationRms)&&calibrationRms>=0&&calibrationRms<=0.5;
-        var zonesValid=acceptedZones.length>0&&acceptedZones.every(function(z){return z&&z.status==='geometry-valid';});
+        var zonesValid=!!(payload.mountainPlan.operation&&payload.mountainPlan.operation.flowMode==='outlets')||acceptedZones.length>0&&acceptedZones.every(function(z){return z&&z.status==='geometry-valid';});
         if(claimedStatus!=='draft'){
           if(claimedStatus!=='geometry-valid')
             throw new Error('山地方案状态 '+claimedStatus+' 超出本阶段接收端可核验范围（只接受 draft / geometry-valid）');

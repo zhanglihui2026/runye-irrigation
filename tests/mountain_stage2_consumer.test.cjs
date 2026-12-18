@@ -26,6 +26,20 @@ function makePlan(over = {}) {
 
 /* 4 个等权点对 + 单位矩阵：令第 1 个点的 world 偏移 2*rms，则
    verifyFrame 的 rms = sqrt((2*rms)^2 / 4) = rms（精确构造边界值）。 */
+test('receiver accepts a calibrated plot in outlet mode without requiring fake zones', () => {
+  const plan = engineeringPlan(0);
+  plan.zones = [];
+  plan.operation.flowMode = 'outlets';
+  const result = runConsumer(plan);
+  assert.equal(result.ok,true,JSON.stringify(result));
+  assert.equal(result.persisted,true);
+  assert.equal(result.removed,true);
+  const invalid = structuredClone(plan); invalid.site.boundary.outer = BOWTIE;
+  const rejected = runConsumer(invalid);
+  assert.equal(rejected.persisted,false);
+  assert.equal(rejected.removed,false);
+});
+
 function controlPairsFor(rms) {
   const pairs = RECT.map((p, i) => ({
     id: 'cp' + (i + 1), local: [p[0], p[1]], world: [p[0], p[1]], weight: 1

@@ -2,58 +2,58 @@
 
 ===C:/Users/AHS/runye-irrigation/===
 .gitattributes[FV6T]: F:约束Git中文本与二进制文件的属性，文本检出统一为LF以稳定原始字节摘要 | R:code:aoci.txt,code:aoci.code.txt | A:仓库文件属性 | S:* text=auto eol=lf使受管文本在不同平台检出时保持LF，二进制仍由Git自动识别
-.gitignore[FQ5T]: F:定义临时文件、诊断产物、测试白名单、文档例外与可再生缓存的Git忽略策略 | R:code:tests/partition_query.test.cjs,code:tests/plot_transfer.test.cjs,code:tests/group_planning.test.cjs,code:graphify-out/,code:.vite/ | A:仓库文件跟踪边界 | S:tests目录整体忽略后必须用否定规则逐项纳入允许跟踪的回归文件；Git忽略不影响已跟踪文件
+.gitignore[FQ5T]: F:定义临时文件、诊断产物、测试白名单、文档例外与可再生缓存的Git忽略策略 | R:code:tests/partition_query.test.cjs,code:tests/plot_transfer.test.cjs,code:tests/group_planning.test.cjs,code:graphify-out/,code:.vite/ | A:仓库文件跟踪边界 | S:tests目录整体忽略后须用否定规则纳入允许跟踪的回归文件；Git忽略不影响已跟踪文件
 AGENTS.md[SR9S]: F:规定仓库Agent协作、AOCI认知建立与维护、证据绑定写入及恢复流程 | R:code:aoci.txt,code:aoci.meta.txt,code:aoci.code.txt | A:仓库代理与认知治理合同 | S:AOCI语义只能由模型依据机器Plan、Guide及真实证据创作，不能由扫描或模板推导
-AGENT_HANDOFF.md[SQ7M]: F:记录跨阶段开发背景、执行纪律、验收证据、已知风险、版本变更和后续任务，并连接实现清单 | R:code:mod/inline-09.js,code:mod/plot-editor.js,code:mod/online-map.js,code:mod/online-map.css,code:mod/map-flow-demo.js,code:mod/zone-geometry.js,code:runye-map-partition.js,code:sw.js | A:开发交接与工程决策记录 | S:历史状态按记录时点成立；当前实现与工作区以源码、Git和运行证据复核
+AGENT_HANDOFF.md[SQ7M]: F:记录跨阶段开发背景、执行纪律、验收证据、已知风险、版本变更和后续任务 | R:code:mod/inline-09.js,code:mod/plot-editor.js,code:mod/online-map.js,code:sw.js | A:开发交接与工程决策记录 | S:历史状态按记录时点成立；当前实现与工作区须以源码、Git和运行证据复核
 AI_ONLINE.md[IN8T]: F:说明在线AI规划服务的部署、会员令牌校验与Redis额度管理 | R:code:runye-entitle.js,code:runye-member-ui.js | A:在线AI服务运维文档 | S:访问码、Redis或额度计数服务异常时禁止调用模型；结果不确定时保留额度预占，测试内存模式在Vercel强制禁用
-ARCHITECTURE.html[SG8T]: F:规定润野灌溉模块化单体的目标分层、依赖边界、新功能边界卡、团队分工与渐进交付流程 | R:code:AGENT_HANDOFF.md,code:AGENTS.md,code:.github/workflows/ci.yml | A:可持续演进架构约定 | S:该文档定义目标规则和阶段验收，不代表现状模块地图已核实，也不证明实现已符合目标
-PLUGIN_DEV.md[SE8M]: F:定义插件Manifest、最小权限、生命周期清理、数据访问和导航注册契约 | R:code:runye-nav.js,code:AGENT_HANDOFF.md | A:插件开发规范 | S:插件权限清单约束宿主API但不构成浏览器安全沙箱，插件仍可能访问页面可触达的数据
+ARCHITECTURE.html[SG8S]: F:规定模块化单体的目标分层、依赖边界、功能边界卡、团队分工与渐进交付流程 | R:code:AGENT_HANDOFF.md,code:AGENTS.md,code:.github/workflows/ci.yml | A:可持续演进架构约定 | S:目标分层不表示当前目录已完成迁移；现状需按源码与门禁核实
+PLUGIN_DEV.md[SE8M]: F:定义插件Manifest、最小权限、生命周期清理、数据访问和导航注册契约 | R:code:runye-nav.js,code:core/loader.js,code:AGENT_HANDOFF.md | A:插件开发规范 | S:插件权限清单约束宿主API，但不构成浏览器安全沙箱
 PWA.md[FV7T]: F:说明应用安装、离线缓存范围、Service Worker更新策略及离线能力边界 | R:code:sw.js,code:index.html | A:PWA运维文档 | S:地图瓦片与云端服务不由静态核心缓存保证离线可用
-README.md[SV8T]: F:介绍项目页面与模块边界、核心目录、插件系统、部署入口及共享地块库契约 | R:code:PLUGIN_DEV.md,code:PWA.md,code:AGENT_HANDOFF.md,code:digital-agriculture/README.md,code:RYPLOT_SCHEMA.md | A:项目说明入口 | S:插件权限声明不隔离插件代码，社区插件发布前需要审查并配置资源完整性保护
+README.md[SV8T]: F:介绍项目页面与模块边界、核心目录、插件系统、部署入口和共享地块库 | R:code:PLUGIN_DEV.md,code:PWA.md,code:AGENT_HANDOFF.md,code:digital-agriculture/README.md,code:RYPLOT_SCHEMA.md | A:项目说明入口 | S:插件权限声明不隔离插件代码；发布第三方插件前须审查资源完整性
 RYPLOT_SCHEMA.md[SD8T]: F:定义地块库分层数据结构、权威几何字段、跨页地块引用和只读物料快照契约 | R:code:core/data-service.js,code:TASK_ryplot-interface_20261012.md | A:地块数据模式 | S:跨页引用只保存地块ID，目标缺失或无效时必须报错并保留原引用
 build_sdk_bundle.cjs[XV8S]: F:核对CloudBase SDK构建依赖版本并生成浏览器自包含IIFE bundle与就绪事件 | R:code:pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js | A:CloudBase SDK构建脚本 | S:依赖版本固定且输出必须保持IIFE以暴露window.cloudbase并触发cloudbase-ready
-ci_check_static.cjs[CV6T]: F:静态检查主页面装配、发布资源、跨页存储桥、共享设置、绘图样式和发布引用边界 | R:code:scripts/check.cjs,code:index.html,code:sw.js,code:plugins.json,code:core/irrigation-data-store.js,code:core/terrain-bridge-store.js,code:scripts/check_panel_drift.cjs,code:check_publish_refs.cjs | A:静态CI门禁 | S:内联脚本只经vm.Script编译不执行；独立检查脚本作为门禁输入，新增资源须核对存在和Service Worker收录
+ci_check_static.cjs[CV6T]: F:静态检查页面装配、发布资源、跨页存储、共享设置、绘图样式和发布引用边界 | R:code:scripts/check.cjs,code:index.html,code:sw.js,code:plugins.json,code:core/irrigation-data-store.js,code:check_publish_refs.cjs | A:静态CI门禁 | S:内联脚本只编译不执行；独立检查脚本作为门禁输入，新增资源须核对存在和Service Worker收录
 cloud-sync.js[LI8M]: F:初始化CloudBase并提供匿名、短信和密码登录，维护云端状态，封装兼容数据存取及按用户隔离的KV操作，通过window.CloudSync供主程序和插件调用 | R:code:core/data-service.js,code:runye-entitle.js,code:cloudfn/ryEntitle-v2/index.js | A:云同步与身份接入适配层 | S:PG行归属由数据库auth.uid()默认生成；JWT sub与SDK uid不同，SDK uid仅用于KV键命名空间，不可作为行归属字段
 expand_index.cjs[XV4T]: F:将根index.html引用的mod内联脚本和样式展开为内存中的虚拟HTML供静态检查及既有文本契约使用 | R:code:ci_check_static.cjs | A:主页面展开工具 | S:仅替换内存字符串，不写回展开结果
-index.html[EB8L]: F:装配在线地图与分区管路共享画布及跨页交接，恢复首屏轮灌图面并默认开启节点捕捉；编辑总管时挂载属性面板 | R:code:mod/inline-09.js,code:mod/inline-13.js,code:mod/inline-18.js,code:mod/plot-editor.js,code:mod/online-map.js,code:mod/map-flow-demo.js,code:runye-map-partition.js,code:sw.js | A:主页面与绘图工作区装配 | S:经典脚本依赖DOM锚点及加载顺序；主页资源引用与Service Worker CORE/VERSION须同步
-invite.html[EU7L]: F:提供手机号注册登录、邀请码绑定、邀请进度查询、同行核销与会员奖励的H5页面 | R:code:cloud-sync.js,code:runye-entitle.js,code:cloudfn/ryEntitle-v2/index.js,code:lib/ai-quota.cjs | A:邀请注册与会员奖励页面 | S:邀请关系、核销和奖励须由服务端权益流程确认；页面本地状态只是服务端数据镜像
+index.html[EB8L]: F:装配在线地图、分区管路、山地与水力工作区的页面结构、脚本及共享控件 | R:code:mod/inline-18.js,code:mod/inline-09.js,code:terrain/terrain-ui.js,code:terrain/mountain-fittings.js,code:mod/online-map.js,code:mod/map-right-drawer.js,code:sw.js | A:主页面与绘图工作区装配 | S:经典脚本依赖DOM锚点和加载顺序；主页资源版本与Service Worker缓存策略需协调
+invite.html[EU7L]: F:保留历史邀请注册页面，默认将旧链接导回主程序，可显式打开历史页面 | R:code:runye-entitle.js,code:cloud-sync.js | A:历史邀请页面 | S:仅noRedirect=1跳过默认跳转；历史邀请数据和权益逻辑仍依赖服务端
 irr_optim.js[KD8M]: F:提供独立的 Jaya 群智能管网多拓扑管径优化计算引擎 | R:code:pipe_optim_ui.js,code:hydraulic-calc/pipe-path-loss.js | A:- | S:只读调用方传入的 spec，不触碰站点原有数据；通过 window.IrrOptim 独立暴露
 manifest.webmanifest[FC5T]: F:声明润野灌溉 PWA 名称、启动地址、显示模式、图标与主题色 | R:code:index.html,code:pwa/offline.html | A:- | S:start_url 指向智能规划锚点，安装后以独立应用窗口启动
 pipe_optim.css[LU5T]: F:定义管网优化分析弹窗的隔离样式 | R:code:pipe_optim_ui.js | A:- | S:所有选择器使用 po- 前缀，运行时由 UI 模块注入样式
 pipe_optim_ui.js[AU8L]: F:实现独立管网优化分析弹窗并展示 Jaya 优化结果 | R:code:irr_optim.js,code:pipe_optim.css,code:index.html | A:- | S:输入设计数据先深拷贝到模块副本，优化器不读取或写回主程序对象
-plugin-admin.html[EU6M]: F:提供管理后台以维护插件开关、会员权益和规则并查看邀请绑定关系 | R:code:cloud-sync.js,code:cloudfn/ryEntitle-v2/index.js,code:runye-entitle.js | A:插件与会员管理界面 | S:管理写操作依赖服务端验证的登录JWT和管理员UID白名单；L1配置界面禁用CAD、BOM、水力校验及其他高级功能
-plugins.json[FC6T]: F:声明插件核心版本、服务端点和已注册插件目录 | R:code:core/loader.js,code:cloudfn/ryEntitle-v2/index.js | A:- | S:加载器以此清单发现插件，单项目录由id与path配对
+plugin-admin.html[EU6L]: F:提供管理后台以维护插件开关、会员权益和规则并查看邀请绑定关系与统计 | R:code:cloud-sync.js,code:cloudfn/ryEntitle-v2/index.js,code:runye-entitle.js | A:插件与历史权益管理界面 | S:管理写操作通过云函数验证登录令牌与管理员权限；匿名或无管理权限时界面只读
+plugins.json[FC6T]: F:声明插件核心版本、服务端点和已注册插件目录 | R:code:core/loader.js,code:cloudfn/ryEntitle-v2/index.js | A:插件清单 | S:加载器以此清单发现插件，单项目录由id与path配对
 runye-ai-plan.css[LU6M]: F:定义AI灌溉规划面板的语义配色、字体和面板布局 | R:code:runye-ai-plan.js,code:mod/ry-panel.css | A:AI规划面板样式 | S:共享浮层外壳由ry-panel.css提供；双类选择器确保本面板语义样式在后加载时保留
-runye-ai-plan.js[AB8L]: F:校验并预览AI灌溉建议，核对地块工况后调用现有引擎复算，并通过工程快照应用与撤销 | R:code:runye-ai-plan.css,code:runye-entitle.js,code:core/data-service.js,code:mod/inline-09.js,code:mod/inline-12.js,code:mod/plot-editor.js,code:runye-undo.js,code:index.html | A:AI灌溉规划工作流 | S:AI输出先校验字段和风险，应用前核对地块版本；撤销快照捕获失败即拒绝应用，地图地块缺席时仍直接回读ppState.polyPts
+runye-ai-plan.js[AB8L]: F:校验预览AI灌溉建议，核对地块工况后用现有引擎复算，并通过快照应用和撤销 | R:code:runye-ai-plan.css,code:core/data-service.js,code:mod/inline-09.js,code:mod/inline-12.js,code:mod/plot-editor.js,code:runye-undo.js | A:AI灌溉规划工作流 | S:应用前核对地块版本，撤销快照捕获失败时拒绝应用；在线额度由服务端按用户限制
 runye-case-library.css[LU2T]: F:为匿名案例授权和保存对话框定义紧凑样式 | R:code:runye-case-library.js | A:匿名案例对话框样式 | S:样式只针对case-dialog及其子元素
 runye-case-library.js[AB6T]: F:先本地保存工程，再依据用户授权匿名提交案例并展示来源状态、评分与备注 | R:code:runye-case-library.css,code:runye-entitle.js,code:lib/case-library.cjs,code:core/data-service.js | A:匿名案例提交流程 | S:未明确授权时不上传；上传案例经过隐私处理
-runye-dxf.js[AB8M]: F:将权威平面或轴测SVG解析为分层DXF 2004实体并下载，可单独选择地图总管层 | R:code:index.html,code:runye-entitle.js,code:runye-nav.js,code:mod/inline-11.js,code:core/trunk-schema.js | A:CAD图纸导出器 | S:导出前检查drawing-export权益；地图总管走独立导出项且没有有效总管时禁用
-runye-entitle.js[IS8L]: F:维护会员与邀请状态并提供功能权益判定、事件订阅及测试控制接口 | R:code:cloud-sync.js,code:runye-nav.js,code:runye-member-ui.js,code:cloudfn/ryEntitle-v2/index.js,code:sql/route_c_migration_v1.sql | A:会员权益控制层 | S:云函数通道以Bearer JWT反查用户并负责权威写；降级RDB写入可能受收紧后的RLS拒绝；本地模拟不代表云端管理员身份
+runye-dxf.js[AB8M]: F:将平面或轴测SVG解析为分层DXF 2004实体并下载，支持单独导出地图总管 | R:code:index.html,code:runye-nav.js,code:mod/inline-11.js,code:core/trunk-schema.js | A:CAD图纸导出器 | S:地图总管走独立导出项，无有效总管时禁用
+runye-entitle.js[IS8L]: F:维护历史会员与邀请状态，提供功能权益判定、事件订阅和测试控制接口 | R:code:cloud-sync.js,code:runye-nav.js,code:runye-member-ui.js,code:cloudfn/ryEntitle-v2/index.js | A:权益兼容控制层 | S:MEMBER_GATE_ENABLED关闭时ready与功能访问直接放行，保留历史云端权益接口
 runye-geo.js[CG7M]: F:提供统一经纬度与局部平面坐标换算、投影基准管理和距离计算接口 | R:code:runye-hydraulics-core.js,code:runye-terrain.js | A:共享地理计算库 | S:局部Mercator投影依赖保存的参考经纬度，调用方需保持坐标基准一致
 runye-hydraulics-core.js[DB9L]: F:从带地块归属的管网快照重建水力拓扑，计算分段流量、水损、最不利路径、需求扬程与建议管径 | R:code:hydraulic-calc/hc-core.js,code:hydraulic-calc/design-core.js,code:runye-hydraulics-page.js,code:core/irrigation-data-store.js,code:index.html | A:灌溉水力计算核心 | S:零DOM纯计算；需先载入RyHcCore；needsReplan时调用方必须走空态；EPANET只作独立对照
 runye-inverse-design.css[LU4T]: F:定义逆向试算的输入项、试算结果和提示状态样式 | R:code:runye-inverse-design.js | A:逆向设计样式 | S:样式服务于逆向试算面板而不承载计算逻辑
 runye-inverse-design.js[AB6S]: F:复用正向水力模型试算滴灌带压差改善与水源适配，并支持校核应用及撤销 | R:code:hydraulic-calc/design-core.js,code:hydraulic-calc/pipe-path-loss.js,code:runye-hydraulics-core.js,code:runye-nav.js | A:逆向水力试算 | S:不自动重选管径；应用前保存完整工程快照且仅在可安全撤销时写入
-runye-irrigation-illustrated-manual.html[AU6L]: F:提供润野灌溉设计工具的图文使用说明，按参数、地块、规划和图纸等章节讲解操作 | R:code:index.html,code:runye-landing.html | A:灌溉设计图文手册 | S:手册中的示意图和操作说明是辅助资料，实际功能以当前页面实现为准
-runye-landing.html[EU6M]: F:提供润野灌溉产品介绍与进入设计工具的公开落地页 | R:code:index.html,code:runye-theme.css,code:runye-typography.css | A:产品落地页 | S:承载产品介绍而非设计计算，并引用统一主题与PWA资源
-runye-map-enhance.js[IG8L]: F:为地图叠加管网和设备图层，并提供地块库成组解组及GeoJSON/KML转换 | R:code:runye-map-measure.html,code:runye-geo.js,code:runye-map-partition.js,code:terrain/terrain-core.js,code:core/plot-library-store.js,code:core/irrigation-data-store.js | A:地图叠加与地块格式适配器 | S:组操作按revision写入且保留成员几何与库记录；组ID冲突、重复选择或嵌套组拒绝
-runye-map-partition.js[DB7M]: F:保存恢复分区角度方案、预览切分并将裁剪分区及名称面积同步到管网与地图，按投影分区轴定位标签并贴合实际边缘旋转 | R:code:runye-map-measure.html,code:terrain/index.html,code:mod/plot-editor.js,code:core/plot-library-store.js,code:core/irrigation-data-store.js,code:mod/online-map.css | A:地图分区与设计交接适配器 | S:组地块地图端只读；保存按地块库revision执行，网络写入失败时仅在当前值仍等于本次写入值时回滚
-runye-material-audit.js[KB6T]: F:按有效管段几何、管径和隐藏状态汇总前端管材长度并解析表格公式引用 | R:code:plugins/bom/main.js,code:pipe_optim_ui.js | A:材料核算辅助库 | S:隐藏、无效或路径分段裁切掉的管段不计入材料长度
-runye-member-ui.js[IU8L]: F:展示会员状态和升级引导，处理邀请绑定、注册登录及本机测试会员入口 | R:code:runye-entitle.js,code:cloud-sync.js,code:runye-nav.js | A:会员交互界面 | S:本地测试密码以PBKDF2哈希保存且不上传；测试登录仅本机有效，生产域名不开放本地提权入口
+runye-irrigation-illustrated-manual.html[SU6L]: F:提供润野灌溉设计工具的图文使用说明，讲解参数、地块、规划、图纸和方案操作 | R:code:index.html,code:runye-landing.html | A:灌溉设计图文手册 | S:示意图与说明为辅助资料，实际功能以当前页面为准
+runye-landing.html[EU6M]: F:提供润野灌溉产品介绍与进入设计工具的公开落地页 | R:code:index.html,code:runye-theme.css,code:runye-typography.css | A:产品落地页 | S:承载产品介绍并引用统一主题与PWA资源
+runye-map-enhance.js[IG8L]: F:为地图叠加管网和设备图层，并提供地块库成组解组及GeoJSON/KML转换 | R:code:runye-map-measure.html,code:runye-geo.js,code:runye-map-partition.js,code:terrain/terrain-core.js,code:core/plot-library-store.js | A:地图叠加与地块适配 | S:组操作按revision写入并保留成员几何，组ID冲突、重复选择或嵌套组拒绝
+runye-map-partition.js[DB7M]: F:保存恢复分区角度方案、预览切分并将裁剪分区及名称面积同步到管网与地图 | R:code:runye-map-measure.html,code:terrain/index.html,code:mod/plot-editor.js,code:core/plot-library-store.js,code:core/irrigation-data-store.js | A:地图分区与设计交接 | S:组地块地图端只读；保存按地块库revision执行，网络写入失败仅在当前值仍为本次写入值时回滚
+runye-material-audit.js[KB7S]: F:汇总自动与手工管线的管材长度、规格和配件数量，提供材料审计数据 | R:code:plugins/bom/main.js,code:core/data-service.js,code:mod/inline-09.js | A:材料计量审计 | S:隐藏管线不计长度，手工与自动管线按各自几何汇总
+runye-member-ui.js[AU4L]: F:提供历史会员状态、登录与升级引导界面，连接权益层事件 | R:code:runye-entitle.js,code:runye-nav.js,code:cloud-sync.js | A:历史会员界面 | S:功能总闸关闭时须服从权益层放行状态
 runye-mobile-map-preview.css[LU5T]: F:定义移动地图预览页的地图、顶栏、工具抽屉、绘图提示和底部操作栏样式 | R:code:runye-mobile-map-preview.html,code:runye-mobile-map-preview.js | A:移动地图预览样式 | S:样式以独立预览页的组件类和地图控件为目标
-runye-mobile-map-preview.html[AU7L]: F:装配手机地图预览的搜索、底图、地块编辑导入、分区和图层工具 | R:code:runye-mobile-map-preview.js,code:runye-mobile-map-preview.css,code:pwa/vendor/leaflet.js,code:runye-geo.js,code:runye-map-enhance.js,code:runye-mobile-partition.js | A:移动地图预览页 | S:分区与管路仅供本页预览，不作为主工程持久化设计；地图瓦片依赖外部在线服务
+runye-mobile-map-preview.html[EU5L]: F:提供独立手机地图界面预览、地块操作和移动端安装入口 | R:code:runye-mobile.css,code:runye-geo.js,code:manifest.webmanifest,code:runye-mobile-map-preview.js | A:手机地图预览页 | S:独立预览使用自己的地图布局与PWA资源，预览数据不代表主工程已保存
 runye-mobile-map-preview.js[AB6S]: F:实现移动地图预览的地块绘制导入、面积估算、分区与管线示意、图层控制及本地初始设置 | R:code:runye-mobile-map-preview.html,code:runye-mobile-map-preview.css,code:runye-mobile-partition.js | A:移动地图预览交互 | S:设置保存在本机localStorage；页面绘制和预览地块不等同于主设计工程的持久化
 runye-mobile-partition.js[KB6T]: F:在局部平面坐标上按卷盘长度、目标分区面积和角度生成移动预览分区及管线示意 | R:code:runye-mobile-map-preview.js | A:移动分区几何计算 | S:仅供移动预览页绘制展示，不能作为主工程分区结果的写入接口
-runye-mobile.css[LU4T]: F:定义手机视口下导航、工具栏和面板的响应式布局样式 | R:code:runye-mobile.js,code:runye-landing.html | A:移动端公共样式 | S:移动页面类由运行时断点脚本管理，样式只在对应状态生效
+runye-mobile.css[CU5T]: F:定义窄屏导航、地图控件和移动视口布局 | R:code:runye-nav.css,code:index.html | A:移动端布局样式 | S:仅html.ry-mobile启用动态视口高度与滚动约束
 runye-mobile.js[EU6T]: F:检测触屏和窄视口，控制移动端页面面板及绘图画布指针适配 | R:code:runye-mobile.css,code:runye-nav.js,code:mod/plot-editor.js,code:index.html | A:移动端交互入口 | S:移动端只允许声明的管路规划区段；触摸绘图通过Pointer事件转发兼容鼠标画布逻辑
-runye-nav.css[LU7S]: F:定义全站顶部功能导航、更多菜单、文件面板及权益等待和高级锁定控件的视觉样式 | R:code:runye-nav.js,code:runye-entitle.js,code:index.html | A:全站导航与权益状态样式 | S:文件菜单和直接操作按钮区分权益同步中与高级会员锁定状态
-runye-nav.js[EU9L]: F:渲染全站导航与更多菜单，统一分区管路入口并通过权益校验切换共用绘图工具模式 | R:code:runye-nav.css,code:runye-entitle.js,code:index.html,code:mod/inline-18.js,code:mod/inline-09.js,code:core/ui-shell.js,code:plugins.json | A:全站导航控制器 | S:分区和管路入口均落到pipePlanSection共用画布；权益区分允许、拒绝与同步中，组地块三级入口保护保持生效
+runye-nav.css[CU7S]: F:定义各页面共享顶部功能导航的按钮、菜单和紧凑布局样式 | R:code:runye-nav.js,code:index.html | A:导航样式 | S:导航清单由JS唯一维护，样式须兼容站内和跨页入口
+runye-nav.js[EU8L]: F:维护主程序与独立页面统一导航清单，渲染入口并分派页面和动作 | R:code:index.html,code:runye-nav.css,code:mod/inline-18.js,code:mod/inline-32.js | A:统一导航 | S:独立页通过主页面hash进入在线地图，导航项与动作入口保持区别
 runye-theme.css[CG7M]: F:定义全站品牌颜色、间距、字号和共享界面组件的设计令牌 | R:code:runye-landing.html,code:runye-typography.css,code:mod/ry-panel.css | A:全站主题令牌 | S:页面可局部覆盖主题默认值；面板专用令牌由共享样式表补充
-runye-typography.css[CG7M]: F:集中定义工具页面文字层级与响应式基础排版规则 | R:code:runye-theme.css,code:runye-landing.html,code:index.html | A:全站排版基线 | S:仅作用于屏幕显示，不覆盖工程图打印图框的pt字号
+runye-typography.css[CU6M]: F:统一工具页面屏幕文字层级、字号和控件排版 | R:code:index.html,code:runye-nav.css,code:mod/style-01.css | A:全站屏幕排版 | S:仅作用于屏幕，不覆盖工程图打印的字号
 runye-undo.js[CR7L]: F:复用工程快照为分区、管路与多地块规划提供Ctrl+Z恢复 | R:code:runye-nav.js,code:runye-inverse-design.js,code:mod/inline-12.js,code:mod/inline-29.js,code:mod/plot-editor.js | A:规划工程撤销服务 | S:捕获先清临时键且仅接受本次快照保存成功；仅在runyeLoadProject确认恢复成功后移动历史位置，失败保留待撤销位置
-sw.js[RV7L]: F:管理主页离线资源缓存和版本迁移，缓存地图首屏恢复、节点捕捉、总管水源及蓄水池、分区交接与标签、轮灌水力动画和总管编辑属性面板 | R:code:index.html,code:mod/inline-18.js,code:mod/online-map.js,code:runye-map-partition.js,code:mod/trunk-geo.js,code:mod/map-flow-demo.js,code:mod/online-map.css,code:mod/zone-geometry.js | A:Service Worker缓存策略 | S:主页资源变化须同步CORE并递增VERSION；HTML查询串不能替代Service Worker缓存版本
+sw.js[RP8L]: F:管理应用离线壳、静态资源与供应商缓存，处理安装激活和请求回退 | R:code:index.html,code:terrain/index.html,code:manifest.webmanifest,code:terrain/mountain-fittings.js | A:Service Worker缓存运行层 | S:缓存键会剥离查询串，变更离线壳时需同步提升VERSION；本地在线资源优先网络，核心预缓存失败不接管
 vercel.json[CV4T]: F:配置Vercel部署中AI灌溉API函数的最大执行时长 | R:code:api/ai-irrigation.js | A:Vercel部署配置 | S:当前仅为api/ai-irrigation.js声明300秒函数时长
 三级系统图.html[AU8L]: F:提供三级管网系统图及供水首部设计页面，装配管线工作区、节点、手工管段与路径分析 | R:code:index.html,code:tl-workspace/tl-workspace.js,code:tl-workspace/tl-nodes.js,code:tl-workspace/tl-path-measure.js | A:三级系统图页面 | S:共享主页加载的tl-workspace模块与编辑状态；打印视图只呈现系统图区域
-二级系统图.html[AU8L]: F:提供二级自动管网系统图与供水首部设计页面 | R:code:index.html,code:tl-workspace/tl-auto-edits.js | A:二级系统图页面 | S:页面几何与管线数据来自主设计入口生成结果，不独立成为设计权威
+二级系统图.html[AU8L]: F:提供二级自动管网系统图与供水首部设计页面 | R:code:index.html,code:tl-workspace/tl-auto-edits.js | A:二级系统图页面 | S:页面几何与管线数据来自主设计入口生成结果；页面参数另存于drip-cfg-l2
 发布与更新说明.md[SV4T]: F:记录GitHub Pages地址、仓库位置、本地路径和历史发布操作说明 | R:code:推送更新.bat,code:runye-landing.html | A:发布操作备忘 | S:文档地址与流程可能过期，不能证明当前线上内容已发布
 地块主链路架构规划.md[SD5T]: F:规划以地块为核心的数据主链路、对象边界和后续分层建模方向 | R:code:插件化与数据资产化实施方案.md,code:RYPLOT_SCHEMA.md | A:地块数据架构规划 | S:文档将字段模式和迁移规则留作后续设计，属于规划内容而非已实现契约
 推送七彩花生.bat[XV3T]: F:提供将当前已提交master分支推送至origin并提示GitHub Pages地址的批处理入口 | R:code:qicai-huasheng/index.html | A:七彩花生发布脚本 | S:脚本只推送提交内容，不包含未提交改动；运行会触发远端推送
@@ -62,14 +62,14 @@ vercel.json[CV4T]: F:配置Vercel部署中AI灌溉API函数的最大执行时长
 数据资产化推进方案.md[SD6S]: F:规划项目档案、BOM和实测反馈、案例检索与推荐构成的数据沉淀路线 | R:code:RYPLOT_SCHEMA.md,code:插件化与数据资产化实施方案.md | A:数据资产化路线图 | S:文档明确标记为方案立项快照，不代表路线图中的功能已经实现
 架构结构图.md[SD7S]: F:按源码盘点记录主程序、核心模块、插件、独立页面与历史架构调整 | R:code:README.md,code:插件化与数据资产化实施方案.md,code:AGENT_HANDOFF.md,code:mod/ry-panel.js,code:mod/ry-panel.css,code:index.html,code:sw.js | A:项目架构盘点快照 | S:文档带日期且可能过期；架构决策须回到当前源码核实
 管网优化模块说明.md[SE6S]: F:说明pipe_optim模块的Jaya管径优化目标、模块文件和与既有业务代码的隔离开发边界 | R:code:plugins/pipe-optim/main.js,code:irr_optim.js,code:pipe_optim_ui.js | A:管网优化开发说明 | S:文档表达模块设计约束，当前调用关系和隔离状态需以实现代码核实
-管路接驳拼装.html[AU7L]: F:提供管路元件库、管段拼装和单向水力计算的独立交互页面 | R:code:runye-nav.js,code:runye-material-audit.js,code:runye-hydraulics-core.js | A:管路接驳拼装工具 | S:拼装拓扑由页面独立维护；材料核算与水力调用须沿共享库口径
-耐特菲姆滴灌带长度查询器.html[KB7L]: F:依据滴头参数、入口压力和坡度查询滴灌带最大铺设长度，并展示压力与坡度矩阵 | R:code:runye-nav.js | A:滴灌带铺设长度查询器 | S:最大长度以首末端滴头流量偏差不超过10%为条件；薄壁带数据基于1.2bar，查询结果仍受单条建议800米上限约束
+管路接驳拼装.html[AU7L]: F:提供管路元件库、管段拼装和单向水力计算的独立交互页面 | R:code:runye-nav.js,code:runye-material-audit.js,code:runye-hydraulics-core.js | A:管路接驳拼装工具 | S:拼装拓扑由页面独立维护，材料核算与水力调用沿共享库口径；局损按管件阻力系数及流速计算
+耐特菲姆滴灌带长度查询器.html[DB7L]: F:依据滴头参数、入口压力和坡度查询滴灌带最大铺设长度，并展示压力与坡度矩阵 | R:code:runye-nav.js | A:滴灌带铺设长度查询器 | S:最大长度以首末端滴头流量偏差不超过10%为条件；薄壁带数据基于1.2bar，单条建议上限800米
 MAINTENANCE_BACKLOG_2026-10-14.md[SC4T]: F:记录架构改造待办、工作区验证基线、已完成事项与未决风险 | R:code:docs/architecture.md,code:tests/plot_merge.smoke.cjs,code:digital-agriculture/AGENTS.md | A:项目维护待办与阶段记录 | S:本地门禁不代表远端、浏览器或发布包已验证；并行改动须先确认归属
 UI面板设计规范.md[SU7L]: F:定义面板族、共享样式令牌、折叠拖动记忆交互和渐进迁移顺序，并记录两个试点状态 | R:code:mod/ry-panel.css,code:mod/ry-panel.js,code:index.html,code:runye-map-measure.html,code:runye-theme.css,code:架构结构图.md | A:UI面板设计规范 | S:当前仅主页面参数面板与地图角度面板启用共享折叠/拖动；侧栏宽度拖动及全站迁移尚未实施
 阶段二_Vite接入方案.md[SV5T]: F:记录Vite仅用于本地预览且保持静态发布链路不变的阶段二工程化方案 | R:code:index.html,code:sw.js,code:docs/architecture.md | A:Vite预览方案 | S:本文是未执行计划，环境中的Node路径和依赖需运行时复核
 UI界面与控制面板地图.md[SU5L]: F:梳理主界面导航区域、控制面板状态归属、iframe边界与样式级联现状并列出核验顺序 | R:code:index.html,code:runye-nav.js,code:mod/online-map.js,code:mod/ry-panel.js,code:mod/ry-panel.css,code:mod/inline-31.js,code:terrain/index.html,code:runye-hydraulics.html | A:UI结构与样式现状地图 | S:文档明确区分源码可证事实和待浏览器核验事项，不代表已完成视觉验收
 hydraulics-main.css[SU6S]: F:定义主页面水力校核工作区的布局、控件、结果表和状态栏样式 | R:code:runye-hydraulics.html,code:index.html | A:水力校核界面样式 | S:选择器限定在#hydraulicsSection内以避免污染主页面其他工具区
-runye-hydraulics-page.js[AU7L]: F:驱动主页水力校核参数、设计快照绑定验证、管网读取、计算结果与水力图展示 | R:code:index.html,code:runye-hydraulics-core.js,code:hydraulic-calc/hc-core.js,code:core/irrigation-data-store.js | A:主页水力校核控制器 | S:设计模式仅在地块、网络修订和设计快照绑定有效时启用；否则按当前网络独立校核
+runye-hydraulics-page.js[AU7L]: F:驱动主页水力校核参数、设计快照绑定验证、管网读取、计算结果与水力图展示 | R:code:index.html,code:runye-hydraulics-core.js,code:hydraulic-calc/hc-core.js,code:core/irrigation-data-store.js | A:主页水力校核控制器 | S:设计模式仅在地块、网络修订和设计快照绑定有效时启用
 vite.config.js[XV5T]: F:配置本地Vite多页面预览和非发布构建参数 | R:code:index.html,code:runye-map-measure.html,code:runye-hydraulics.html | A:本地预览工具配置 | S:仅供本地预览；默认不自动开浏览器，输出目录为被忽略的_vite_dist且不参与发布构建
 地块分区_控件依赖表.md[SU5T]: F:列出地块分区面板与工具栏DOM锚点及驱动功能，供界面重设计核对 | R:code:index.html,code:mod/plot-editor.js,code:mod/zone-geometry.js,code:mod/inline-09.js | A:界面控件依赖参考 | S:脚本按ID和data属性绑定；勿删除隐藏控件或改锚点；样式改版还须同步PWA版本
 清理记录_20261014.md[SU6S]: F:记录2026-10-14仓库临时文件归档清单、清理范围和当时的完整性核验 | R:code:_archive_,code:index.html,code:tests,code:sw.js | A:代码清理历史记录 | S:该文档陈述的是清理时点状态；归档和程序无损结论不保证当前工作区状态
@@ -79,10 +79,10 @@ AUDIT_deletion_gates_20261016.md[SQ7T]: F:记录2026-10-16工作树删除候选�
 AUDIT_hydraulic_topology_20261016.md[SB9T]: F:记录runye_network_layout生产消费链、水力拓扑风险、插件适配问题和独立实现边界的只读审计，并附未运行的行为测试清单 | R:code:runye-hydraulics-core.js,code:mod/inline-09.js,code:core/irrigation-data-store.js,code:runye-hydraulics-page.js,code:runye-map-enhance.js,code:plugins/hydraulics/main.js | A:水力拓扑审计 | S:报告基于2026-10-16工作树，只读且未运行测试；文中的问题与建议不是已实施修复
 check_publish_refs.cjs[CV4T]: F:检查受跟踪HTML引用的本地脚本与样式是否存在且已进入Git索引，并跳过归档内容 | R:code:package.json,code:index.html,code:sw.js | A:发布引用静态校验 | S:只读检查，不自动暂存或修改工作树
 peanut-tool.html[EU4T]: F:将花生工具旧入口重定向到数字农业目录下的正式页面 | R:code:digital-agriculture/peanut-tool.html | A:兼容入口 | S:重定向保留原查询参数与片段
-runye-announce.js[EU4T]: F:在首页显示开源公益、反馈、代绘和邀请会员公告弹窗 | R:code:index.html,code:runye-typography.css,code:sw.js | A:首页公告弹窗 | S:脚本动态注入样式和DOM；每次访问显示，关闭仅影响当前页面生命周期
+runye-announce.js[EU4S]: F:在首页展示免费使用公告和可复制分享链接的弹窗 | R:code:index.html,code:runye-typography.css | A:首页公告弹窗 | S:公告样式与DOM动态注入，关闭仅影响当前页面生命周期
 数字农业.html[EU4T]: F:将数字农业旧入口重定向到数字农业正式目录页 | R:code:digital-agriculture/index.html | A:兼容页面入口 | S:重定向保留查询参数和片段
 设备块库_实施方案.md[SB6S]: F:规划供地形页与主线共用的设备块子库及分阶段接入路径 | R:code:hydraulic-calc/,code:terrain/index.html,code:runye-dxf.js | A:设备块库实施方案 | S:先落共享子库并由terrain验证价值；并入主线版块需后续决策
-项目定位与任务清单.md[SB6S]: F:维护项目近期工作优先级、验收证据、未覆盖边界和阶段结束条件 | R:code:project-planning/验收记录/验收工具复核_2026-10-21.md,code:project-planning/统一绘图设计模型迁移契约.md,code:scripts/check.cjs,code:scripts/gate.cjs | A:项目任务与验收清单 | S:历史测试和线上记录只适用于记录时的提交与环境；未覆盖模式不得写成已验收，AOCI候选数量不代表产品缺陷
+项目定位与任务清单.md[SB6S]: F:维护项目近期工作优先级、验收证据、未覆盖边界和阶段结束条件 | R:code:project-planning/验收记录/验收工具复核_2026-10-21.md,code:project-planning/统一绘图设计模型迁移契约.md,code:scripts/check.cjs,code:scripts/gate.cjs | A:项目任务与验收清单 | S:历史测试仅适用于记录时的提交与环境，未覆盖模式不得写成已验收
 eslint.config.js[FV7S]: F:为浏览器经典脚本、显式 ES 模块和 Node 代码提供 ESLint flat config 基线 | R:code:eslint.globals.json,code:scripts/gen-eslint-globals.cjs,code:scripts/lint.cjs | A:静态质量规则配置 | S:no-undef、no-unused-vars 与 no-redeclare 暂关闭以避开遗留全局噪音；core 中 ES 模块逐文件列出以免经典脚本被误解析
 eslint.globals.json[FQ6T]: F:提供浏览器共享全局符号的ESLint只读白名单 | R:code:scripts/gen-eslint-globals.cjs,code:eslint.config.js | A:静态检查全局环境数据 | S:由生成脚本维护；新增或移除window导出后须重跑生成器
 package-lock.json[FV5T]: F:锁定本地ESLint开发依赖及其传递依赖版本 | R:code:package.json | A:本地质量工具依赖锁定 | S:使用lockfileVersion 3；依赖安装按锁文件解析
@@ -92,13 +92,21 @@ TASK_map_flow_demo_performance_20261106.md[SB7T]: F:规定轮灌演示卡顿的�
 TASK_pump_head_mismatch_20261108.md[SB7T]: F:记录扬程、管损与流速显示差异的取证结论、待查口径及修复前置决策 | R:code:mod/inline-09.js,code:hydraulic-calc/pipe-path-loss.js,code:runye-hydraulics-core.js | A:水泵扬程排查任务书 | S:阶段A复算不等于当前源码根因；阶段B须基于复核证据和用户决策
 _probe_lenblock2_out.json[TQ4T]: F:保存管路长度区块探针的一次运行输出供本地诊断核对 | R:code:mod/inline-09.js | A:临时诊断结果 | S:输出只代表生成时的探针输入与工作树，不是当前运行或验收证据
 _review_v1023-v1026_2026-11-09.md[SA7T]: F:审核v1023至v1026轮灌演示水力计算改动并记录根因、修复与风险 | R:code:mod/map-flow-demo.js,code:mod/inline-09.js,code:hydraulic-calc/pipe-path-loss.js | A:轮灌演示历史复核报告 | S:报告反映历史工作树和发布时点；当前状态须按源码和现场版本重核
+_probe_v1174_fonts_out.json[TO3L]: F:保存分区灌溉参数面板字体尺寸采样分布、样本文字和页面错误诊断结果 | R:code:terrain/index.html,code:terrain/terrain.css | A:面板字体诊断快照 | S:采样结果仅对应探针运行时页面，不能代替当前浏览器视觉验收
+bootstrap.js[EW6T]: F:组装事件总线、运行防护、数据服务、UI壳和插件加载器，并在DOM就绪后启动 | R:code:core/event-bus.js,code:core/runtime-guard.js,code:core/data-service.js,code:core/ui-shell.js,code:core/loader.js | A:插件核心入口副本 | S:本文件使用相对同级模块导入；实际运行前须核对入口位置与依赖路径
+verify_branch_cal_fix.js[TQ7M]: F:在页面验证支管改径后图面与水力数据联动及管径上限 | R:code:mod/inline-09.js,code:mod/inline-27.js,code:index.html | A:支管改径验收探针 | S:通过需实际页面选择并核对重算结果
+verify_cal_sel_full.js[TQ7S]: F:验证管径选择覆盖完整档位并展示各档流速提示 | R:code:mod/inline-09.js,code:mod/inline-27.js,code:index.html | A:管径选择验收探针 | S:按流量计算每档流速，允许用户选择偏高流速
+verify_label_anchor.js[TQ6M]: F:验证分区标注锚点与实际分区几何位置一致 | R:code:mod/plot-editor.js,code:mod/inline-09.js,code:index.html | A:分区标注验收探针 | S:需检查不同配置的实际渲染位置
+verify_resbar_trim.js[TQ6S]: F:验证二级水力结果条裁撤与每亩流量参数位置 | R:code:index.html,code:mod/inline-09.js | A:二级参数布局探针 | S:以页面实际控件和位置作为断言
+verify_zone_area_drift.js[TQ6M]: F:验证设计亩数与实际划分亩数两种显示口径 | R:code:mod/zone-geometry.js,code:mod/plot-editor.js,code:index.html | A:分区面积显示探针 | S:整数格数导致实划面积偏离设计值时须分别标示
+verify_zone_merge_last.js[TQ6S]: F:验证末排并入上一排的分区布局及联动结果 | R:code:mod/zone-geometry.js,code:mod/plot-editor.js,code:index.html | A:末排合并验收探针 | S:须核对二级设置与三级图面使用同一分区切分
 
 ===C:/Users/AHS/runye-irrigation/.github/workflows/===
 ci.yml[EV7T]: F:在推送、PR与手动触发时用 Node 22 运行统一检查入口 | R:code:scripts/check.cjs | A:持续集成 | S:检查文件集合按 Git 可见 JS/CJS 枚举；浏览器渲染态探针不纳入 CI，纯 Node 的 plot_merge smoke 由统一入口显式运行
 
 ===C:/Users/AHS/runye-irrigation/api/===
-ai-irrigation.js[IA9M]: F:提供在线灌溉方案生成、会员注册与身份查询，校验地块及模型输出并协调案例检索和持久额度 | R:code:lib/ai-quota.cjs,code:lib/case-library.cjs,code:runye-ai-plan.js | A:在线 AI 规划 API | S:会员验证和几何校验先于额度预占；相似案例检索失败不阻断规划；模型或方案校验失败释放预占，只有成功提交结果才扣次
-case-library.js[IZ6T]: F:为匿名案例库提供授权提交与会员查询相似案例的 POST API | R:code:lib/case-library.cjs,code:lib/ai-quota.cjs | A:案例库接口适配 | S:查询必须通过 quota.identity 且 q.area 为有限正数；提交必须明确 consent=true；相似检索结果由服务模块脱敏
+ai-irrigation.js[IA9M]: F:提供在线灌溉方案生成与身份查询，校验地块及模型输出并协调案例检索与持久额度 | R:code:lib/ai-quota.cjs,code:lib/case-library.cjs,code:runye-ai-plan.js | A:在线AI规划API | S:无需会员码时用匿名user_id识别额度；模型或方案校验失败释放预占，提交结果不确定时保留预占
+case-library.js[IZ6T]: F:为匿名案例库提供明确授权的提交和按面积检索相似案例的POST接口 | R:code:lib/case-library.cjs | A:案例库接口适配 | S:提交必须显式consent=true；检索面积必须为有限正数，服务层负责脱敏
 
 ===C:/Users/AHS/runye-irrigation/cloudfn/ryEntitle-v2/===
 PLUGIN_CONTROL_SETUP.md[SV5T]: F:说明全站插件开关、会员管理与规则参数的云函数接口、管理员鉴权及静态站点和云函数部署步骤 | R:code:cloudfn/ryEntitle-v2/index.js,code:plugin-admin.html,code:runye-entitle.js | A:会员与插件管理部署说明 | S:管理员UID白名单只配置在云函数环境变量，不能放入网页
@@ -106,12 +114,12 @@ index.js[IB8S]: F:实现会员权益、邀请绑定、插件控制和会员管�
 package.json[FV3T]: F:声明ryEntitle云函数包入口且不声明npm运行依赖 | R:code:cloudfn/ryEntitle-v2/index.js | A:ryEntitle函数包配置 | S:云函数通过Node内置https发起HTTP请求，部署包不需要node_modules
 
 ===C:/Users/AHS/runye-irrigation/core/===
-bootstrap.js[CW7T]: F:组装事件总线、运行时防护、数据服务、UI壳和插件加载器并在DOM就绪后启动插件核心 | R:code:core/event-bus.js,code:core/runtime-guard.js,code:core/data-service.js,code:core/ui-shell.js,code:core/loader.js | A:插件核心启动入口 | S:window.__ryCoreNoAutoboot=true可阻止自动启动并留给测试显式调用boot
-data-service.js[CP8L]: F:向插件提供图纸与工程快照、BOM和偏差计算、分层地块上下文、案例档案检索与推荐及水力公式接口 | R:code:core/bootstrap.js,code:core/runtime-guard.js,code:core/plot-library-store.js,code:runye-material-audit.js,code:runye-case-library.js,code:hydraulic-calc/hc-core.js,code:cloud-sync.js | A:插件核心数据服务 | S:档案云存储只经CloudSync KV访问ry_kv；未登录或云不可用时落本地存储并由调用结果标明云端未保存
+bootstrap.js[CW7T]: F:组装事件总线、运行时防护、数据服务、UI壳和插件加载器并在DOM就绪后启动插件核心 | R:code:core/event-bus.js,code:core/runtime-guard.js,code:core/data-service.js,code:core/ui-shell.js,code:core/loader.js | A:插件核心启动入口 | S:window.__ryCoreNoAutoboot=true可阻止自动启动，供测试显式调用boot
+data-service.js[CP8L]: F:向插件提供图纸与工程快照、BOM与偏差计算、分层地块上下文、案例检索推荐及水力公式接口 | R:code:core/bootstrap.js,code:core/runtime-guard.js,code:core/plot-library-store.js,code:runye-material-audit.js,code:lib/case-library.cjs,code:hydraulic-calc/hc-core.js,code:cloud-sync.js | A:插件核心数据服务 | S:档案云存储经CloudSync KV访问ry_kv；未登录或云不可用时降级本地并标明云端未保存
 event-bus.js[CW5T]: F:定义插件核心事件并提供on/off/emit订阅发布总线 | R:code:core/loader.js | A:插件事件总线 | S:单个订阅者抛错只记录警告，不中断其他订阅者或emit调用方
 loader.js[CW8M]: F:读取插件清单和Manifest、校验版本与权限并动态加载插件，失败时将单个插件标记跳过而不阻止主程序 | R:code:core/bootstrap.js,code:core/data-service.js,code:core/event-bus.js,code:core/runtime-guard.js,code:core/ui-shell.js,code:plugins.json | A:插件加载器 | S:插件权限决定暴露的数据、事件和导航能力；模块相对路径需先按文档基准解析以避免动态import落入core目录
 runtime-guard.js[CS6T]: F:隔离插件运行回调异常并记录错误和禁用状态供诊断查询 | R:code:core/loader.js | A:插件运行时防护 | S:插件错误被捕获并留存在window.__ryPluginErrors，避免异常冒泡影响主程序
-ui-shell.js[CU7M]: F:为插件创建挂载根、注册导航项并监听宿主导航重绘以恢复插件导航，同时渲染权益等待和锁定状态 | R:code:core/loader.js,code:runye-nav.js,code:runye-entitle.js | A:插件UI与导航壳 | S:权益未同步时点击调用pending回调并阻止导航动作，锁定回调与允许动作分别处理
+ui-shell.js[CU7M]: F:为插件创建挂载根、注册导航项并监听宿主导航重绘以恢复插件导航 | R:code:core/loader.js,code:runye-nav.js,code:core/runtime-guard.js | A:插件UI与导航壳 | S:插件导航使用独立data-ry-plugin-nav标记并监听重绘，避免宿主重建导航时丢失
 irrigation-data-store.js[PD8M]: F:按当前地块读写管网布局、水力设计和校核叠加快照，并校验地块、时间戳与设计修订绑定 | R:code:mod/inline-09.js,code:mod/inline-12.js,code:mod/online-map.js,code:core/cloud-design-binding-store.js,code:runye-hydraulics-core.js | A:灌溉地块快照存储适配器 | S:当前地块优先取标签页session锚点，共享local锚点仅供新标签页默认；旧全局快照只在plotId匹配时回退，水力叠加还需匹配网络时间戳、地块和设计修订
 sprinkler-bridge-store.js[PD6T]: F:读写地形喷灌成果快照，供只读喷灌插件消费并保留既有存储键和载荷 | R:code:terrain/terrain-ui.js,code:plugins/sprinkler/main.js | A:喷灌成果存储桥 | S:写入先移除再设置以通知storage事件消费者；设置失败时尝试恢复旧字节并返回失败
 terrain-bridge-store.js[PI7S]: F:将在线地图绘制地块通过一次性快照交接给地形模块，并按标签页令牌消费匹配数据 | R:code:mod/online-map.js,code:terrain/terrain-ui.js | A:地图到地形的地块交接适配器 | S:新交接用session令牌绑定当前标签页且仅在原始字节未变时删除；带令牌的标签页不消费无关旧格式快照
@@ -126,7 +134,9 @@ drawing-design-model.js[CG5M]: F:定义无界面规范绘图模型，校验项�
 storage-guard.js[CR8M]: F:回收过期交接槽、重试本地写入并精简可再生快照缓存 | R:code:core/measured-area-bridge-store.js,code:core/plot-library-store.js,code:mod/online-map.js,code:mod/inline-12.js | A:本地存储配额守卫 | S:保护当前URL绑定的交接；只回收超过6小时的槽；不删除规范模型或手工三级几何
 coord-frame.js[CG8T]: F:在施工图局部坐标与地块世界米坐标之间执行带旋转、缩放和原点偏移的双向变换 | R:code:mod/plot-editor.js,code:mod/inline-09.js,code:mod/trunk-geo.js | A:绘图坐标系基础函数 | S:frame 自带 toWorld/toGrid 时必须委托其闭包；缺省或零比例按既有 Number(value)||1 口径处理
 trunk-schema.js[CI8M]: F:将地块总管历史单线与多干线数据归一为 v2，并校验折线、节点参数和主干选择 | R:code:mod/online-map.js,code:mod/inline-13.js,code:mod/inline-16.js,code:mod/inline-09.js | A:地图总管数据契约 | S:v1 点元素按原数组或对象形状透传以避免投影漂移；本模块只返回新对象，地块库写入须由调用方执行修订校验
-mountain-plan-contract.js[CG7M]: F:校验山地灌溉规划对象的标识、坐标框架、地块、分区、管网与状态结构 | R:- | A:山地规划数据契约 | S:仅验证结构和端点容差，不代替几何生成、拓扑计算或水力校核
+mountain-plan-contract.js[CG7M]: F:校验山地方案身份、坐标框架、地块、分区、管网和末端需求的结构及引用 | R:code:terrain/mountain-network-draft.js,code:terrain/mountain-network-hydraulics.js | A:山地规划数据契约 | S:末端需求允许无分区但仍须真实园区；流量与压力有限，设备和管段引用须存在；结构验证不代替几何与水力校核
+mountain-plan-assembly.js[DB8M]: F:组装山地方案、推导就绪状态并核对地块身份与边界，提供共用校准证据判定 | R:code:core/mountain-plan-contract.js,code:terrain/mountain-basemap.js,code:terrain/terrain-ui.js,code:mod/inline-16.js,code:terrain/mountain-network-hydraulics.js | A:山地方案组装与绑定 | S:末端方式无分区时以园区几何验证决定就绪；v2分别复核帧和图像矩阵及点对，未校准不升工程状态；示意身份重绑须确认且边界匹配
+storage-keys.js[CC7S]: F:集中声明浏览器持久、分槽、交接及会话存储键与所有者，提供CI守护键查询 | R:code:ci_check_static.cjs,code:core/storage-guard.js,code:tests/storage_keys.test.cjs | A:浏览器存储键登记 | S:此清单仅供Node侧检查，不进入浏览器或Service Worker；新增键先登记再修改业务代码
 
 ===C:/Users/AHS/runye-irrigation/decision-engine/===
 index.html[EZ4T]: F:兼容旧决策引擎地址，立即跳转至数字农业归档目录下的气候与市场决策页并保留查询参数和片段 | R:code:digital-agriculture/decision-engine/index.html | A:数字农业决策页旧地址跳转壳 | S:跳转目标由location.replace设置，query与hash原样附带
@@ -159,7 +169,7 @@ hc-core.js[KB8M]: F:提供无DOM水力计算核心，归一化树状管网输入
 hydraulic-calc.css[LU4S]: F:水力计算器界面样式，定义侧栏、主结果区、来源提示与控件布局 | R:code:index.html,code:modeling/workspace.css,code:iso-diagram/iso-diagram.css | A:- | S:自定义变量均提供字面兜底；滚动条刻意仅用 WebKit 伪元素以保持 Chromium 窄条
 hydraulic-calc.js[AU7L]: F:水力计算器懒挂载界面，负责建 DOM、读输入、写计算结果并存档配置 | R:code:hydraulic-calc/hc-core.js,code:hydraulic-calc/design-core.js,code:index.html | A:- | S:不包含水力公式；只在用户修改配置时写入 runye_hydraulic_calc_cfg_v1，挂载与浏览不写
 native-bridge.js[IR7T]: F:适配同步或异步 Emscripten 工厂并挂载 C++ 水力原语 | R:code:hydraulic-calc/hydraulics-wasm.js,code:hydraulic-calc/hc-core.js | A:- | S:Promise 实例化完成前或失败时保持 JavaScript 后端；一次计算不会混用两种后端
-pipe-path-loss.js[KD6T]: F:按轮灌组逐区计算总管分段、主管和支管沿程损失并返回最不利路径 | R:code:hydraulic-calc/hc-core.js,code:runye-hydraulics-core.js | A:图面管径路径损失计算 | S:总管实测总长按取水点相对弧长比例缩放以保持沿程流量递减；无覆盖或路径退化时保持原长度
+pipe-path-loss.js[KD6T]: F:按轮灌组逐区计算总管分段、主管和支管沿程损失并返回最不利路径 | R:code:hydraulic-calc/hc-core.js,code:runye-hydraulics-core.js | A:图面管径路径损失计算 | S:总管实测总长按取水点相对弧长比例缩放；逐段按本轮开启分区去重汇总流量
 
 ===C:/Users/AHS/runye-irrigation/hydraulic-calc/native/===
 README.md[SD6T]: F:记录水力核心迁移到 C++ WASM 的范围、发布文件组合和回退方式 | R:code:hydraulic-calc/native-bridge.js,code:hydraulic-calc/native/hydraulics.cpp,code:hydraulic-calc/native/build.ps1,code:hydraulic-calc/native/verify.cjs | A:- | S:拓扑遍历与泵选型仍由 JavaScript 执行；WASM 初始化异步，失败时继续用 JavaScript 公式
@@ -173,8 +183,8 @@ verify.cjs[TQ6T]: F:逐项对比 JavaScript 与 C++ WASM 水力原语并复用�
 index.html[EU3T]: F:将旧辣椒植保入口重定向至数字农业目录中的迁移后页面 | R:code:digital-agriculture/lajiao-zhibao/index.html | A:辣椒植保迁移入口 | S:重定向保留原查询串和页面锚点
 
 ===C:/Users/AHS/runye-irrigation/lib/===
-ai-quota.cjs[PI7T]: F:校验在线 AI 会员访问码并通过 Redis 预留、结算和释放调用额度 | R:code:api/ai-irrigation.js,code:cloudfn/ryEntitle-v2/index.js | A:- | S:会员名单配置后额度身份只从该名单解析；生产环境不启用测试内存模式
-case-library.cjs[PB7T]: F:匿名化并校验灌溉案例后写入 Redis，支持案例索引与检索排序 | R:code:api/case-library.js,code:lib/ai-quota.cjs | A:- | S:提交必须包含至少三个点的有效地块边界和正流量的水力校核结果；owner 使用会员身份哈希
+ai-quota.cjs[PI7T]: F:识别匿名用户或管理员身份，通过Redis预留、结算和释放在线AI调用额度 | R:code:api/ai-irrigation.js,code:api/case-library.js | A:AI额度服务 | S:普通身份限5次，管理员可豁免；生产无持久服务时拒绝调用，内存模式仅供指定测试环境
+case-library.cjs[PB7T]: F:归一化并校验灌溉案例，存入Redis并按地块特征和反馈检索排序 | R:code:api/case-library.js,code:lib/ai-quota.cjs | A:案例库服务 | S:提交需有效多边形及正流量水力结果；owner身份哈希后保存
 
 ===C:/Users/AHS/runye-irrigation/mod/===
 inline-01.js[RU4T]: F:无查询参数且无锚点时将首页默认目标改为在线地图 | R:code:index.html | A:默认页面路由引导 | S:仅空查询且空片段时replace为index.html#onlineMapSection，显式完整工具参数或页面锚点保持原目标
@@ -184,54 +194,58 @@ inline-04.js[RU3T]: F:在非打印且视口宽度至少1101像素时给 body 添
 inline-05.js[AU3T]: F:为顶部功能导航注册系统图展示动作并在全局展示函数可用时转发调用 | R:code:index.html,code:runye-nav.js,code:三级系统图.html | A:顶部导航动作映射 | S:只在tlShowSysDiagram存在时调用，不自行切换页面或构造图面状态
 inline-07.js[AA6M]: F:比较三级管线管径组合的年均材料与电费成本，展示推荐组合并可应用全图管径重算 | R:code:index.html,code:core/economic-settings-store.js,code:mod/plan-calc-render.js | A:管径经济组合分析界面 | S:电价、年运行小时、折旧年限和管材单价共享runye_tlEconAssum；写入须读改写以保留其他页字段
 inline-08.js[RU3T]: F:绑定三级管路移动端导航按钮以展开或收起主导航 | R:code:index.html | A:- | S:仅在按钮和导航节点同时存在时绑定
-inline-09.js[AB8L]: F:编排分区、二三级管网、水力计算、材料统计和施工图交付规范模型，投影地图总管与接驳并计算分区流量、管损及需求扬程 | R:code:mod/inline-12.js,code:mod/online-map.js,code:mod/map-flow-demo.js,code:hydraulic-calc/pipe-path-loss.js,code:core/trunk-schema.js,code:core/drawing-design-model.js,code:tl-workspace/tl-nodes.js,code:tl-workspace/tl-workspace.js | A:灌溉规划与地图水力交接编排 | S:地图总管来自frontPipe；节点按主管键和世界米弧长重投影，失配保留参数并清空坐标；重生成同步编辑几何并清旧签名节点
+inline-09.js[AB8L]: F:编排分区与多级管网规划、水力计算、材料和施工图模型，并将地图总管与接驳投影到规划计算 | R:code:mod/inline-12.js,code:mod/online-map.js,code:mod/map-flow-demo.js,code:hydraulic-calc/pipe-path-loss.js,code:core/trunk-schema.js,code:core/drawing-design-model.js,code:mod/econ-balance.js | A:灌溉规划与地图水力编排 | S:地图总管来自frontPipe；节点按主管键和世界米弧长重投影，失配保留参数并清空坐标；自动选管与手动规格序列有区别
 inline-10.js[AU7L]: F:实现基于底图的地块绘制工具，管理图片缩放平移、距离标定、多边形顶点和网格计数 | R:code:index.html,code:runye-map-enhance.js | A:- | S:面积换算依赖标定距离与像素尺度，未标定时不能把像素当实地面积
 inline-11.js[AB8L]: F:按地块测量面积重算灌溉参数、方案结果和分区规划显示 | R:code:index.html,code:irr_optim.js,code:mod/inline-09.js,code:mod/plan-calc-render.js | A:面积驱动方案联动 | S:面积为零清除旧方案；手动分区超限回退自动布局并提示；扬程公式由RyPlanCalcRenderer实现，旧入口保留为代理
-inline-12.js[PD7L]: F:保存恢复按地块或组绑定的工程快照，预检规范绘图模型并在主快照前归档二级设计 | R:code:index.html,code:core/plot-library-store.js,code:core/storage-guard.js,code:core/drawing-design-model.js,code:core/drawing-design-legacy-adapter.js,code:core/drawing-design-level3-adapter.js,code:core/drawing-design-group-adapter.js,code:mod/inline-29.js | A:快照与绘图事务适配 | S:恢复预检和地块锚点通过后才安装 canonical；小型单地块归档显式挑选 pipePlan 字段，须与 ppGetState 白名单保持同步
-inline-13.js[PD6M]: F:管理地块库的保存、召回、当前地块切换和组规划入口，并在切换时恢复地块归属设计 | R:code:core/plot-library-store.js,code:mod/inline-12.js,code:mod/inline-16.js,code:mod/plot-editor.js,code:core/drawing-design-model.js | A:地块库与组规划入口 | S:地块库写入携带读取修订；切换前先保存旧地块，目标设计从自身存档恢复，组级总管由组设计独立管理
-inline-14.js[AU6L]: F:编辑灌溉供水首部系统图并提供SVG、PNG导出和打印 | R:code:index.html,code:三级系统图.html,code:runye-entitle.js,code:mod/head-system-svg.js | A:首部系统图编辑器与导出 | S:编辑状态由IIFE隔离；布局、尺寸和SVG生成经window.RyHeadSystemSvg调用，缺少先行加载模块时立即报错；导出和打印前检查drawing-export权益并显示同步或高级会员状态
+inline-12.js[PD7L]: F:保存恢复按地块或组绑定的工程快照，预检规范绘图模型并在主快照前归档二级设计 | R:code:index.html,code:core/plot-library-store.js,code:core/storage-guard.js,code:core/drawing-design-model.js,code:core/drawing-design-legacy-adapter.js,code:mod/inline-13.js,code:mod/inline-29.js | A:快照与绘图事务适配 | S:恢复失败需回滚原快照，成功后才发布当前地块山地方案；小型归档白名单须与运行状态同步
+inline-13.js[PD6L]: F:管理地块库保存、召回、切换和组规划入口，恢复地块归属设计并发布当前山地方案 | R:code:core/plot-library-store.js,code:mod/inline-12.js,code:mod/inline-16.js,code:mod/plot-editor.js,code:core/mountain-plan-assembly.js | A:地块库与组规划入口 | S:写入携带读取修订；切换前保存旧地块，山地方案须匹配地块身份和边界，组级总管独立管理
+inline-14.js[AU6L]: F:编辑灌溉供水首部系统图并提供SVG、PNG导出和打印 | R:code:index.html,code:三级系统图.html,code:mod/head-system-svg.js | A:首部系统图编辑器与导出 | S:编辑状态由IIFE隔离，布局尺寸和SVG生成经RyHeadSystemSvg调用，依赖模块须先加载
 inline-15.js[RU3T]: F:绑定地块绘制页移动端导航按钮的展开与收起 | R:code:index.html | A:- | S:缺少按钮或导航容器时不绑定
-inline-16.js[PD6M]: F:接收在线地图地块引用，按稳定身份与几何校验解析边界、恢复分区存档并投影地图总管 | R:code:mod/online-map.js,code:mod/inline-13.js,code:mod/inline-12.js,code:mod/inline-18.js,code:core/measured-area-bridge-store.js,code:core/plot-library-store.js,code:core/trunk-schema.js | A:地图地块接收器 | S:地块保存、几何和旧设计安全检查通过后才消费一次性交接载荷；组级地块不读取单地块总管字段
+inline-16.js[PD6L]: F:接收地图地块引用，复验山地园区、分区、校准与状态后保存并恢复设计 | R:code:mod/online-map.js,code:mod/inline-13.js,code:mod/inline-12.js,code:core/measured-area-bridge-store.js,code:core/mountain-plan-assembly.js,code:terrain/mountain-basemap.js | A:地图地块接收器 | S:末端方式允许无分区但仍复验园区；校准点复算与自报残差须一致且不超过0.5米；保存成功才消费交接载荷，组级地块不读取单地块总管
 inline-17.js[RU4T]: F:绑定二三级输出视图按钮，更新分区与管路状态栏并响应工具布局断点 | R:code:index.html,code:mod/inline-09.js,code:mod/inline-18.js | A:视图标签与状态栏适配 | S:依赖rySetTab先初始化；底部标签仍按原功能区ID查找
-inline-18.js[RU6L]: F:统一分区与管路宿主，挂载横向工具栏和面板抽屉，协调共享画布视口与图层状态，并在切入或首屏直进在线地图时恢复管线图面以供轮灌演示 | R:code:index.html,code:runye-nav.js,code:mod/inline-16.js,code:mod/plot-editor.js,code:mod/ry-panel.js,code:tl-workspace/tl-workspace.js,code:mod/ry-cad-toolbar.js,code:mod/map-flow-demo.js | A:绘图宿主与导航 | S:绘图区共用一个视口；图层只控制叠加显隐；延迟恢复标记仅在主管与支管图面成功重建后消费，首屏地图须等工程恢复完成再重放
+inline-18.js[RU6L]: F:统一工具模式导航与分区管路宿主，挂载横向工具栏和面板抽屉，协调共享画布视口及图层 | R:code:index.html,code:runye-nav.js,code:mod/inline-16.js,code:mod/plot-editor.js,code:mod/ry-panel.js,code:mod/map-flow-demo.js | A:绘图宿主与导航 | S:绘图区共用一个视口；图层控制叠加显隐，延迟恢复标记须等主管与支管图面成功重建才消费
 inline-19.js[AU5S]: F:为二级管路参数栏与工具轨加入可拖拽宽度调节 | R:code:index.html | A:- | S:拖拽通过管路规划区CSS变量调整布局，不重写既有事件和计算逻辑
 inline-20.js[AU5T]: F:为三级管路参数栏提供可拖拽宽度调节和图纸自适应 | R:code:index.html | A:- | S:用requestAnimationFrame节流resize，并将用户宽度存入本地
 inline-21.js[AU5T]: F:为地块绘制属性栏提供可拖拽宽度调节并重算绘制画布 | R:code:index.html | A:- | S:只改变侧栏宽度变量并复用 atResizeCanvas
 inline-22.js[AU2T]: F:页面就绪时尝试接通三级节点实时同步钩子 | R:code:index.html | A:- | S:钩子不存在或执行异常时静默跳过
 inline-23.js[FC2T]: F:设置页面级水力计算预留标记 | R:code:index.html | A:- | S:该标记仅表示页面保留水力计算功能位
-inline-24.js[AU6M]: F:绑定三级管路和配件工具、选择信息、长度管径编辑、多选及遮蔽 | R:code:index.html,code:tl-workspace/tl-workspace.js,code:mod/ry-icons.js | A:三级工具栏交互 | S:按钮状态由RyTlWs同步；更改图标按钮文案须保留RyIcons装饰的SVG子节点；自动和手工管线能力依对象类型区分
+inline-24.js[AU6L]: F:绑定三级管路和配件工具、选择信息、长度管径编辑、多选及遮蔽 | R:code:index.html,code:tl-workspace/tl-workspace.js,code:mod/ry-icons.js | A:三级工具栏交互 | S:按钮状态由RyTlWs同步，修改图标按钮文案须保留SVG子节点；自动和手工管线能力依对象类型区分
 inline-25.js[AU5T]: F:管理尺寸标注多选与尺寸偏移保存开关 | R:code:index.html | A:标注工具交互 | S:关闭tl-dim-save会清除保存档，刷新后恢复初始标注位置
-inline-27.js[AU7L]: F:协调三级自动管线的改径、遮蔽、路径损失标注和扬程分析工具 | R:code:index.html,code:runye-terrain.js,code:iso-diagram/iso-diagram.js,code:tl-workspace/tl-auto-edits.js,code:tl-workspace/tl-path-measure.js,code:hydraulic-calc/hc-core.js | A:三级管线交互与校核 | S:改径写入独立覆盖；隐藏管线不计材料长度；覆盖按图面签名校验
+inline-27.js[AU7L]: F:协调三级自动管线改径、遮蔽、路径损失标注、扬程分析和管径经济比选面板 | R:code:index.html,code:tl-workspace/tl-auto-edits.js,code:tl-workspace/tl-path-measure.js,code:hydraulic-calc/hc-core.js,code:mod/econ-balance.js | A:三级管线交互与校核 | S:改径写入独立覆盖并按图面签名校验；隐藏管线不计材料长度，经济比选复用共享计算口径
 inline-28.js[AU6L]: F:管理工程埋深、尺寸标注、管径价格、经济假设和三级方案输入设置 | R:code:index.html,code:mod/inline-07.js,code:core/economic-settings-store.js | A:工程方案参数设置 | S:经济假设及价格经共享存储适配器分字段读改写，保存其他设置时不得覆盖别页字段
-inline-29.js[AB8L]: F:协调多地块组总览、组级总管、成员槽规范事务及canonical快照导出、预检恢复与兼容投影 | R:code:mod/inline-12.js,code:mod/inline-13.js,code:mod/plot-editor.js,code:runye-undo.js,code:core/drawing-design-model.js,code:core/drawing-design-group-adapter.js,code:core/drawing-design-level3-adapter.js,code:index.html | A:多地块组模型与兼容投影编排 | S:组恢复先预检；投影或成员绑定不一致时失败关闭；成员内容比较忽略修订元数据；旧dnOver仅用于存档往返；组管径使用自动档
+inline-29.js[AB8L]: F:协调多地块组总览、组级总管、成员槽事务及规范快照导出与预检恢复 | R:code:mod/inline-12.js,code:mod/inline-13.js,code:mod/plot-editor.js,code:core/drawing-design-model.js,code:core/drawing-design-group-adapter.js,code:index.html | A:多地块组模型与兼容投影编排 | S:组恢复先预检，成员绑定或投影不一致时拒绝；旧dnOver仅用于存档往返
 inline-30.js[AU6T]: F:将组级驳接点、管径和水头损失控制卡移入画布右侧可拖动浮动面板 | R:code:index.html | A:- | S:移动既有DOM以保留内部id与渲染契约，面板不重写计算卡内容
-inline-32.js[AU7M]: F:实现文件菜单导入、导出与工程操作并按主页面或独立页分派 | R:code:index.html,code:runye-nav.js,code:runye-entitle.js,code:core/terrain-bridge-store.js,code:mod/online-map.js,code:mod/inline-31.js | A:文件菜单动作分发 | S:独立页动作先显示目标iframe并等待load后调用页面函数；权益同步中停止受限动作并提示等待
-style-01.css[LU8L]: F:定义主页面与绘图工作区布局、单层图标工具栏、图层抽屉及多地块编辑浮层样式 | R:code:index.html,code:mod/inline-18.js,code:mod/ry-panel.css,code:mod/ry-panel.js,code:mod/ry-cad-toolbar.js,code:tl-workspace/tl-workspace.css | A:页面布局与绘图区样式 | S:浮层独立滚动且隐藏态覆盖flex；演示所需重复管网几何只隐藏显示不删除；工具栏display规则不得覆盖行内隐藏；SVG图标与旧字形不并显
+inline-32.js[AU7M]: F:实现文件菜单导入、导出与工程操作并按主页面或独立页分派 | R:code:index.html,code:runye-nav.js,code:core/terrain-bridge-store.js,code:mod/online-map.js,code:mod/inline-31.js | A:文件菜单动作分发 | S:独立页动作先显示目标区域并等待加载后调用页面函数
+style-01.css[LU8L]: F:定义主页面与绘图工作区布局、工具栏、图层抽屉及多地块编辑浮层样式 | R:code:index.html,code:mod/inline-18.js,code:mod/ry-panel.css,code:mod/ry-panel.js,code:mod/ry-cad-toolbar.js,code:tl-workspace/tl-workspace.css | A:页面布局与绘图区样式 | S:浮层独立滚动且隐藏态覆盖flex；演示所需重复管网几何只隐藏显示；工具栏规则不得覆盖行内隐藏
 style-03.css[LU2T]: F:对齐成组管路面板标题与下方按钮的中心位置 | R:code:mod/inline-29.js | A:- | S:标题使用三列网格保持文字居中，箭头不参与文字居中计算
 style-05.css[LU4T]: F:定义全局设置遮罩与设置弹窗的显示和布局样式 | R:code:mod/inline-28.js | A:设置弹窗样式 | S:遮罩与弹窗显隐由open状态类控制
 material-formulas.js[KB6T]: F:提供材料表数值解析、单元格地址转换、公式引用提取、表达式求值和结果格式化 | R:code:mod/inline-09.js | A:材料表公式工具 | S:表达式字符白名单校验后才交给Function求值，公式单元格依赖与DOM更新由调用方负责
-zone-geometry.js[KB8T]: F:计算多边形裁剪面积、自动与手动分区布局、组面积及滴灌带轴向和分段 | R:code:mod/inline-09.js,code:tests/zone_geometry.test.cjs,code:tests/partition_query.test.cjs | A:分区与布管几何算法 | S:方向由第一个分区确定，其余分区跟随；轴向统计仅诊断；自动和手动布局最多500格；几何计算无DOM依赖
+zone-geometry.js[KB8M]: F:计算多边形裁剪面积、分区布局、组面积及滴灌带轴向和分段 | R:code:mod/inline-09.js,code:tests/zone_geometry.test.cjs,code:tests/partition_query.test.cjs | A:分区与布管几何算法 | S:方向由第一个分区确定，其余分区跟随；自动布局最多500格
 flow-geometry.js[KB6T]: F:提供水流演示用SVG折线路径解析、点到折线最近投影及欧氏距离计算 | R:code:mod/inline-09.js,code:tests/flow_geometry.test.cjs | A:水流演示几何工具 | S:纯函数不依赖DOM；路径解析按数字顺序两两组成坐标，只适用于折线式M/L路径
-ry-cad-toolbar.js[EU7M]: F:在浏览器工具模式按功能分组接管CAD侧栏，并在退出或打印时恢复原DOM节点 | R:code:index.html,code:runye-nav.css,code:mod/ry-panel.js | A:CAD侧栏布局适配 | S:须在侧栏DOM后以同步经典脚本加载；缺少原生matchMedia的环境不搬移节点
-plot-editor.js[AB8L]: F:管理分区、二级管路与组成员编辑，以共享画布绘制并通过规范快照提交单地块设计；接驳节点按主管签名和沿线距离保存、投影渲染与定位 | R:code:mod/inline-09.js,code:mod/inline-12.js,code:mod/inline-18.js,code:mod/inline-29.js,code:core/drawing-design-model.js,code:core/drawing-design-group-adapter.js,code:core/drawing-design-legacy-adapter.js,code:core/drawing-design-level3-adapter.js | A:二级规划与组成员编辑器 | S:规范成员槽投影失败时整组清管和布管停止；拒绝事务回滚设计快照；节点拖动预览与提交共用世界米主管垂足投影；节点坐标由主管索引和沿线距离派生，经纬度仅在地块几何校准成功时显示；整组总览禁用节点编辑；分区布局恒自动，zoneAuto仅兼容旧快照CAS
-material-table.js[DB8L]: F:实现灌溉设计材料清单与成本表，管理单价联动和覆盖、材料行列编辑与持久化、单元格公式及汇总 | R:code:index.html,code:mod/inline-09.js,code:mod/material-formulas.js,code:runye-material-audit.js | A:材料清单与成本表 | S:必须先于inline-09同步加载；其ready微任务可能在脚本间触发render，且render会立即调用本文件材料表函数
+ry-cad-toolbar.js[EU7M]: F:在工具模式按功能分组接管CAD侧栏，退出或打印时恢复原DOM节点 | R:code:index.html,code:runye-nav.css,code:mod/ry-panel.js | A:CAD侧栏布局适配 | S:须在侧栏DOM后同步加载；缺少原生matchMedia时不搬移，恢复节点时校验参照节点归属
+plot-editor.js[AB8L]: F:管理分区、二级管路与组成员编辑，通过共享画布提交设计；接驳节点按主管签名和沿线距离保存并投影显示 | R:code:mod/inline-09.js,code:mod/inline-12.js,code:mod/inline-18.js,code:mod/inline-29.js,code:core/drawing-design-model.js,code:core/drawing-design-group-adapter.js | A:二级规划与组成员编辑器 | S:规范成员槽投影失败时停止整组清管和布管；拒绝事务回滚；节点预览与提交共用世界米垂足投影
+material-table.js[DB8L]: F:实现灌溉设计材料清单与成本表，管理单价联动和覆盖、材料行列编辑、公式及汇总 | R:code:index.html,code:mod/inline-09.js,code:mod/material-formulas.js,code:runye-material-audit.js | A:材料清单与成本表 | S:须先于inline-09同步加载，其首屏render会立即调用本文件材料表函数
 head-system-svg.js[LB6S]: F:计算首部系统图布局与尺寸并生成供页面渲染和导出的SVG | R:code:mod/inline-14.js,code:index.html | A:首部系统图SVG几何与绘制模块 | S:脚本初始化时仅向window发布冻结的RyHeadSystemSvg命名空间；inline-14通过该API调用，必须先行同步加载
 tl-header-layout.js[AU5S]: F:为三级管线简图标题换行、拖动、调宽并持久化位置和宽度 | R:code:mod/inline-09.js,code:index.html | A:三级简图标题布局交互 | S:依赖inline-09提供的tlMeasureText和生成时写入的window标题状态；必须作为普通经典脚本置于inline-09之后，tlAutoGenerate调用发生在页面生成阶段
 plan-calc-render.js[AU7S]: F:渲染扬程计算公式与三级扬程分解，并将公式输入写回主页面字段后重算 | R:code:mod/inline-11.js,code:mod/inline-09.js,code:index.html | A:扬程公式展示 | S:初始化发布冻结的RyPlanCalcRenderer；公式编辑写回fld_lift或fld_dh并调用calcPlan，分解默认值由调用方传入
 tl-polyline-geometry.js[KB5T]: F:提供三级管线节点图层所需的折线长度、按弧长定位及弧长区间裁剪纯计算 | R:code:mod/inline-09.js | A:三级节点折线几何 | S:纯函数接收{x,y}点对象且不访问DOM或全局节点状态；pointAt将弧长限制在折线范围内，sliceArc对长度不大于1e-6的区间返回null
-ry-panel.css[LU6L]: F:定义共享面板令牌、标题、折叠与浮动外壳及紧凑参数控件样式 | R:code:mod/ry-panel.js,code:index.html,code:runye-theme.css | A:共享面板样式 | S:令牌带字面回退；折叠态用hidden隐藏正文；Shoelace输入代理样式不覆盖原生降级控件
-ry-panel.js[CU7L]: F:初始化共享面板折叠、拖动、侧栏拖宽和参数代理事件 | R:code:mod/ry-panel.css,code:index.html,code:mod/online-map.js | A:共享面板交互适配 | S:计算以原生fld_*字段为准；代理初始化成功后才显示；地图浮层位置受地图边界限制
-online-map.css[LU6M]: F:定义在线地图侧栏、地图画布、绘制控件、简洁水滴蓄水池图标及外置标签、底部提示、分区标签、轮灌组水力摘要与逐区数据卡片、手绘总管建议口径及活动分区蒙版和阀门动画样式 | R:code:index.html,code:mod/online-map.js,code:mod/map-flow-demo.js,code:runye-map-partition.js,code:runye-theme.css | A:在线地图界面样式 | S:选择器限定在#onlineMapSection作用域；实时蓄水池标记与演示覆盖层共用图标结构
-online-map.js[AU8L]: F:管理在线地图绘制与地块交接，持久化总管和蓄水池、构造节点捕捉目标，并驱动总管编辑、属性面板及轮灌演示 | R:code:index.html,code:core/plot-library-store.js,code:runye-geo.js,code:mod/inline-09.js,code:mod/trunk-snap.js,code:mod/plot-editor.js,code:tl-workspace/tl-nodes.js,code:mod/map-flow-demo.js | A:在线地图交互与数据桥 | S:施工节点仅经有效桩号和同地块geoBridge校验才可吸附；关闭总管属性面板仅屏蔽当前线，重新进入编辑或再次点编辑按钮应恢复面板；组总管独立
+ry-panel.css[LU6L]: F:定义共享面板令牌、标题、折叠与浮动外壳及紧凑参数控件样式 | R:code:mod/ry-panel.js,code:index.html,code:runye-theme.css | A:共享面板样式 | S:令牌带字面回退；折叠态用hidden隐藏正文；代理样式不覆盖原生降级控件
+ry-panel.js[CU7L]: F:初始化共享面板折叠、拖动、侧栏拖宽和参数代理事件 | R:code:mod/ry-panel.css,code:index.html,code:mod/online-map.js | A:共享面板交互适配 | S:计算以原生fld字段为准，代理初始化成功后才显示；地图浮层位置受地图边界限制
+online-map.css[LU6L]: F:定义在线地图侧栏、画布、绘制控件、分区标签、轮灌水力卡片和活动分区动画样式 | R:code:index.html,code:mod/online-map.js,code:mod/map-flow-demo.js,code:runye-theme.css | A:在线地图界面样式 | S:选择器限定在onlineMapSection；实时蓄水池标记与演示覆盖层共用图标结构
+online-map.js[AU8L]: F:管理在线地图绘制、地块交接、总管和蓄水池持久化、节点捕捉及轮灌演示 | R:code:index.html,code:core/plot-library-store.js,code:runye-geo.js,code:mod/trunk-snap.js,code:mod/trunk-panel.js,code:mod/map-flow-demo.js,code:mod/map-right-drawer.js | A:在线地图交互与数据桥 | S:施工节点须通过桩号和同地块几何校验才可吸附；关闭总管属性面板仅屏蔽当前线，重新编辑可恢复
 ry-diag.js[EU6T]: F:提供地块测量诊断复制工具并重置PWA安装提示状态 | R:code:index.html,code:core/plot-library-store.js,code:runye-geo.js | A:地块诊断工具 | S:#rydiag汇总内存测量几何与地块库面积供复制；#ryresetpwa会删除runye_pwa_install_dismissed本地存储键
-ry-icons.js[CU5T]: F:为绘图工具按钮装配统一SVG图标并提供语义映射及不破坏图标的标签和图标状态更新接口 | R:code:index.html,code:mod/inline-18.js,code:mod/inline-24.js,code:mod/plot-editor.js | A:绘图图标装饰器 | S:setLabel仅更新文字节点，缺失时补挂SVG；调用方直接写按钮textContent会移除已装饰图标
-map-flow-demo.js[IA8L]: F:沿在线地图水源、手绘总管、接驳节点及连续主管到活动分区阀门，再沿支管双向演示可达水流、分区蒙版与阀门90°转动，并显示轮灌组水力摘要、手绘总管建议口径和活动分区虚线边框 | R:code:mod/online-map.js,code:mod/online-map.css,code:mod/inline-09.js,code:mod/inline-18.js,code:mod/inline-29.js,code:tl-workspace/tl-nodes.js,code:tl-workspace/tl-auto-edits.js,code:hydraulic-calc/pipe-path-loss.js | A:地图管路动画与连通校验 | S:主管跨分区接续按节点与5m几何容差判定；无mi阀门按世界米坐标匹配最近支管且限距15m；演示叠加层不改写分区或管网设计；水源覆盖标记复用在线地图的蓄水池图标样式；图面数据不可用时清除旧播放组按钮
+ry-icons.js[CU5M]: F:为绘图工具按钮装配统一SVG图标并提供文字与图标状态更新接口 | R:code:index.html,code:mod/inline-18.js,code:mod/inline-24.js,code:mod/plot-editor.js | A:绘图图标装饰器 | S:setLabel只更新文字节点；直接写按钮textContent会移除已装饰SVG
+map-flow-demo.js[IA8L]: F:沿水源、总管、接驳节点和主管到活动分区阀门与支管演示轮灌水流，显示组水力摘要及总管建议口径 | R:code:mod/online-map.js,code:mod/online-map.css,code:mod/inline-09.js,code:tl-workspace/tl-nodes.js,code:hydraulic-calc/pipe-path-loss.js | A:地图管路动画与连通校验 | S:主管跨区接续按节点与5米几何容差判定；无mi阀门匹配最近支管且限距15米；演示不改写设计
 tl-seg-trunk.js[KB8S]: F:根据主管轴向与共同覆盖区间计算分段总管，使其位于地块内并垂直于主管 | R:code:mod/inline-09.js,code:mod/plot-editor.js | A:分区管网几何算法 | S:主管必须近似轴对齐且存在非空公共区间；以水源侧边界内四分之一跨度偏移；单主管场景返回空结果
 trunk-edit.js[KG7S]: F:提供总管折分、合并、顶点增删及线段校验的纯几何编辑操作 | R:code:mod/online-map.js,code:tests/trunk_edit.test.cjs | A:总管几何编辑算法 | S:小于0.3米的相邻线段判为可合并；拆分复制管线参数；合并沿用原列表较早线路的标识与参数
 trunk-geo.js[KG8M]: F:在总管设计米坐标、经纬度和CAD坐标间转换并计算测地长度 | R:code:mod/online-map.js,code:mod/plot-editor.js,code:runye-geo.js | A:总管坐标与长度算法 | S:坐标轴符号依据权威GCJ-02地块环匹配推断；符号不匹配或结果歧义时拒绝转换，不猜测方向
 trunk-history.js[CR7S]: F:维护按地块隔离的总管撤销与重做快照，并检测历史栈与当前状态失配 | R:code:mod/online-map.js,code:mod/trunk-edit.js | A:总管编辑历史 | S:快照仅覆盖总管子树和活动选择且最多保留50项；恢复后的数据写入仍须经宿主commitTrunks
-trunk-panel.js[IU7M]: F:渲染总管属性面板并计算管径、流速、节点及沿程与局部水头损失摘要 | R:code:mod/online-map.js,code:mod/trunk-geo.js,code:mod/ry-panel.js | A:在线地图总管属性交互 | S:模块只计算和渲染，不持久化；唯一写入由宿主commitTrunks完成；缺失高程显示短横线，流速颜色只作提示
-trunk-snap.js[KG8M]: F:按屏幕距离构造并选择总管绘制的吸附目标，采用确定性优先级处理同距目标 | R:code:mod/online-map.js,code:mod/plot-editor.js | A:总管吸附算法 | S:吸附容差为10屏幕像素，与0.3米线段合并阈值分离；编辑线路时排除自身；主管与主管节点具有高优先级
+trunk-panel.js[IU7L]: F:渲染总管属性面板，派生管径、流速、节点及沿程与局部水头损失摘要 | R:code:mod/online-map.js,code:mod/trunk-geo.js,code:mod/ry-panel.js,code:mod/trunk-size.js | A:在线地图总管属性交互 | S:本模块不写存储，唯一写入由宿主commitTrunks完成；缺失高程显示短横线
+trunk-snap.js[KG8M]: F:按屏幕距离构造并选择总管绘制吸附目标，以确定性优先级处理同距目标 | R:code:mod/online-map.js,code:mod/plot-editor.js | A:总管吸附算法 | S:吸附容差为10屏幕像素，与0.3米几何合并阈值分离；编辑线路时排除自身
+econ-balance.js[AU6S]: F:枚举总管主管支管管径组合，计算材料费与年均成本并按成本或扬程排序 | R:code:mod/inline-27.js,code:mod/inline-09.js | A:管径经济比选纯计算 | S:水力扬程和功率由调用方提供；候选须满足支管不大于主管、主管不大于总管
+inline-33.js[PD6S]: F:自动保存并按顺序恢复二三级设计输入及布设按钮选择 | R:code:index.html,code:mod/inline-09.js | A:设计输入持久化 | S:先恢复二级并计算，再覆盖三级手改值；三级脏标记阻止联动覆盖，强制同步时清除
+map-right-drawer.js[AU6M]: F:将在线地图图层、总管及相关面板接管为右缘互斥抽屉，协调展开、收起与重新定位 | R:code:mod/online-map.js,code:mod/ry-panel.js,code:mod/inline-18.js,code:index.html | A:在线地图右缘抽屉 | S:面板由宿主懒创建，使用观察器等待；未选总管时不强开属性面板，打开时重锚且保留拖动能力
+trunk-size.js[KB8M]: F:依据分区流量、同轮灌溉组合及下游管径反推手绘总管建议口径 | R:code:mod/online-map.js,code:mod/inline-09.js,code:mod/trunk-panel.js | A:总管口径建议算法 | S:地图手绘线仅表达路由，口径由实际连接分区及合流选档决定
 
 ===C:/Users/AHS/runye-irrigation/modeling/===
 AGENTS.md[SD6T]: F:限定 modeling 子树的开发范围、参数化建模定位和依赖边界 | R:code:modeling/README.md,code:modeling/parametric/index.html | A:- | S:参数化模块的局部三维预览不代表独立三维建模功能已上线；新增引擎或云服务需另行确认
@@ -258,8 +272,8 @@ vec3.js[KC4T]: F:提供参数化局部三维几何所需的三维向量基础运
 viewport2d.js[AU6M]: F:管理二维矢量视图的绘线、方形和圆形、缩放平移、选取与拖动 | R:code:modeling/parametric/js/app.js | A:- | S:图形数据由二维视图持有并通过回调交给上层应用
 
 ===C:/Users/AHS/runye-irrigation/plugins/ai-plan/===
-main.js[EU7M]: F:接管智能规划顶级导航入口并桥接既有RyAiPlan页面到独立窗口 | R:code:plugins/ai-plan/manifest.json,code:runye-ai-plan.js,code:runye-nav.js | A:智能规划导航适配器 | S:弹窗动作保存当前工程并保留query/hash与一次性锚点，避免主窗口地块状态丢失；权益同步中由导航壳阻止动作
-manifest.json[FC6T]: F:声明智能规划插件入口、导航位置、弹窗模式和主模块配置 | R:code:plugins/ai-plan/main.js,code:runye-nav.js | A:- | S:mode 必须为 popup，href 保留 smart 查询和 pipePlanSection 锚点；文件入口插在地块绘制之前
+main.js[EU7M]: F:接管智能规划导航入口并桥接既有RyAiPlan页面到独立窗口 | R:code:plugins/ai-plan/manifest.json,code:runye-ai-plan.js,code:runye-nav.js | A:智能规划导航适配器 | S:弹窗前保存工程并保留查询参数与一次性锚点，避免主窗口地块状态丢失
+manifest.json[FC6T]: F:声明智能规划插件入口、导航位置、弹窗模式和主模块配置 | R:code:plugins/ai-plan/main.js,code:runye-nav.js | A:智能规划插件配置 | S:mode为popup，href保留smart查询和页面锚点
 
 ===C:/Users/AHS/runye-irrigation/plugins/archive/===
 main.js[AU7M]: F:实现项目档案保存、检索、恢复和删除面板 | R:code:plugins/archive/manifest.json,code:core/data-service.js | A:- | S:云端存储优先且明确提示本地降级；恢复通过 ctx.data.applyProject 而不直接写主程序数据
@@ -267,7 +281,7 @@ manifest.json[FC5T]: F:声明项目档案插件入口、导航顺序和读写图
 style.css[LU5S]: F:定义项目档案浮动面板与表单样式 | R:code:plugins/archive/main.js | A:- | S:组件类名统一使用 archive- 前缀以隔离主站与其他插件样式
 
 ===C:/Users/AHS/runye-irrigation/plugins/bom/===
-main.js[AU7M]: F:通过Core readBom展示材料汇总、估价、CSV导出和档案保存，并对BOM高级权益进行校验与状态提示 | R:code:plugins/bom/manifest.json,code:runye-material-audit.js,code:core/data-service.js,code:runye-entitle.js | A:BOM材料清单插件 | S:权益未同步时受限操作停止并提示重试；插件卸载时解除权益监听
+main.js[AU7M]: F:通过Core读取材料汇总，提供估价、CSV导出和档案保存 | R:code:plugins/bom/manifest.json,code:runye-material-audit.js,code:core/data-service.js | A:BOM材料清单插件 | S:材料计量由Core委托既有审计模块；插件卸载时解除权益监听
 manifest.json[FC5T]: F:声明材料清单插件入口及读取图纸、BOM和项目档案的权限 | R:code:plugins/bom/main.js,code:core/loader.js | A:- | S:权限表是插件可调用宿主数据接口的边界
 style.css[LU4S]: F:为BOM插件提供清单表格、筛选栏、工具栏及导出状态的样式 | R:code:plugins/bom/main.js,code:PLUGIN_DEV.md | A:BOM清单界面样式 | S:样式选择器以bom-前缀限定插件界面，避免覆盖宿主页面
 
@@ -282,28 +296,28 @@ manifest.json[FC5T]: F:声明案例库插件入口及项目档案读取、报告
 style.css[LU5S]: F:定义案例检索条件、匹配结果和报告操作的界面样式 | R:code:plugins/case-lib/main.js | A:案例库样式 | S:case-前缀限定插件样式作用域
 
 ===C:/Users/AHS/runye-irrigation/plugins/contour-dxf/===
-main.js[IE7L]: F:解析DXF等高线和高程标注，筛选有效Z值并将高程点写入地形状态 | R:code:plugins/contour-dxf/manifest.json,code:TASK_contour-dxf_20261012.md,code:runye-terrain.js,code:terrain/terrain-core.js | A:DXF等高线高程导入插件 | S:无Z或全零高程实体不产点、不补零；仅提取等高线高程点，不构建DWG或TIN；地形核心按需动态加载并复用既有状态接口
-manifest.json[FC6T]: F:声明DXF等高线插件入口及文件、地形读取写入和会员能力配置 | R:code:plugins/contour-dxf/main.js,code:TASK_contour-dxf_20261012.md | A:插件Manifest | S:权限与会员能力声明约束插件入口可用能力
+main.js[IE7L]: F:解析DXF等高线和高程标注，筛选有效Z值并将高程点写入地形状态 | R:code:plugins/contour-dxf/manifest.json,code:runye-terrain.js,code:terrain/terrain-core.js | A:DXF等高线高程导入插件 | S:无Z或全零高程实体不产点、不补零；地形核心按需动态加载
+manifest.json[FC6T]: F:声明DXF等高线插件入口及文件、地形读写能力配置 | R:code:plugins/contour-dxf/main.js | A:等高线插件配置 | S:能力声明约束插件可调用的文件和地形接口
 style.css[LU5S]: F:定义DXF等高线导入面板、解析状态和高程点结果的样式 | R:code:plugins/contour-dxf/main.js | A:等高线插件样式 | S:样式以插件专属前缀限定作用范围
 
 ===C:/Users/AHS/runye-irrigation/plugins/filter-system/===
-main.js[EU5S]: F:将过滤系统入口注册到插件导航并通过宿主分区跳转API定位原页面 | R:code:plugins/filter-system/manifest.json,code:runye-nav.js | A:过滤系统导航适配器 | S:只迁移顶层入口；导航重渲染时抑制重复注册，权益同步期间由导航壳阻止动作
-manifest.json[FC4T]: F:声明过滤系统导航插件入口、资源与宿主导航能力 | R:code:plugins/filter-system/main.js,code:PLUGIN_DEV.md | A:插件Manifest | S:入口位置需在更多菜单之前注册以保持原顶层导航次序
+main.js[EU7S]: F:接管过滤系统导航入口并适配插件权益检查，复用主页面过滤系统区域 | R:code:plugins/filter-system/manifest.json,code:runye-nav.js,code:mod/inline-18.js | A:过滤系统插件入口 | S:保留原功能区与导航切换链，插件负责入口适配
+manifest.json[FC6T]: F:声明过滤系统插件入口、导航与能力配置 | R:code:plugins/filter-system/main.js,code:plugins.json | A:过滤系统插件配置 | S:-
 
 ===C:/Users/AHS/runye-irrigation/plugins/hello-world/===
 main.js[EU2T]: F:挂载示例插件界面并注册用于验证插件加载的导航入口 | R:code:plugins/hello-world/manifest.json | A:示例插件入口 | S:该插件用于协议冒烟验证，不承载灌溉业务
 manifest.json[FC2T]: F:声明hello-world示例插件的标识、入口和资源 | R:code:plugins/hello-world/main.js | A:示例插件Manifest | S:仅用于插件装载示例
 
 ===C:/Users/AHS/runye-irrigation/plugins/hydraulics/===
-main.js[IE7M]: F:接管主页面水力校核导航并装配、校验共享水力计算内核 | R:code:plugins/hydraulics/manifest.json,code:runye-hydraulics-core.js,code:hydraulic-calc/hc-core.js,code:hydraulic-calc/design-core.js,code:index.html | A:水力计算插件宿主 | S:内核必须按hc-core、design-core、hydraulics-core顺序串行加载；并发调用共享Promise，既有主页面内核保持幂等
+main.js[IU7M]: F:提供水力校核导航、权益适配及公共水力计算接口 | R:code:plugins/hydraulics/manifest.json,code:runye-nav.js,code:hydraulic-calc/hc-core.js | A:水力校核插件 | S:水力校核仍在主页面功能区运行，插件复用既有计算入口
 manifest.json[FE5T]: F:声明水力校核插件入口、导航权限、主页面锚点和核心加载配置 | R:code:plugins/hydraulics/main.js,code:index.html,code:runye-hydraulics-page.js | A:水力插件配置 | S:默认导航指向主页面#hydraulicsSection；水力校核入口并入主页面，旧独立页面已移除
 
 ===C:/Users/AHS/runye-irrigation/plugins/material-list/===
-main.js[EU5S]: F:把材料清单原页面区块注册为宿主插件导航入口 | R:code:plugins/material-list/manifest.json,code:runye-nav.js,code:mod/inline-18.js | A:材料清单导航适配器 | S:只迁移导航入口，业务区块保持原实现；权益层重渲染时抑制旧项以避免双入口
-manifest.json[FC4T]: F:声明材料清单导航插件入口及宿主导航能力 | R:code:plugins/material-list/main.js,code:PLUGIN_DEV.md | A:插件Manifest | S:注册目标为现有detailsSection页面区块
+main.js[EU7S]: F:适配材料清单顶级导航，复用主页面材料清单与权益入口 | R:code:plugins/material-list/manifest.json,code:runye-nav.js,code:mod/material-table.js | A:材料清单导航插件 | S:保留原区域渲染和切区生命周期
+manifest.json[FC6T]: F:声明材料清单插件版本、入口、导航和能力 | R:code:plugins/material-list/main.js,code:plugins.json | A:材料清单插件配置 | S:-
 
 ===C:/Users/AHS/runye-irrigation/plugins/pipe-assemble/===
-main.js[EU6M]: F:将管路拼装页面入口接入更多菜单插件导航并保留原跳转 | R:code:plugins/pipe-assemble/manifest.json,code:runye-nav.js,code:runye-entitle.js | A:管路拼装导航适配器 | S:入口属于.fn-more-panel而非顶栏；pro-others门控保留允许、拒绝、同步中语义
+main.js[EU7M]: F:接管更多菜单中的管路拼装入口并打开原独立页面 | R:code:plugins/pipe-assemble/manifest.json,code:runye-nav.js,code:管路接驳拼装.html | A:管路拼装导航适配 | S:入口须回填原菜单容器与位置
 manifest.json[FC4T]: F:声明管网装配入口插件的资源、导航位置和跳转配置 | R:code:plugins/pipe-assemble/main.js,code:PLUGIN_DEV.md | A:插件Manifest | S:入口保持在更多菜单内并链接现有装配功能
 
 ===C:/Users/AHS/runye-irrigation/plugins/pipe-optim/===
@@ -311,12 +325,12 @@ main.js[IE6S]: F:将管道优化旧功能接入插件壳，转发优化导出事
 manifest.json[FC4T]: F:声明管道优化适配器的导航、图表读取与事件发送能力 | R:code:plugins/pipe-optim/main.js,code:PLUGIN_DEV.md | A:插件Manifest | S:插件壳通过声明权限接入宿主已有优化业务
 
 ===C:/Users/AHS/runye-irrigation/plugins/sprinkler/===
-main.js[IE7M]: F:按需加载地形计算核心、暴露喷灌估算API并只读展示保存的喷灌成果 | R:code:plugins/sprinkler/manifest.json,code:terrain/terrain-core.js,code:terrain/terrain-ui.js,code:core/sprinkler-bridge-store.js | A:喷灌成果插件适配器 | S:结果存储键取自manifest配置且默认为runyeSprinklerResult；本插件只读展示成果，不写回主程序数据
+main.js[IA7M]: F:按需加载地形内核，提供喷灌设计成果的插件宿主和公共接口 | R:code:terrain/terrain-core.js,code:runye-terrain.js,code:plugins/sprinkler/manifest.json | A:喷灌成果宿主 | S:主页面未预载地形内核，须按需加载并等待就绪
 manifest.json[FC4T]: F:声明喷灌设计插件入口、地形数据能力及结果工作流资源 | R:code:plugins/sprinkler/main.js,code:TASK_sprinkler-pipeline_20261012.md | A:插件Manifest | S:喷灌工作流与地形数据接口按插件声明绑定
 
 ===C:/Users/AHS/runye-irrigation/plugins/sys-view/===
-main.js[EU5S]: F:将系统图导航动作接入插件导航并呈现权益锁定或同步等待状态 | R:code:plugins/sys-view/manifest.json,code:runye-nav.js,code:mod/inline-05.js,code:runye-entitle.js | A:系统图导航适配器 | S:导出门控使用drawing-export权益；权益同步中只提示等待，不执行宿主动作
-manifest.json[FC4T]: F:声明系统图导航插件入口和绘图导出会员能力 | R:code:plugins/sys-view/main.js,code:PLUGIN_DEV.md | A:插件Manifest | S:会员能力标识为drawing-export
+main.js[EU7S]: F:接管系统图动作按钮并调用已有系统图生成入口 | R:code:plugins/sys-view/manifest.json,code:runye-nav.js,code:mod/inline-05.js | A:系统图导航适配 | S:系统图是导航动作，沿用原动作分发
+manifest.json[FC6T]: F:声明系统图插件入口和导航动作能力 | R:code:plugins/sys-view/main.js,code:plugins.json | A:系统图插件配置 | S:-
 
 ===C:/Users/AHS/runye-irrigation/pwa/===
 offline.html[EU3T]: F:展示应用离线时的说明并提供返回在线地图预览页的链接 | R:code:sw.js,code:runye-mobile-map-preview.html | A:PWA离线提示页 | S:离线页本身不缓存在线底图和搜索服务
@@ -353,18 +367,31 @@ route_c_migration_v5_rls_tighten.sql[IS7T]: F:撤销浏览器角色对会员与�
 route_c_migration_v6_member_stats.sql[PI6T]: F:为会员表补充注册与最近活跃时间、回填历史记录并建立统计索引 | R:code:sql/route_c_migration_v1.sql,code:cloudfn/ryEntitle-v2/index.js,code:plugin-admin.html | A:会员统计数据库迁移 | S:回填以updated_at近似注册时间、activated_at近似初始活跃；脚本可重复运行且不改RLS
 
 ===C:/Users/AHS/runye-irrigation/terrain/===
-index.html[AU7M]: F:装配独立地形页的边界与高程导入、分析、喷灌布局和跨页回传控件 | R:code:terrain/terrain-core.js,code:terrain/terrain-ui.js,code:terrain/terrain.css,code:terrain/terrain-main.css,code:runye-nav.js,code:runye-terrain.js,code:core/terrain-bridge-store.js | A:地形模块入口 | S:嵌入时隐藏重复导航；预览模式不回传，工程模式才回传；DSM栅格仅标记preview_only
-terrain-core.js[DB9L]: F:提供地形边界与坐标校验、面积、高程点处理、坡度场和等高线计算及状态读写纯逻辑 | R:code:terrain/terrain-ui.js,code:runye-terrain.js,code:hydraulic-calc/hc-core.js | A:地形计算核心 | S:经纬度度值不用于面积；RTK无效数据不伪造结果；DSM只供预览；持久化高程点超5000会抽样
-terrain-ui.js[AU9L]: F:实现地形导入校验、面积显示、高程数据源、预览/工程模式切换及主页回传 | R:code:terrain/index.html,code:terrain/terrain-core.js,code:runye-terrain.js,code:runye-map-measure.html,code:core/terrain-bridge-store.js | A:地形交互层 | S:预览模式可导入计算但不回传工程；只有工程模式写主页地块桥；DSM栅格标记preview_only，不作工程高程
-terrain.css[LU7S]: F:定义独立地形页面布局、侧栏、参数结果卡片、喷灌图层和高程等值线样式 | R:code:terrain/index.html,code:terrain/terrain-ui.js | A:地形页面样式 | S:选择器限定在terrain页面，不影响主页
+index.html[EU8L]: F:装配地形模块独立页面、地块与高程输入、山地编辑工具及结果面板 | R:code:terrain/terrain-core.js,code:terrain/terrain-ui.js,code:terrain/terrain.css,code:terrain/mountain-zone-geometry.js,code:terrain/mountain-fittings.js,code:core/mountain-plan-contract.js | A:地形工作区页面 | S:经典脚本按依赖顺序加载，山地工具及管件计算需先装配对应模块
+terrain-core.js[DB9L]: F:提供地形坐标边界、面积、高程点与坡度场计算，管理状态及山地园区重建 | R:code:terrain/terrain-ui.js,code:runye-terrain.js,code:hydraulic-calc/hc-core.js | A:地形计算核心 | S:重建园区只保留管材流速等通用偏好，清水源高程压头、旧分区管损映射及分组上限，灌溉确认重置；草稿按地块隔离并比较修订；经纬度度值不算面积，无效RTK不补零，DSM只供预览
+terrain-ui.js[AU9L]: F:管理山地绘图、需求和高程输入，协调待保存提示、水力校核、泵效率存档与回传 | R:code:terrain/terrain-core.js,code:terrain/mountain-zone-geometry.js,code:terrain/mountain-flow-demand.js,code:terrain/mountain-network-draft.js,code:terrain/mountain-network-hydraulics.js,code:core/mountain-plan-contract.js | A:山地规划交互层 | S:输入有改动时旧结果禁选泵及工程输出；未保存分区流量先保存再校核；效率保存走修订事务并重新计算，不给旧结果换修订；步骤切换保留输入，明确恢复才重建；插值不标实测；保存冲突回滚
+terrain.css[LU7L]: F:定义地形页面布局、侧栏、山地工具栏、画布与参数结果和高程图层样式 | R:code:terrain/index.html,code:terrain/terrain-ui.js,code:mod/ry-panel.css | A:地形页面样式 | S:选择器限定在地形页面，侧栏和工具栏需与主程序视觉规范协调
+mountain-basemap.js[DB9L]: F:提供山地坐标转换、底图校准、工程帧验证、场地边界与要素校验及状态序列化 | R:code:terrain/mountain-zone-geometry.js,code:terrain/terrain-ui.js,code:core/mountain-plan-assembly.js | A:山地底图与坐标内核 | S:契约坐标为东、北米序，权威轴序需显式转换；无校准证据或残差超限不得工程使用
+mountain-drawing-api.md[SC6T]: F:说明山地出图适配器输入输出、图层、标注及SVG与DXF约束 | R:code:terrain/mountain-drawing.js,code:core/mountain-plan-contract.js | A:山地出图接口说明 | S:结构校验不证明几何有效；缺同版水力证据只能输出示意图
+mountain-drawing.js[DB7L]: F:将山地方案与同版水力结果映射为分层图面，生成SVG、打印HTML和DXF | R:code:core/mountain-plan-contract.js,code:terrain/mountain-network-hydraulics.js,code:terrain/mountain-drawing-api.md | A:山地图面适配器 | S:缺水力行或面积不匹配时降为示意图；底图无定位资产时不猜测位置
+mountain-flow-demand.js[DB8S]: F:按分区灌溉参数或地块内真实末端需求计算流量和轮灌工况，并维护分区参数继承 | R:code:terrain/mountain-zone-geometry.js,code:terrain/terrain-ui.js,code:terrain/mountain-network-flow.js | A:山地需求流量计算 | S:末端方式必须有地块且需求已确认，相同组同时运行，空组独立轮灌；实际喷头数切分后重确认，设计流量取最大工况
+mountain-head-loss.js[DB8S]: F:复用共享管长算法累计路径损失、高差与中途高点需求，试算供水压头 | R:code:hydraulic-calc/hc-core.js,code:terrain/mountain-network-flow.js,code:terrain/mountain-network-draft.js,code:terrain/mountain-pipe-sizing.js | A:山地管损与压头试算 | S:两端实测高程齐全按均匀坡度斜长，否则明确平面假设；管件归属待复核不试算；逐末端压力优先，沿路待复核高程阻断；局损预留不等同完整校核
+mountain-network-draft.js[DB8L]: F:维护管路节点、需求接入与高程证据，提供管长估算、坡段插值及安全拆分 | R:code:terrain/mountain-network-flow.js,code:terrain/mountain-zone-geometry.js,code:terrain/terrain-ui.js,code:core/mountain-plan-contract.js | A:山地管网草稿编辑 | S:T接按原坡段弧长插值接点，记录非实测来源及端点依据，依据变化递归标待复核；拆管件暂存原段，新段不复制，两段需确认；未启用需求同样防破坏；不改原草稿
+mountain-network-flow.js[DB8S]: F:从水源沿节点拓扑汇总分区或真实支管末端需求，计算逐轮灌工况流量与管段峰值 | R:code:terrain/mountain-flow-demand.js,code:terrain/mountain-network-draft.js,code:terrain/mountain-network-hydraulics.js | A:山地管网流量汇总 | S:仅节点身份建立连接，线段交叉不自动接通；按flowMode选择需求来源，两种方式不重复累计
+mountain-network-hydraulics-api.md[SB7T]: F:说明山地水力输入输出、连接模型、流量上限、坡段插值与已知高点检查范围 | R:code:terrain/mountain-network-hydraulics.js,code:terrain/mountain-network-flow.js,code:terrain/mountain-network-draft.js | A:山地水力接口说明 | S:结果须匹配修订；插值不等于实测，依据改变须复核；端点斜长及已知高点不证明完整地形已测；缺项或超限不认定校核
+mountain-network-hydraulics.js[DB8L]: F:逐工况校验网络与流量上限，计算共享坡段管损、带高程来源的高点余压及补充扬程 | R:code:terrain/mountain-flow-demand.js,code:terrain/mountain-network-draft.js,code:terrain/mountain-pipe-sizing.js,code:hydraulic-calc/hc-core.js,code:core/mountain-plan-assembly.js | A:山地水力分析 | S:管件归属待确认阻断；管长与试算共用，未知坡度保留平面假设；高点保留插值或实测来源，待复核高程阻断；超流量上限阻断；各工况同径，补充扬程非负
+mountain-pipe-sizing.js[DB8T]: F:复用共享水力核心按峰值流量及方案管径系列、SDR和流速限制选择实际管径与内径 | R:code:hydraulic-calc/hc-core.js,code:hydraulic-calc/design-core.js,code:terrain/mountain-network-hydraulics.js | A:山地统一选径 | S:初选与校核共用selectSegment；手动口径须有理由且满足峰值流速；零流量段不选管，旧双参数调用保留默认系列
+mountain-zone-geometry.js[DB8L]: F:提供山地不规则分区切割、合并、边界校验、共享边吸附和锁区几何操作 | R:code:terrain/mountain-basemap.js,code:terrain/terrain-ui.js,code:terrain/mountain-flow-demand.js | A:山地分区几何内核 | S:纯几何操作不写存储；切割须检查有效面、面积守恒及重叠，锁定区保持不变
+plugins.json[FC6T]: F:声明地形页面插件目录及服务端点 | R:code:plugins.json,code:terrain/index.html | A:地形插件清单 | S:插件路径相对地形页面解析
+mountain-fittings.js[KB6T]: F:提供山地管段管件目录、清单解析与格式化，并按管件数量和阻力系数计算局部水头损失 | R:code:terrain/mountain-network-hydraulics.js,code:terrain/terrain-ui.js | A:山地管件局部损失计算 | S:目录系数仅供初算，需按实际管件核实；局损使用选径所得流速，非法清单或流速返回错误
 
 ===C:/Users/AHS/runye-irrigation/tl-workspace/===
 tl-auto-edits.js[DB8L]: F:管理二级生成管线在三级工作区的长度、配件、平移与隐藏编辑覆盖 | R:code:index.html,code:tl-workspace/tl-workspace.js,code:runye-undo.js | A:自动管线编辑层 | S:管径覆盖仅显示，不进水力计算、材料清单或存档；几何签名不匹配时清空旧编辑状态
 tl-edit-pipes.js[DB8S]: F:维护三级工作区与轴测图共用的手工主管、支管折线及配件编辑状态 | R:code:index.html,code:tl-workspace/tl-workspace.js,code:三级系统图.html | A:手工管线状态层 | S:状态绑定tlDiagramData几何签名；不写回生成几何、不参与水力计算或材料清单；恢复快照先完整校验管线与配件，拒绝时不部分替换运行态
-tl-nodes.js[DB8L]: F:维护三级管线节点、同管连接关系和管件选择并汇总工程量 | R:code:index.html,code:tl-workspace/tl-edit-pipes.js,code:tl-workspace/tl-workspace.js,code:三级系统图.html | A:三级管线节点与管件层 | S:节点按管段ID及沿线位置绑定；几何签名不符不恢复；图示符号不代表真实尺寸
-tl-path-measure.js[KB8L]: F:将总管和主管按接入点及管件分段供选择，并计算所选路径的流量与水头损失 | R:code:index.html,code:hydraulic-calc/pipe-path-loss.js,code:tl-workspace/tl-auto-edits.js,code:tl-workspace/tl-nodes.js | A:三级管路路径校核工具 | S:分段视图只读，不改生成几何；结果依赖当前隐藏状态、管径与编辑分段
-tl-workspace.css[LU6S]: F:定义三级管线工作区画布、工具栏、节点和交互组件样式 | R:code:tl-workspace/tl-workspace.js,code:index.html,code:三级系统图.html | A:三级工作区样式 | S:选择器使用tl-ws前缀以隔离既有.pp样式级联
-tl-workspace.js[AU9L]: F:从三级管网几何渲染可编辑SVG，承载自动和手工管线、节点、图层状态及共享底图相机交互 | R:code:index.html,code:tl-workspace/tl-edit-pipes.js,code:tl-workspace/tl-auto-edits.js,code:tl-workspace/tl-nodes.js,code:tl-workspace/tl-path-measure.js,code:mod/plot-editor.js,code:mod/inline-18.js,code:core/drawing-design-level3-adapter.js | A:三级管线工作区 | S:最终平面几何只读且相机不写设计模型；划线落到另一节点才连线，空白拖动超过3px移动起点节点；克隆地块填充与轮廓只隐藏不删除以供导出
+tl-nodes.js[DB8L]: F:维护三级管线节点、连接关系、管件选择并汇总工程量 | R:code:tl-workspace/tl-edit-pipes.js,code:tl-workspace/tl-workspace.js,code:mod/inline-24.js | A:三级管线节点与管件层 | S:节点按管段ID及沿线位置绑定，几何签名不符不恢复；符号不代表真实尺寸
+tl-path-measure.js[KB8L]: F:将总管和主管按接入点及管件分段供选择，提供路径流量与水头损失计算支持 | R:code:hydraulic-calc/pipe-path-loss.js,code:tl-workspace/tl-auto-edits.js,code:tl-workspace/tl-nodes.js | A:三级管路分段校核 | S:分段视图只读，不改生成几何；独立手工路径测算交互已移除
+tl-workspace.css[LU6S]: F:定义三级管线工作区画布、工具栏、节点和交互组件样式 | R:code:tl-workspace/tl-workspace.js,code:index.html | A:三级工作区样式 | S:选择器使用tl-ws前缀隔离既有样式
+tl-workspace.js[AU9L]: F:从三级管网几何渲染可编辑SVG，承载自动与手工管线、节点、图层和共享底图相机 | R:code:tl-workspace/tl-edit-pipes.js,code:tl-workspace/tl-auto-edits.js,code:tl-workspace/tl-nodes.js,code:tl-workspace/tl-path-measure.js,code:mod/plot-editor.js,code:core/drawing-design-level3-adapter.js | A:三级管线工作区 | S:最终平面几何只读，相机不写设计模型；隐藏克隆地块图层时保留导出几何
 
 ===C:/Users/AHS/runye-irrigation/docs/===
 architecture.md[SQ7S]: F:约定润野灌溉的目标分层、模块接口、数据与计算契约及渐进迁移流程，并记录经源码核对的当前结构与数据流 | R:code:index.html,code:core/bootstrap.js,code:core/data-service.js,code:core/loader.js,code:plugins.json,code:scripts/check.cjs,code:sw.js,code:.github/workflows/ci.yml | A:架构与协作约定 | S:五层是目标职责模型而非当前目录或实现事实；主页面仍以经典脚本和全局状态为主，加载顺序与Service Worker CORE须同步
@@ -373,13 +400,13 @@ architecture.md[SQ7S]: F:约定润野灌溉的目标分层、模块接口、数�
 check.cjs[XQ8T]: F:依次执行仓库脚本语法、ESLint、静态契约、Node单测和绘图拼接检查 | R:code:ci_check_static.cjs,code:tests,code:tests/plot_merge.smoke.cjs,code:.github/workflows/ci.yml,code:scripts/lint.cjs | A:本地与CI工程检查入口 | S:脚本集合由Git已跟踪及未忽略文件枚举；阶段失败即停，绘图smoke须在Git可见集合中才会运行
 refresh-cad-twin-css.cjs[XV7M]: F:从主页选择器安全生成CAD侧栏孪生规则并支持预览与受保护写入 | R:code:index.html,code:mod/ry-cad-toolbar.js,code:scripts/check_panel_drift.cjs | A:CAD镜像样式工具 | S:默认只预览；应用须给出预览SHA-256且页面摘要变化时拒绝写入
 check_panel_drift.cjs[XQ6M]: F:核对主页样式与CAD工具侧栏迁移后双份选择器规则是否发生漂移 | R:code:index.html,code:mod/style-01.css,code:mod/ry-cad-toolbar.js,code:scripts/panel-drift-baseline.json | A:面板样式漂移门禁 | S:默认只检查；仅显式--update才重写漂移基线，且有意差异须登记原因
-equivalence-compare.cjs[TQ6T]: F:比较基线与当前页面采样证据并以负向对照验证差异检测能力 | R:code:scripts/simplify-equivalence.cjs,code:scripts/gate.cjs | A:等价性证据比较器 | S:基线或当前证据缺失时失败；比较器测试只改内存快照副本
+equivalence-compare.cjs[TQ7T]: F:比较基线与当前页面的场景快照并报告差异 | R:code:scripts/simplify-equivalence.cjs | A:等价性比较 | S:缺失证据不能判通过
 gate.cjs[XQ7M]: F:汇总核心、浏览器与仓库专项门禁并支持过滤、严格跳过判定及JSON报告 | R:code:scripts/check.cjs,code:scripts/simplify-equivalence.cjs,code:project-planning/验收记录/n02-three-entry.cjs | A:本地验收门禁聚合器 | S:check.cjs仍是权威CI核心门禁；普通模式记录SKIPPED，--strict将跳过项判为失败
 irrigation-design.sample.json[FC4T]: F:提供灌溉参数化设计脚本的默认示例输入 | R:code:scripts/runye-irrigation-design.cjs | A:设计脚本样例配置 | S:项目面积字段projectMu的值为50000亩，不能误当作平方米
-nav-compact-acceptance.cjs[TQ7L]: F:用Playwright浏览器验收导航紧凑高度、首项文案和关联布局契约 | R:code:runye-nav.js,code:index.html,code:runye-nav.css | A:导航紧凑回归验收 | S:独立浏览器失败或环境缺失作为验收失败；跳过不能算通过
+nav-compact-acceptance.cjs[TQ7L]: F:验证顶部导航紧凑高度、首项名称和布局行为 | R:code:runye-nav.css,code:runye-nav.js,code:index.html | A:导航验收脚本 | S:浏览器尺寸和实际渲染共同参与判定
 panel-drift-baseline.json[XQ4T]: F:登记CAD侧栏双副本样式中有意不同步的选择器属性及原因 | R:code:scripts/check_panel_drift.cjs,code:index.html,code:mod/style-01.css | A:面板漂移例外基线 | S:登记差异是窄栏适配等有意例外，不表示同键规则已同步
 runye-irrigation-design.cjs[KB7S]: F:按面积、种植密度、轮灌区和供水参数计算泵组选型、管网管径、布局覆盖与材料量 | R:code:hydraulic-calc/hc-core.js,code:hydraulic-calc/design-core.js,code:scripts/irrigation-design.sample.json | A:灌溉参数化设计脚本 | S:复用站内Hazen-Williams、流速、内径、扬程和标准电机档口径
-simplify-equivalence.cjs[TQ8L]: F:用浏览器采集计算、输出和视觉快照并与基线比较以守护主页保守式简化 | R:code:index.html,code:scripts/equivalence-compare.cjs,code:scripts/gate.cjs | A:主页等价性验收工具 | S:采集候选须用新文件且拒绝覆盖既有基线；报告写入OUT目录，通过只证明采样范围一致
+simplify-equivalence.cjs[TQ7L]: F:采集基线与当前页面的计算、结构和交互证据，运行保守简化等价性检查 | R:code:scripts/equivalence-compare.cjs,code:index.html | A:页面等价性验收 | S:通过仅覆盖采样场景，缺证据时不得判等价
 gen-eslint-globals.cjs[XQ5T]: F:从仓库已跟踪脚本提取window、globalThis和self顶层导出并生成ESLint全局白名单 | R:code:eslint.globals.json,code:eslint.config.js | A:全局符号清单生成器 | S:仅扫描Git已跟踪JS类文件且排除功能归档和第三方vendor；生成文件不可手工维护
 lint.cjs[XQ7T]: F:以Git可见的JS类文件集运行ESLint，并把忽略警告和非零警告纳入门禁 | R:code:eslint.config.js,code:package.json,code:scripts/check.cjs | A:ESLint本地门禁包装器 | S:含已跟踪及未忽略未跟踪文件，排除归档、vendor和磁盘缺失项；无ESLint依赖时明确失败提示npm安装
 
@@ -388,7 +415,7 @@ README.md[SR5T]: F:记录二级简图入口暂停状态、实现所在位置及�
 
 ===C:/Users/AHS/runye-irrigation/ui-style-reference/===
 README.md[SU5T]: F:说明界面样式档案目录的用途、组件命名、文件组织和后续登记方式 | R:code:ui-style-reference/地块分区参数面板.md,code:ui-style-reference/地块分区参数面板.svg,code:ui-style-reference/地块分区参数面板.png | A:UI样式资料目录说明 | S:-
-地块分区参数面板.md[SU6T]: F:记录分区参数面板的尺寸、宿主布局、CAD样式镜像与多地块浮层交互基准，供调整样式时定位真实实现 | R:code:index.html,code:mod/ry-panel.css,code:mod/style-01.css,code:mod/inline-18.js,code:mod/plot-editor.js,code:tl-workspace/tl-workspace.js,code:ci_check_static.cjs,code:tests/plot_transfer.test.cjs | A:分区参数面板及共用绘图区视觉基准 | S:源码和Node回归不能证明目标浏览器中的视觉对齐；共享画布的缩放平移、工具切换与浮层须经目标视口实测后才可标记验收
+地块分区参数面板.md[SU6T]: F:记录分区参数面板尺寸、宿主布局、CAD样式和多地块浮层交互基准 | R:code:index.html,code:mod/ry-panel.css,code:mod/style-01.css,code:mod/inline-18.js,code:mod/plot-editor.js | A:分区参数面板视觉基准 | S:源码回归不能证明浏览器视觉对齐，目标视口须实测
 地块分区参数面板.svg[SU5T]: F:以可缩放矢量图展示地块分区参数面板的宽度、行高、输入框和滚动布局 | R:code:ui-style-reference/地块分区参数面板.md | A:UI尺寸示意图 | S:图为结构示意，不按屏幕物理像素比例绘制
 
 ===C:/Users/AHS/runye-irrigation/digital-agriculture/decision-engine/===
@@ -479,10 +506,10 @@ manifest.json[FV2T]: F:记录旧iframe导航脚本的原始路径、归档路径
 inline-31.js[AU4S]: F:懒加载独立页面iframe并协调页面切换、导航高亮、移动端限制和会员门控 | R:code:feature-archive/旧iframe导航壳/README.md,code:feature-archive/旧iframe导航壳/manifest.json | A:归档iframe页面壳 | S:当前宿主已无目标容器且不加载此脚本；恢复不能只加回脚本标签
 
 ===C:/Users/AHS/runye-irrigation/plot-cloud/===
-admin.html[EU6M]: F:提供地块云管理后台的短信登录、地块及设计查看、状态备注维护和GeoJSON下载 | R:code:plot-cloud/index.html,code:plot-cloud/design.html,code:cloudfn/claim_plot_admin/index.js,code:cloudfn/ryEntitle-v2/index.js | A:地块云管理界面 | S:管理员身份由claim_plot_admin服务端校验；修改还受数据库管理员RLS策略约束
-design.html[EU5S]: F:通过短信验证将查询参数中的地块设计载荷提交到地块云设计记录 | R:code:plot-cloud/admin.html,code:plot-cloud/index.html | A:地块设计云提交页 | S:提交载荷来自plotid与序列化design查询参数；写入前需要用户完成短信OTP验证
-index.html[EU5S]: F:提供地块云短信登录、地块提交及用户地块列表入口 | R:code:plot-cloud/design.html,code:plot-cloud/admin.html,code:cloudfn/claim_plot_admin/index.js | A:地块云用户入口 | S:提交字段和环数据由查询参数载入；短信OTP建立会话后才允许提交
-stats.html[EU6M]: F:提供地块云管理员统计面板并汇总地块与设计记录 | R:code:plot-cloud/admin.html,code:plot-cloud/index.html,code:plot-cloud/design.html,code:cloudfn/claim_plot_admin/index.js | A:地块云统计界面 | S:管理员身份由claim_plot_admin服务端校验；统计为客户端聚合且每类记录查询上限为1000
+admin.html[EU6M]: F:提供地块云管理后台的短信登录、地块及设计查看、状态备注维护和GeoJSON下载 | R:code:plot-cloud/index.html,code:plot-cloud/design.html,code:cloudfn/claim_plot_admin/index.js | A:地块云管理界面 | S:管理员身份由服务端校验，修改受数据库管理员策略约束
+design.html[EU5S]: F:通过短信验证将查询参数中的地块设计载荷提交到地块云设计记录 | R:code:plot-cloud/admin.html,code:plot-cloud/index.html | A:地块设计云提交页 | S:提交载荷来自查询参数；写入前需要用户完成短信OTP验证
+index.html[EU5M]: F:提供地块云短信登录、地块提交及用户地块列表入口 | R:code:plot-cloud/design.html,code:plot-cloud/admin.html,code:cloudfn/claim_plot_admin/index.js | A:地块云用户入口 | S:提交字段和环数据由查询参数载入；短信OTP建立会话后才允许提交
+stats.html[EU6M]: F:提供地块云管理员统计面板并汇总地块与设计记录 | R:code:plot-cloud/admin.html,code:plot-cloud/index.html,code:plot-cloud/design.html,code:cloudfn/claim_plot_admin/index.js | A:地块云统计界面 | S:管理员身份由服务端校验；统计在客户端聚合且每类记录查询上限为1000
 
 ===C:/Users/AHS/runye-irrigation/project-planning/历史记录/===
 项目定位与任务清单_2026-10-19_重排前.md[SS7L]: F:记录截至2026-10-19的项目定位、工作区候选分组、验收边界与历史进度 | R:code:project-planning/统一绘图设计模型迁移契约.md,code:AGENTS.md | A:项目历史记录 | S:HEAD、工作区状态及验收结果均为记录时点快照，不能代替当前Git或运行状态
@@ -502,6 +529,22 @@ stats.html[EU6M]: F:提供地块云管理员统计面板并汇总地块与设计
 权威切换批次BC验收记录_2026-11-02.md[TQ7S]: F:记录组撤销规范权威验收和单地块旧格式恢复边界的探针结果及限制 | R:code:mod/inline-12.js,code:mod/inline-29.js,code:mod/plot-editor.js,code:runye-undo.js,code:project-planning/权威切换分批实施规划_2026-11-02.md | A:权威切换B/C验收记录 | S:组撤销11项通过；旧档损坏拒绝路径通过，但合成环境未证明纯旧档恢复，需真实浏览器补验
 权威切换批次D验收记录_2026-11-02.md[TQ7S]: F:记录绘图迁移系统验收中图纸、材料、水力、DXF、canonical健康、CAS反馈与修订单调结果 | R:code:project-planning/权威切换批次BC验收记录_2026-11-02.md,code:mod/inline-09.js,code:mod/inline-12.js,code:runye-dxf.js,code:runye-material-audit.js,code:runye-hydraulics-core.js | A:迁移系统验收记录 | S:DXF平面SVG不含segTrunk是既定语义，地图总管单独导出；纯旧档往返仍待真机验证
 自动管路入口删除_独立复核报告_20261102.md[TQ7S]: F:独立复核自动管路入口移除的代码差异、调用链、回归门禁、发布核验与遗留风险 | R:code:index.html,code:mod/plot-editor.js,code:mod/style-01.css,code:project-planning/验收记录/shared-canvas-browser.cjs | A:自动管路入口移除复核 | S:历史shared-canvas探针仍调用已删除的ppAutoPipe按钮，重跑前需改探针；报告的发布状态对应记录时点
+M04-M05_水力数据与地图动画卡片一致性独立复核_2026-11-13.md[SG7M]: F:记录流量、扬程、管径和图纸同版性及发布后动画卡片一致性的源码复核 | R:code:mod/inline-09.js,code:mod/map-flow-demo.js,code:runye-map-partition.js | A:M04/M05一致性复核记录 | S:只读源码结论不等于真实工程运行验收
+M04-M05_真实工程A-B验证方案独立复核_2026-11-13.md[SG7L]: F:复核真实工程A/B验证方案的可执行性、证据口径和水力动画对照步骤 | R:code:mod/inline-09.js,code:mod/map-flow-demo.js,code:runye-map-partition.js | A:验证方案复核记录 | S:文档复核不代表已执行真实工程A/B测试
+M08_地图分区快照回滚用例独立复核_2026-11-13.md[SR6S]: F:记录M08地图分区快照回滚测试的独立源码复核及证据边界 | R:code:tests/data_bridge_stores.test.cjs,code:runye-map-partition.js,code:core/irrigation-data-store.js | A:回滚用例复核记录 | S:复核未运行测试，结论绑定文中源码指纹
+二级三级职责边界与发布闸门数据流图_2026-11-14.md[SB7S]: F:用数据流图说明二三级职责、施工图发布和在线地图动画准入条件 | R:code:mod/inline-09.js,code:mod/inline-12.js,code:mod/map-flow-demo.js | A:职责边界审核说明 | S:图示绑定文中版本，发布几何与节点须使用同一签名
+任务书_山地手绘分区_方案C_2026-11-04.md[SB6S]: F:记录山地手绘分区方案C的规划范围、接口与阶段验收要求 | R:code:terrain/terrain-core.js | A:山地方案C历史任务书 | S:原稿为规划阶段，不能据此认定实现已验收
+任务书_山地槟榔园灌溉规划图复刻_讨论稿_2026-11-04.md[SB8S]: F:规定山地地块、不规则分区、逐区或末端流量、管网水力及水泵计算的实施验收流程 | R:code:terrain/terrain-ui.js,code:terrain/mountain-flow-demand.js,code:terrain/mountain-network-hydraulics.js | A:山地规划主任务书 | S:地块始终必需；无分区时末端直接录入真实需求，不虚构面积；画图计算优先，出图后置；完成状态须以实测证据核实
+分区面积重划与地图回传稳定性总结_2026-11-13.md[SB7T]: F:归档分区面积重划与地图回传稳定性修复的实现和验收证据 | R:code:runye-map-partition.js,code:mod/inline-16.js | A:稳定性历史总结 | S:当前进度以主线审核报告为准
+山地灌溉图_阶段0数据契约_v0.1_2026-11-04.md[SC8S]: F:定义山地底图、分区、管网与图面工作包的阶段零数据契约和接口边界 | R:code:core/mountain-plan-contract.js,code:terrain/mountain-basemap.js,code:terrain/mountain-zone-geometry.js | A:山地数据契约说明 | S:冻结接口需与实现校验器对照，文档状态不等于主站验收
+山地灌溉图复刻_多Agent分工与阶段验收_2026-11-04.md[SW7S]: F:规定山地工作包分工、接口协作与分阶段验收顺序 | R:code:terrain/mountain-zone-geometry.js | A:山地协作验收计划 | S:工作包代码测试与主站现场验收分开裁决
+扬程计算审核报告_2026-11-16.md[SB8T]: F:复核在线地图与三级页扬程计算链、路径损失来源和口径差异 | R:code:mod/inline-09.js,code:mod/map-flow-demo.js,code:hydraulic-calc/pipe-path-loss.js,code:hydraulic-calc/hc-core.js | A:扬程计算审核记录 | S:区分原报告运行数值和本次源码证据，估算链不保证采用地图实选口径
+排障手册_轮灌演示不接通_2026-11-14.md[SR7L]: F:说明轮灌演示不接通的诊断步骤、连接阈值及典型故障复盘 | R:code:mod/map-flow-demo.js,code:mod/online-map.js | A:轮灌连通排障手册 | S:历史版本阈值需与当前源码核对，不能仅凭图面接触判定水路连通
+水力与数据唯一性主线审核总报告_2026-11-13.md[SB8M]: F:汇总面积、分区、管网、水力和地图轮灌主线的审核状态、决策及验收证据 | R:code:mod/inline-09.js,code:mod/map-flow-demo.js,code:runye-map-partition.js | A:主线审核进度入口 | S:专项历史文件不再维护当前状态，后续进度统一在本报告更新
+轮灌动画节点已连接仍拒播故障记录_2026-11-14.md[SR7T]: F:记录节点已连接仍拒播的两个故障原因与修复证据 | R:code:mod/map-flow-demo.js,code:mod/online-map.js | A:轮灌拒播故障记录 | S:用户工程原始存档未保留，结论来自代码和提交记录
+轮灌演示不通_原因分析_2026-11-15.md[SR7L]: F:复盘轮灌演示不通、支管偏移和水路错误的历次修复与链路证据 | R:code:mod/map-flow-demo.js,code:mod/online-map.js,code:runye-map-partition.js | A:轮灌故障原因分析 | S:历史故障按版本分段，需结合当前源码和工程复现判断
+轮灌演示数据与水路一致性审计_2026-11-10.md[SR5T]: F:保留轮灌审计旧路径并指向合并后的主线报告与历史记录 | R:code:project-planning/水力与数据唯一性主线审核总报告_2026-11-13.md | A:历史审计索引 | S:当前状态只在主线报告维护
+轮灌连通阈值与路径唯一性复核_2026-11-12.md[SR7L]: F:独立复核轮灌连通阈值与路径唯一性，记录源码和工程证据的诊断结果 | R:code:mod/map-flow-demo.js,code:mod/online-map.js | A:连通阈值复核 | S:实验绑定v1043隔离副本，历史发现须在新版本复现才列为当前缺陷
 
 ===C:/Users/AHS/runye-irrigation/project-planning/验收记录/===
 coord-search-e2e.mjs[TQ6S]: F:用独立Edge与CDP对地图坐标搜索执行端到端定位和页面错误验收 | R:code:mod/online-map.js,code:mod/online-map.css | A:坐标搜索浏览器验收 | S:直接服务本仓库固定ROOT；临时HTTP与CDP端口随机分配，结束时关闭浏览器子进程
@@ -518,3 +561,6 @@ ryp-demo.html[XU4S]: F:展示面板折叠、拖宽、字段配置切换和状态
 ===C:/Users/AHS/runye-irrigation/feature-archive/地形模块/===
 runye-terrain.css[LU4S]: F:定义手动地形高程面板、入口按钮、字段行和结果提示样式 | R:code:feature-archive/地形模块/runye-terrain.js | A:地形高程界面样式 | S:选择器以rt前缀限定面板；归档不表示主页面仍加载该文件
 runye-terrain.js[AB7L]: F:保存手动地形高程状态并计算扬程与压力估算，提供面板交互和规划高差联动 | R:code:feature-archive/地形模块/runye-terrain.css,code:terrain/terrain-core.js,code:mod/inline-09.js | A:归档地形高程功能 | S:高程完整且启用时替代原地形高差；估算提示不改变布管走向或替代真实水力校核
+
+===C:/Users/AHS/runye-irrigation/plot-cloud/vendor/===
+workbuddy-cloud-sdk.js[LI7L]: F:提供WorkBuddy Cloud浏览器客户端，封装认证、数据库、存储和模型请求 | R:code:plot-cloud/index.html,code:plot-cloud/admin.html,code:plot-cloud/design.html | A:云服务浏览器SDK | S:客户端要求合法发布密钥与服务端地址；存储对象路径限制为users或shared下的所有者路径

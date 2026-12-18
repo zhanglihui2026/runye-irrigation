@@ -5,9 +5,9 @@
  * UMD：浏览器挂 window.RyMountainPlanAssembly，Node 直接 require。
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = factory(root, require('../terrain/mountain-basemap.js'));
   else root.RyMountainPlanAssembly = factory(root);
-})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this), function (root) {
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this), function (root, basemapModule) {
   'use strict';
 
   var CALIBRATION_RMS_TOLERANCE_M = 0.001;
@@ -30,7 +30,10 @@
     var frameRms = calibration.evidenceSchema === 'runye-basemap-calibration/v2'
       ? calibration.frameRmsMeters : calibration.rmsMeters;
     var calibrated = calibrationEvidenceReady(calibration, frameRms, frame);
-    var allValid = zones.length > 0 && zones.every(function (z) { return z.status === 'geometry-valid'; });
+    var verifier = basemapModule || root && root.RyMountainBasemap;
+    var direct = draft && draft.operation && draft.operation.flowMode === 'outlets';
+    var allValid = direct ? !!(verifier && verifier.validateSite && verifier.validateSite(draft.site).ok)
+      : zones.length > 0 && zones.every(function (z) { return z.status === 'geometry-valid'; });
     return {
       schema: 'runye-mountain-plan', version: '0.1',
       /* 项目身份来自草稿的独立字段，**不是** plotId —— 两者语义不同，接收端不得互相冒充。
@@ -55,7 +58,7 @@
   function calibrationEvidenceReady(cal, frameRms, frame) {
     if (!cal || cal.status !== 'calibrated' || typeof frameRms !== 'number' || !isFinite(frameRms) || frameRms < 0 || frameRms > 0.5) return false;
     if (cal.evidenceSchema !== 'runye-basemap-calibration/v2') return true;
-    var verifier = root && root.RyMountainBasemap;
+    var verifier = basemapModule || root && root.RyMountainBasemap;
     if (!verifier || typeof verifier.verifyFrame !== 'function' || typeof verifier.verifyImagePlacement !== 'function') return false;
     if (typeof cal.rmsMeters !== 'number' || !isFinite(cal.rmsMeters) || cal.rmsMeters < 0 || cal.rmsMeters > 0.5
       || !Array.isArray(cal.imageToLocal) || cal.imageToLocal.length !== 6
@@ -85,6 +88,12 @@
     }
     if (plan.status !== 'geometry-valid') blockers.push('plan-not-geometry-valid');
     return { plan: plan, ok: blockers.length === 0, blockers: blockers };
+  }
+
+  function isCalibrationReady(plan) {
+    var cal = plan && plan.basemap && plan.basemap.calibration;
+    var rms = cal && cal.evidenceSchema === 'runye-basemap-calibration/v2' ? cal.frameRmsMeters : cal && cal.rmsMeters;
+    return calibrationEvidenceReady(cal, rms, plan && plan.frame);
   }
 
   /* Compare the plan's local site ring with the plot-library/source XY ring.
@@ -213,6 +222,7 @@
   return {
     mountainPlanFromDraft: mountainPlanFromDraft,
     planReadiness: planReadiness,
+    isCalibrationReady: isCalibrationReady,
     matchesSiteBoundary: matchesSiteBoundary,
     matchesUncalibratedSiteBoundary: matchesUncalibratedSiteBoundary,
     matchesDraftToPlot: matchesDraftToPlot,

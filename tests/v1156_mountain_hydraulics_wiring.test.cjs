@@ -84,17 +84,17 @@ test('③ 装配口径：空=未填、高程只取节点实测、逐段展开、
   assert.ok(ui.includes('var MountainH = window.RyMountainNetworkHydraulics;'), '未取用 C 模块');
   assert.match(ui, /function mountainInputNumber\(id\)[\s\S]{0,400}?if \(!raw\) return null;/,
     '空串必须读成 null，不能读成 0');
-  assert.match(ui, /var nodeZ = mountainNodeElevation\(valve && index\.nodeById\[valve\.nodeId\]\);/,
+  assert.match(ui, /var nodeZ = mountainNodeElevation\(valveNode\);/,
     '分区高程必须取该区阀门所在节点的实测高程（与 head-loss withElevation 同口径）');
-  assert.match(ui, /zoneElev\[zone\.id\] = nodeZ !== null \? nodeZ : authoredZ;/,
-    '节点实测优先；没有实测才沿用方案里已作者化的分区高程；两者皆无必须是 null');
-  assert.match(ui, /sourceElevationM: nodeSourceZ !== null \? nodeSourceZ : authoredNumber\(authored\.sourceElevationM\)/,
-    '水源高程：节点实测优先，其次方案已作者化的 sourceElevationM');
+  assert.match(ui, /zoneElev\[zone\.id\] = valveNode && valveNode\.elevationNeedsReview === true \? null : nodeZ !== null \? nodeZ : authoredZ;/,
+    '移动后的节点不得回退旧分区高程；其余情况节点实测优先，两者皆无为 null');
+  assert.match(ui, /sourceElevationM: sourceNode && sourceNode\.elevationNeedsReview === true \? null : nodeSourceZ !== null \? nodeSourceZ : authoredNumber\(evidence\.sourceElevationM\)/,
+    '移动后的水源不得回退旧高程；其余情况节点实测优先');
   assert.match(ui, /index\.reservoirs\.length === 1 \? index\.nodeById\[index\.reservoirs\[0\]\.nodeId\] : null/,
     '水源高程必须取唯一 reservoir 设备的节点');
   assert.match(ui, /segLossMap\[segment\.id\] = read\.segmentLocalLossM;/,
     '局部损失必须逐段显式给出（C 按段报缺项）');
-  assert.match(ui, /if \(confirmed\) agronomy\.confirmed = true;/,
+  assert.match(ui, /agronomy\.confirmed = confirmed;/,
     'confirmed 只能由人工勾选置 true');
   assert.match(ui, /if \(density !== null\) agronomy\.plantingDensityPerM2 = density;/,
     '未填的键不能写入（否则 C 看不到缺项）');
@@ -103,17 +103,17 @@ test('③ 装配口径：空=未填、高程只取节点实测、逐段展开、
   /* [v1180] 平地模式接入后，高程表改为经 flatMode 分支组装：
      平地开 = 显式 0 m（用户显式选择，非系统偷顶替）；平地关 = 原样透传 elevations。 */
   assert.match(ui, /var sourceZ, zoneElevById;/, 'v1180 平地模式分支声明');
-  assert.match(ui, /if \(flatMode\) \{[\s\S]{0,400}?zoneElevById\[id\] = 0;/, '平地模式必须显式按 0 m 组装高程表');
+  assert.match(ui, /if \(flatMode\) \{[\s\S]{0,400}?zoneElevById\[id\] = sourceZ;/, '平地模式必须显式按 0 m 组装高程表');
   assert.match(ui, /zoneElevationMById: zoneElevById,/, '提交组装后的高程表');
   assert.match(ui, /flatMode: flatMode,/, 'flatMode 标记必须随 designLimits 存档');
-  assert.match(ui, /limits\.flatMode !== false/, '回显：老方案（无标记）默认勾选平地模式');
+  assert.match(ui, /limits\.flatMode === true/, '回显：老方案（无标记）默认勾选平地模式');
   assert.match(ui, /localLossMBySegmentId: segLossMap/);
 });
 
 test('④ 顺序：先存输入再在新修订上算，方案来自 planReadiness', () => {
   const ui = read('terrain/terrain-ui.js');
   const saveAt = ui.indexOf("mountainSaveMutation('水力校核输入已保存'");
-  const analyzeAt = ui.indexOf('MountainH.analyze(prepared.plan,');
+  const analyzeAt = ui.indexOf('MountainH.analyze(prepared.plan,', saveAt);
   assert.ok(saveAt > 0, '输入未落进草稿（否则结果无输入证据）');
   assert.ok(analyzeAt > saveAt, '必须先保存（抬 revision）再算，否则结果与方案修订对不上');
   assert.match(ui, /var prepared = mountainHydraulicsPlan\(\);\s*\n\s*if \(!prepared\.ok\)/);

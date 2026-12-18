@@ -92,6 +92,6 @@ test('[v1069] 版本纪律：主串动态等于 sw VERSION；tl-nodes 独立串'
   /* 动态闸门：[v1071] 起 17 处（主串 15 + runye-map-enhance.js + trunk-snap.js 并入同值），
      tl-nodes.js 独立串随版本演进（1069-nodes-resync | 107x- | 108x-…）。 */
   assert.ok(html.split('?v=' + want).length - 1 >= 24, '主串引用数不得因漏抬而减少（下限 24）');
-  assert.ok(/tl-workspace\/tl-nodes\.js\?v=(1069-nodes-resync|10[7-9]\d-|11\d\d-)/.test(html),
-    'tl-nodes.js 必须有独立抬版串');
+  const nodeVersion = html.match(/tl-workspace\/tl-nodes\.js\?v=(\d+)-([a-z0-9-]+)/);
+  assert.ok(nodeVersion && Number(nodeVersion[1]) >= 1069, 'tl-nodes.js 必须有有效抬版串，版本可自然增长到 1200 及以后');
 });

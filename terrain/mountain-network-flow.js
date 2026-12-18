@@ -9,7 +9,11 @@
     if (!Demand || !network || !Array.isArray(network.nodes) || !Array.isArray(network.segments)
       || !Array.isArray(network.zoneInlets) || !Array.isArray(devices)) return { ok: false, error: 'network-missing' };
     /* [v1164] 逐区灌溉参数（滴灌/喷灌）与老全局 agronomy 一起下发；新参数缺席即旧行为。 */
-    var operation = draft.operation || {}, demand = Demand.calculate(draft.zones, operation.agronomy, operation.groups, operation.zoneParams);
+    var operation = draft.operation || {}, demand = operation.flowMode === 'outlets' ? Demand.calculateOutlets(draft) : Demand.calculate(draft.zones, operation.agronomy, operation.groups, operation.zoneParams);
+    if (demand.ok && operation.flowMode === 'outlets') demand = Object.assign({}, demand, {
+      zoneFlows: demand.outletFlows.map(function (r) { return { zoneId: r.outletId, flowM3h: r.flowM3h }; }),
+      groupFlows: demand.groupFlows.map(function (g) { return { groupId: g.groupId, zoneIds: g.outletIds, flowM3h: g.flowM3h }; })
+    });
     if (!demand.ok) return demand;
     var sources = devices.filter(function (d) { return d.kind === 'reservoir'; });
     if (sources.length !== 1) return { ok: false, error: 'source-required' };
@@ -36,8 +40,9 @@
     if (queue.length !== network.nodes.length) return { ok: false, error: 'network-disconnected' };
     var inlets = Object.create(null), valves = Object.create(null);
     devices.forEach(function (d) { if (d && d.id) valves[d.id] = d; });
-    for (var j = 0; j < network.zoneInlets.length; j++) {
-      var inlet = network.zoneInlets[j], valve = inlet && valves[inlet.valveDeviceId], segment = inlet && segments[inlet.segmentId];
+    var demandInlets = operation.flowMode === 'outlets' ? (network.outletDemands || []).map(function (d) { return { zoneId: d.id, valveDeviceId: d.valveDeviceId, segmentId: d.segmentId }; }) : network.zoneInlets;
+    for (var j = 0; j < demandInlets.length; j++) {
+      var inlet = demandInlets[j], valve = inlet && valves[inlet.valveDeviceId], segment = inlet && segments[inlet.segmentId];
       if (!inlet || inlets[inlet.zoneId] || !valve || valve.kind !== 'valve' || !segment || segment.kind !== 'branch'
         || (segment.fromNodeId !== valve.nodeId && segment.toNodeId !== valve.nodeId)
         || !adjacency[valve.nodeId] || adjacency[valve.nodeId].length !== 1 || valve.nodeId === sourceId) return { ok: false, error: 'invalid-inlet' };

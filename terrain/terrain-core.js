@@ -1122,6 +1122,13 @@
   function replaceMountainSite(draft, site, zone, plotId) {
     var operation = draft && draft.operation || {};
     var drawing = draft && draft.drawing || {};
+    var previousLimits = operation.designLimits || {}, limits = {};
+    /* Only reusable design preferences survive a new physical site/network. */
+    ['pipeSeriesMm', 'sdr', 'hazenC', 'targetVelocity', 'targetVelocityMps', 'maxVelocityMps', 'safetyFactor', 'requiredInletPressureM', 'pumpEfficiency'].forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(previousLimits, key)) limits[key] = Array.isArray(previousLimits[key]) ? previousLimits[key].slice() : previousLimits[key];
+    });
+    Object.assign(limits, { sourceElevationM: null, sourcePressureHeadM: null, zoneElevationMById: {},
+      localLossMBySegmentId: {}, flatMode: false, elevationBeforeFlat: null });
     return Object.assign({}, draft, {
       site: site,
       zones: [zone],
@@ -1131,7 +1138,8 @@
       basemap: null,
       devices: [],
       network: { nodes: [], segments: [], zoneInlets: [] },
-      operation: Object.assign({}, operation, { groups: [] }),
+      operation: Object.assign({}, operation, { groups: [], zoneParams: {}, designLimits: limits,
+        agronomy: operation.agronomy ? Object.assign({}, operation.agronomy, { confirmed: false }) : null }),
       drawing: Object.assign({}, drawing, { annotations: [] })
     });
   }

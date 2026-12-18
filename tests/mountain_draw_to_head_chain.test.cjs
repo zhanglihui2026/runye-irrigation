@@ -6,7 +6,728 @@ const Flow = require('../terrain/mountain-network-flow.js');
 const Size = require('../terrain/mountain-pipe-sizing.js');
 const Loss = require('../terrain/mountain-head-loss.js');
 const Assembly = require('../core/mountain-plan-assembly.js');
+const Demand = require('../terrain/mountain-flow-demand.js');
 require('../core/mountain-plan-contract.js');
+
+function outletDraft() {
+  let draft = { projectId: 'outlet-test', revision: 1,
+    site: { id: 'site', boundary: { outer: [[-20,-10],[60,-10],[60,40],[-20,40]], holes: [] }, features: [] },
+    zones: [], devices: [], network: { nodes: [], segments: [], zoneInlets: [] },
+    operation: { flowMode: 'outlets', groups: [] }, drawing: { annotations: [], visibleLayers: [] },
+    frame: { id: 'metres', units: 'm', sourceCrs: 'EPSG:4525', localToSource: [1,0,0,1,37400000,2100000], engineeringEligible: true },
+    basemap: { kind: 'none', calibration: { status: 'calibrated', rmsMeters: 0 } } };
+  for (const [kind, id, vertices] of [ ['trunk','t',[[-10,0],[0,0]]], ['main','m',[[0,0],[50,0]]],
+    ['branch','b1',[[20,0],[20,20]]], ['branch','b2',[[40,0],[40,20]]] ]) {
+    const route = Routes.addRoute(draft.network, kind, vertices, { id, snapToleranceM: 0.1 });
+    assert.equal(route.ok, true); draft.network = route.network;
+  }
+  const source = draft.network.segments.find(s => s.id === 't').fromNodeId;
+  draft = Routes.markSource(draft, source).draft;
+  for (const [id, flow] of [['b1',12], ['b2',18]]) {
+    const seg = draft.network.segments.find(s => s.id === id);
+    const updated = Routes.setOutletDemand(draft, id, seg.toNodeId,
+      { flowM3h: flow, requiredInletPressureM: 10, groupId: 'together' });
+    assert.equal(updated.ok, true); draft = updated.draft;
+  }
+  const flows = Flow.calculate(draft);
+  assert.equal(flows.ok, true);
+  assert.equal(flows.designFlowM3h, 30);
+  assert.equal(flows.segmentFlows.find(s => s.segmentId === 't').peakFlowM3h, 30);
+  draft.operation.designLimits = { pipeSeriesMm: [50,63,90,110,160], sdr: 13.6, hazenC: 150,
+    targetVelocityMps: 1.5, maxVelocityMps: 2, sourceElevationM: 0, requiredInletPressureM: 10,
+    safetyFactor: 1.1, zoneElevationMById: Object.fromEntries(draft.network.outletDemands.map(d => [d.id,10])),
+    localLossMBySegmentId: Object.fromEntries(draft.network.segments.map(s => [s.id,0])) };
+  return draft;
+}
+
+test('repeated T splits preserve original slope length and retain interpolation provenance', () => {
+  const draft=outletDraft();
+  draft.network=Routes.setNodeElevation(draft,'t-start',0).network;
+  draft.network=Routes.setNodeElevation(draft,'t-end',10).network;
+  const expected=Routes.routeLength(draft.network.segments.find(s=>s.id==='t'),draft.network).lengthM;
+  const before=JSON.stringify(draft);
+  let split=Routes.addRoute(draft.network,'main',[[-5,0],[-5,10]],{id:'tap',devices:draft.devices,snapToleranceM:.01});
+  assert.equal(split.ok,true);
+  assert.equal(JSON.stringify(draft),before);
+  let point=split.network.nodes.find(n=>n.id==='tap-start');
+  assert.equal(point.elevationM,5);
+  assert.equal(point.elevationSource,'interpolated-from-endpoints');
+  assert.equal(point.elevationInterpolation.fraction,.5);
+  split=Routes.addRoute(split.network,'main',[[-2.5,0],[-2.5,10]],{id:'tap2',devices:draft.devices,snapToleranceM:.01});
+  const restored=JSON.parse(JSON.stringify(split.network));
+  assert.equal(restored.nodes.find(n=>n.id==='tap2-start').elevationM,7.5);
+  const length=restored.segments.filter(s=>s.kind==='trunk').reduce((sum,s)=>sum+Routes.routeLength(s,restored).lengthM,0);
+  assert(Math.abs(length-expected)<1e-12);
+  assert(restored.segments.filter(s=>s.kind==='trunk').every(s=>Routes.routeLength(s,restored).lengthBasis==='constant-slope-with-interpolated-node'));
+  const changed=Routes.setNodeElevation({...draft,network:restored},'t-start',2);
+  assert(changed.network.nodes.find(n=>n.id==='tap-start').elevationNeedsReview);
+  assert(changed.network.nodes.find(n=>n.id==='tap2-start').elevationNeedsReview);
+  const unknown=outletDraft();
+  const noProof=Routes.addRoute(unknown.network,'main',[[-5,0],[-5,10]],{id:'tap',devices:unknown.devices,snapToleranceM:.01});
+  assert.equal(noProof.network.nodes.find(n=>n.id==='tap-start').elevationM,undefined);
+});
+
+test('pump settings save efficiency and recompute the new revision; failed saves restore the control', () => {
+  const fs=require('node:fs'),vm=require('node:vm'),H=require('../terrain/mountain-network-hydraulics.js');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainHydraulicFormChanged()'),source.indexOf('  /* 面板刷新'));
+  let draft=outletDraft(),saved=null,power=null,fail=false;
+  const controls={mtnPumpEff:{value:'0.8'},mtnPumpSummary:{}};
+  const ctx={state:{mountain:draft},mountainPendingInputs:{water:false,flow:false,zones:false},
+    mountainHydraulicsResult:{revision:draft.revision,result:H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'))},
+    $:id=>controls[id],mountainInputNumber:id=>controls[id]&&controls[id].value.trim()?Number(controls[id].value):null,
+    mountainFixed:(n,p)=>Number(n).toFixed(p),esc:String,MountainH:H,MountainFT:require('../terrain/mountain-fittings.js'),
+    mountainStatus(){},mountainHydraulicsPlan(){return {ok:true,plan:Assembly.mountainPlanFromDraft(ctx.state.mountain,'plot-outlet')};},
+    mountainSaveMutation(label,mutate){if(fail)return false;mutate(ctx.state.mountain);ctx.state.mountain.revision++;saved=JSON.stringify(ctx.state.mountain);return true;},
+    window:{RyDesignCore:{motor(p){power=p;return 11;}}}};
+  vm.createContext(ctx);vm.runInContext(code+';mountainSavePumpSettings();',ctx);
+  assert.equal(JSON.parse(saved).operation.designLimits.pumpEfficiency,.8);
+  assert.equal(ctx.mountainHydraulicsResult.result.designRevision,ctx.state.mountain.revision);
+  const originalPower=power,stored=saved;
+  fail=true;controls.mtnPumpEff.value='0.9';vm.runInContext('mountainSavePumpSettings();',ctx);
+  assert.equal(saved,stored);assert.equal(controls.mtnPumpEff.value,'0.8');assert.equal(power,originalPower);
+  ctx.state.mountain=JSON.parse(saved);controls.mtnPumpEff.value='';
+  ctx.mountainSyncGroupInput=()=>{};
+  const start=source.indexOf('  function mountainSyncFlowInputs()');
+  vm.runInContext(source.slice(start,source.indexOf('  /* ---------------- [v1188',start))+';mountainSyncFlowInputs();',ctx);
+  assert.equal(controls.mtnPumpEff.value,.8);
+});
+
+test('pending water or zone edits block pump and old engineering output until saved and recalculated', () => {
+  const fs=require('node:fs'),vm=require('node:vm'),H=require('../terrain/mountain-network-hydraulics.js');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainHydraulicFormChanged()'),source.indexOf('  function mountainDraftFromPlan('));
+  const draft=outletDraft(),plan=Assembly.mountainPlanFromDraft(draft,'plot-outlet'),boxes={mtnHydraulicSummary:{},mtnPumpSummary:{}};
+  let motorCalls=0,status='';
+  const ctx={state:{mountain:draft},mountainPendingInputs:{water:false,flow:false,zones:false},mountainHydraulicsResult:{revision:draft.revision,result:H.analyze(plan)},
+    $:id=>boxes[id],mountainInputNumber:()=>null,mountainFixed:(n,p)=>Number(n).toFixed(p),esc:String,
+    mountainHydraulicsLines:()=>['已校核'],window:{RyDesignCore:{motor(){motorCalls++;return 11;}}}};
+  vm.createContext(ctx);vm.runInContext(code,ctx);
+  vm.runInContext("mountainTrackPendingInputs({target:{id:'mtnHydraulicFlowCap'}});",ctx);
+  assert.equal(motorCalls,0);assert.match(boxes.mtnPumpSummary.textContent,/参数已修改/);
+  assert.match(boxes.mtnHydraulicSummary.textContent,/尚未重新/);
+  ctx.plan=plan;assert.equal(vm.runInContext('mountainHydraulicsForDrawing(plan)',ctx),null);
+  ctx.mountainPendingInputs={water:false,flow:false,zones:false};
+  vm.runInContext("mountainTrackPendingInputs({target:{closest:()=>({})}});",ctx);
+  const verify=source.slice(source.indexOf("    if ($('mtnHydraulicVerify'))"),source.indexOf('    /* [v1188 ④] 泵选型：显式动作'));
+  let handler;boxes.mtnHydraulicVerify={addEventListener(type,fn){handler=fn;}};
+  ctx.mountainStatus=m=>{status=m;};ctx.mountainSaveMutation=()=>{throw Error('must not save unsubmitted flow edits');};
+  vm.runInContext(verify,ctx);handler();
+  assert.match(status,/先保存第②步/);
+});
+
+test('rebuilding a site clears physical evidence while retaining reusable preferences', () => {
+  const D=require('../terrain/terrain-core.js'),fs=require('node:fs'),vm=require('node:vm');
+  const draft=outletDraft();
+  Object.assign(draft.operation,{zoneParams:{old:{mode:'drip'}},agronomy:{tapeSpacingM:1,emitterSpacingM:0.5,emitterFlowLh:2,confirmed:true}});
+  Object.assign(draft.operation.designLimits,{sourceElevationM:100,sourcePressureHeadM:30,groupFlowCapM3h:15,flatMode:true,
+    elevationBeforeFlat:{sourceElevationM:100,zoneElevationMById:{old:120}},localLossMBySegmentId:{oldpipe:3}});
+  const before=JSON.stringify(draft);
+  const next=D.replaceMountainSite(draft,draft.site,{id:'new-zone',polygon:draft.site.boundary},'new-plot');
+  assert.equal(JSON.stringify(draft),before);
+  const saved=JSON.parse(JSON.stringify(next)),lim=saved.operation.designLimits;
+  assert.equal(lim.sourceElevationM,null);assert.equal(lim.sourcePressureHeadM,null);
+  assert.deepEqual(lim.zoneElevationMById,{});assert.deepEqual(lim.localLossMBySegmentId,{});
+  assert.equal(lim.groupFlowCapM3h,undefined);assert.equal(lim.elevationBeforeFlat,null);assert.equal(lim.flatMode,false);
+  assert.deepEqual(saved.operation.zoneParams,{});assert.equal(saved.operation.agronomy.confirmed,false);
+  assert.equal(saved.operation.agronomy.emitterFlowLh,2);
+  assert.deepEqual(lim.pipeSeriesMm,draft.operation.designLimits.pipeSeriesMm);
+  assert.notEqual(next.operation.designLimits.pipeSeriesMm,draft.operation.designLimits.pipeSeriesMm);
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const start=source.indexOf('  function mountainSyncFlowInputs()');
+  const code=source.slice(start,source.indexOf('  /* ---------------- [v1188',start));
+  const controls={mtnSourcePressureHead:{value:'30'},mtnSourceElevation:{value:'100'},mtnSegmentLocalLoss:{value:'3'},mtnHydraulicFlowCap:{value:'15'}};
+  const context={state:{mountain:saved},$:id=>controls[id],mountainSyncGroupInput(){}};
+  vm.runInNewContext(code+';mountainSyncFlowInputs();',context);
+  for(const control of Object.values(controls)) assert.equal(control.value,'');
+});
+
+test('invalid explicit drip inputs are rejected instead of treated as empty defaults', () => {
+  const vm=require('node:vm'),fs=require('node:fs'),source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainZoneParamsFromUI()'),source.indexOf('  function mountainSyncGroupInput()'));
+  const draft={zones:[{id:'z',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{groups:[]}};
+  for(const raw of ['0','-1','bad','Infinity','', '1']) {
+    const row={getAttribute:()=> 'z',querySelector:q=>({value:q==='[data-zp-mode]'?'drip':q==='[data-zp-pressure]'?'':raw})};
+    const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'0.5'},mtnEmitterFlow:{value:'2'},mtnZoneParamList:{querySelectorAll:()=>[row]}};
+    const ctx={state:{mountain:draft},$:id=>controls[id],MountainF:Demand};
+    const read=vm.runInNewContext(code+';mountainZoneParamsFromUI();',ctx);
+    assert.equal(read.ok,raw===''||raw==='1',raw);
+    if(raw==='') {assert.deepEqual(Object.keys(read.zoneParams),[]);assert.equal(read.flow.designFlowM3h,0.4);}
+    if(raw==='1') assert.equal(read.zoneParams.z.emitterFlowLh,1);
+  }
+  const badRow={getAttribute:()=> 'z',querySelector:q=>({value:q==='[data-zp-mode]'?'drip':'',validity:{badInput:q==='[data-zp-tape]'}})};
+  const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'.5'},mtnEmitterFlow:{value:'2'},mtnZoneParamList:{querySelectorAll:()=>[badRow]}};
+  assert.equal(vm.runInNewContext(code+';mountainZoneParamsFromUI();',{state:{mountain:draft},$:id=>controls[id],MountainF:Demand}).ok,false);
+});
+
+test('step navigation preserves unsaved zone inputs but a changed plot rebuilds the form', () => {
+  const vm=require('node:vm'),fs=require('node:fs'),source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainGotoStep('),source.indexOf('  function mountainZoneParamsFromUI('));
+  const box={innerHTML:''},draft={boundPlotId:'A',zones:[{id:'z',name:'Z',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{agronomy:{emitterFlowLh:2}}};
+  const ctx={state:{mountain:draft},mountainStep:1,mountainZoneParamsSig:'',$:id=>id==='mtnZoneParamList'?box:null,
+    document:{querySelectorAll:()=>[]},MountainG:require('../terrain/mountain-zone-geometry.js'),esc:String,mountainStepSummary(){},mountainStatus(){}};
+  vm.createContext(ctx);vm.runInContext(code+';mountainGotoStep(2);',ctx);
+  box.innerHTML='USER-UNSAVED-INPUT';
+  vm.runInContext('mountainGotoStep(3);mountainGotoStep(2);',ctx);
+  assert.equal(box.innerHTML,'USER-UNSAVED-INPUT');
+  draft.boundPlotId='B';vm.runInContext('mountainGotoStep(2);',ctx);
+  assert.notEqual(box.innerHTML,'USER-UNSAVED-INPUT');
+  assert.match(box.innerHTML,/data-zp-flow value="2"/);
+});
+
+test('splitting a pipe preserves fitting totals and requires placement review in both editors', () => {
+  const FT=require('../terrain/mountain-fittings.js'),H=require('../terrain/mountain-network-hydraulics.js');
+  const original=outletDraft();original.network.segments.find(s=>s.id==='t').fittings=[{kind:'elbow90',count:2}];
+  original.operation.designLimits.autoLocalLossWhenFittings=true;
+  delete original.operation.designLimits.localLossMBySegmentId.t;
+  const base=H.analyze(Assembly.mountainPlanFromDraft(original,'plot-outlet'),{fittings:FT});
+  const baseLocal=base.segmentRows.find(s=>s.segmentId==='t').localLossM;
+  const before=JSON.stringify(original);
+  const split=Routes.addRoute(original.network,'main',[[-5,0],[-5,10]],{id:'tap',devices:original.devices,snapToleranceM:0.1});
+  assert.equal(split.ok,true);
+  assert.equal(JSON.stringify(original),before);
+  const pieces=split.network.segments.filter(s=>s.id==='t'||s.id.startsWith('t-split-'));
+  assert.equal(pieces.reduce((sum,s)=>sum+(s.fittings||[]).reduce((n,f)=>n+f.count,0),0),2);
+  assert(pieces.every(s=>s.fittingsNeedsReview===true));
+  const restored=JSON.parse(JSON.stringify({...original,network:split.network}));
+  const blocked=H.analyze(Assembly.mountainPlanFromDraft(restored,'plot-outlet'),{fittings:FT});
+  assert.notEqual(blocked.status,'hydraulics-verified');
+  assert(blocked.missingInputs.some(k=>k.endsWith('.fittings-review')));
+  const f=Flow.calculate(restored),size=Size.calculate(f,1.5,{network:restored.network,designLimits:restored.operation.designLimits});
+  assert.equal(Loss.calculate(restored,f,size).error,'fittings-review-required');
+  restored.network.segments.forEach(s=>{s.fittingsNeedsReview=false;if(!s.fittings||!s.fittings.length)restored.operation.designLimits.localLossMBySegmentId[s.id]=0;});
+  const accepted=H.analyze(Assembly.mountainPlanFromDraft(restored,'plot-outlet'),{fittings:FT});
+  assert.equal(accepted.status,'hydraulics-verified');
+  assert(Math.abs(accepted.segmentRows.reduce((n,s)=>n+s.localLossM,0)-baseLocal)<1e-12);
+  const free=Routes.addRoute(original.network,'main',[[60,30],[55,30]],{id:'free',devices:original.devices,snapToleranceM:0.1});
+  const movable={...original,network:free.network};
+  const moved=Routes.moveNode(movable,'free-start',[-5,0],{snapToleranceM:0.1});
+  assert.equal(moved.ok,true);assert.equal(moved.action,'split');
+  assert.equal(moved.draft.network.segments.reduce((n,s)=>n+(s.fittings||[]).reduce((a,f)=>a+f.count,0),0),2);
+});
+
+test('trial and verification share slope length and expose the unsurveyed assumption', () => {
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const draft=outletDraft(),trunk=draft.network.segments.find(s=>s.id==='t');
+  const baseline=H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'));
+  draft.network=Routes.setNodeElevation(draft,trunk.fromNodeId,0).network;
+  draft.network=Routes.setNodeElevation(draft,trunk.toNodeId,10).network;
+  const measurement=Routes.routeLength(trunk,draft.network);
+  assert.equal(measurement.horizontalLengthM,10);
+  assert.equal(measurement.lengthM,Math.hypot(10,10));
+  const result=H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'));
+  const row=result.segmentRows.find(s=>s.segmentId==='t');
+  assert.equal(row.lengthM,measurement.lengthM);
+  assert.equal(row.lengthBasis,'constant-slope-between-measured-nodes');
+  assert(Math.abs(row.frictionLossM/baseline.segmentRows.find(s=>s.segmentId==='t').frictionLossM-Math.SQRT2)<1e-12);
+  const f=Flow.calculate(draft),size=Size.calculate(f,1.5,{network:draft.network,designLimits:draft.operation.designLimits});
+  const trial=Loss.calculate(draft,f,size);
+  for(const path of trial.paths) assert(Math.abs(path.frictionLossM-result.segmentRows.filter(s=>path.segmentIds.includes(s.segmentId)).reduce((sum,s)=>sum+s.frictionLossM,0))<1e-12);
+  assert.equal(Routes.routeLength(trunk,draft.network,{flatMode:true}).lengthM,10);
+  const unknown=structuredClone(draft.network);delete unknown.nodes.find(n=>n.id===trunk.toNodeId).elevationM;
+  assert.equal(Routes.routeLength(trunk,unknown).lengthBasis,'horizontal-unmeasured-slope');
+});
+
+test('pump efficiency defaults only on empty input and rejects explicit invalid values', () => {
+  const vm=require('node:vm'),fs=require('node:fs');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const start=source.indexOf('  function mountainPumpSelect()'),code=source.slice(start,source.indexOf('  /* 面板刷新',start));
+  for(const efficiency of [null,0.8,1,0,-0.1,1.5,NaN,Infinity]) {
+    let power;const box={};const ctx={state:{mountain:{revision:1}},mountainHydraulicsResult:{revision:1,result:{designRevision:1,status:'hydraulics-verified',requiredHeadM:20,groupRows:[{groupId:'a',flowM3h:30,requiredHeadM:20}]}},
+      $:()=>box,mountainInputNumber:()=>efficiency,mountainFixed:(n,p)=>Number(n).toFixed(p),esc:String,window:{RyDesignCore:{motor(p){power=p;return 11;}}}};
+    vm.runInNewContext(code+';mountainPumpSelect();',ctx);
+    if(efficiency===null||Number.isFinite(efficiency)&&efficiency>0&&efficiency<=1) assert.equal(power,2.725e-3*30*20/(efficiency===null?0.6:efficiency));
+    else {assert.equal(power,undefined);assert.match(box.textContent,/效率必须大于 0/);}
+  }
+});
+
+test('formal verification enforces each irrigation group flow capacity', () => {
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const draft=outletDraft();
+  draft.operation.designLimits.groupFlowCapM3h=15;
+  const result=H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'));
+  assert.equal(result.groupRows[0].flowM3h,30);
+  assert.equal(result.groupRows[0].flowCapM3h,15);
+  assert(result.errors.some(e=>e.code==='group-flow-exceeds-cap'&&e.detail.flowM3h===30));
+  assert.notEqual(result.status,'hydraulics-verified');
+  assert.equal(result.requiredHeadM,null);
+  draft.operation.designLimits.groupFlowCapM3h=30;
+  assert.equal(H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet')).status,'hydraulics-verified');
+  draft.operation.designLimits.groupFlowCapM3h=-1;
+  assert.notEqual(H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet')).status,'hydraulics-verified');
+});
+
+test('a recorded intermediate crest raises pump head and reports nonnegative residual pressure', () => {
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const draft=outletDraft(),crestId=draft.network.segments.find(s=>s.id==='t').toNodeId;
+  const baseline=H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'));
+  const entered=Routes.setNodeElevation(draft,crestId,100);
+  assert.equal(entered.ok,true);
+  draft.network=entered.network;
+  const restored=JSON.parse(JSON.stringify(draft));
+  const result=H.analyze(Assembly.mountainPlanFromDraft(restored,'plot-outlet'));
+  assert.equal(result.status,'hydraulics-verified');
+  assert(result.requiredHeadM>100&&result.requiredHeadM>baseline.requiredHeadM);
+  const crest=result.groupRows[0].knownHighPoints.find(p=>p.nodeId===crestId);
+  assert(crest&&crest.remainingPressureHeadM>=0);
+  assert(result.outletRows.every(r=>r.controllingHighPointNodeId===crestId));
+  restored.network.nodes.forEach(n=>{if(n.id!==crestId)n.elevationM=0;});
+  const f=Flow.calculate(restored),s=Size.calculate(f,1.5,{network:restored.network,designLimits:restored.operation.designLimits});
+  const trial=Loss.checkSupply(Loss.withElevation(restored,Loss.calculate(restored,f,s)),
+    {sourcePressureHeadM:30,outletPressureHeadM:10,localLossAllowanceM:0});
+  assert.equal(trial.ok,true);
+  assert.equal(trial.allPathsSufficient,false);
+  assert(trial.worst.requiredSourcePressureHeadM>=100);
+  restored.operation.designLimits.sourcePressureHeadM=130;
+  const supplied=H.analyze(Assembly.mountainPlanFromDraft(restored,'plot-outlet'));
+  assert.equal(supplied.requiredHeadM,0);
+  assert(supplied.groupRows[0].knownHighPoints[0].remainingPressureHeadM>20);
+  const moved=Routes.moveNode(restored,crestId,[0,2],{snapToleranceM:0.01});
+  assert.equal(moved.ok,true);
+  assert.notEqual(H.analyze(Assembly.mountainPlanFromDraft(moved.draft,'plot-outlet')).status,'hydraulics-verified');
+});
+
+test('zone inlet outside warning requires UI confirmation and cancellation preserves draft', () => {
+  const draft=Routes.switchFlowMode(outletDraft(),'zones').draft;
+  draft.zones=[{id:'z',polygon:{outer:[[-20,-10],[0,-10],[0,40],[-20,40]],holes:[]},status:'geometry-valid',valveId:null}];
+  const segment=draft.network.segments.find(s=>s.id==='b1'),id=segment.toNodeId;
+  const candidate=Routes.linkZoneInlet(draft,'z','b1',id);
+  assert.equal(candidate.ok,true);
+  assert.equal(candidate.warnings[0].code,'inlet-outside-zone');
+  const inside=structuredClone(draft);inside.zones[0].polygon=inside.site.boundary;
+  assert.equal(Routes.linkZoneInlet(inside,'z','b1',id).warnings.length,0);
+  const vm=require('node:vm'),fs=require('node:fs');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const start=source.indexOf('        var linked = MountainN && MountainN.linkZoneInlet(');
+  const code=source.slice(start,source.indexOf('        /* [v1181] 接入成功',start));
+  draft.selectedZoneId='z';const before=JSON.stringify(draft);
+  let confirmed=false,saves=0;
+  const ctx={state:{mountain:draft},MountainN:Routes,inlet:{getAttribute:k=>k==='data-mtn-inlet-node'?id:'b1'},
+    confirm(){return confirmed;},mountainStatus(){},mountainSaveMutation(label,mutate){saves++;mutate(draft);}};
+  vm.createContext(ctx);vm.runInContext('(function(){'+code+'})()',ctx);
+  assert.equal(saves,0);assert.equal(JSON.stringify(draft),before);
+  confirmed=true;vm.runInContext('(function(){'+code+'})()',ctx);
+  assert.equal(saves,1);
+  assert.equal(draft.network.zoneInlets[0].outsideZoneConfirmed,true);
+});
+
+test('pressure trial uses individual terminal pressure and agrees with formal duty head', () => {
+  const draft = outletDraft();
+  draft.network.nodes.forEach(n=>{n.elevationM=0;n.elevationSource='manual-survey-entry';});
+  draft.network.outletDemands[1].requiredInletPressureM=30;
+  const limits=draft.operation.designLimits;
+  Object.assign(limits,{safetyFactor:1,sourcePressureHeadM:20,
+    zoneElevationMById:Object.fromEntries(draft.network.outletDemands.map(d=>[d.id,0]))});
+  const flow=Flow.calculate(draft),sizing=Size.calculate(flow,1.5,{network:draft.network,designLimits:limits});
+  const elevated=Loss.withElevation(draft,Loss.calculate(draft,flow,sizing));
+  const trial=Loss.checkSupply(elevated,{sourcePressureHeadM:20,outletPressureHeadM:10,localLossAllowanceM:0});
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const formal=H.analyze(Assembly.mountainPlanFromDraft(draft,'plot-outlet'));
+  assert.equal(trial.ok,true);
+  assert.equal(trial.allPathsSufficient,false);
+  assert.equal(trial.worst.requiredInletPressureM,30);
+  assert(Math.abs(trial.worst.requiredSourcePressureHeadM-formal.groupRows[0].totalRequiredHeadM)<1e-9);
+  assert.equal(Loss.checkSupply(elevated,{sourcePressureHeadM:20,localLossAllowanceM:0}).ok,true);
+  const invalid=structuredClone(elevated);invalid.paths[0].requiredInletPressureM=-1;
+  assert.equal(Loss.checkSupply(invalid,{sourcePressureHeadM:20,outletPressureHeadM:10,localLossAllowanceM:0}).ok,false);
+  const zoned=structuredClone(draft);
+  zoned.operation.flowMode='zones';
+  zoned.network.zoneInlets=zoned.network.outletDemands.map(d=>({zoneId:d.id,valveDeviceId:d.valveDeviceId,segmentId:d.segmentId}));
+  zoned.operation.zoneParams=Object.fromEntries(zoned.network.outletDemands.map(d=>[d.id,{requiredInletPressureM:d.requiredInletPressureM}]));
+  const zoneTrial=Loss.checkSupply(Loss.withElevation(zoned,Loss.calculate(zoned,flow,sizing)),
+    {sourcePressureHeadM:20,outletPressureHeadM:10,localLossAllowanceM:0});
+  assert.equal(zoneTrial.allPathsSufficient,false);
+  assert.equal(zoneTrial.worst.requiredInletPressureM,30);
+});
+
+test('inactive terminal demands survive merge, T-junction and extension attempts unchanged', () => {
+  const original=outletDraft();
+  const switched=Routes.switchFlowMode(original,'zones').draft;
+  const id=switched.network.segments.find(s=>s.id==='b1').toNodeId;
+  const before=JSON.stringify(switched);
+  for(const target of [[50,0],[30,0]]) {
+    const result=Routes.moveNode(switched,id,target,{snapToleranceM:0.1});
+    assert.equal(result.ok,false);
+    assert.equal(result.error,'demand-endpoint-locked');
+  }
+  for(const devices of [undefined,switched.devices]) {
+    const result=Routes.addRoute(switched.network,'branch',[[20,20],[20,30]],{id:'extra',devices,snapToleranceM:0.1});
+    assert.equal(result.ok,false);
+    assert.equal(result.error,'demand-endpoint-locked');
+  }
+  assert.equal(JSON.stringify(switched),before);
+  assert.equal(Routes.switchFlowMode(JSON.parse(before),'outlets').ok,true);
+  assert.equal(globalThis.RyMountainPlanContract.validate(Assembly.mountainPlanFromDraft(switched,'plot-outlet')).ok,true);
+  const zoneDraft=Routes.switchFlowMode(original,'zones').draft;
+  zoneDraft.zones=[{id:'z',polygon:zoneDraft.site.boundary,status:'geometry-valid',valveId:null}];
+  const linked=Routes.linkZoneInlet(zoneDraft,'z','b1',id).draft;
+  const inactiveZone=Routes.switchFlowMode(linked,'outlets').draft;
+  assert.equal(Routes.moveNode(inactiveZone,id,[50,0],{snapToleranceM:0.1}).ok,false);
+});
+
+test('moving a surveyed terminal invalidates saved elevation maps until explicit reconfirmation', () => {
+  const draft=outletDraft(),segment=draft.network.segments.find(s=>s.id==='b1'),nodeId=segment.toNodeId;
+  draft.network=Routes.setNodeElevation(draft,nodeId,120).network;
+  draft.operation.designLimits.zoneElevationMById[draft.network.outletDemands[0].id]=120;
+  draft.operation.designLimits.elevationBeforeFlat={sourceElevationM:0,
+    zoneElevationMById:{[draft.network.outletDemands[0].id]:120}};
+  const before=JSON.stringify(draft);
+  const moved=Routes.moveNode(draft,nodeId,[20,25],{snapToleranceM:0.1});
+  assert.equal(moved.ok,true);
+  assert.equal(JSON.stringify(draft),before);
+  const restored=JSON.parse(JSON.stringify(moved.draft));
+  const node=restored.network.nodes.find(n=>n.id===nodeId);
+  assert.equal(node.elevationM,120);
+  assert.equal(node.elevationNeedsReview,true);
+  assert.equal(restored.operation.designLimits.zoneElevationMById[restored.network.outletDemands[0].id],null);
+  assert.equal(restored.operation.designLimits.elevationBeforeFlat.zoneElevationMById[restored.network.outletDemands[0].id],null);
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const rejected=H.analyze(Assembly.mountainPlanFromDraft(restored,'plot-outlet'));
+  assert.notEqual(rejected.status,'hydraulics-verified');
+  assert(rejected.missingInputs.includes('network.nodes.'+nodeId+'.elevation-review'));
+  const vm=require('node:vm'),fs=require('node:fs');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainNodeElevation('),source.indexOf('  function mountainHydraulicsInputsFromUI('));
+  const ctx={draft:restored};vm.createContext(ctx);vm.runInContext(code,ctx);
+  assert.equal(vm.runInContext('mountainHydraulicsElevations(draft).zoneElevationMById[draft.network.outletDemands[0].id]',ctx),null);
+  restored.network=Routes.setNodeElevation(restored,nodeId,125).network;
+  assert.equal(restored.network.nodes.find(n=>n.id===nodeId).elevationNeedsReview,false);
+  const heights=vm.runInContext('mountainHydraulicsElevations(draft)',ctx);
+  Object.assign(restored.operation.designLimits,{sourceElevationM:heights.sourceElevationM,
+    zoneElevationMById:{...restored.operation.designLimits.zoneElevationMById,[restored.network.outletDemands[0].id]:125}});
+  // The original fixture's authored source height is still valid; the changed
+  // terminal now uses the explicitly confirmed new height.
+  assert.equal(H.analyze(Assembly.mountainPlanFromDraft(restored,'plot-outlet')).status,'hydraulics-verified');
+});
+
+test('moving a surveyed source invalidates source height and trial until reconfirmed', () => {
+  const draft=outletDraft();
+  draft.network.nodes.forEach(n=>{n.elevationM=0;});
+  const sourceId=draft.devices.find(d=>d.kind==='reservoir').nodeId;
+  const moved=Routes.moveNode(draft,sourceId,[-15,0],{snapToleranceM:0.1});
+  assert.equal(moved.draft.operation.designLimits.sourceElevationM,null);
+  const f=Flow.calculate(moved.draft),s=Size.calculate(f,1.5,{network:moved.draft.network,designLimits:moved.draft.operation.designLimits});
+  const trial=Loss.withElevation(moved.draft,Loss.calculate(moved.draft,f,s));
+  assert.equal(trial.ok,false);
+  assert.equal(trial.error,'source-elevation-missing');
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const rejected=H.analyze(Assembly.mountainPlanFromDraft(moved.draft,'plot-outlet'));
+  assert(rejected.missingInputs.includes('network.nodes.'+sourceId+'.elevation-review'));
+});
+
+test('plot-bound pipe network without zones calculates from real terminal demands and survives reload', () => {
+  const draft = outletDraft();
+  const plan = JSON.parse(JSON.stringify(Assembly.mountainPlanFromDraft(draft, 'plot-outlet')));
+  assert.equal(globalThis.RyMountainPlanContract.validate(plan).ok, true);
+  const H = require('../terrain/mountain-network-hydraulics.js');
+  const result = H.analyze(plan);
+  assert.equal(result.status, 'hydraulics-verified', JSON.stringify(result));
+  assert.equal(result.zoneRows.length, 0);
+  assert.equal(result.outletRows.length, 2);
+  assert.equal(result.groupRows[0].flowM3h, 30);
+  assert.equal(plan.zones.length, 0, 'no fictitious zones are created');
+  const D = require('../terrain/terrain-core.js');
+  const oldStorage = globalThis.localStorage;
+  const store = new Map();
+  globalThis.localStorage = { getItem: key => store.get(key) || null, setItem: (key, value) => store.set(key, value) };
+  try {
+    assert.equal(D.saveMountainDraft('plot-outlet', plan, 0).ok, true);
+    const restored = D.loadMountainDraft('plot-outlet');
+    assert.equal(restored.zones.length, 0);
+    assert.equal(restored.network.outletDemands.length, 2);
+    assert.equal(Flow.calculate(restored).designFlowM3h, 30);
+    assert.equal(D.loadMountainDraft('another-plot').network.outletDemands, undefined);
+  } finally { if (oldStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = oldStorage; }
+  const badReference = JSON.parse(JSON.stringify(plan)); badReference.network.outletDemands[0].valveDeviceId = 'missing';
+  assert.equal(globalThis.RyMountainPlanContract.validate(badReference).ok, false);
+  const unconfirmed = JSON.parse(JSON.stringify(plan)); unconfirmed.network.outletDemands[0].confirmed = false;
+  assert.equal(Demand.calculateOutlets(unconfirmed).ok, false);
+  const missingSite = JSON.parse(JSON.stringify(plan)); delete missingSite.site;
+  assert.equal(Demand.calculateOutlets(missingSite).error, 'site-required');
+  assert.notEqual(H.analyze(missingSite).status, 'hydraulics-verified');
+  const removed = Routes.removeRoute(plan, 'b1');
+  assert.equal(removed.ok, true);
+  assert.equal(removed.draft.network.outletDemands.length, 1);
+  assert.equal(Flow.calculate(removed.draft).designFlowM3h, 18);
+});
+
+test('a demand endpoint can move freely but cannot extend or merge into a junction', () => {
+  const draft = outletDraft(), before = JSON.stringify(draft);
+  const segment = draft.network.segments.find(s => s.id === 'b1');
+  const endpoint = draft.network.nodes.find(n => n.id === segment.toNodeId);
+  const extend = Routes.addRoute(draft.network, 'branch', [endpoint.point, [20,30]], {id:'extra',snapToleranceM:0.1});
+  assert.equal(extend.ok, false);
+  assert.equal(extend.error, 'demand-endpoint-locked');
+  for (const target of [[50,0],[30,0]]) {
+    const merged = Routes.moveNode(draft, endpoint.id, target, {snapToleranceM:0.1});
+    assert.equal(merged.ok, false);
+    assert.equal(merged.error, 'demand-endpoint-locked');
+  }
+  assert.equal(JSON.stringify(draft), before);
+  const moved = Routes.moveNode(draft, endpoint.id, [20,25], {snapToleranceM:0.1});
+  assert.equal(moved.ok, true);
+  assert.equal(Flow.calculate(moved.draft).designFlowM3h, 30);
+});
+
+test('switching demand modes releases inactive handles and preserves both modes across reload', () => {
+  const original = outletDraft(), before = JSON.stringify(original);
+  let draft = Routes.switchFlowMode(original,'zones').draft;
+  draft.zones = [{id:'z1',polygon:draft.site.boundary,status:'geometry-valid',valveId:null}];
+  const endpoint = draft.network.segments.find(s => s.id === 'b1').toNodeId;
+  const linked = Routes.linkZoneInlet(draft,'z1','b1',endpoint);
+  assert.equal(linked.ok,true);
+  const back = Routes.switchFlowMode(JSON.parse(JSON.stringify(linked.draft)),'outlets');
+  assert.equal(back.ok,true);
+  assert.equal(Flow.calculate(back.draft).designFlowM3h,30);
+  assert.equal(back.draft.network.nodes.find(n=>n.id===endpoint).deviceId,'outlet-valve-'+endpoint);
+  assert.equal(back.draft.network.zoneInlets.length,1);
+  const zonesAgain = Routes.switchFlowMode(back.draft,'zones');
+  assert.equal(zonesAgain.draft.network.nodes.find(n=>n.id===endpoint).deviceId,'valve-z1');
+  assert.equal(zonesAgain.draft.network.outletDemands.length,2);
+  assert.equal(JSON.stringify(original),before);
+});
+
+test('a valid plot without zones can be geometry-ready while invalid sites remain drafts', () => {
+  const draft = outletDraft();
+  assert.equal(Assembly.planReadiness(draft,'plot-outlet').ok,true);
+  assert.equal(Assembly.mountainPlanFromDraft(draft,'plot-outlet').status,'geometry-valid');
+  const invalid = structuredClone(draft);
+  invalid.site.boundary.outer = [[0,0],[100,100],[100,0],[0,100]];
+  assert.equal(Assembly.planReadiness(invalid,'plot-outlet').ok,false);
+  delete invalid.site;
+  assert.equal(Assembly.planReadiness(invalid,'plot-outlet').ok,false);
+  assert.equal(draft.zones.length,0);
+});
+
+test('hydraulic and assembly entry points apply the same v2 calibration evidence gate', () => {
+  const H = require('../terrain/mountain-network-hydraulics.js');
+  const draft = outletDraft();
+  const points = [[0,0],[10,0],[10,10],[0,10]];
+  Object.assign(draft.basemap.calibration, { evidenceSchema:'runye-basemap-calibration/v2',frameRmsMeters:0,
+    controlPointPairs:points.map(p=>({local:p,world:[p[0]+37400000,p[1]+2100000],weight:1})),
+    imageToLocal:[1,0,0,1,0,0], imageControlPointPairs:points.map(p=>({image:p,local:p,weight:1})) });
+  const plan = Assembly.mountainPlanFromDraft(draft,'plot-outlet');
+  assert.equal(Assembly.isCalibrationReady(plan),true);
+  assert.equal(H.analyze(plan).status,'hydraulics-verified');
+  for (const change of [
+    c=>{c.frameRmsMeters=8;}, c=>{delete c.controlPointPairs;},
+    c=>{c.frameRmsMeters=0.1;}, c=>{c.imageToLocal[4]=2;}
+  ]) {
+    const bad = structuredClone(plan); change(bad.basemap.calibration);
+    assert.equal(Assembly.isCalibrationReady(bad),false);
+    const result=H.analyze(bad);
+    assert.notEqual(result.status,'hydraulics-verified');
+    assert(result.missingInputs.includes('basemap.calibration'));
+  }
+});
+
+test('browser hydraulic module resolves assembly after its later script loads', () => {
+  const vm = require('node:vm'), fs = require('node:fs');
+  const ctx = {
+    RyHcCore:require('../hydraulic-calc/hc-core.js'), RyDesignCore:require('../hydraulic-calc/design-core.js'),
+    RyMountainFlowDemand:Demand, RyMountainPipeSizing:Size, RyMountainNetworkDraft:Routes, RyMountainBasemap:require('../terrain/mountain-basemap.js')
+  };
+  ctx.window=ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(require.resolve('../terrain/mountain-network-hydraulics.js'),'utf8'),ctx);
+  const plan = Assembly.mountainPlanFromDraft(outletDraft(),'plot-outlet');
+  assert.notEqual(ctx.RyMountainNetworkHydraulics.analyze(plan).status,'hydraulics-verified');
+  vm.runInContext(fs.readFileSync(require.resolve('../core/mountain-plan-assembly.js'),'utf8'),ctx);
+  assert.equal(ctx.RyMountainNetworkHydraulics.analyze(plan).status,'hydraulics-verified');
+});
+
+test('moving an existing zone vertex neither adds a point nor auto-merges a nearby vertex', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const start = source.indexOf('  function mountainFinishVertexDrag()');
+  const code = source.slice(start, source.indexOf('  /* [v1171] 中点', start));
+  const state = { mountain: { site: { boundary: { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] } },
+    zones: [{ id:'a', polygon: {outer:[[0,0],[50,0],[50,100],[0,100]],holes:[]} },
+      { id:'b', polygon: {outer:[[50,0],[100,0],[100,100],[50,100]],holes:[]} }] } };
+  const context = { state, canvasView: {w:200}, MountainG: require('../terrain/mountain-zone-geometry.js'),
+    mountainVertexDrag: { zoneId:'a', vertexIndex:1, origin:[50,0], point:[0.2,0] },
+    drawCanvas() {}, mountainStatus(m) { throw Error(m); }, mountainSaveMutation(label, mutate) { mutate(state.mountain); } };
+  vm.runInNewContext(code + '\nmountainFinishVertexDrag();', context);
+  assert.equal(state.mountain.zones[0].polygon.outer.length, 4);
+  assert.equal(state.mountain.zones[1].polygon.outer.length, 4);
+  assert.equal(state.mountain.zones[0].polygon.outer[1][0], 0.2);
+  assert.match(source, /mountainMode === 'add-vertex' && !selectedZone.locked/);
+});
+
+test('cutting a sprinkler zone preserves its demand parameters and group', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const start = source.indexOf('  function mountainFinishCut()');
+  const end = source.indexOf('  /* [v1175]', start);
+  const polygon = { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] };
+  const draft = { zones: [{ id: 'a', name: '喷灌区', polygon, status: 'geometry-valid', locked: false }],
+    site: { boundary: polygon }, operation: { groups: [{ id: 'g', zoneIds: ['a'] }],
+      zoneParams: { a: { mode: 'sprinkler', spacingM: 10, headFlowM3h: 0.2 } } } };
+  const before = Demand.calculate(draft.zones, {}, draft.operation.groups, draft.operation.zoneParams);
+  const context = { state: { mountain: draft }, mountainCut: { zoneId: 'a', points: [{x:50,y:-10},{x:50,y:110}] },
+    MountainG: require('../terrain/mountain-zone-geometry.js'), MountainF: Demand,
+    drawCanvas() {}, mountainStatus(message) { throw new Error(message); },
+    mountainSaveMutation(label, mutate) { mutate(draft); } };
+  vm.runInNewContext(source.slice(start, end) + '\nmountainFinishCut();', context);
+  assert.equal(draft.zones.length, 2);
+  const newId = draft.zones[1].id;
+  assert.deepEqual(draft.operation.zoneParams[newId], draft.operation.zoneParams.a);
+  assert.notEqual(draft.operation.zoneParams[newId], draft.operation.zoneParams.a);
+  const after = Demand.calculate(draft.zones, {}, draft.operation.groups, draft.operation.zoneParams);
+  assert.equal(after.ok, true);
+  assert.equal(after.designFlowM3h, before.designFlowM3h);
+});
+
+test('merging zones rejects conflicting irrigation and cleans obsolete parameter IDs', () => {
+  const defaults = { tapeSpacingM: 1, emitterSpacingM: 0.5, emitterFlowLh: 2 };
+  const params = { b: Object.assign({ mode: 'drip' }, defaults) };
+  const before = JSON.stringify(params);
+  const merged = Demand.mergeZoneParams(params, defaults, 'a', 'b');
+  assert.equal(merged.ok, true);
+  assert.equal(Object.hasOwn(merged.zoneParams, 'b'), false);
+  assert.equal(JSON.stringify(params), before);
+  for (const mismatch of [{ mode: 'sprinkler', spacingM: 10, headFlowM3h: 0.2 },
+    Object.assign({ mode: 'drip' }, defaults, { emitterFlowLh: 4 })]) {
+    const rejected = Demand.mergeZoneParams({ b: mismatch }, defaults, 'a', 'b');
+    assert.equal(rejected.ok, false);
+    assert.equal(rejected.error, 'irrigation-params-conflict');
+  }
+});
+
+test('actual sprinkler count overrides area estimation and edits require reconfirmation', () => {
+  const zones = [{ id: 'a', polygon: { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] } }];
+  const params = { a: { mode: 'sprinkler', headCount: 7, headFlowM3h: 0.3 } };
+  let result = Demand.calculate(zones, {}, [], params);
+  assert.equal(result.ok, true);
+  assert.equal(result.zoneFlows[0].headCount, 7);
+  assert.equal(result.zoneFlows[0].countSource, 'actual');
+  assert.equal(result.zoneFlows[0].flowM3h, 7 * 0.3);
+  params.a.headCount = 1.5;
+  assert.equal(Demand.calculate(zones, {}, [], params).ok, false);
+  params.a.headCount = 7;
+  const split = Demand.inheritSplitParams(params, 'a', 'b');
+  assert.equal(split.a.countNeedsReview, true);
+  assert.equal(split.b.countNeedsReview, true);
+  assert.equal(Demand.calculate(zones, {}, [], split).error, 'sprinkler-count-needs-review');
+  const merged = Demand.mergeZoneParams({ a: params.a, b: { mode: 'sprinkler', headCount: 3, headFlowM3h: 0.3 } }, {}, 'a', 'b');
+  assert.equal(merged.ok, true);
+  assert.equal(merged.zoneParams.a.headCount, 10);
+});
+
+test('unchecking confirmation and flat mode cannot preserve assumed engineering inputs', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const code = source.slice(source.indexOf('  function mountainNodeElevation('), source.indexOf('  function mountainHydraulicsPlan('));
+  const draft = { zones: [{ id: 'z' }], network: { nodes: [], segments: [], zoneInlets: [] }, devices: [],
+    operation: { agronomy: { confirmed: true }, designLimits: { flatMode: true, sourceElevationM: 0, zoneElevationMById: { z: 0 } } } };
+  const context = { state: { mountain: draft }, $: () => ({ checked: false }),
+    mountainInputSeries: () => null, mountainInputNumber: () => null };
+  vm.runInNewContext(code, context);
+  let read = vm.runInNewContext('mountainHydraulicsInputsFromUI()', context);
+  assert.equal(read.agronomy.confirmed, false);
+  assert.equal(Object.assign({}, draft.operation.agronomy, read.agronomy).confirmed, false);
+  assert.equal(read.designLimits.sourceElevationM, null);
+  assert.equal(read.designLimits.zoneElevationMById.z, null);
+  draft.operation.designLimits.elevationBeforeFlat = { sourceElevationM: 100, zoneElevationMById: { z: 120 } };
+  read = vm.runInNewContext('mountainHydraulicsInputsFromUI()', context);
+  assert.equal(read.designLimits.sourceElevationM, 100);
+  assert.equal(read.designLimits.zoneElevationMById.z, 120);
+});
+
+test('zone form reads actual sprinkler quantity and individual pressure without requiring spacing', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const code = source.slice(source.indexOf('  function mountainZoneParamsFromUI()'), source.indexOf('  function mountainSyncGroupInput()'));
+  const fields = { '[data-zp-mode]': 'sprinkler', '[data-zp-pressure]': '25', '[data-zp-count]': '7',
+    '[data-zp-spacing]': '', '[data-zp-headflow]': '0.3', '[data-zp-layout]': 'square' };
+  const row = { getAttribute: () => 'a', querySelector: selector => ({ value: fields[selector] || '' }) };
+  const controls = { mtnTapeSpacing: { value: '' }, mtnEmitterSpacing: { value: '' }, mtnEmitterFlow: { value: '' },
+    mtnZoneParamList: { querySelectorAll: () => [row] } };
+  const context = { $: id => controls[id], MountainF: Demand,
+    state: { mountain: { zones: [{ id: 'a', polygon: { outer: [[0,0],[10,0],[10,10],[0,10]], holes: [] } }], operation: { groups: [] } } } };
+  vm.runInNewContext(code, context);
+  const read = () => vm.runInNewContext('mountainZoneParamsFromUI()', context);
+  let result = read();
+  assert.equal(result.ok, true);
+  assert.equal(result.zoneParams.a.headCount, 7);
+  assert.equal(result.zoneParams.a.requiredInletPressureM, 25);
+  fields['[data-zp-count]'] = '1.5';
+  assert.equal(read().ok, false);
+  fields['[data-zp-count]'] = '7'; fields['[data-zp-pressure]'] = '-1';
+  assert.equal(read().ok, false);
+});
+
+test('100 mu cut into 60 and 32 automatically leaves an editable 8 mu zone', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const cutStart = source.indexOf('  function mountainFinishCut()');
+  const code = source.slice(cutStart, source.indexOf('  /* [v1175]', cutStart));
+  const G = require('../terrain/mountain-zone-geometry.js');
+  const polygon = { outer: [[0,0],[100,0],[100,666.67],[0,666.67]], holes: [] };
+  const draft = { zones: [{ id: 'a', name: '园区', polygon, status: 'geometry-valid', locked: false }],
+    site: { boundary: polygon }, operation: { groups: [], agronomy: {
+      tapeSpacingM: 1, emitterSpacingM: 0.5, emitterFlowLh: 2 } } };
+  let savedCount = 0;
+  const context = { state: { mountain: draft }, MountainG: G, MountainF: Demand,
+    drawCanvas() {}, mountainStatus(message) { throw new Error(message); },
+    mountainSaveMutation(label, mutate) { mutate(draft); savedCount++; } };
+  vm.runInNewContext(code, context);
+  for (const x of [60, 92]) {
+    const target = draft.zones.find(z => z.polygon.outer.some(p => p[0] === 100));
+    context.mountainCut = { zoneId: target.id, points: [{ x, y: -10 }, { x, y: 680 }] };
+    vm.runInNewContext('mountainFinishCut();', context);
+  }
+  assert.equal(savedCount, 2);
+  assert.equal(draft.zones.length, 3);
+  const areas = draft.zones.map(z => G.areaM2(z.polygon) / 666.67).sort((a,b) => a-b);
+  [8,32,60].forEach((expected, i) => assert(Math.abs(areas[i] - expected) < 1e-8));
+  const remainder = draft.zones.find(z => Math.abs(G.areaM2(z.polygon) / 666.67 - 8) < 1e-8);
+  assert.equal(remainder.status, 'geometry-valid');
+  assert.equal(remainder.locked, false);
+  const reloaded = JSON.parse(JSON.stringify(draft));
+  const flows = Demand.calculate(reloaded.zones, reloaded.operation.agronomy, reloaded.operation.groups);
+  assert.equal(flows.ok, true);
+  assert.equal(flows.zoneFlows.length, 3);
+  assert(flows.zoneFlows.some(row => row.zoneId === remainder.id && row.flowM3h > 0));
+});
+
+test('parameter panel refreshes after geometry changes and restores saved zone settings', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const code = source.slice(source.indexOf('  function mountainZoneParamDefaults('), source.indexOf('  function mountainZoneParamsFromUI('));
+  const box = { innerHTML: '' };
+  const draft = { zones: [{ id: 'a', name: 'A', polygon: { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] } }],
+    operation: { zoneParams: { a: { mode: 'sprinkler', spacingM: 10, headFlowM3h: 0.2 } } } };
+  const context = { state: { mountain: draft }, mountainZoneParamsSig: '', $: () => box, esc: String,
+    MountainG: require('../terrain/mountain-zone-geometry.js') };
+  vm.runInNewContext(code + '\nmountainRenderZoneParams(false);', context);
+  assert.match(box.innerHTML, /15.00 亩/);
+  draft.zones[0].polygon.outer = [[0,0],[50,0],[50,100],[0,100]];
+  vm.runInNewContext('mountainRenderZoneParams(false);', context);
+  assert.match(box.innerHTML, /7.50 亩/);
+  draft.operation.zoneParams.a.headFlowM3h = 0.4;
+  vm.runInNewContext('mountainRenderZoneParams(false);', context);
+  assert.match(box.innerHTML, /data-zp-headflow value="0.4"/);
+  box.innerHTML = 'unsaved input';
+  vm.runInNewContext('mountainRenderZoneParams(false);', context);
+  assert.equal(box.innerHTML, 'unsaved input', 'selection-only refresh preserves unsubmitted inputs');
+});
+
+test('switching plots discards hydraulic results even when both revisions match', () => {
+  const vm = require('node:vm');
+  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const start = source.indexOf('  function loadMountainPlan(');
+  const end = source.indexOf('  /* [v512', start);
+  const plan = { schema: 'runye-mountain-plan', version: '0.1', plotId: 'B', revision: 4 };
+  const context = { state: {}, mountainHydraulicsResult: { revision: 4, result: { designRevision: 4 } },
+    mountainZoneParamsSig: 'old', MountainPlan: { validate: () => ({ ok: true }) },
+    mountainDraftFromPlan: p => Object.assign({}, p), mountainImageUrl: null,
+    mountainRestoreImage() {}, mountainSyncFlowInputs() {}, $: () => null };
+  vm.runInNewContext(source.slice(start, end) + '\nloadMountainPlan(' + JSON.stringify(plan) + ', "B");', context);
+  assert.equal(context.state.mountain.boundPlotId, 'B');
+  assert.equal(context.mountainHydraulicsResult, null);
+  assert.equal(context.mountainZoneParamsSig, '');
+});
 
 test('drawn routes carry irregular zone demand through branch, main and trunk into a saved head trial', () => {
   const draft = {
@@ -82,4 +803,55 @@ test('drawn routes carry irregular zone demand through branch, main and trunk in
   assert.ok(Math.abs(savedHead.worst.marginM + 0.1) < 1e-8);
   assert.equal(savedHead.headVerified, false);
   assert.equal(plan.status, 'draft', 'uncalibrated geometry cannot become an engineering plan');
+  // The final verifier must accept the topology created by the real editor,
+  // including terminal valves and routes drawn toward the source.
+  const Hydraulics = require('../terrain/mountain-network-hydraulics.js');
+  plan.frame = { engineeringEligible: true };
+  plan.basemap = { calibration: { status: 'calibrated', rmsMeters: 0 } };
+  plan.operation.agronomy.confirmed = true;
+  Object.assign(plan.operation.designLimits, { pipeSeriesMm: [50, 63, 90, 110], sdr: 13.6, hazenC: 150,
+    targetVelocityMps: 1.5, maxVelocityMps: 2, requiredInletPressureM: 10, sourceElevationM: 100,
+    zoneElevationMById: { a: 105, b: 110 }, safetyFactor: 1.1,
+    localLossMBySegmentId: Object.fromEntries(plan.network.segments.map(s => [s.id, 0])) });
+  const before = JSON.stringify(plan);
+  const verified = Hydraulics.analyze(plan);
+  assert.deepEqual(verified.errors, []);
+  assert.equal(verified.status, 'hydraulics-verified');
+  assert.equal(verified.groupRows[0].flowM3h, flow.designFlowM3h);
+  assert.equal(JSON.stringify(plan), before);
+  plan.network.segments = plan.network.segments.map(s => Object.assign({}, s,
+    { fromNodeId: s.toNodeId, toNodeId: s.fromNodeId, vertices: s.vertices.slice().reverse() }));
+  const reversed = Hydraulics.analyze(plan);
+  assert.equal(reversed.status, 'hydraulics-verified');
+  assert.equal(reversed.requiredHeadM, verified.requiredHeadM);
+  const broken = JSON.parse(JSON.stringify(plan));
+  broken.network.segments.find(s => s.id === 'branch-a').vertices[0][0] += 2;
+  const rejected = Hydraulics.analyze(broken);
+  assert.notEqual(rejected.status, 'hydraulics-verified');
+  assert.equal(rejected.requiredHeadM, null);
+  assert(rejected.errors.some(e => e.code === 'segment-endpoint-mismatch'));
+});
+
+test('pump selection covers every operating group and invalidates after editing', () => {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const pump = source.slice(source.indexOf('  function mountainPumpSelect()'), source.indexOf('  /* 面板刷新是'));
+  const box = { textContent: '', innerHTML: '' };
+  let requestedPower;
+  const context = { state: { mountain: { revision: 3 } },
+    mountainHydraulicsResult: { result: { designRevision: 3, status: 'hydraulics-verified', requiredHeadM: 100,
+      groupRows: [{ groupId: 'high-head', flowM3h: 1, requiredHeadM: 100 },
+        { groupId: 'high-flow', flowM3h: 100, requiredHeadM: 20 }] } },
+    $: () => box, mountainInputNumber: () => 0.6, esc: String,
+    mountainFixed: (n, digits) => n.toFixed(digits),
+    window: { RyDesignCore: { motor: p => { requestedPower = p; return 11; } } } };
+  vm.runInNewContext(pump + '\nmountainPumpSelect();', context);
+  assert.equal(requestedPower, 2.725e-3 * 100 * 20 / 0.6);
+  assert.match(box.innerHTML, /high-flow Q 100.00/);
+  assert.match(box.innerHTML, /high-head Q 1.00/);
+  context.state.mountain.revision++;
+  vm.runInNewContext('mountainPumpSelect();', context);
+  assert.match(box.textContent, /暂无可用校核结果/);
+  assert.match(source, /function mountainHydraulicSummaryRefresh\(\)\s*\{\s*mountainPumpSelect\(\);/);
 });

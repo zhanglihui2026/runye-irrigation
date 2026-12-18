@@ -145,6 +145,22 @@
 
     if (!object(plan.operation)) error('invalid-operation', 'operation');
     else {
+      if (plan.operation.flowMode != null && ['zones', 'outlets'].indexOf(plan.operation.flowMode) < 0)
+        error('invalid-flow-mode', 'operation.flowMode');
+      if (network.outletDemands != null) {
+        var outlets = list(network.outletDemands, 'network.outletDemands');
+        unique(outlets, 'network.outletDemands');
+        var usedValves = Object.create(null);
+        outlets.forEach(function (d, i) {
+          if (!object(d)) return;
+          if (!deviceIds[d.valveDeviceId] || !segmentIds[d.segmentId] || usedValves[d.valveDeviceId])
+            error('invalid-reference', 'network.outletDemands[' + i + ']');
+          usedValves[d.valveDeviceId] = true;
+          if (!finite(d.flowM3h) || d.flowM3h <= 0 || !finite(d.requiredInletPressureM) || d.requiredInletPressureM < 0 ||
+              typeof d.confirmed !== 'boolean' || typeof d.groupId !== 'string')
+            error('invalid-outlet-demand', 'network.outletDemands[' + i + ']');
+        });
+      }
       var groups = list(plan.operation.groups, 'operation.groups');
       unique(groups, 'operation.groups');
       groups.forEach(function (group, i) {

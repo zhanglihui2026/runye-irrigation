@@ -1,10 +1,118 @@
 /* 山地管路手绘草稿：只保存路由与端点拓扑，不假定流量或管径。 */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.RyMountainNetworkDraft = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./mountain-zone-geometry.js'));
+  else root.RyMountainNetworkDraft = factory(root.RyMountainZoneGeometry);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry) {
   'use strict';
   var KINDS = ['branch', 'main', 'trunk'];
+  function interpolateSplitHeight(node, segment, head, nodes) {
+    if (node.elevationNeedsReview) return;
+    var a = nodes.find(function (n) { return n.id === segment.fromNodeId; });
+    var b = nodes.find(function (n) { return n.id === segment.toNodeId; });
+    if (!a || !b || a.elevationNeedsReview || b.elevationNeedsReview || !Number.isFinite(a.elevationM) || !Number.isFinite(b.elevationM)) return;
+    function arc(points) { return points.reduce(function (sum, p, i) { return sum + (i ? dist(p, points[i - 1]) : 0); }, 0); }
+    var total = arc(segment.vertices), fraction = total > 0 ? arc(head) / total : NaN;
+    if (!Number.isFinite(fraction)) return;
+    node.elevationM = a.elevationM + fraction * (b.elevationM - a.elevationM);
+    node.elevationSource = 'interpolated-from-endpoints';
+    node.elevationInterpolation = { fromNodeId: a.id, toNodeId: b.id, fraction: fraction };
+  }
+  function invalidateInterpolatedHeights(nodes, changedId) {
+    var affected = new Set([changedId]), changed = true;
+    while (changed) {
+      changed = false;
+      nodes.forEach(function (n) {
+        var p = n.elevationInterpolation;
+        if (!p || affected.has(n.id) || (!affected.has(p.fromNodeId) && !affected.has(p.toNodeId))) return;
+        affected.add(n.id); n.elevationNeedsReview = true; changed = true;
+      });
+    }
+  }
+  /* Endpoint heights establish a constant-slope estimate, not a surveyed profile. */
+  function routeLength(segment, network, options) {
+    if (!segment || !Array.isArray(segment.vertices) || segment.vertices.length < 2 || segment.vertices.some(function (p) { return !point(p); })) return null;
+    var horizontal = segment.vertices.reduce(function (sum, p, i, all) { return sum + (i ? dist(p, all[i - 1]) : 0); }, 0);
+    if (!(horizontal > 0)) return null;
+    var nodes = network && network.nodes || [];
+    var a = nodes.find(function (n) { return n.id === segment.fromNodeId; });
+    var b = nodes.find(function (n) { return n.id === segment.toNodeId; });
+    var known = !(options && options.flatMode === true) && a && b && !a.elevationNeedsReview && !b.elevationNeedsReview &&
+      Number.isFinite(a.elevationM) && Number.isFinite(b.elevationM);
+    return { horizontalLengthM: horizontal, lengthM: known ? Math.hypot(horizontal, b.elevationM - a.elevationM) : horizontal,
+      lengthBasis: known ? (a.elevationInterpolation || b.elevationInterpolation ? 'constant-slope-with-interpolated-node' : 'constant-slope-between-measured-nodes') : options && options.flatMode === true ? 'explicit-flat-mode' : 'horizontal-unmeasured-slope' };
+  }
+  function splitFittings(first, second) {
+    if (!(Array.isArray(first.fittings) && first.fittings.length) && first.fittingsNeedsReview !== true) return;
+    first.fittings = (first.fittings || []).map(function (f) { return Object.assign({}, f); });
+    second.fittings = [];
+    first.fittingsNeedsReview = true; second.fittingsNeedsReview = true;
+  }
+  function demandEndpoint(network, node, devices) {
+    if (!node) return false;
+    var bindings = (network.zoneInlets || []).concat(network.outletDemands || []);
+    return bindings.some(function (d) {
+      if (d.valveDeviceId === node.deviceId) return true;
+      if (Array.isArray(devices)) return devices.some(function (v) { return v.id === d.valveDeviceId && v.nodeId === node.id; });
+      /* Network-only callers lack inactive valve locations: protect the bound
+         branch's leaf endpoints conservatively. The UI supplies full devices. */
+      return network.segments.some(function (s) { return s.id === d.segmentId && (s.fromNodeId === node.id || s.toNodeId === node.id); }) &&
+        network.segments.filter(function (s) { return s.fromNodeId === node.id || s.toNodeId === node.id; }).length === 1;
+    });
+  }
+  /* Keep both sets of demand records; only the selected mode occupies node handles. */
+  function switchFlowMode(draft, mode) {
+    if (!draft || !draft.network || !Array.isArray(draft.devices) || (mode !== 'zones' && mode !== 'outlets'))
+      return { ok: false, error: 'invalid-draft' };
+    var net = draft.network, all = (net.zoneInlets || []).concat(net.outletDemands || []);
+    var demandIds = new Set(all.map(function (d) { return d.valveDeviceId; }));
+    var active = mode === 'outlets' ? net.outletDemands || [] : net.zoneInlets || [];
+    var byNode = Object.create(null);
+    for (var i = 0; i < active.length; i++) {
+      var valve = draft.devices.find(function (d) { return d.id === active[i].valveDeviceId; });
+      var node = valve && net.nodes.find(function (n) { return n.id === valve.nodeId; });
+      var segment = net.segments.find(function (s) { return s.id === active[i].segmentId; });
+      if (!node || valve.kind !== 'valve' || !segment || segment.kind !== 'branch' ||
+          (segment.fromNodeId !== node.id && segment.toNodeId !== node.id) ||
+          net.segments.filter(function (s) { return s.fromNodeId === node.id || s.toNodeId === node.id; }).length !== 1 ||
+          byNode[node.id] || (node.deviceId && !demandIds.has(node.deviceId)))
+        return { ok: false, error: 'invalid-inlet' };
+      byNode[node.id] = valve.id;
+    }
+    return { ok: true, draft: Object.assign({}, draft, {
+      operation: Object.assign({}, draft.operation || {}, { flowMode: mode }),
+      network: Object.assign({}, net, { nodes: net.nodes.map(function (n) {
+        return Object.assign({}, n, { deviceId: byNode[n.id] || (demandIds.has(n.deviceId) ? null : n.deviceId) });
+      }) })
+    }) };
+  }
+  function setOutletDemand(draft, segmentId, nodeId, values) {
+    if (!draft || !draft.site || !draft.site.boundary || !Array.isArray(draft.site.boundary.outer) || draft.site.boundary.outer.length < 3)
+      return { ok: false, error: 'site-required' };
+    var net = draft.network, data = values || {};
+    if (!net || !Array.isArray(net.nodes) || !Array.isArray(net.segments) || !Array.isArray(draft.devices)) return { ok: false, error: 'invalid-network' };
+    var seg = net.segments.find(function (s) { return s.id === segmentId; });
+    var node = net.nodes.find(function (n) { return n.id === nodeId; });
+    if (!seg || seg.kind !== 'branch' || !node || (seg.fromNodeId !== nodeId && seg.toNodeId !== nodeId) ||
+        net.segments.filter(function (s) { return s.fromNodeId === nodeId || s.toNodeId === nodeId; }).length !== 1)
+      return { ok: false, error: 'outlet-must-be-branch-leaf' };
+    if (typeof data.flowM3h !== 'number' || !isFinite(data.flowM3h) || data.flowM3h <= 0 ||
+        typeof data.requiredInletPressureM !== 'number' || !isFinite(data.requiredInletPressureM) || data.requiredInletPressureM < 0 ||
+        typeof data.groupId !== 'string') return { ok: false, error: 'invalid-outlet-demand' };
+    var demands = Array.isArray(net.outletDemands) ? net.outletDemands : [];
+    var existing = demands.find(function (d) { var v = draft.devices.find(function (v) { return v.id === d.valveDeviceId; }); return v && v.nodeId === nodeId; });
+    if (node.deviceId && (!existing || existing.valveDeviceId !== node.deviceId)) return { ok: false, error: 'node-already-occupied' };
+    var valveId = existing ? existing.valveDeviceId : 'outlet-valve-' + nodeId;
+    if (!existing && draft.devices.some(function (v) { return v.id === valveId; })) return { ok: false, error: 'duplicate-valve' };
+    var item = { id: existing ? existing.id : 'outlet-' + nodeId, segmentId: segmentId,
+      valveDeviceId: valveId, flowM3h: data.flowM3h, requiredInletPressureM: data.requiredInletPressureM,
+      groupId: data.groupId.trim(), confirmed: true };
+    return { ok: true, draft: Object.assign({}, draft, {
+      operation: Object.assign({}, draft.operation || {}, { flowMode: 'outlets' }),
+      devices: existing ? draft.devices.slice() : draft.devices.concat([{ id: valveId, kind: 'valve', nodeId: nodeId }]),
+      network: Object.assign({}, net, { outletDemands: existing ? demands.map(function (d) { return d.id === item.id ? item : d; }) : demands.concat([item]),
+        nodes: net.nodes.map(function (n) { return n.id === nodeId ? Object.assign({}, n, { deviceId: valveId }) : n; }) })
+    }) };
+  }
   function point(p) { return Array.isArray(p) && p.length === 2 && p.every(function (n) { return typeof n === 'number' && isFinite(n); }); }
   function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
   function projection(p, a, b) {
@@ -28,6 +136,9 @@
     if (!id || network.segments.some(function (s) { return s.id === id; })) return { ok: false, error: 'duplicate-or-missing-id' };
     var snap = Number(options.snapToleranceM);
     if (!isFinite(snap) || snap < 0) snap = 0.5;
+    if ([line[0], line[line.length - 1]].some(function (p) {
+      return network.nodes.some(function (n) { return dist(n.point, p) <= snap && demandEndpoint(network, n, options.devices); });
+    })) return { ok: false, error: 'demand-endpoint-locked' };
     var next = Object.assign({}, network, {
       nodes: network.nodes.map(function (n) { return Object.assign({}, n, { point: n.point.slice() }); }),
       segments: network.segments.map(function (s) { return Object.assign({}, s, { vertices: s.vertices.map(function (p) { return p.slice(); }) }); }),
@@ -36,7 +147,7 @@
     function endpoint(p, suffix) {
       var found = next.nodes.filter(function (n) { return point(n.point) && dist(n.point, p) <= snap; })
         .sort(function (a, b) { return dist(a.point, p) - dist(b.point, p); })[0];
-      if (found) return found;
+      if (found) return demandEndpoint(next, found, options.devices) ? null : found;
       var closest = null;
       next.segments.forEach(function (segment) {
         if (!Array.isArray(segment.vertices)) return;
@@ -54,17 +165,20 @@
         if (dist(junction, vertices[vertices.length - 1]) < 0.01) return next.nodes.find(function (n) { return n.id === old.toNodeId; }) || null;
         /* Existing zone inlets name a segment. Their location cannot be reassigned
            safely without an inlet position, so leave this route unmodified. */
-        if (next.zoneInlets.some(function (inlet) { return inlet.segmentId === old.id; })) return null;
+        if (next.zoneInlets.concat(next.outletDemands || []).some(function (inlet) { return inlet.segmentId === old.id; })) return null;
         var junctionId = id + '-' + suffix, secondId = old.id + '-split-' + id + '-' + suffix;
         if (next.nodes.some(function (n) { return n.id === junctionId; }) || next.segments.some(function (s) { return s.id === secondId; })) return null;
         var head = vertices.slice(0, closest.edge), tail = [junction].concat(vertices.slice(closest.edge));
         if (dist(head[head.length - 1], junction) > 0.01) head.push(junction);
         if (tail.length > 1 && dist(tail[0], tail[1]) <= 0.01) tail.splice(1, 1);
         found = { id: junctionId, point: junction.slice(), deviceId: null };
+        interpolateSplitHeight(found, old, head, next.nodes);
         next.nodes.push(found);
         var oldEndId = old.toNodeId;
         old.toNodeId = junctionId; old.vertices = head;
-        next.segments.push(Object.assign({}, old, { id: secondId, fromNodeId: junctionId, toNodeId: oldEndId, vertices: tail }));
+        var second = Object.assign({}, old, { id: secondId, fromNodeId: junctionId, toNodeId: oldEndId, vertices: tail });
+        splitFittings(old, second);
+        next.segments.push(second);
         return found;
       }
       var nodeId = id + '-' + suffix;
@@ -103,7 +217,8 @@
         zoneInlets: network.zoneInlets.concat([{ zoneId: zoneId, valveDeviceId: valveId, segmentId: segmentId }])
       })
     });
-    return { ok: true, draft: next, valveId: valveId };
+    var outside = Geometry && !Geometry.pointInPolygon(node.point, zone.polygon);
+    return { ok: true, draft: next, valveId: valveId, warnings: outside ? [{ code: 'inlet-outside-zone', zoneId: zoneId, nodeId: nodeId }] : [] };
   }
   function markSource(draft, nodeId) {
     var network = draft && draft.network, devices = draft && draft.devices;
@@ -127,12 +242,14 @@
     var network = draft && draft.network, devices = draft && draft.devices;
     if (!network || !Array.isArray(network.nodes) || !Array.isArray(devices)) return { ok: false, error: 'invalid-draft' };
     var node = network.nodes.find(function (item) { return item.id === nodeId; });
-    if (!node || !devices.some(function (item) { return item.nodeId === nodeId && (item.kind === 'reservoir' || item.kind === 'valve'); }))
-      return { ok: false, error: 'not-source-or-valve' };
+    if (!node || !Array.isArray(network.segments) || !network.segments.some(function (s) { return s.fromNodeId === nodeId || s.toNodeId === nodeId; }))
+      return { ok: false, error: 'not-network-node' };
     if (typeof elevationM !== 'number' || !isFinite(elevationM)) return { ok: false, error: 'invalid-elevation' };
-    return { ok: true, network: Object.assign({}, network, { nodes: network.nodes.map(function (item) {
-      return item.id === nodeId ? Object.assign({}, item, { elevationM: elevationM, elevationSource: 'manual-survey-entry' }) : item;
-    }) }) };
+    var nodes = network.nodes.map(function (item) {
+      return item.id === nodeId ? Object.assign({}, item, { elevationM: elevationM, elevationSource: 'manual-survey-entry', elevationNeedsReview: false, elevationInterpolation: null }) : Object.assign({}, item);
+    });
+    invalidateInterpolatedHeights(nodes, nodeId);
+    return { ok: true, network: Object.assign({}, network, { nodes: nodes }) };
   }
   /* [v1191 C 管段端点拖拽] 移动/合并/T 接一个管路端点节点。
      落点解析优先级（与 addRoute.endpoint 同一口径）：
@@ -167,6 +284,32 @@
     var me = net.nodes.find(function (n) { return n.id === nodeId; });
     if (dist(target, me.point) < 0.01) return { ok: true, draft: next, action: 'none' };
     var oldPoint = me.point.slice(); /* 旧坐标快照：端点顶点跟随按旧位置对位（me.point 后续会被更新） */
+    invalidateInterpolatedHeights(net.nodes, nodeId);
+    /* A measurement belongs to a physical location. Keep its value for explicit
+       reconfirmation, but invalidate copied elevation maps at the same time. */
+    if (typeof me.elevationM === 'number' || devices.some(function (d) { return d.nodeId === nodeId; })) {
+      me.elevationNeedsReview = true; me.elevationSource = 'position-changed';
+    }
+    var movedDeviceIds = devices.filter(function (d) { return d.nodeId === nodeId; }).map(function (d) { return d.id; });
+    var movedDemandIds = network.zoneInlets.concat(network.outletDemands || []).filter(function (d) {
+      return movedDeviceIds.indexOf(d.valveDeviceId) >= 0;
+    }).map(function (d) { return d.zoneId || d.id; });
+    var sourceMoved = devices.some(function (d) { return d.nodeId === nodeId && d.kind === 'reservoir'; });
+    if (draft.operation && draft.operation.designLimits) {
+      var updatedLimits = Object.assign({}, draft.operation.designLimits);
+      function clearMovedElevations(values) {
+        var clean = Object.assign({}, values);
+        if (sourceMoved) clean.sourceElevationM = null;
+        if (movedDemandIds.length) {
+          clean.zoneElevationMById = Object.assign({}, clean.zoneElevationMById || {});
+          movedDemandIds.forEach(function (id) { clean.zoneElevationMById[id] = null; });
+        }
+        return clean;
+      }
+      updatedLimits = clearMovedElevations(updatedLimits);
+      if (updatedLimits.elevationBeforeFlat) updatedLimits.elevationBeforeFlat = clearMovedElevations(updatedLimits.elevationBeforeFlat);
+      next.operation = Object.assign({}, draft.operation, { designLimits: updatedLimits });
+    }
     /* 相邻管段端点顶点跟手：与被拖节点原坐标重合的段端点顶点改写到新坐标。
        只认顶点重合、不认 from/toNodeId——合并/拆分分支会先改挂节点引用，
        再调本函数时旧 nodeId 已不在段上（v1191 探针踩坑：reseat 永不命中）。 */
@@ -188,12 +331,13 @@
     });
     if (nodeHit) {
       var other = nodeHit.node;
+      if (demandEndpoint(net, me, next.devices) || demandEndpoint(net, other, next.devices)) return { ok: false, error: 'demand-endpoint-locked' };
       if (me.deviceId && other.deviceId) return { ok: false, error: 'device-conflict' };
       /* 并入后若产生自身环（该节点与目标节点之间已有直连段）→ 该段退化；接驳段引用时拒绝 */
       var loops = net.segments.filter(function (s) {
         return (s.fromNodeId === nodeId && s.toNodeId === other.id) || (s.toNodeId === nodeId && s.fromNodeId === other.id);
       });
-      if (loops.some(function (s) { return net.zoneInlets.some(function (inlet) { return inlet && inlet.segmentId === s.id; }); }))
+      if (loops.some(function (s) { return net.zoneInlets.concat(net.outletDemands || []).some(function (inlet) { return inlet && inlet.segmentId === s.id; }); }))
         return { ok: false, error: 'inlet-segment-locked' };
       /* 设备迁移：devices[].nodeId 与目标节点 deviceId 同步 */
       if (me.deviceId) {
@@ -202,7 +346,7 @@
         other.deviceId = me.deviceId;
       }
       if (typeof me.elevationM === 'number' && isFinite(me.elevationM) && !(typeof other.elevationM === 'number')) {
-        other.elevationM = me.elevationM; other.elevationSource = me.elevationSource || 'manual-survey-entry';
+        other.elevationM = me.elevationM; other.elevationSource = me.elevationSource; other.elevationNeedsReview = true;
       }
       net.segments.forEach(function (s) {
         if (s.fromNodeId === nodeId) s.fromNodeId = other.id;
@@ -226,7 +370,8 @@
           closest = { segment: segment, edge: i, point: projected, distance: distance };
       }
     });
-    if (closest && net.zoneInlets.some(function (inlet) { return inlet && inlet.segmentId === closest.segment.id; }))
+    if (closest && demandEndpoint(net, me, next.devices)) return { ok: false, error: 'demand-endpoint-locked' };
+    if (closest && net.zoneInlets.concat(net.outletDemands || []).some(function (inlet) { return inlet && inlet.segmentId === closest.segment.id; }))
       return { ok: false, error: 'inlet-segment-locked' };
     if (closest) {
       var old = closest.segment, junction = closest.point;
@@ -246,14 +391,17 @@
         junctionNode.deviceId = me.deviceId;
       }
       if (typeof me.elevationM === 'number' && isFinite(me.elevationM)) {
-        junctionNode.elevationM = me.elevationM; junctionNode.elevationSource = me.elevationSource || 'manual-survey-entry';
+        junctionNode.elevationM = me.elevationM; junctionNode.elevationSource = me.elevationSource; junctionNode.elevationNeedsReview = true;
       }
       var head = old.vertices.slice(0, closest.edge), tail = [junction].concat(old.vertices.slice(closest.edge));
       if (dist(head[head.length - 1], junction) > 0.01) head.push(junction);
       if (tail.length > 1 && dist(tail[0], tail[1]) <= 0.01) tail.splice(1, 1);
+      interpolateSplitHeight(junctionNode, old, head, net.nodes);
       var oldEndId = old.toNodeId;
       old.toNodeId = junctionId; old.vertices = head;
-      net.segments.push(Object.assign({}, old, { id: secondId, fromNodeId: junctionId, toNodeId: oldEndId, vertices: tail }));
+      var second = Object.assign({}, old, { id: secondId, fromNodeId: junctionId, toNodeId: oldEndId, vertices: tail });
+      splitFittings(old, second);
+      net.segments.push(second);
       net.nodes.push(junctionNode);
       net.segments.forEach(function (s) {
         if (s.fromNodeId === nodeId) s.fromNodeId = junctionId;
@@ -287,6 +435,7 @@
       return inlet.segmentId === segmentId || removedDevices.has(inlet.valveDeviceId);
     });
     removedInlets.forEach(function (inlet) { removedDevices.add(inlet.valveDeviceId); });
+    (network.outletDemands || []).forEach(function (d) { if (d.segmentId === segmentId) removedDevices.add(d.valveDeviceId); });
     return { ok: true, draft: Object.assign({}, draft, {
       zones: draft.zones.map(function (zone) { return removedDevices.has(zone.valveId) ? Object.assign({}, zone, { valveId: null }) : zone; }),
       devices: draft.devices.filter(function (device) { return !removedDevices.has(device.id); }).map(function (device) { return Object.assign({}, device); }),
@@ -295,9 +444,10 @@
         nodes: network.nodes.filter(function (node) { return !removedNodes.has(node.id); }).map(function (node) {
           return Object.assign({}, node, { point: node.point.slice(), deviceId: removedDevices.has(node.deviceId) ? null : node.deviceId });
         }),
+        outletDemands: (network.outletDemands || []).filter(function (d) { return d.segmentId !== segmentId && !removedDevices.has(d.valveDeviceId); }),
         zoneInlets: network.zoneInlets.filter(function (inlet) { return removedInlets.indexOf(inlet) < 0; }).map(function (inlet) { return Object.assign({}, inlet); })
       })
     }) };
   }
-  return Object.freeze({ addRoute: addRoute, linkZoneInlet: linkZoneInlet, markSource: markSource, setNodeElevation: setNodeElevation, removeRoute: removeRoute, moveNode: moveNode });
+  return Object.freeze({ addRoute: addRoute, linkZoneInlet: linkZoneInlet, markSource: markSource, setNodeElevation: setNodeElevation, removeRoute: removeRoute, moveNode: moveNode, setOutletDemand: setOutletDemand, switchFlowMode: switchFlowMode, routeLength: routeLength });
 });

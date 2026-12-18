@@ -5,6 +5,56 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry) {
   'use strict';
   function positive(value) { return typeof value === 'number' && isFinite(value) && value > 0; }
+  function calculateOutlets(draft) {
+    if (!draft || !draft.site || !draft.site.boundary || !Geometry || !(Geometry.areaM2(draft.site.boundary) > 0))
+      return { ok: false, error: 'site-required' };
+    var demands = draft.network && draft.network.outletDemands;
+    if (!Array.isArray(demands) || !demands.length) return { ok: false, error: 'outlet-demands-missing' };
+    var ids = Object.create(null), valves = Object.create(null), groups = Object.create(null), rows = [];
+    for (var i = 0; i < demands.length; i++) {
+      var d = demands[i];
+      if (!d || typeof d.id !== 'string' || !d.id || ids[d.id] || typeof d.valveDeviceId !== 'string' || !d.valveDeviceId ||
+          valves[d.valveDeviceId] || typeof d.segmentId !== 'string' || !d.segmentId || !positive(d.flowM3h) || d.confirmed !== true ||
+          (d.groupId != null && typeof d.groupId !== 'string')) return { ok: false, error: 'invalid-outlet-demand', outletId: d && d.id };
+      ids[d.id] = true; valves[d.valveDeviceId] = true;
+      var groupId = d.groupId && d.groupId.trim() ? 'group:' + d.groupId.trim() : 'single:' + d.id;
+      var g = groups[groupId] || (groups[groupId] = { groupId: groupId, outletIds: [], flowM3h: 0 });
+      g.outletIds.push(d.id); g.flowM3h += d.flowM3h;
+      rows.push({ outletId: d.id, flowM3h: d.flowM3h });
+    }
+    var groupFlows = Object.keys(groups).map(function (id) { return groups[id]; });
+    return { ok: true, outletFlows: rows, groupFlows: groupFlows,
+      designFlowM3h: Math.max.apply(null, groupFlows.map(function (g) { return g.flowM3h; })) };
+  }
+  function inheritSplitParams(zoneParams, originalZoneId, newZoneId) {
+    var next = Object.assign({}, zoneParams || {});
+    if (Object.prototype.hasOwnProperty.call(next, originalZoneId)) {
+      next[newZoneId] = Object.assign({}, next[originalZoneId]);
+      if (next[originalZoneId].headCount != null) {
+        next[originalZoneId] = Object.assign({}, next[originalZoneId], { headCount: null, countNeedsReview: true });
+        next[newZoneId] = Object.assign({}, next[newZoneId], { headCount: null, countNeedsReview: true });
+      }
+    }
+    return next;
+  }
+  function mergeZoneParams(zoneParams, agronomy, firstId, secondId) {
+    var params = zoneParams || {}, defaults = agronomy || {};
+    function effective(id) {
+      var own = params[id], p = own || defaults;
+      if (own && own.mode === 'sprinkler') return { mode: 'sprinkler', spacingM: p.spacingM,
+        actualCount: p.headCount != null, requiredInletPressureM: p.requiredInletPressureM,
+        headFlowM3h: p.headFlowM3h, layout: p.layout === 'tri' ? 'tri' : 'square' };
+      return { mode: 'drip', tapeSpacingM: p.tapeSpacingM, emitterSpacingM: p.emitterSpacingM,
+        emitterFlowLh: p.emitterFlowLh, requiredInletPressureM: p.requiredInletPressureM };
+    }
+    var first = effective(firstId), second = effective(secondId);
+    if (JSON.stringify(first) !== JSON.stringify(second)) return { ok: false, error: 'irrigation-params-conflict' };
+    var next = Object.assign({}, params);
+    if (params[firstId] && params[firstId].headCount != null && params[secondId] && params[secondId].headCount != null)
+      next[firstId] = Object.assign({}, params[firstId], { headCount: params[firstId].headCount + params[secondId].headCount });
+    delete next[secondId];
+    return { ok: true, zoneParams: next };
+  }
   function inheritSplitGroup(groups, originalZoneId, newZoneId) {
     if (!Array.isArray(groups) || typeof originalZoneId !== 'string' || !originalZoneId ||
       typeof newZoneId !== 'string' || !newZoneId || originalZoneId === newZoneId)
@@ -71,12 +121,19 @@
       var mode = zp && (zp.mode === 'sprinkler' || zp.mode === 'drip') ? zp.mode : 'drip';
       var demand, detail;
       if (mode === 'sprinkler') {
+        if (zp.countNeedsReview === true) return { ok: false, error: 'sprinkler-count-needs-review', zoneId: zone.id, mode: mode };
         var spacing = zp.spacingM, headFlow = zp.headFlowM3h, layout = zp.layout === 'tri' ? 'tri' : 'square';
-        if (!positive(spacing) || !positive(headFlow)) return { ok: false, error: 'zone-params-missing', zoneId: zone.id, mode: mode };
+        var actualCount = zp.headCount;
+        if ((actualCount != null && (!Number.isSafeInteger(actualCount) || actualCount <= 0)) ||
+            (actualCount == null && !positive(spacing)) || !positive(headFlow))
+          return { ok: false, error: 'zone-params-missing', zoneId: zone.id, mode: mode };
         /* 正方形 S²；正三角形 0.866·S²（与 terrain-core.sprinklerEstimate 的布置口径一致）。 */
         var headArea = (layout === 'tri' ? 0.8660254037844386 : 1) * spacing * spacing;
-        demand = area / headArea * headFlow;
-        detail = { mode: mode, spacingM: spacing, headFlowM3h: headFlow, layout: layout, headAreaM2: headArea, headCount: area / headArea };
+        var count = actualCount != null ? actualCount : area / headArea;
+        demand = count * headFlow;
+        detail = { mode: mode, spacingM: spacing, headFlowM3h: headFlow, layout: layout,
+          headAreaM2: positive(headArea) ? headArea : null, headCount: count,
+          countSource: actualCount != null ? 'actual' : 'area-estimate' };
       } else {
         var tape = zp ? zp.tapeSpacingM : agronomy.tapeSpacingM;
         var emitter = zp ? zp.emitterSpacingM : agronomy.emitterSpacingM;
@@ -117,5 +174,6 @@
     return { ok: true, zoneFlows: zoneFlows, groupFlows: groupFlows,
       designFlowM3h: Math.max.apply(null, groupFlows.map(function (group) { return group.flowM3h; })) };
   }
-  return Object.freeze({ calculate: calculate, inheritSplitGroup: inheritSplitGroup, assignZoneGroup: assignZoneGroup });
+  return Object.freeze({ calculate: calculate, inheritSplitGroup: inheritSplitGroup, assignZoneGroup: assignZoneGroup,
+    inheritSplitParams: inheritSplitParams, mergeZoneParams: mergeZoneParams, calculateOutlets: calculateOutlets });
 });

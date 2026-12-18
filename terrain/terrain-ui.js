@@ -65,6 +65,7 @@
   /* [v1156] C 的校核结果：{ revision, result }。只认「同修订 + hydraulics-verified」，
      方案任何改动都会抬 revision ⇒ 旧结果自动失效（面板显示过期、出图不采用）。 */
   var mountainHydraulicsResult = null;
+  var mountainPendingInputs = { water: false, flow: false, zones: false };
   var mountainImageUrl = null, mountainImageSize = null, mountainImagePoint = null, mountainImagePairs = [], mountainImageOperation = 0;
 
   var $ = function (id) { return root.querySelector('#' + (id === 'btnClear' && root.id === 'terrainSection' ? 'terrainBtnClear' : id)); };
@@ -486,7 +487,7 @@
     var zones = draft && Array.isArray(draft.zones) ? draft.zones : [];
     var flow = MountainF && MountainF.calculate(zones, operation.agronomy, operation.groups, operation.zoneParams);
     var networkFlow = MountainNF && MountainNF.calculate(draft);
-    var sizing = MountainPS && MountainPS.calculate(networkFlow, limits.targetVelocity);
+    var sizing = MountainPS && MountainPS.calculate(networkFlow, limits.targetVelocityMps || limits.targetVelocity, mountainPipeOptions(draft));
     var loss = MountainHL && MountainHL.calculate(draft, networkFlow, sizing);
     var elevated = MountainHL && MountainHL.withElevation(draft, loss);
     var supply = elevated && elevated.ok && MountainHL.checkSupply(elevated, limits);
@@ -808,7 +809,7 @@
         if (!segment || segment.kind !== 'branch') return;
         [segment.fromNodeId, segment.toNodeId].forEach(function (id) {
           var node = state.mountain.network.nodes.find(function (item) { return item.id === id; });
-          if (!node || node.deviceId || pipeSegments.filter(function (item) { return item.fromNodeId === id || item.toNodeId === id; }).length !== 1) return;
+          if (!node || (node.deviceId && !(state.mountain.operation && state.mountain.operation.flowMode === 'outlets' && (state.mountain.network.outletDemands || []).some(function (d) { return d.valveDeviceId === node.deviceId; }))) || pipeSegments.filter(function (item) { return item.fromNodeId === id || item.toNodeId === id; }).length !== 1) return;
           var p = mountainWorldPoint(node.point);
           out.push('<circle class="t-mountain-inlet-handle" data-mtn-inlet-node="' + esc(id) + '" data-mtn-inlet-segment="' + esc(segment.id) + '" cx="' + Number(p[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(p[1])).toFixed(2) + '" r="5"><title>' + (inletPending ? '点击把「' + esc(inletSelected.name || inletSelected.id) + '」接到此支管端点' : '点击将选中分区接到此支管端点') + '</title></circle>');
         });
@@ -824,15 +825,14 @@
       });
     });
     if (mountainMode === 'elevation' && state.mountain && state.mountain.network && Array.isArray(state.mountain.devices)) {
-      state.mountain.devices.forEach(function (device) {
-        if (device.kind !== 'reservoir' && device.kind !== 'valve') return;
-        var node = state.mountain.network.nodes.find(function (item) { return item.id === device.nodeId; });
-        if (!node) return;
+      state.mountain.network.nodes.forEach(function (node) {
+        if (!state.mountain.network.segments.some(function (seg) { return seg.fromNodeId === node.id || seg.toNodeId === node.id; })) return;
+        var device = state.mountain.devices.find(function (d) { return d.nodeId === node.id; }) || { kind: 'junction' };
         var p = mountainWorldPoint(node.point);
-        out.push('<circle class="t-mountain-inlet-handle" data-mtn-elevation-node="' + esc(node.id) + '" cx="' + Number(p[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(p[1])).toFixed(2) + '" r="6"><title>' + esc(device.kind === 'reservoir' ? '水源' : '阀门') + '实测高程：' + (typeof node.elevationM === 'number' ? node.elevationM + ' m' : '待填写') + '</title></circle>');
+        out.push('<circle class="t-mountain-inlet-handle" data-mtn-elevation-node="' + esc(node.id) + '" cx="' + Number(p[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(p[1])).toFixed(2) + '" r="6"><title>' + esc(device.kind === 'reservoir' ? '水源' : device.kind === 'valve' ? '阀门' : '管路节点') + (node.elevationInterpolation ? '插值估算高程（非实测）：' : '实测高程：') + (node.elevationNeedsReview === true ? '位置已变化，待复核（原值 ' + (node.elevationM == null ? '未知' : node.elevationM + ' m') + '）' : typeof node.elevationM === 'number' ? node.elevationM + ' m' : '待填写') + '</title></circle>');
       });
     }
-    if (mountainMode === 'select' && state.mountain && state.mountain.selectedZoneId) {
+    if ((mountainMode === 'select' || mountainMode === 'add-vertex') && state.mountain && state.mountain.selectedZoneId) {
       var selectedZone = mtnZones.find(function (z) { return z.id === state.mountain.selectedZoneId; });
       if (selectedZone && selectedZone.polygon && Array.isArray(selectedZone.polygon.outer)) {
         var handlePreview = mountainVertexDrag && mountainVertexDrag.previewZones.find(function (item) { return item.id === selectedZone.id; });
@@ -840,10 +840,10 @@
         var handleRadius = Math.max(1.5, Math.min(7, (canvasView ? canvasView.w : 200) * 0.007));
         handleRing.forEach(function (pt, index) {
           var world = mountainWorldPoint(pt);
-          out.push('<circle class="t-mountain-vertex' + (selectedZone.locked ? ' locked' : '') + '" data-mtn-zone="' + esc(selectedZone.id) + '" data-mtn-vertex="' + index + '" cx="' + Number(world[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(world[1])).toFixed(2) + '" r="' + handleRadius.toFixed(2) + '"><title>拖动改边界 · 拖到相邻点合并</title></circle>');
+          out.push('<circle class="t-mountain-vertex' + (selectedZone.locked ? ' locked' : '') + '" data-mtn-zone="' + esc(selectedZone.id) + '" data-mtn-vertex="' + index + '" cx="' + Number(world[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(world[1])).toFixed(2) + '" r="' + handleRadius.toFixed(2) + '"><title>拖动移动此顶点；增加顶点请使用专用按钮</title></circle>');
         });
         /* [v1171] 中点 ⊕ 手柄：未锁定的分区每条边中点一个，拖动/点击即在该边插点（同在线地图）。 */
-        if (!selectedZone.locked && handleRing.length >= 2) {
+        if (mountainMode === 'add-vertex' && !selectedZone.locked && handleRing.length >= 2) {
           var midR = Math.max(2, handleRadius * 0.8);
           handleRing.forEach(function (pt, index) {
             var nx = handleRing[(index + 1) % handleRing.length];
@@ -1053,6 +1053,7 @@
     setTimeout(function () { b.classList.remove('is-flash'); }, 2400);
   }
   function mountainSyncFlowInputs() {
+    mountainPendingInputs = { water: false, flow: false, zones: false };
     var agronomy = state.mountain && state.mountain.operation && state.mountain.operation.agronomy || {};
     [['mtnTapeSpacing', 'tapeSpacingM'], ['mtnEmitterSpacing', 'emitterSpacingM'], ['mtnEmitterFlow', 'emitterFlowLh']].forEach(function (item) {
       var input = $(item[0]); if (input) input.value = typeof agronomy[item[1]] === 'number' && isFinite(agronomy[item[1]]) ? agronomy[item[1]] : '';
@@ -1079,8 +1080,10 @@
       var input = $(item[0]); if (input) input.value = typeof limits[item[1]] === 'number' && isFinite(limits[item[1]]) ? limits[item[1]] : '';
     });
     /* [v1190 B] 自动分组上限回显（设备能力属性，随方案存档）。 */
+    if ($('mtnHydraulicFlowCap')) $('mtnHydraulicFlowCap').value = typeof limits.groupFlowCapM3h === 'number' && isFinite(limits.groupFlowCapM3h) ? limits.groupFlowCapM3h : '';
     if ($('mtnAutoGroupCap')) $('mtnAutoGroupCap').value = typeof limits.groupFlowCapM3h === 'number' && isFinite(limits.groupFlowCapM3h) ? limits.groupFlowCapM3h : '';
     if ($('mtnPipeSeries')) $('mtnPipeSeries').value = Array.isArray(limits.pipeSeriesMm) && limits.pipeSeriesMm.length ? limits.pipeSeriesMm.join(',') : '';
+    if ($('mtnPumpEff')) $('mtnPumpEff').value = typeof limits.pumpEfficiency === 'number' && isFinite(limits.pumpEfficiency) ? limits.pumpEfficiency : '';
     /* 逐段局部损失只回填单一值（所有段相同才回填）；各段不同时留空，让用户按统一值重填。 */
     if ($('mtnSegmentLocalLoss')) {
       var lossMap = limits.localLossMBySegmentId || {}, lossKeys = Object.keys(lossMap), lossValue = '';
@@ -1096,9 +1099,10 @@
     /* 水源高程留空表示「取水源节点实测高程」，不把派生值写成人工值。 */
     if ($('mtnSourceElevation')) $('mtnSourceElevation').value = '';
     /* [v1180] 平地模式回显：未存过 flatMode 的老方案默认勾选（当前阶段按平地绘制）。 */
-    if ($('mtnFlatMode')) $('mtnFlatMode').checked = limits.flatMode !== false;
+    if ($('mtnFlatMode')) $('mtnFlatMode').checked = limits.flatMode === true;
     if ($('mtnAgronomyConfirm')) $('mtnAgronomyConfirm').checked = agrC.confirmed === true;
     mountainSyncGroupInput();
+    if (typeof mountainRenderZoneParams === 'function') mountainRenderZoneParams(true);
   }
   /* ---------------- [v1188 ③汇聚结构画图引导] ----------------
      按汇聚树口径审查管网拓扑：水源 → 总管(trunk) → 主管(main) → 支管(branch) → 分区入口。
@@ -1201,6 +1205,16 @@
     var boxId = step === 3 ? 'mtnStep3Summary' : 'mtnZoneParamSummary';
     var box = $(boxId); if (!box) return;
     var draft = state.mountain || {}, op = draft.operation || {};
+    if (op.flowMode === 'outlets') {
+      var flow = MountainF && MountainF.calculateOutlets(draft);
+      var network = MountainNF && MountainNF.calculate(draft);
+      box.textContent = '末端流量模式：' + (flow && flow.ok ? flow.outletFlows.length + ' 个末端 · 最大工况 ' + flow.designFlowM3h.toFixed(2) + ' m³/h' : '请在第③步点击「设置末端流量」，再点支管末端')
+        + (step === 3 ? (network && network.ok ? ' · 水路已连通，可进入水力计算' : ' · 待检查：' + (network && network.error || '未画管网')) : '');
+      if (flow && flow.ok) box.textContent += '\n' + (draft.network.outletDemands || []).map(function (d, i) {
+        return '末端' + (i + 1) + '：' + d.flowM3h + ' m³/h · 需 ' + d.requiredInletPressureM + ' m · ' + (d.groupId ? '轮灌组 ' + d.groupId : '独立轮灌');
+      }).join('\n');
+      return;
+    }
     if (step === 3) {
       /* [v1188 ③] 升级为汇聚结构审查：拓扑审查为主（画图引导只管拓扑——
          悬空/跳级/分区接入逐条点名），流量连通检查（MountainNF）作附加行如实显示——
@@ -1235,9 +1249,14 @@
     (flow.zoneFlows || []).forEach(function (z) { byMode[z.mode || 'drip'] = (byMode[z.mode || 'drip'] || 0) + 1; zoneFlow[z.zoneId] = z.flowM3h; });
     var bits = Object.keys(byMode).map(function (k) { return ZP_LABEL[k] + ' ' + byMode[k] + ' 区'; });
     box.innerHTML = bits.join(' · ') + ' · 最大轮灌组 ' + (flow.designFlowM3h || 0).toFixed(2) + ' m³/h';
+    var sprinklerRows = (flow.zoneFlows || []).filter(function (z) { return z.mode === 'sprinkler'; });
+    if (sprinklerRows.length) box.innerHTML += '<br>' + sprinklerRows.map(function (z) {
+      return esc(z.zoneId) + '：' + (z.countSource === 'actual' ? '实际 ' + z.headCount : '估算约 ' + z.headCount.toFixed(1)) + ' 个喷头';
+    }).join('；');
   }
   function mountainGotoStep(step, quiet) {
     mountainStep = Number(step) || 1;
+    if (mountainStep === 2 && state.mountain && state.mountain.operation && state.mountain.operation.flowMode === 'outlets') mountainStep = 3;
     var nav = $('mtnStepNav');
     if (nav) Array.prototype.forEach.call(nav.querySelectorAll('button[data-mtn-goto]'), function (b) {
       b.classList.toggle('on', Number(b.getAttribute('data-mtn-goto')) === mountainStep);
@@ -1246,7 +1265,7 @@
     Array.prototype.forEach.call(cards, function (card) {
       card.hidden = Number(card.getAttribute('data-mtn-step')) !== mountainStep;
     });
-    if (mountainStep === 2) mountainRenderZoneParams(true);
+    if (mountainStep === 2) mountainRenderZoneParams(false);
     if (mountainStep === 3 || mountainStep === 2) mountainStepSummary(mountainStep);
     if (!quiet && mountainStep === 1) mountainStatus('第①步：在线地图回传地块 → 设为园区 → 用「折线分区」划区');
     if (!quiet && mountainStep === 2) mountainStatus('第②步：先看各分区面积，再逐区定灌溉方式（滴灌/喷灌）并填参数；留空的滴灌区用全局默认值');
@@ -1264,7 +1283,10 @@
   function mountainRenderZoneParams(force) {
     var box = $('mtnZoneParamList'); if (!box) return;
     var zones = (state.mountain && state.mountain.zones) || [];
-    var sig = zones.map(function (z) { return z.id + '|' + z.name; }).join(';');
+    var operation = state.mountain && state.mountain.operation || {};
+    var sig = JSON.stringify({ zones: zones.map(function (z) { return [z.id, z.name, z.polygon]; }),
+      zoneParams: operation.zoneParams, agronomy: operation.agronomy,
+      plotId: state.mountain && state.mountain.boundPlotId });
     if (!force && sig === mountainZoneParamsSig) return;
     mountainZoneParamsSig = sig;
     if (!zones.length) { box.innerHTML = '<div class="t-hintbox">先在地图上导入地块并建立园区、划分分区。</div>'; return; }
@@ -1287,8 +1309,10 @@
         + '<div class="t-zp-fields" data-zp-sprinkler' + (mode === 'sprinkler' ? '' : ' hidden') + '>'
         + '<label>喷头间距(m)<input type="number" min="0" step="0.1" data-zp-spacing value="' + val(p.spacingM) + '" placeholder="必填"></label>'
         + '<label>单喷头流量(m³/h)<input type="number" min="0" step="0.01" data-zp-headflow value="' + val(p.headFlowM3h) + '" placeholder="必填"></label>'
+        + '<label>实际喷头数量<input type="number" min="1" step="1" data-zp-count value="' + val(p.headCount) + '" placeholder="' + (p.countNeedsReview ? '切分后请重新确认数量' : '留空按间距估算') + '"></label>'
         + '<label>布置<select data-zp-layout><option value="square"' + (p.layout !== 'tri' ? ' selected' : '') + '>正方形</option>'
-        + '<option value="tri"' + (p.layout === 'tri' ? ' selected' : '') + '>正三角形</option></select></label></div></div>';
+        + '<option value="tri"' + (p.layout === 'tri' ? ' selected' : '') + '>正三角形</option></select></label></div>'
+        + '<label>本区入口压力(m)<input type="number" min="0" step="0.1" data-zp-pressure value="' + val(p.requiredInletPressureM) + '" placeholder="留空用统一值"></label></div>';
     }).join('');
   }
   function mountainZoneParamsFromUI() {
@@ -1302,18 +1326,34 @@
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i], zoneId = row.getAttribute('data-zp-zone');
       var mode = row.querySelector('[data-zp-mode]').value === 'sprinkler' ? 'sprinkler' : 'drip';
-      var num = function (sel) { var v = row.querySelector(sel), raw = v && v.value.trim(); return raw && isFinite(Number(raw)) && Number(raw) > 0 ? Number(raw) : null; };
+      var num = function (sel) {
+        var v = row.querySelector(sel), raw = v && v.value.trim();
+        if (v && v.validity && v.validity.badInput) return NaN;
+        if (!raw) return null;
+        return isFinite(Number(raw)) && Number(raw) > 0 ? Number(raw) : NaN;
+      };
+      var pressureInput = row.querySelector('[data-zp-pressure]');
+      var pressureRaw = pressureInput && pressureInput.value.trim();
+      var zonePressure = pressureRaw ? Number(pressureRaw) : null;
+      if (zonePressure !== null && (!isFinite(zonePressure) || zonePressure < 0)) return { ok: false, error: '分区入口压力须为非负数', zoneId: zoneId };
       if (mode === 'sprinkler') {
+        var countInput = row.querySelector('[data-zp-count]'), countRaw = countInput && countInput.value.trim();
+        var count = countRaw ? Number(countRaw) : null;
+        if (count !== null && (!Number.isSafeInteger(count) || count <= 0)) return { ok: false, error: '实际喷头数量须为正整数', zoneId: zoneId };
         var spacing = num('[data-zp-spacing]'), headFlow = num('[data-zp-headflow]');
-        if (spacing == null || headFlow == null) return { ok: false, error: '喷灌分区必须填喷头间距与单喷头流量', zoneId: zoneId };
-        out[zoneId] = { mode: 'sprinkler', spacingM: spacing, headFlowM3h: headFlow,
+        if (isNaN(spacing) || isNaN(headFlow)) return { ok: false, error: '喷头间距与流量须为正数，填错不能按留空处理', zoneId: zoneId };
+        if ((count === null && spacing == null) || headFlow == null) return { ok: false, error: '喷灌分区必须填喷头间距与单喷头流量', zoneId: zoneId };
+        out[zoneId] = { mode: 'sprinkler', spacingM: spacing, headCount: count, headFlowM3h: headFlow,
           layout: row.querySelector('[data-zp-layout]').value === 'tri' ? 'tri' : 'square' };
       } else {
         var tape = num('[data-zp-tape]'), emitter = num('[data-zp-emitter]'), flowLh = num('[data-zp-flow]');
-        if (tape == null && emitter == null && flowLh == null) continue;   /* 全空 = 用全局默认 */
+        if (isNaN(tape) || isNaN(emitter) || isNaN(flowLh)) return { ok: false, error: '滴灌间距与流量须为正数，填错不能使用全局默认值', zoneId: zoneId };
+        if (tape == null && emitter == null && flowLh == null && zonePressure === null) continue;   /* 全空 = 用全局默认 */
+        if (tape == null && emitter == null && flowLh == null) { tape = globals.tapeSpacingM; emitter = globals.emitterSpacingM; flowLh = globals.emitterFlowLh; }
         if (tape == null || emitter == null || flowLh == null) return { ok: false, error: '滴灌分区三项参数必须填齐（或全部留空用默认值）', zoneId: zoneId };
         out[zoneId] = { mode: 'drip', tapeSpacingM: tape, emitterSpacingM: emitter, emitterFlowLh: flowLh };
       }
+      if (zonePressure !== null && out[zoneId]) out[zoneId].requiredInletPressureM = zonePressure;
     }
     var zones = (state.mountain && state.mountain.zones) || [];
     var groups = state.mountain && state.mountain.operation && state.mountain.operation.groups || [];
@@ -1323,6 +1363,20 @@
   }
   function mountainSyncGroupInput() {
     var input = $('mtnGroupId'), button = $('mtnGroupApply');
+    var direct = state.mountain && state.mountain.operation && state.mountain.operation.flowMode === 'outlets';
+    if ($('mtnDemandMode')) $('mtnDemandMode').value = direct ? 'outlets' : 'zones';
+    ['mtnAgronomyConfirm', 'mtnPlantDensity', 'mtnEmittersPerPlant'].forEach(function (id) {
+      var control = $(id), row = control && control.closest && control.closest('.t-sprow');
+      if (row) row.hidden = !!direct;
+    });
+    if ($('mtnStepNav')) {
+      var areaStep = $('mtnStepNav').querySelector('[data-mtn-goto="2"]');
+      if (areaStep) { areaStep.disabled = !!direct; areaStep.title = direct ? '末端流量模式直接进入画管路，按端点填写流量' : ''; }
+    }
+    if ($('mtnInletMode')) {
+      if (window.RyIcons) window.RyIcons.setLabel($('mtnInletMode'), direct ? '设置末端流量' : '连接分区支管');
+      else $('mtnInletMode').textContent = direct ? '设置末端流量' : '连接分区支管';
+    }
     /* 水力结果的「是否过期」是方案的派生读数：右键/撤销/保存都会进这里，统一在此刷新，
        避免方案改了 revision 而面板还挂着上一次的「已校核」。 */
     mountainHydraulicSummaryRefresh();
@@ -1386,8 +1440,14 @@
     series.sort(function (a, b) { return a - b; });
     return { series: series };
   }
+  function mountainPipeOptions(draft) {
+    var limits = draft && draft.operation && draft.operation.designLimits || {};
+    return { network: draft && draft.network, designLimits: Object.assign({}, limits, {
+      targetVelocityMps: limits.targetVelocityMps != null ? limits.targetVelocityMps : limits.targetVelocity
+    }) };
+  }
   function mountainNodeElevation(node) {
-    return node && typeof node.elevationM === 'number' && isFinite(node.elevationM) ? node.elevationM : null;
+    return node && node.elevationNeedsReview !== true && typeof node.elevationM === 'number' && isFinite(node.elevationM) ? node.elevationM : null;
   }
   function mountainHydraulicsNodeIndex(draft) {
     var network = (draft && draft.network) || {};
@@ -1400,7 +1460,7 @@
       if (device.kind === 'valve') index.valveById[device.id] = device;
       else if (device.kind === 'reservoir') index.reservoirs.push(device);
     });
-    (Array.isArray(network.zoneInlets) ? network.zoneInlets : []).forEach(function (inlet) {
+    (draft && draft.operation && draft.operation.flowMode === 'outlets' ? (network.outletDemands || []).map(function (d) { return { zoneId: d.id, valveDeviceId: d.valveDeviceId }; }) : (Array.isArray(network.zoneInlets) ? network.zoneInlets : [])).forEach(function (inlet) {
       if (inlet && typeof inlet.zoneId === 'string') index.inletByZone[inlet.zoneId] = inlet;
     });
     return index;
@@ -1411,20 +1471,22 @@
   function mountainHydraulicsElevations(draft) {
     var index = mountainHydraulicsNodeIndex(draft);
     var authored = (draft && draft.operation && draft.operation.designLimits) || {};
-    var authoredZones = authored.zoneElevationMById || {};
+    var evidence = authored.flatMode === true ? authored.elevationBeforeFlat || {} : authored;
+    var authoredZones = evidence.zoneElevationMById || {};
     function authoredNumber(value) { return typeof value === 'number' && isFinite(value) ? value : null; }
     var sourceNode = index.reservoirs.length === 1 ? index.nodeById[index.reservoirs[0].nodeId] : null;
     var nodeSourceZ = mountainNodeElevation(sourceNode);
     var zoneElev = {};
-    (Array.isArray(draft && draft.zones) ? draft.zones : []).forEach(function (zone) {
+    (draft && draft.operation && draft.operation.flowMode === 'outlets' ? draft.network.outletDemands || [] : (Array.isArray(draft && draft.zones) ? draft.zones : [])).forEach(function (zone) {
       if (!zone || typeof zone.id !== 'string') return;
       var inlet = index.inletByZone[zone.id];
       var valve = inlet && index.valveById[inlet.valveDeviceId];
-      var nodeZ = mountainNodeElevation(valve && index.nodeById[valve.nodeId]);
+      var valveNode = valve && index.nodeById[valve.nodeId];
+      var nodeZ = mountainNodeElevation(valveNode);
       var authoredZ = authoredNumber(authoredZones[zone.id]);
-      zoneElev[zone.id] = nodeZ !== null ? nodeZ : authoredZ;
+      zoneElev[zone.id] = valveNode && valveNode.elevationNeedsReview === true ? null : nodeZ !== null ? nodeZ : authoredZ;
     });
-    return { sourceElevationM: nodeSourceZ !== null ? nodeSourceZ : authoredNumber(authored.sourceElevationM),
+    return { sourceElevationM: sourceNode && sourceNode.elevationNeedsReview === true ? null : nodeSourceZ !== null ? nodeSourceZ : authoredNumber(evidence.sourceElevationM),
       zoneElevationMById: zoneElev, reservoirCount: index.reservoirs.length };
   }
   /* 读数 → { agronomy, designLimits }。未填的键直接不写（C 按 missing 报），
@@ -1436,7 +1498,7 @@
     var fields = [
       ['SDR', 'mtnSdr', 'sdr'], ['Hazen C', 'mtnHazenC', 'hazenC'], ['最大流速', 'mtnMaxVelocity', 'maxVelocityMps'],
       ['安全系数', 'mtnSafetyFactor', 'safetyFactor'], ['逐段局部损失', 'mtnSegmentLocalLoss', 'segmentLocalLossM'],
-      ['水源高程', 'mtnSourceElevation', 'sourceElevationMInput']
+      ['水源高程', 'mtnSourceElevation', 'sourceElevationMInput'], ['轮灌流量上限', 'mtnHydraulicFlowCap', 'groupFlowCapM3h'], ['泵组效率', 'mtnPumpEff', 'pumpEfficiency']
     ];
     var read = {};
     for (var i = 0; i < fields.length; i++) {
@@ -1447,7 +1509,7 @@
     }
     var agronomy = {};
     var confirmed = !!($('mtnAgronomyConfirm') && $('mtnAgronomyConfirm').checked);
-    if (confirmed) agronomy.confirmed = true;
+    agronomy.confirmed = confirmed;
     var density = mountainInputNumber('mtnPlantDensity'), emitters = mountainInputNumber('mtnEmittersPerPlant');
     var emitterFlow = mountainInputNumber('mtnEmitterFlow'), targetV = mountainInputNumber('mtnTargetVelocity');
     var outletPressure = mountainInputNumber('mtnOutletPressureHead');
@@ -1468,7 +1530,7 @@
     if (flatMode) {
       sourceZ = read.sourceElevationMInput !== null ? read.sourceElevationMInput : 0;
       zoneElevById = {};
-      Object.keys(elevations.zoneElevationMById || {}).forEach(function (id) { zoneElevById[id] = 0; });
+      Object.keys(elevations.zoneElevationMById || {}).forEach(function (id) { zoneElevById[id] = sourceZ; });
     } else {
       sourceZ = read.sourceElevationMInput !== null ? read.sourceElevationMInput : elevations.sourceElevationM;
       zoneElevById = elevations.zoneElevationMById;
@@ -1492,7 +1554,16 @@
         if (!(Array.isArray(segment.fittings) && segment.fittings.length > 0)) segLossMap[segment.id] = 0;
       });
     }
+    if (read.safetyFactor !== null && read.safetyFactor < 1) return { ok: false, error: '安全系数不能小于 1' };
+    var availableHead = mountainInputNumber('mtnSourcePressureHead');
+    if (availableHead !== null && (!isFinite(availableHead) || availableHead < 0)) return { ok: false, error: '已有供水压头须为非负数' };
+    if (read.groupFlowCapM3h !== null && read.groupFlowCapM3h <= 0) return { ok: false, error: '轮灌流量上限须为正数，留空表示未限制' };
+    if (read.pumpEfficiency !== null && (!(read.pumpEfficiency > 0) || read.pumpEfficiency > 1)) return { ok: false, error: '泵组效率须大于 0 且不超过 1' };
     var limits = {
+      pumpEfficiency: read.pumpEfficiency,
+      groupFlowCapM3h: read.groupFlowCapM3h,
+      sourcePressureHeadM: availableHead,
+      targetVelocity: targetV,
       pipeSeriesMm: series ? series.series : null,
       sdr: read.sdr, hazenC: read.hazenC,
       targetVelocityMps: targetV, maxVelocityMps: read.maxVelocityMps,
@@ -1501,23 +1572,24 @@
       sourceElevationM: sourceZ,
       zoneElevationMById: zoneElevById,
       flatMode: flatMode,
+      elevationBeforeFlat: flatMode ? { sourceElevationM: elevations.sourceElevationM,
+        zoneElevationMById: elevations.zoneElevationMById } : null,
       localLossMBySegmentId: segLossMap,
       autoLocalLossWhenFittings: fittingsAuto
     };
-    /* 交叉核对：C 的流量口径是「面积 × 种植密度 × 每株滴头数 × 滴头流量」，
-       面板上方「计算分区流量」的口径是「面积 ÷ 滴带距 ÷ 滴头距 × 滴头流量」。
-       两套同时有数却不一致时，分区流量会与历史流量面板对不上 —— 如实提示，不擅自改数。 */
+    /* 种植密度保留供旧工程使用。当前方案的水力流量复用第②步的逐区灌溉参数，
+       两套参数同时存在时提示核对来源，不另算一套分区流量。 */
     var warnings = [];
     var opAgronomy = (state.mountain.operation && state.mountain.operation.agronomy) || {};
     var tape = opAgronomy.tapeSpacingM, emitter = opAgronomy.emitterSpacingM;
     if (density !== null && emitters !== null && tape > 0 && emitter > 0) {
       var fromDensity = density * emitters, fromSpacing = 1 / tape / emitter;
       if (Math.abs(fromDensity - fromSpacing) > fromSpacing * 0.1) warnings.push(
-        '滴头密度与滴带距/滴头距折算值不一致（种植口径 ' + fromDensity.toFixed(3) + ' vs 间距口径 ' + fromSpacing.toFixed(3) + ' 个/m²），分区流量会与「计算分区流量」不同');
+        '保留的种植密度与间距折算值不一致（种植口径 ' + fromDensity.toFixed(3) + ' vs 间距口径 ' + fromSpacing.toFixed(3) + ' 个/m²）；当前水力校核采用第②步的分区灌溉参数');
     }
     if (elevations.reservoirCount !== 1) warnings.push(
       '方案里 reservoir 设备必须有且只有一个，当前 ' + elevations.reservoirCount + ' 个 ⇒ C 会报水源缺项');
-    if (flatMode) warnings.push('平地模式开启：水源与分区高程按 0 m 计，接入真实高程后请取消勾选');
+    if (flatMode) warnings.push('平地模式开启：水源与分区按相同高程计算，高差为 0；接入真实高程后请取消勾选');
     /* [v1192 G] 管件自动局部损失口径提示 */
     if (fittingsAuto) warnings.push('逐段局部损失留空：挂管件的段按 Σζ·v²/2g 自动算（流速与摩擦损失同源），没挂管件的段按 0（=确无）计');
     return { ok: true, agronomy: agronomy, designLimits: limits, warnings: warnings };
@@ -1538,10 +1610,11 @@
       + ' · 依据修订 ' + (Number(result.designRevision) || 0));
     if (missing.length) lines.push('缺项：' + mountainShortList(missing, 6));
     if (errors.length) lines.push('错误：' + errors.map(function (e) {
+      if (e && e.code === 'group-flow-exceeds-cap') return '轮灌组 ' + e.objectId + ' 流量 ' + mountainFixed(e.detail.flowM3h, 2) + ' 超过上限 ' + mountainFixed(e.detail.capM3h, 2) + ' m³/h';
       return (e && e.code || 'unknown') + '(' + (e && e.objectId != null ? e.objectId : '') + ')';
     }).slice(0, 6).join('、') + (errors.length > 6 ? ' 等 ' + errors.length + ' 条' : ''));
-    var zones = result.zoneRows || [];
-    if (zones.length) lines.push('分区：' + zones.slice(0, 8).map(function (row) {
+    var zones = result.demandMode === 'outlets' ? (result.outletRows || []).map(function (r) { return Object.assign({}, r, { zoneId: r.outletId }); }) : result.zoneRows || [];
+    if (zones.length) lines.push((result.demandMode === 'outlets' ? '支管末端：' : '分区：') + zones.slice(0, 8).map(function (row) {
       return (row.zoneId || '—') + ' ' + mountainFixed(row.flowM3h, 3) + ' m³/h · 需 ' + (typeof row.requiredHeadM === 'number' && isFinite(row.requiredHeadM) ? mountainFixed(row.requiredHeadM, 2) + ' m' : '未知');
     }).join(' ｜ ') + (zones.length > 8 ? ' 等 ' + zones.length + ' 个分区' : ''));
     var segments = result.segmentRows || [];
@@ -1551,27 +1624,72 @@
         + (row.velocityMps == null ? '' : ' v=' + mountainFixed(row.velocityMps, 2)) + ' · 沿程 ' + mountainFixed(row.frictionLossM, 2)
         + ' m · 局部 ' + mountainFixed(row.localLossM, 2) + ' m · 合计 ' + mountainFixed(row.totalLossM, 2) + ' m';
     }).join(' ｜ ') + (segments.length > 8 ? ' 等 ' + segments.length + ' 段' : ''));
+    lines.push('管长口径：两端高程齐全时按均匀坡度估算斜长；拆管插值延续原坡段依据，不冒充实测；其余段按平面长度，未测起伏不补算。');
+    lines.push('中途高点：仅检查已登记的管路节点；未登记的沿线地形尚未校核。');
     var groups = result.groupRows || [];
+    var highPointLines = [];
+    groups.forEach(function (group) { (group.knownHighPoints || []).forEach(function (p) { highPointLines.push(String(group.groupId) + ' / ' + p.nodeId + (p.elevationSource === 'interpolated-from-endpoints' ? '（插值）' : '') + ' 剩余压头 ' + mountainFixed(p.remainingPressureHeadM, 2) + ' m'); }); });
+    if (highPointLines.length) lines.push('已登记高点：' + highPointLines.slice(0, 6).join('；'));
     if (groups.length) lines.push('轮灌组：' + groups.slice(0, 6).map(function (row) {
-      return (row.groupId || '—') + ' ' + mountainFixed(row.flowM3h, 3) + ' m³/h · 需 '
+      return (row.groupId || '—') + ' ' + mountainFixed(row.flowM3h, 3) + ' m³/h · 总需压头 '
+        + mountainFixed(row.totalRequiredHeadM, 2) + ' m · 已有 ' + mountainFixed(row.availableSourceHeadM, 2) + ' m · 水泵补充 '
         + (typeof row.requiredHeadM === 'number' && isFinite(row.requiredHeadM) ? mountainFixed(row.requiredHeadM, 2) + ' m' : '未知');
     }).join(' ｜ '));
     /* [v1180] 平地模式在结果行显式标注，避免 0 m 高程被误读为实测值。 */
     var flatTag = (state.mountain && state.mountain.operation && state.mountain.operation.designLimits
-      && state.mountain.operation.designLimits.flatMode === true) ? '（平地 0 m）' : '';
+      && state.mountain.operation.designLimits.flatMode === true) ? '（平地假设）' : '';
     lines.push('最不利需压头' + flatTag + '：' + (typeof result.requiredHeadM === 'number' && isFinite(result.requiredHeadM)
       ? mountainFixed(result.requiredHeadM, 2) + ' m' : '未知（缺输入或存在错误，不能以 0 计）'));
     return lines;
   }
   /* ---------------- [v1188 ④扬程→泵选型闭环] ----------------
      前提 = C 严格口径校核已 verified（requiredHeadM 有限）。
-     工作点取**控制组**（需求扬程最大的轮灌组）——轮灌组不同时运行，泵按控制组选，
-     流量 = 控制组 flowM3h、扬程 = 控制组 requiredHeadM（已含高程/需压头/沿程/安全系数）。
+     展示各轮灌组实际工作点，电机按各组最大轴功率选档。
+     最高扬程组仅作为摘要，不能代替其他组的流量与功率要求。
      轴功率 P = 2.725e-3·Q·H/η（与主页 runye-hydraulics-core 同式）；
      建议电机档 = RyDesignCore.motor（IEC 标准功率系列，与主页同口径）。
      未校核/修订过期/缺项绝不编数，只提示先重跑校核。 */
+  function mountainHydraulicFormChanged() {
+    return mountainPendingInputs.water || mountainPendingInputs.flow || mountainPendingInputs.zones;
+  }
+  function mountainTrackPendingInputs(event) {
+    var target = event.target;
+    if (!target) return;
+    var flowIds = ['mtnTapeSpacing', 'mtnEmitterSpacing', 'mtnEmitterFlow'];
+    var waterIds = ['mtnPipeSeries', 'mtnSdr', 'mtnHazenC', 'mtnMaxVelocity', 'mtnSafetyFactor', 'mtnSegmentLocalLoss',
+      'mtnSourceElevation', 'mtnHydraulicFlowCap', 'mtnPlantDensity', 'mtnEmittersPerPlant', 'mtnTargetVelocity',
+      'mtnSourcePressureHead', 'mtnOutletPressureHead', 'mtnLocalLossAllowance', 'mtnFlatMode', 'mtnAgronomyConfirm'];
+    if (flowIds.indexOf(target.id) >= 0) mountainPendingInputs.flow = true;
+    else if (waterIds.indexOf(target.id) >= 0) mountainPendingInputs.water = true;
+    else if (target.closest && target.closest('[data-zp-zone]')) mountainPendingInputs.zones = true;
+    else return;
+    mountainHydraulicSummaryRefresh();
+  }
+  function mountainSavePumpSettings() {
+    if (mountainHydraulicFormChanged()) { mountainPumpSelect(); return; }
+    var eff = mountainInputNumber('mtnPumpEff');
+    if (eff !== null && (!Number.isFinite(eff) || eff <= 0 || eff > 1)) { mountainPumpSelect(); return; }
+    var old = state.mountain && state.mountain.operation && state.mountain.operation.designLimits || {};
+    if ((old.pumpEfficiency == null ? null : old.pumpEfficiency) !== eff) {
+      var cached = mountainHydraulicsResult, previousRevision = state.mountain.revision;
+      if (!mountainSaveMutation('泵组效率已保存', function (m) {
+        m.operation = Object.assign({}, m.operation, { designLimits: Object.assign({}, m.operation && m.operation.designLimits, { pumpEfficiency: eff }) });
+      })) { var input = $('mtnPumpEff'); if (input) input.value = old.pumpEfficiency == null ? '' : String(old.pumpEfficiency); mountainPumpSelect(); return; }
+      // Recompute on the new revision; do not relabel an old result as current.
+      if (cached && cached.revision === previousRevision && MountainH && typeof MountainH.analyze === 'function') {
+        var prepared = mountainHydraulicsPlan();
+        if (prepared.ok) {
+          try { mountainHydraulicsResult = { revision: prepared.plan.revision,
+            result: MountainH.analyze(prepared.plan, { currentRevision: prepared.plan.revision, fittings: MountainFT }) }; }
+          catch (error) { mountainHydraulicsResult = null; mountainStatus('效率已保存，但水力复算未完成：' + (error && error.message || '计算异常')); }
+        }
+      }
+    }
+    mountainPumpSelect();
+  }
   function mountainPumpSelect() {
     var box = $('mtnPumpSummary'); if (!box) return;
+    if (typeof mountainHydraulicFormChanged === 'function' && mountainHydraulicFormChanged()) { box.textContent = '参数已修改，旧校核结果不代表当前输入；请保存流量参数并重新水力校核后再选泵'; return; }
     var plan = state.mountain;
     var cached = mountainHydraulicsResult;
     if (!plan || !cached || !cached.result
@@ -1589,23 +1707,36 @@
     });
     var q = control ? control.flowM3h : null;
     var h = control ? control.requiredHeadM : result.requiredHeadM;
-    if (!(typeof q === 'number' && isFinite(q) && q > 0) || !(typeof h === 'number' && isFinite(h) && h > 0)) {
+    if (!(typeof q === 'number' && isFinite(q) && q > 0) || !(typeof h === 'number' && isFinite(h) && h >= 0)) {
       box.textContent = '校核结果缺控制组工作点（Q/H 非有限值），不能选泵；请检查轮灌组与分区流量输入';
       return;
     }
     var eff = mountainInputNumber('mtnPumpEff');
-    if (eff === null || !(eff > 0 && eff <= 1)) eff = 0.6;
+    if (eff === null) eff = 0.6;
+    else if (!Number.isFinite(eff) || !(eff > 0 && eff <= 1)) { box.textContent = '选泵未执行：泵组总效率必须大于 0 且不超过 1；只有留空时才按 0.6 估算'; return; }
     var p = 2.725e-3 * q * h / eff; /* kW，与主页同式 */
+    var duties = result.groupRows || [];
+    if (!duties.length || duties.some(function (g) {
+      return !g || !(typeof g.flowM3h === 'number' && isFinite(g.flowM3h) && g.flowM3h > 0)
+        || !(typeof g.requiredHeadM === 'number' && isFinite(g.requiredHeadM) && g.requiredHeadM >= 0);
+    })) { box.textContent = '轮灌组工作点不完整，请重新水力校核'; return; }
+    p = Math.max.apply(null, duties.map(function (g) { return 2.725e-3 * g.flowM3h * g.requiredHeadM / eff; }));
+    if (p === 0) { box.textContent = '已有供水压头满足全部轮灌工况，无需增加水泵扬程；仍需核对现场供水流量及压力稳定性'; return; }
     var motor = (window.RyDesignCore && typeof window.RyDesignCore.motor === 'function') ? window.RyDesignCore.motor(p) : null;
     box.innerHTML = '泵工作点：流量 Q ' + mountainFixed(q, 2) + ' m³/h · 扬程 H ' + mountainFixed(h, 2) + ' m'
-      + '（控制组「' + esc(String((control && control.groupId) || '—')) + '」，轮灌组不同时运行，泵按控制组选）'
-      + '<br>轴功率 ' + mountainFixed(p, 2) + ' kW（泵组总效率 ' + eff + '，与主页水力口径同式）'
+      + '（最高扬程组「' + esc(String((control && control.groupId) || '—')) + '」）'
+      + '<br>各组工作点：' + duties.map(function (g) {
+        return esc(String(g.groupId)) + ' Q ' + mountainFixed(g.flowM3h, 2) + ' m³/h / H ' + mountainFixed(g.requiredHeadM, 2) + ' m';
+      }).join('；')
+      + '<br>最大轴功率 ' + mountainFixed(p, 2) + ' kW（按全部轮灌工况，泵组总效率 ' + eff + '）'
       + ' · 建议电机档 ' + (motor ? mountainFixed(motor, 2) + ' kW' : '未知（design-core 未加载）')
-      + '<br><span style="color:#8a6d00">选泵口径：样本扬程 ≥ H 且额定点流量 ≥ Q；山地高扬程小流量工况优先多级离心泵，最终以泵样本 Q-H 曲线覆盖工作点为准。</span>';
+      + '<br><span style="color:#8a6d00">轮灌组不同时运行，泵性能曲线需覆盖上述每组实际 Q/H 工作点；电机按最大轴功率选档，最终型号结合泵曲线确认。</span>';
   }
   /* 面板刷新是「派生读数」：结果修订 ≠ 当前方案修订就显示过期，不去改结果本身。 */
   function mountainHydraulicSummaryRefresh() {
+    mountainPumpSelect();
     var el = $('mtnHydraulicSummary'); if (!el) return;
+    if (typeof mountainHydraulicFormChanged === 'function' && mountainHydraulicFormChanged()) { el.textContent = '参数已修改，尚未重新水力校核；当前旧结果暂不可用于选泵或工程输出'; return; }
     if (!mountainHydraulicsResult) { el.textContent = MOUNTAIN_HYDRAULIC_PENDING_TEXT; return; }
     var current = Number(state.mountain && state.mountain.revision);
     if (mountainHydraulicsResult.revision !== current) {
@@ -1618,6 +1749,7 @@
   /* 只有「同修订 + hydraulics-verified」才交给 D 出工程图；其余一律 null ⇒ 图纸自带
      「规划示意图 · 水力未校核」标注（假校核被 D 侧再校验一次，不止靠这里的判断）。 */
   function mountainHydraulicsForDrawing(plan) {
+    if (typeof mountainHydraulicFormChanged === 'function' && mountainHydraulicFormChanged()) return null;
     if (!plan || !mountainHydraulicsResult || !mountainHydraulicsResult.result) return null;
     if (mountainHydraulicsResult.revision !== plan.revision) return null;
     if (mountainHydraulicsResult.result.status !== 'hydraulics-verified') return null;
@@ -1696,11 +1828,15 @@
     }
     var zone = { id: 'zone-' + Date.now().toString(36), name: '分区1', polygon: mountainClone(site.boundary),
       targetAreaM2: null, locked: false, valveId: null, status: 'geometry-valid' };
-    if (state.mountain.site && !window.confirm('重新建立园区会清除旧分区、道路、管路、设备、轮灌分组和标注。继续吗？')) return;
+    if (state.mountain.site && !window.confirm('重新建立园区会清除旧分区、道路、管路、设备、轮灌分组和标注，以及旧水源高程、供水压头和管段损失。管材等通用偏好保留，灌溉参数需重新确认。继续吗？')) return;
+    var directDemand = $('mtnDemandMode') && $('mtnDemandMode').value === 'outlets';
     if (!mountainSaveMutation('已由“' + site.name + '”建立园区与初始分区', function (m) {
       /* 原始地块只有几何底稿；旧园区的管路和轮灌关系不能沿用到新边界。 */
       Object.assign(m, D.replaceMountainSite(m, site, zone, best.id || ('st' + bestIndex)));
+      m.operation.flowMode = directDemand ? 'outlets' : 'zones';
+      if (directDemand) { m.zones = []; m.selectedZoneId = null; }
     })) return;
+    mountainSyncFlowInputs();
     mountainCut = null; mountainRoad = null; mountainPipe = null; mountainMergeFirstId = null;
     mountainVertexDrag = null; mountainMidInsert = null; mountainPipeNodeDrag = null; mountainDrawingPointerId = null; mountainMode = 'select';
     mountainSplitTargetPicked = false;
@@ -1766,10 +1902,11 @@
     if (!v1.ok || !v2.ok) { drawCanvas(); mountainStatus('切割结果未通过园区/重叠校验，原分区保留'); return; }
     var splitGroups = MountainF && MountainF.inheritSplitGroup(m.operation && m.operation.groups || [], target.id, second.id);
     if (!splitGroups || !splitGroups.ok) { drawCanvas(); mountainStatus('轮灌分组数据无效，原分区保留'); return; }
-    mountainSaveMutation('分区切割完成', function (draft) {
+    mountainSaveMutation('分区切割完成，两侧区域均已自动保存为分区（含剩余区域）', function (draft) {
       var at = draft.zones.findIndex(function (z) { return z.id === target.id; });
       draft.zones.splice(at, 1, v1.zone, v2.zone);
-      draft.operation = Object.assign({}, draft.operation || {}, { groups: splitGroups.groups });
+      draft.operation = Object.assign({}, draft.operation || {}, { groups: splitGroups.groups,
+        zoneParams: MountainF.inheritSplitParams(draft.operation && draft.operation.zoneParams, target.id, second.id) });
       draft.selectedZoneId = v2.zone.id;
     });
   }
@@ -1830,9 +1967,10 @@
     }
     var id = 'pipe-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     var network = state.mountain.network || { nodes: [], segments: [], zoneInlets: [] };
-    var added = MountainN.addRoute(network, drawing.kind, points, { id: id, snapToleranceM: mountainSnapTolM() });
-    if (!added.ok) { drawCanvas(); mountainStatus('管路未保存：' + added.error + '；原草稿保持不变'); return; }
-    mountainSaveMutation((drawing.kind === 'trunk' ? '总管' : drawing.kind === 'main' ? '主管' : '支管') + '路由已绘制', function (draft) { draft.network = added.network; });
+    var added = MountainN.addRoute(network, drawing.kind, points, { id: id, snapToleranceM: mountainSnapTolM(), devices: state.mountain.devices });
+    if (!added.ok) { drawCanvas(); mountainStatus('管路未保存：' + (added.error === 'demand-endpoint-locked'
+      ? '该末端已有供水需求，不能继续接管；请从上游管段分支，或删除原末端支管后重新绘制' : added.error) + '；原草稿保持不变'); return; }
+    mountainSaveMutation((drawing.kind === 'trunk' ? '总管' : drawing.kind === 'main' ? '主管' : '支管') + '路由已绘制' + (added.network.segments.some(function (s) { return s.fittingsNeedsReview; }) ? '；管件归属待复核，请分别确认拆分两段的清单' : ''), function (draft) { draft.network = added.network; });
   }
 
   function mountainFinishVertexDrag() {
@@ -1846,7 +1984,7 @@
     var mergeAt = -1;
     if (zone && zone.polygon && Array.isArray(zone.polygon.outer)) {
       var ring = zone.polygon.outer;
-      [drag.vertexIndex - 1, drag.vertexIndex + 1].forEach(function (idx) {
+      (drag.removeRequested === true ? [drag.vertexIndex - 1, drag.vertexIndex + 1] : []).forEach(function (idx) {
         var ni = (idx + ring.length) % ring.length;
         if (ni === drag.vertexIndex || !ring[ni]) return;
         if (Math.hypot(drag.point[0] - ring[ni][0], drag.point[1] - ring[ni][1]) <= mergeTol) mergeAt = ni;
@@ -1881,6 +2019,7 @@
     if (!inserted.ok) {
       drawCanvas(); mountainStatus('插点未提交：' + inserted.errors.map(function (e) { return e.code; }).join('、') + '；原分区保持不变'); return;
     }
+    mountainMode = 'select'; if ($('mtnAddVertexMode')) $('mtnAddVertexMode').classList.remove('on');
     mountainSaveMutation('边界点已增加', function (draft) { draft.zones = inserted.zones; draft.selectedZoneId = ins.zoneId; });
   }
 
@@ -1911,18 +2050,51 @@
     var moved = MountainN.moveNode(state.mountain, drag.nodeId, dropPoint, { snapToleranceM: mountainSnapTolM() });
     if (!moved || !moved.ok) {
       drawCanvas();
-      mountainStatus('端点未移动：' + (moved && moved.error === 'inlet-segment-locked' ? '分区接驳段不可拆分（接入位置无法安全重指），请先删除该分区接驳再调整'
+      mountainStatus('端点未移动：' + (moved && moved.error === 'demand-endpoint-locked' ? '已设置需求的末端不能并入其他节点或管段；可自由移动位置，重新接管前请先删除原末端支管'
+        : moved && moved.error === 'inlet-segment-locked' ? '分区接驳段不可拆分（接入位置无法安全重指），请先删除该分区接驳再调整'
         : moved && moved.error === 'device-conflict' ? '两个节点都有设备（阀门/水源），不能合并'
         : moved && moved.error || '模块不可用') + '；原管路保持不变');
       return;
     }
-    mountainSaveMutation(moved.action === 'merged' ? '端点已并入既有节点' : moved.action === 'split' ? '端点已 T 接拆分管段' : '管路端点已调整',
-      function (m) { m.devices = moved.draft.devices; m.network = moved.draft.network; });
+    var reviewedNode = moved.draft.network.nodes.some(function (n) { return n.elevationNeedsReview === true; });
+    mountainSaveMutation((moved.action === 'merged' ? '端点已并入既有节点' : moved.action === 'split' ? '端点已 T 接拆分管段' : '管路端点已调整')
+      + (reviewedNode ? '；位置已变化，请用高程工具复核节点高程' : '')
+      + (moved.draft.network.segments.some(function (s) { return s.fittingsNeedsReview; }) ? '；管件归属待复核，请分别确认拆分两段的清单' : ''),
+      function (m) { m.devices = moved.draft.devices; m.network = moved.draft.network; m.operation = moved.draft.operation; });
   }
 
   function initMountainEditor() {
+    if (root.addEventListener) { root.addEventListener('input', mountainTrackPendingInputs); root.addEventListener('change', mountainTrackPendingInputs); }
     mountainRestoreImage();
     mountainSyncFlowInputs();
+    if ($('mtnGoPipes')) $('mtnGoPipes').addEventListener('click', function () { mountainGotoStep(3); });
+    if ($('mtnGoHydraulics')) $('mtnGoHydraulics').addEventListener('click', function () { mountainGotoStep(4); });
+    if ($('mtnDemandMode')) $('mtnDemandMode').addEventListener('change', function () {
+      var mode = this.value === 'outlets' ? 'outlets' : 'zones';
+      if (!state.mountain.site) { mountainStatus('先用当前地块建立园区，将按所选流量来源开始设计'); return; }
+      var switched = window.RyMountainNetworkDraft.switchFlowMode(state.mountain, mode);
+      if (!switched.ok) { this.value = state.mountain.operation.flowMode || 'zones'; mountainStatus('流量来源未切换：接入记录或设备冲突，请先检查管网'); return; }
+      mountainCancelDrawing(); mountainMode = 'select';
+      var savedMode = mountainSaveMutation('流量来源已切换；已有计算结果失效', function (m) {
+        m.operation = switched.draft.operation;
+        m.network = switched.draft.network;
+        if (mode === 'zones' && !m.zones.length) {
+          var id = 'zone-' + Date.now().toString(36);
+          m.zones = [{ id: id, name: '分区1', polygon: mountainClone(m.site.boundary),
+            status: 'geometry-valid', locked: false, valveId: null, targetAreaM2: null }];
+          m.selectedZoneId = id;
+        }
+      });
+      if (savedMode !== false && mode === 'outlets') mountainGotoStep(3);
+    });
+    if ($('mtnAddVertexMode')) $('mtnAddVertexMode').addEventListener('click', function () {
+      mountainCancelDrawing(); mountainMode = mountainMode === 'add-vertex' ? 'select' : 'add-vertex';
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+        var b = $(id); if (b) b.classList.remove('on');
+      });
+      this.classList.toggle('on', mountainMode === 'add-vertex'); drawCanvas();
+      mountainStatus(mountainMode === 'add-vertex' ? '增加顶点：先选分区，再点边中点；完成后自动返回移动顶点，Esc 取消' : '已返回移动顶点');
+    });
     /* [v1164] 分步向导 + 逐区参数事件（表体会重建，勾选方式用委托） */
     var stepNav = $('mtnStepNav');
     if (stepNav) stepNav.addEventListener('click', function (ev) {
@@ -1948,6 +2120,7 @@
           zoneParams: read.zoneParams
         });
       })) return;
+      mountainPendingInputs.flow = false; mountainPendingInputs.zones = false;
       mountainStepSummary(2);
       mountainStatus('分区流量已按逐区参数重算：设计流量 ' + read.flow.designFlowM3h.toFixed(2) + ' m³/h');
     });
@@ -1960,11 +2133,13 @@
     });
     mountainGotoStep(1, true);
     if ($('mtnSizeApply')) $('mtnSizeApply').addEventListener('click', function () {
+      var inputs = mountainHydraulicsInputsFromUI();
+      if (!inputs.ok) { mountainStatus('管径初选未执行：' + inputs.error); return; }
       var velocity = Number($('mtnTargetVelocity').value), flow = MountainNF && MountainNF.calculate(state.mountain);
-      var sizing = MountainPS && MountainPS.calculate(flow, velocity);
+      var sizing = MountainPS && MountainPS.calculate(flow, velocity, { network: state.mountain.network, designLimits: inputs.designLimits });
       if (!sizing || !sizing.ok) { mountainStatus('管径初选未完成：' + (sizing && sizing.error || flow && flow.error || '计算模块不可用') + '；原草稿保持不变'); return; }
       mountainSaveMutation('管径初选参数已保存，扬程仍需校核', function (draft) {
-        draft.operation = Object.assign({}, draft.operation || {}, { designLimits: Object.assign({}, draft.operation && draft.operation.designLimits || {}, { targetVelocity: velocity }) });
+        draft.operation = Object.assign({}, draft.operation || {}, { designLimits: Object.assign({}, draft.operation && draft.operation.designLimits || {}, inputs.designLimits, { targetVelocity: velocity }) });
       });
     });
     if ($('mtnHeadApply')) $('mtnHeadApply').addEventListener('click', function () {
@@ -1972,11 +2147,12 @@
       var limits = {};
       for (var i = 0; i < fields.length; i++) {
         var input = $(fields[i][0]), raw = input && input.value.trim();
-        if (!raw || !isFinite(Number(raw)) || Number(raw) < 0) { mountainStatus('请填写非负的水源、分区入口压头和局部损失预留；原草稿保持不变'); return; }
+        if (i === 1 && !raw) { limits[fields[i][1]] = undefined; continue; }
+        if (!raw || !isFinite(Number(raw)) || Number(raw) < 0) { mountainStatus('请填写非负的水源压头和局部损失预留；无逐末端需求时还需默认入口压头；原草稿保持不变'); return; }
         limits[fields[i][1]] = Number(raw);
       }
       var flow = MountainNF && MountainNF.calculate(state.mountain);
-      var sizing = MountainPS && MountainPS.calculate(flow, state.mountain && state.mountain.operation && state.mountain.operation.designLimits && state.mountain.operation.designLimits.targetVelocity);
+      var sizing = MountainPS && MountainPS.calculate(flow, state.mountain && state.mountain.operation && state.mountain.operation.designLimits && (state.mountain.operation.designLimits.targetVelocityMps || state.mountain.operation.designLimits.targetVelocity), mountainPipeOptions(state.mountain));
       var loss = MountainHL && MountainHL.calculate(state.mountain, flow, sizing);
       var elevated = MountainHL && MountainHL.withElevation(state.mountain, loss);
       var supply = MountainHL && MountainHL.checkSupply(elevated, limits);
@@ -1986,6 +2162,7 @@
       });
     });
     if ($('mtnFlowApply')) $('mtnFlowApply').addEventListener('click', function () {
+      if (mountainPendingInputs.zones) { mountainStatus('逐区参数尚未保存，请先点「保存并计算分区流量」，避免默认值覆盖正在填写的内容'); return; }
       if (!MountainF || !state.mountain.site || !Array.isArray(state.mountain.zones) || !state.mountain.zones.length) {
         mountainStatus('请先建立园区和分区，再计算流量'); return;
       }
@@ -1996,11 +2173,12 @@
       var currentOperation = state.mountain.operation || { groups: [] };
       var calculated = MountainF.calculate(state.mountain.zones, agronomy, currentOperation.groups, currentOperation.zoneParams);
       if (!calculated.ok) { mountainStatus('流量未计算：' + calculated.error + '；原草稿保持不变'); return; }
-      mountainSaveMutation('分区流量参数已保存', function (draft) {
+      var flowSaved = mountainSaveMutation('分区流量参数已保存', function (draft) {
         draft.operation = Object.assign({}, draft.operation || { groups: [] }, {
           agronomy: Object.assign({}, draft.operation && draft.operation.agronomy || {}, agronomy)
         });
       });
+      if (flowSaved !== false) mountainPendingInputs.flow = false;
       mountainStepSummary(2);
     });
     if ($('mtnGroupApply')) $('mtnGroupApply').addEventListener('click', function () {
@@ -2078,11 +2256,12 @@
        所以结果天然与当前方案同修订；status 四态如实展示，missingInputs/errors 一字不藏，
        requiredHeadM 为 null 就写「未知」，绝不以 0 充当已知。 */
     if ($('mtnHydraulicVerify')) $('mtnHydraulicVerify').addEventListener('click', function () {
+      if (mountainPendingInputs.flow || mountainPendingInputs.zones) { mountainStatus('请先保存第②步修改的分区流量参数，再重新水力校核；未保存的值不会被当成已保存方案'); return; }
       if (!MountainH || typeof MountainH.analyze !== 'function') {
         mountainStatus('水力校核未执行：mountain-network-hydraulics.js 未加载（检查脚本顺序与 SW 缓存）'); return;
       }
-      if (!state.mountain || !Array.isArray(state.mountain.zones) || !state.mountain.zones.length) {
-        mountainStatus('水力校核未执行：请先建立园区与分区'); return;
+      if (!state.mountain || !state.mountain.site || (!(state.mountain.operation && state.mountain.operation.flowMode === 'outlets') && (!Array.isArray(state.mountain.zones) || !state.mountain.zones.length))) {
+        mountainStatus('水力校核未执行：请先用地块建立园区；分区方式还需有效分区'); return;
       }
       var inputs = mountainHydraulicsInputsFromUI();
       if (!inputs.ok) { mountainStatus('水力校核未执行：' + inputs.error + '；原草稿保持不变'); return; }
@@ -2098,6 +2277,7 @@
       try { result = MountainH.analyze(prepared.plan, { currentRevision: prepared.plan.revision, fittings: MountainFT }); }
       catch (err) { mountainStatus('水力校核未完成：' + (err && err.message || '计算异常') + '；原草稿保持不变'); return; }
       mountainHydraulicsResult = { revision: prepared.plan.revision, result: result };
+      mountainPendingInputs.water = false;
       mountainHydraulicSummaryRefresh();
       /* [v1188 ④] 校核结果一变，泵选型摘要同步失效重读（未校核/过期时它如实显示暂不可选）。 */
       mountainPumpSelect();
@@ -2115,7 +2295,7 @@
       }
     });
     /* [v1188 ④] 泵选型：显式动作，从最新校核缓存读控制组工作点（未校核/过期如实提示）。 */
-    if ($('mtnPumpBtn')) $('mtnPumpBtn').addEventListener('click', mountainPumpSelect);
+    if ($('mtnPumpBtn')) $('mtnPumpBtn').addEventListener('click', mountainSavePumpSettings);
     $('mtnImport').addEventListener('click', function () { $('mtnFile').click(); });
     /* ── [v1155 出图接线（工作包 D）] ───────────────────────────────────────────
        模块 terrain/mountain-drawing.js 只读方案（不写页面/方案/地块库），原先声明为
@@ -2293,7 +2473,7 @@
           var siteCheck = MountainA.validateSite(incoming.site);
           if (!siteCheck.ok) throw new Error('园区校验失败：' + siteCheck.errors.map(function (e) { return e.code; }).join('、'));
           incoming.site = Object.assign({}, incoming.site, siteCheck.site);
-          if (!Array.isArray(incoming.zones) || !incoming.zones.length) throw new Error('方案没有有效分区');
+          if (!Array.isArray(incoming.zones) || (!incoming.zones.length && !(incoming.operation && incoming.operation.flowMode === 'outlets'))) throw new Error('方案没有有效分区');
           var accepted = [];
           incoming.zones.forEach(function (zone) {
             var checked = MountainG.validateZone(zone, { site: incoming.site, others: accepted,
@@ -2438,7 +2618,7 @@
         if (!state.mountain.site) { mountainStatus('请先建立园区，再画管路'); return; }
         mountainCancelDrawing('已取消未完成的绘制');
         mountainMode = mountainMode === item[0] ? 'select' : item[0];
-        ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) { var b = $(id); if (b) b.classList.toggle('on', id === item[1] && mountainMode === item[0]); });
+        ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) { var b = $(id); if (b) b.classList.toggle('on', id === item[1] && mountainMode === item[0]); });
         drawCanvas();
         mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：逐点点击画折线（一段一段直线段），双击/Enter 提交，Backspace 撤点，Esc 取消；端点靠近既有管路/节点会自动吸附连接成节点（绿圈提示）' : '已退出管路绘制');
       });
@@ -2446,7 +2626,7 @@
     if ($('mtnDeletePipeMode')) $('mtnDeletePipeMode').addEventListener('click', function () {
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'delete-pipe' ? 'select' : 'delete-pipe';
-      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnDeletePipeMode' && mountainMode === 'delete-pipe');
       });
       drawCanvas(); mountainStatus(mountainMode === 'delete-pipe' ? '点击要删除的管段；关联的失效阀门或水源会一并清理，可撤销' : '已退出管段删除');
@@ -2455,12 +2635,12 @@
       /* [v1181] 不再强制"先选分区才能进模式"：没选分区也能进，进去直接点分区选目标。 */
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'inlet' ? 'select' : 'inlet';
-      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnInletMode' && mountainMode === 'inlet');
       });
       drawCanvas();
       mountainStatus(mountainMode === 'inlet'
-        ? (state.mountain.selectedZoneId
+        ? (state.mountain.operation && state.mountain.operation.flowMode === 'outlets' ? '点击支管末端填写流量、压力和轮灌组；再次点击可修改' : state.mountain.selectedZoneId
           ? '点支管端点白色圆点连接「' + (state.mountain.zones.find(function (z) { return z.id === state.mountain.selectedZoneId; }) || {}).name + '」；点其他分区可切换目标'
           : '先点画布上的一个分区，再点支管端点白色圆点连接')
         : '已退出分区接驳');
@@ -2468,7 +2648,7 @@
     if ($('mtnSourceMode')) $('mtnSourceMode').addEventListener('click', function () {
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'source' ? 'select' : 'source';
-      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnSourceMode' && mountainMode === 'source');
       });
       drawCanvas(); mountainStatus(mountainMode === 'source' ? '点击总管末端的白色圆点标记水源' : '已退出水源标记');
@@ -2476,16 +2656,16 @@
     if ($('mtnElevationMode')) $('mtnElevationMode').addEventListener('click', function () {
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'elevation' ? 'select' : 'elevation';
-      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnElevationMode' && mountainMode === 'elevation');
       });
-      drawCanvas(); mountainStatus(mountainMode === 'elevation' ? '点击水源或阀门圆点，填写同一高程基准下的实测高程' : '已退出高程填写');
+      drawCanvas(); mountainStatus(mountainMode === 'elevation' ? '点击水源、阀门或中途管路节点，填写同一基准的实测高程；高点须设节点后登记' : '已退出高程填写');
     });
     if ($('mtnPipeEditMode')) $('mtnPipeEditMode').addEventListener('click', function () {
       /* [v1191 C 管段端点拖拽] 拖动管网节点调整端点：拖到节点并入 / 拖到管段中段 T 接拆分 */
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'pipe-edit' ? 'select' : 'pipe-edit';
-      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnPipeEditMode' && mountainMode === 'pipe-edit');
       });
       drawCanvas(); mountainStatus(mountainMode === 'pipe-edit' ? '拖动管路端点（圆点手柄）调整走向：拖到既有节点并入 · 拖到管段中段 T 接 · 松手提交，Esc 取消' : '已退出端点拖拽');
@@ -2494,7 +2674,7 @@
       /* [v1192 G 管件清单] 点管段挂管件清单（弯头/三通/变径 ζ 值），校核时自动算局部损失 */
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'fittings' ? 'select' : 'fittings';
-      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode'].forEach(function (id) {
+      ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) {
         var button = $(id); if (button) button.classList.toggle('on', id === 'mtnFittingsMode' && mountainMode === 'fittings');
       });
       drawCanvas(); mountainStatus(mountainMode === 'fittings' ? '点一根管段挂管件清单（格式：90°弯头=3,三通分支=1,变径=1，留空清除）；水力校核时「逐段局部损失」留空即按清单自动算' : '已退出管件清单');
@@ -2555,6 +2735,11 @@
         if (membership(first.id) !== membership(second.id)) {
           mountainStatus('两区轮灌组不同，先调整轮灌分组再合并'); e.preventDefault(); e.stopPropagation(); return;
         }
+        var operation = state.mountain.operation || {};
+        var mergedParams = MountainF && MountainF.mergeZoneParams(operation.zoneParams, operation.agronomy, first.id, second.id);
+        if (!mergedParams || !mergedParams.ok) {
+          mountainStatus('两区灌溉方式或参数不同，请先在第②步统一参数再合并'); e.preventDefault(); e.stopPropagation(); return;
+        }
         var merged = MountainG && MountainG.mergeZones(first, second, { newId: first.id, newName: (first.name || first.id) + '+' + (second.name || second.id) });
         if (!merged || !merged.ok || !merged.zone) {
           var mergeError = merged && merged.errors && merged.errors[0];
@@ -2566,6 +2751,7 @@
         var checkedMerge = MountainG.validateZone(merged.zone, { site: state.mountain.site, others: otherZones });
         if (!checkedMerge.ok) { mountainStatus('合并后未通过园区或重叠校验，原分区保留'); e.preventDefault(); e.stopPropagation(); return; }
         if (mountainSaveMutation('两个分区已合并', function (draft) {
+          draft.operation = Object.assign({}, draft.operation || {}, { zoneParams: mergedParams.zoneParams });
           draft.zones = draft.zones.map(function (zone) { return zone.id === first.id ? checkedMerge.zone : zone; }).filter(function (zone) { return zone.id !== second.id; });
           if (draft.operation && Array.isArray(draft.operation.groups)) draft.operation.groups = draft.operation.groups.map(function (group) {
             return Object.assign({}, group, { zoneIds: group.zoneIds.filter(function (id) { return id !== second.id; }) });
@@ -2595,14 +2781,14 @@
         if (!fittingsSeg) return;
         if (!MountainFT || typeof MountainFT.parseCounts !== 'function') { mountainStatus('管件模块不可用（检查 mountain-fittings.js 加载与 SW 缓存）'); return; }
         var currentText = Array.isArray(fittingsSeg.fittings) && fittingsSeg.fittings.length ? MountainFT.formatCounts(fittingsSeg.fittings) : '';
-        var enteredText = prompt('管件清单（' + (fittingsSeg.kind === 'trunk' ? '总管' : fittingsSeg.kind === 'main' ? '主管' : '支管') + ' ' + fittingsSegId + '）\n格式：90°弯头=3,三通分支=1,变径=1 …（留空 = 清除该段全部管件）\n可选管件：90°弯头 / 45°弯头 / 三通直通 / 三通分支 / 变径 / 闸阀',
+        var enteredText = prompt((fittingsSeg.fittingsNeedsReview ? '管段已拆分：原管件暂存于原段。请核对实际归属，并分别确认拆分两段的清单。\n' : '') + '管件清单（' + (fittingsSeg.kind === 'trunk' ? '总管' : fittingsSeg.kind === 'main' ? '主管' : '支管') + ' ' + fittingsSegId + '）\n格式：90°弯头=3,三通分支=1,变径=1 …（留空 = 清除该段全部管件）\n可选管件：90°弯头 / 45°弯头 / 三通直通 / 三通分支 / 变径 / 闸阀',
           Array.isArray(fittingsSeg.fittings) ? MountainFT.toInput(fittingsSeg.fittings) : '');
         if (enteredText == null) return;
         var parsed = MountainFT.parseCounts(enteredText);
         if (!parsed.ok) { mountainStatus('管件清单未保存：' + (parsed.at ? '「' + parsed.at + '」' : '') + (parsed.error === 'bad-format' ? '格式应为 管件=数量' : parsed.error === 'unknown-fitting' ? '未知管件（可选：90°弯头/45°弯头/三通直通/三通分支/变径/闸阀）' : parsed.error === 'bad-count' ? '数量应为 0~999 整数' : parsed.error === 'duplicate-fitting' ? '同一管件只填一次' : parsed.error)); return; }
         mountainSaveMutation('管件清单已保存（' + fittingsSegId + (parsed.fittings.length ? '：' + MountainFT.formatCounts(parsed.fittings) : '：已清空') + '）', function (m) {
           m.network.segments = m.network.segments.map(function (s) {
-            return s && s.id === fittingsSegId ? Object.assign({}, s, { fittings: parsed.fittings }) : s;
+            return s && s.id === fittingsSegId ? Object.assign({}, s, { fittings: parsed.fittings, fittingsNeedsReview: false }) : s;
           });
         });
         e.preventDefault(); e.stopPropagation(); return;
@@ -2612,7 +2798,7 @@
         if (!targetNode) return;
         var nodeId = targetNode.getAttribute('data-mtn-elevation-node');
         var currentNode = state.mountain.network.nodes.find(function (item) { return item.id === nodeId; });
-        var entered = prompt('请输入同一高程基准下的实测高程（米）：', currentNode && typeof currentNode.elevationM === 'number' ? currentNode.elevationM : '');
+        var entered = prompt((currentNode && currentNode.elevationNeedsReview === true ? '节点位置或插值依据已变化，请复核原值后确认。' : currentNode && currentNode.elevationInterpolation ? '当前值为坡段插值估算，并非实测；请核对后确认。' : '') + '请输入同一高程基准下的实测高程（米）：', currentNode && typeof currentNode.elevationM === 'number' ? currentNode.elevationM : '');
         if (entered == null) return;
         var elevation = Number(entered.trim());
         var updated = entered.trim() && MountainN && MountainN.setNodeElevation(state.mountain, nodeId, elevation);
@@ -2647,10 +2833,33 @@
           }
           e.preventDefault(); e.stopPropagation(); return;
         }
+        if (state.mountain.operation && state.mountain.operation.flowMode === 'outlets') {
+          var nodeId = inlet.getAttribute('data-mtn-inlet-node'), segId = inlet.getAttribute('data-mtn-inlet-segment');
+          var existingDemand = (state.mountain.network.outletDemands || []).find(function (d) {
+            var valve = state.mountain.devices.find(function (v) { return v.id === d.valveDeviceId; }); return valve && valve.nodeId === nodeId;
+          });
+          var flowText = prompt('此支管末端需供流量（m³/h）', existingDemand ? existingDemand.flowM3h : '');
+          if (flowText === null) return;
+          var pressureText = prompt('末端所需压力（m 水头）', existingDemand ? existingDemand.requiredInletPressureM : '10');
+          if (pressureText === null) return;
+          var groupText = prompt('轮灌组编号：相同编号同时运行；留空为独立轮灌', existingDemand ? existingDemand.groupId : '');
+          if (groupText === null) return;
+          var edited = MountainN.setOutletDemand(state.mountain, segId, nodeId, { flowM3h: flowText.trim() ? Number(flowText) : NaN,
+            requiredInletPressureM: pressureText.trim() ? Number(pressureText) : NaN, groupId: groupText });
+          if (!edited.ok) { mountainStatus('末端需求未保存：' + edited.error); return; }
+          mountainSaveMutation('支管末端流量与压力已保存', function (m) {
+            m.network = edited.draft.network; m.devices = edited.draft.devices; m.operation = edited.draft.operation;
+          });
+          e.preventDefault(); e.stopPropagation(); return;
+        }
         if (!state.mountain.selectedZoneId) { mountainStatus('先点画布上的一个分区，再点支管端点连接'); e.preventDefault(); e.stopPropagation(); return; }
         var linked = MountainN && MountainN.linkZoneInlet(state.mountain, state.mountain.selectedZoneId,
           inlet.getAttribute('data-mtn-inlet-segment'), inlet.getAttribute('data-mtn-inlet-node'));
         if (!linked || !linked.ok) { mountainStatus('分区接驳未保存：' + (linked && linked.error || '模块不可用')); return; }
+        if (linked.warnings && linked.warnings.some(function (w) { return w.code === 'inlet-outside-zone'; })) {
+          if (!confirm('该支管末端位于所选分区之外，请核对是否选错分区。确认按现场特殊接法连接吗？')) { mountainStatus('已取消区外接入，原分区和管路保持不变'); return; }
+          linked.draft.network.zoneInlets[linked.draft.network.zoneInlets.length - 1].outsideZoneConfirmed = true;
+        }
         var savedInlet = mountainSaveMutation('分区已接到支管阀门', function (m) {
           m.zones = linked.draft.zones; m.devices = linked.draft.devices; m.network = linked.draft.network;
         });
@@ -2707,7 +2916,7 @@
         e.preventDefault(); e.stopPropagation();
         return;
       }
-      if (mountainMode === 'select' && handleEl && e.button === 0 && handleEl.hasAttribute('data-mtn-mid')) {
+      if (mountainMode === 'add-vertex' && handleEl && e.button === 0 && handleEl.hasAttribute('data-mtn-mid')) {
         /* [v1171] 中点 ⊕：按下记录目标边，抬起在该边插点；拖动时实时预览（落点吸附到边）。 */
         var midZoneId = handleEl.getAttribute('data-mtn-zone');
         var midZone = (state.mountain.zones || []).find(function (z) { return z.id === midZoneId; });
@@ -2958,6 +3167,11 @@
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       /* [v1169] Esc 取消任何绘制中的状态（此前完全没有键盘取消途径，画错只能乱画一气）。 */
+      if (e.key === 'Escape' && mountainMode === 'add-vertex') {
+        e.preventDefault(); mountainCancelDrawing(); mountainMode = 'select';
+        if ($('mtnAddVertexMode')) $('mtnAddVertexMode').classList.remove('on');
+        drawCanvas(); mountainStatus('已返回移动顶点'); return;
+      }
       if (e.key === 'Escape' && (mountainCut || mountainRoad || mountainPipe || mountainVertexDrag || mountainPipeNodeDrag)) {
         e.preventDefault(); mountainCancelDrawing(); return;
       }
@@ -3126,7 +3340,7 @@
       terrainProfile: { source: 'rtk_xyz', plots: elevationProfiles() }
     };
     var mountainZones = state.mountain && Array.isArray(state.mountain.zones) ? state.mountain.zones : [];
-    if (mountainZones.length && window.RyMountainPlanAssembly) {
+    if ((mountainZones.length || state.mountain && state.mountain.operation && state.mountain.operation.flowMode === 'outlets') && window.RyMountainPlanAssembly) {
       var targetPlotId = best.id || ('st' + bestIdx);
       var draftPlotId = state.mountain.boundPlotId || activeMountainPlotId || null;
       var samePlotIdentity = !draftPlotId || String(draftPlotId) === String(targetPlotId);
@@ -3135,7 +3349,7 @@
       if (state.plots.length !== 1 || !samePlotIdentity || !sameSiteBoundary) {
         var reason = state.plots.length !== 1 ? '当前回传包含多个独立地块' : (!samePlotIdentity ? '方案绑定地块与当前回传地块不同' : '方案园区边界与回传地块边界不同');
         banner('danger', '✕ 山地方案未随本次回传：' + reason + '，无法证明为同一园区。请单独回传绑定地块或重新建立园区。草稿已保留。');
-      } else if (readiness.ok) {
+      } else if (readiness.ok || state.mountain.operation && state.mountain.operation.flowMode === 'outlets') {
         var contractCheck = MountainPlan && MountainPlan.validate(readiness.plan);
         if (contractCheck && contractCheck.ok) {
           payload.mountainPlan = readiness.plan;
@@ -3911,6 +4125,10 @@
     }
   }
   function loadMountainPlan(plan, plotId) {
+    // Revisions are local to each plot. Equal revision numbers across plots
+    // must never make the previous plot's hydraulic/pump result look current.
+    mountainHydraulicsResult = null;
+    mountainZoneParamsSig = '';
     activeMountainPlotId = plotId || null;
     if (plan && plan.schema === 'runye-mountain-plan' && plan.version === '0.1' &&
         String(plan.plotId) === String(activeMountainPlotId || '') && MountainPlan && MountainPlan.validate(plan).ok) {

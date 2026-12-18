@@ -66,6 +66,98 @@ test('G3: eight zones form two group paths with downstream segment flows', () =>
   assert.equal(trunk.missingInputs.length, 0);
 });
 
+test('mixed irrigation uses the same zone and group flows as step 2', () => {
+  const plan = sample();
+  plan.operation.designLimits.pipeSeriesMm = [50, 63, 75, 90, 110, 160, 200];
+  plan.network.segments.find(s => s.id === 'trunk').chosenOuterDiameterMm = 200;
+  plan.network.segments.find(s => s.id === 'trunk').manualOverrideReason = 'fixed pipe for comparison';
+  const Demand = require('../terrain/mountain-flow-demand.js');
+  Object.assign(plan.operation.agronomy, { tapeSpacingM: 1, emitterSpacingM: 0.5, emitterFlowLh: 1 });
+  plan.operation.zoneParams = { 'z-1': { mode: 'sprinkler', spacingM: 10, headFlowM3h: 0.2, layout: 'square' } };
+  const expected = Demand.calculate(plan.zones, plan.operation.agronomy, plan.operation.groups, plan.operation.zoneParams);
+  const before = JSON.stringify(plan);
+  const out = M.analyze(plan);
+  assert.equal(out.status, 'hydraulics-verified');
+  assert.equal(JSON.stringify(plan), before);
+  assert.deepEqual(out.groupRows.map(r => r.flowM3h), expected.groupFlows.map(r => r.flowM3h));
+  for (const zone of expected.zoneFlows) assert.equal(out.zoneRows.find(r => r.zoneId === zone.zoneId).flowM3h, zone.flowM3h);
+  assert.equal(out.segmentRows.find(r => r.groupId === 'upper' && r.segmentId === 'trunk').flowM3h, 60);
+  plan.operation.zoneParams['z-1'].headFlowM3h = 0.4;
+  const changed = M.analyze(plan);
+  assert.equal(changed.groupRows[0].flowM3h, 75);
+  const trunkLoss = result => result.segmentRows.find(r => r.groupId === 'upper' && r.segmentId === 'trunk').frictionLossM;
+  assert(trunkLoss(changed) > trunkLoss(out));
+});
+
+test('per-zone inputs do not fall back to obsolete density values when incomplete', () => {
+  const plan = sample();
+  plan.operation.zoneParams = { 'z-1': { mode: 'sprinkler', spacingM: 10 } };
+  const out = M.analyze(plan);
+  assert.notEqual(out.status, 'hydraulics-verified');
+  assert.equal(out.requiredHeadM, null);
+  assert(out.errors.some(e => e.code === 'zone-params-missing' && e.objectId === 'z-1'));
+  assert(out.zoneRows.every(r => r.flowM3h === null));
+});
+
+test('spacing-based demand defaults ungrouped zones to independent irrigation', () => {
+  const plan = sample();
+  plan.operation.agronomy = { confirmed: true, tapeSpacingM: 1, emitterSpacingM: 0.5, emitterFlowLh: 1 };
+  plan.operation.groups = [];
+  const out = M.analyze(plan);
+  assert.equal(out.status, 'hydraulics-verified');
+  assert.equal(out.groupRows.length, 8);
+  assert(out.groupRows.every(r => r.flowM3h === 15 && r.zoneIds.length === 1));
+});
+
+test('one physical pipe keeps the same diameter in every irrigation group', () => {
+  const plan = sample();
+  plan.operation.groups = [{ id: 'one', zoneIds: ['z-1'] }, { id: 'seven', zoneIds: plan.zones.slice(1).map(z => z.id) }];
+  const result = M.analyze(plan);
+  assert.equal(result.status, 'hydraulics-verified');
+  const trunk = result.segmentRows.filter(r => r.segmentId === 'trunk');
+  assert.equal(trunk[0].appliedOuterDiameterMm, trunk[1].appliedOuterDiameterMm);
+  assert.equal(trunk[0].peakFlowM3h, 21);
+  for (const row of trunk) assert.equal(row.frictionLossM,
+    hc.hazen(row.lengthM, row.flowM3h, hc.innerDiamForSdr(row.appliedOuterDiameterMm, 13.6), 150));
+  const Flow = { ok: true, segmentFlows: [{ segmentId: 'trunk', kind: 'trunk', peakFlowM3h: 21 }] };
+  const Size = require('../terrain/mountain-pipe-sizing.js');
+  const sized = Size.calculate(Flow, 1.2, { designLimits: plan.operation.designLimits, network: plan.network });
+  assert.equal(sized.pipePicks[0].outerDiameterMm, trunk[0].appliedOuterDiameterMm);
+});
+
+test('safety factor below one and duplicate IDs cannot be verified', () => {
+  const plan = sample();
+  plan.operation.designLimits.safetyFactor = 0.1;
+  assert.notEqual(M.analyze(plan).status, 'hydraulics-verified');
+  for (const domain of ['nodes', 'segments']) {
+    const broken = sample();
+    broken.network[domain].push(JSON.parse(JSON.stringify(broken.network[domain][0])));
+    const result = M.analyze(broken);
+    assert.equal(result.status, 'unverified');
+    assert(result.errors.some(e => e.code === 'duplicate-or-invalid-id'));
+  }
+});
+
+test('available supply head reduces added pump head and per-zone pressure is applied', () => {
+  const plan = sample();
+  const before = M.analyze(plan);
+  plan.operation.designLimits.sourcePressureHeadM = 5;
+  const after = M.analyze(plan);
+  assert.equal(after.requiredHeadM, before.requiredHeadM - 5);
+  assert.equal(after.groupRows[0].totalRequiredHeadM, before.groupRows[0].requiredHeadM);
+  plan.operation.designLimits.sourcePressureHeadM = 1000;
+  assert.equal(M.analyze(plan).requiredHeadM, 0);
+  plan.operation.designLimits.sourcePressureHeadM = 0;
+  plan.operation.agronomy = { confirmed: true, tapeSpacingM: 1, emitterSpacingM: 1, emitterFlowLh: 0.4 };
+  plan.operation.zoneParams = Object.fromEntries(plan.zones.map(z => [z.id,
+    { mode: 'drip', tapeSpacingM: 1, emitterSpacingM: 1, emitterFlowLh: 0.4, requiredInletPressureM: 10 }]));
+  const base = M.analyze(plan);
+  plan.operation.zoneParams['z-1'].requiredInletPressureM = 30;
+  const raised = M.analyze(plan);
+  assert.equal(raised.status, 'hydraulics-verified');
+  assert(Math.abs(raised.zoneRows[0].requiredHeadM - base.zoneRows[0].requiredHeadM - 22) < 1e-9);
+});
+
 test('a broken main isolates only the downstream zones', () => {
   const plan = sample();
   plan.network.nodes.find(n => n.id === 'valve-node-5').point = [40, 50];

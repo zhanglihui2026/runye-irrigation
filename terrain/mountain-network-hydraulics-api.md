@@ -58,6 +58,24 @@ const result = RyMountainNetworkHydraulics.analyze(plan, {
 
 ## 与现行引擎的关系及限制
 
+`operation.designLimits.groupFlowCapM3h` 为可选的单组供水流量上限；设置时须为正数。
+逐组流量超限报告 `group-flow-exceeds-cap`，不能返回 `hydraulics-verified`；等于上限允许通过。
+
+管路中途节点可登记实测 `elevationM`。除显式平地模式外，计算沿路径累计损失，
+将已登记中间节点保持非负剩余压头所需的供水压头纳入选泵工况。
+组结果 `knownHighPoints` 给出节点、高程、累计损失和供水后的剩余压头。
+位置变化后待复核的沿路高程会阻断校核；重新确认后才恢复使用。
+这只覆盖已登记节点，不证明整条管线的地形剖面已经完整测量；高点应先作为管路节点登记。
+
+`segmentRows.lengthM` 使用与供水试算共用的管长算法：两端节点高程有效时，
+按平面折线弧长与端点高差计算均匀坡度斜长，并返回 `horizontalLengthM` 和 `lengthBasis`。
+端点高程不全时标记为平面长度假设；端点斜长估算并不代表中途起伏已完整测量。
+T 接分段时可沿原坡段按距离比例产生接点高程，来源为 `interpolated-from-endpoints`，
+并保存 `elevationInterpolation` 依据；这不是新的实测点。原依据被移动或重新登记后，
+相关插值转为待复核，不能继续当作有效高程。
+有管件清单的管段被拆分时，清单暂存原段、新段不重复复制，两段均标记
+`fittingsNeedsReview`；分别核对归属并确认前，不认定正式水力校核通过。
+
 本模块只复用现有水力数值原语；主程序 v1100 起的“扬程上限双向改径”
 还在业务编排层，本模块没有复制该优化流程。因此当前建议是目标流速与
 最大流速下的候选，不声称等同主程序的费用最优或扬程上限反推结果。
