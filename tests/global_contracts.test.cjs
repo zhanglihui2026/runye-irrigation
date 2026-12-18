@@ -153,8 +153,11 @@ test('扫描器自检：比较运算不算写入（第一版盘点就栽在这�
 });
 
 /* ---------- ⑤ 文档与代码不许漂开 ---------- */
-test('契约表在场：AGENT_HANDOFF §26.75 仍记录着这五个全局', () => {
-  const doc = fs.readFileSync(path.join(ROOT, 'AGENT_HANDOFF.md'), 'utf8');
+/* [H08·2026-12-18] §26.75 已随 handoff 瘦身整段归档（字节级搬移，正文零改写），
+   契约记录改从归档文件读取——断言语义不变，只换数据源。 */
+test('契约表在场：handoff 归档 §26.75 仍记录着这五个全局', () => {
+  const doc = fs.readFileSync(
+    path.join(ROOT, 'project-planning/handoff-archive/v513-v1106_2026-10至11.md'), 'utf8');
   assert.ok(doc.includes('关键模块契约盘点'), '§26.75 的标题被改了？');
   for (const name of Object.keys(EXPECTED)) {
     assert.ok(doc.includes('`window.' + name + '`'), '§26.75 契约表里找不到 window.' + name);

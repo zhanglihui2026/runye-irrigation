@@ -77,7 +77,8 @@ const IGNORES = [
   'pwa/vendor/',          // 第三方 minify 打包（cloudbase sdk 等）
   'graphify-out/',
   'ui-style-reference/',
-  '**/*.min.js'
+  '**/*.min.js',
+  './bootstrap.js'        // [H08·2026-12-18] 根目录误拷贝杂项（core/bootstrap.js 的历史副本，ESM 语法、未被任何页面引用），不入 lint 集
 ];
 
 module.exports = [
@@ -199,5 +200,14 @@ module.exports = [
   {
     files: ['**/*.mjs'],
     languageOptions: { sourceType: 'module' }
+  },
+
+  // [H08·2026-12-18] 放在最后（覆盖前面 recommended 预设）：tl-workspace
+  // drawFrontSegsEx 首行 return ''; 是 v1148「显示退役」的**有意功能开关**
+  // （恢复显示=删除本行），后续代码为休眠态保留 —— 关 no-unreachable，
+  // 让 lint 基线回到「0 个真错」口径（历史遗留误红，非新缺陷）。
+  {
+    files: ['tl-workspace/tl-workspace.js'],
+    rules: { 'no-unreachable': 'off' }
   }
 ];

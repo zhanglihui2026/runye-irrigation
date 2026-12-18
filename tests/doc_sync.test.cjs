@@ -1,0 +1,57 @@
+/* ============================================================
+   tests/doc_sync.test.cjs —— [H08] doc-sync 生成器契约（任务书 §2.5 S1）
+   ------------------------------------------------------------
+   ① 幂等：同一输入连跑两次 splice，第二次结果与第一次逐字节一致；
+   ② 块外不变：splice 前后，标记块之外的内容逐字节相等；
+   ③ 缺标记报错不写：缺 BEGIN/END/顺序错时 splice 必须 throw（main 里转 exit 2），
+      绝不静默产出部分替换。
+   ============================================================ */
+const test = require('node:test');
+const assert = require('node:assert');
+const { splice } = require('../scripts/doc-sync.cjs');
+
+const BEGIN = '<!-- AUTO-SNAPSHOT:BEGIN -->';
+const END = '<!-- AUTO-SNAPSHOT:END -->';
+
+function sampleDoc() {
+  return [
+    '# 接手须知',
+    '',
+    '## 0. 一句话现状',
+    '叙述内容（人维护，生成器不得动）。',
+    '',
+    BEGIN,
+    '旧快照内容（应被整体替换）',
+    END,
+    '',
+    '## 9. 历史流水账',
+    '更多叙述……'
+  ].join('\n');
+}
+
+test('① 幂等：splice 两次结果逐字节一致', () => {
+  const doc = sampleDoc();
+  const once = splice(doc, BEGIN, END, '\n新快照 v1\n');
+  const twice = splice(once, BEGIN, END, '\n新快照 v1\n');
+  assert.equal(twice, once, '同一内容写两次必须产出相同文档');
+  /* 换一份新快照再写回，也只应影响块内 */
+  const updated = splice(once, BEGIN, END, '\n新快照 v2\n');
+  assert.ok(updated.includes('新快照 v2') && !updated.includes('新快照 v1'));
+});
+
+test('② 块外不变：标记块之外的叙述逐字节保留', () => {
+  const doc = sampleDoc();
+  const before = doc.split(BEGIN)[0];
+  const after = doc.split(END)[1];
+  const out = splice(doc, BEGIN, END, '\n全新生成的表\n');
+  assert.equal(out.split(BEGIN)[0], before, 'BEGIN 之前的叙述一字不动');
+  assert.equal(out.split(END)[1], after, 'END 之后的叙述一字不动');
+  assert.ok(out.includes('## 0. 一句话现状') && out.includes('## 9. 历史流水账'));
+  assert.ok(!out.includes('旧快照内容'), '块内旧内容被整体替换');
+});
+
+test('③ 缺标记报错不写：throw 而非静默产出', () => {
+  assert.throws(() => splice('没有标记的文档', BEGIN, END, 'x'), /缺少标记块/);
+  assert.throws(() => splice('只有 END\n' + END, BEGIN, END, 'x'), /缺少标记块/);
+  assert.throws(() => splice('BEGIN 在 END 之后 ' + END + ' ... ' + BEGIN, BEGIN, END, 'x'), /缺少标记块/);
+});

@@ -126,4 +126,16 @@ if (listedSmoke.stdout.toString('utf8').split('\0').filter(Boolean).length) {
   console.log('\n== 地块拼接契约 ==\n未纳入 Git 的 tests/plot_merge.smoke.cjs，跳过。');
 }
 
+/* [H08 · 2026-12-18] 文档快照巡检：只打印不阻断（D-4 同款口径——稳定 3 次提交后再议硬门）。
+   --check 差异时 doc-sync 退出码 1，但这里不 process.exit：check 保持绿，仅提示跑 --write。 */
+try {
+  const ds = spawnSync('node', [path.join(__dirname, 'doc-sync.cjs'), '--check'], { cwd: root, encoding: 'utf8' });
+  const out = (ds.stdout || '').trim().split('\n').filter(l => l.includes('[doc-sync]'));
+  for (const l of out) console.log('  ' + l.trim());
+  if (ds.status !== 0) {
+    console.log('\n⚠ 文档快照与仓库现状有差异（AGENT_HANDOFF.md / 架构结构图.md 标记块）。');
+    console.log('    ⇒ 运行 `node scripts/doc-sync.cjs --write` 更新（不阻断本次 check）。');
+  }
+} catch (e) { /* doc-sync 缺失/异常不阻断 check */ }
+
 console.log('\n全部检查通过。');
