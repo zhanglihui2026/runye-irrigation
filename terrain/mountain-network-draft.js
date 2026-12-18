@@ -134,6 +134,140 @@
       return item.id === nodeId ? Object.assign({}, item, { elevationM: elevationM, elevationSource: 'manual-survey-entry' }) : item;
     }) }) };
   }
+  /* [v1191 C 管段端点拖拽] 移动/合并/T 接一个管路端点节点。
+     落点解析优先级（与 addRoute.endpoint 同一口径）：
+     ① 命中既有节点（容差内）→ 并入该节点：被拖节点的连接全部改挂目标节点；
+     ② 投影命中**别的**管段中段（容差内）→ T 接拆分该管段成节点（复用 addRoute 拆分拓扑），
+        但分区接驳段（zoneInlets 引用）拒绝拆分——接入位置无法安全重指；
+     ③ 都没命中 → 自由移动（只改节点坐标与相邻管段端点顶点）。
+     设备（阀门/水源）随节点走：deviceId 与 devices[].nodeId 同步迁移；高程一并带过去。 */
+  function moveNode(draft, nodeId, target, options) {
+    options = options || {};
+    if (!point(target)) return { ok: false, error: 'invalid-point' };
+    var network = draft && draft.network, devices = draft && draft.devices;
+    if (!network || !Array.isArray(network.nodes) || !Array.isArray(network.segments) || !Array.isArray(network.zoneInlets) || !Array.isArray(devices))
+      return { ok: false, error: 'invalid-draft' };
+    if (network.nodes.some(function (n) { return !n || !n.id || !point(n.point); }) ||
+      network.segments.some(function (s) { return !s || !s.id || !Array.isArray(s.vertices) || s.vertices.length < 2 || s.vertices.some(function (p) { return !point(p); }); }))
+      return { ok: false, error: 'invalid-draft' };
+    var node = network.nodes.find(function (item) { return item && item.id === nodeId; });
+    if (!node) return { ok: false, error: 'node-not-found' };
+    var snap = Number(options.snapToleranceM);
+    if (!isFinite(snap) || snap < 0) snap = 0.5;
+    var next = Object.assign({}, draft, {
+      zones: draft.zones ? draft.zones.slice() : draft.zones,
+      devices: devices.map(function (d) { return Object.assign({}, d); }),
+      network: Object.assign({}, network, {
+        nodes: network.nodes.map(function (n) { return Object.assign({}, n, { point: n.point.slice() }); }),
+        segments: network.segments.map(function (s) { return Object.assign({}, s, { vertices: s.vertices.map(function (p) { return p.slice(); }) }); }),
+        zoneInlets: network.zoneInlets.slice()
+      })
+    });
+    var net = next.network;
+    var me = net.nodes.find(function (n) { return n.id === nodeId; });
+    if (dist(target, me.point) < 0.01) return { ok: true, draft: next, action: 'none' };
+    var oldPoint = me.point.slice(); /* 旧坐标快照：端点顶点跟随按旧位置对位（me.point 后续会被更新） */
+    /* 相邻管段端点顶点跟手：与被拖节点原坐标重合的段端点顶点改写到新坐标。
+       只认顶点重合、不认 from/toNodeId——合并/拆分分支会先改挂节点引用，
+       再调本函数时旧 nodeId 已不在段上（v1191 探针踩坑：reseat 永不命中）。 */
+    function reseatEndpointVertices(segmentIds, at) {
+      net.segments.forEach(function (s) {
+        if (segmentIds.indexOf(s.id) < 0) return;
+        if (dist(s.vertices[0], oldPoint) <= 1e-6) s.vertices[0] = at.slice();
+        var last = s.vertices.length - 1;
+        if (dist(s.vertices[last], oldPoint) <= 1e-6) s.vertices[last] = at.slice();
+      });
+    }
+    var incidentIds = net.segments.filter(function (s) { return s.fromNodeId === nodeId || s.toNodeId === nodeId; }).map(function (s) { return s.id; });
+    /* ① 既有节点合并 */
+    var nodeHit = null;
+    net.nodes.forEach(function (n) {
+      if (n.id === nodeId || !point(n.point)) return;
+      var d = dist(n.point, target);
+      if (d <= snap && (!nodeHit || d < nodeHit.d)) nodeHit = { node: n, d: d };
+    });
+    if (nodeHit) {
+      var other = nodeHit.node;
+      if (me.deviceId && other.deviceId) return { ok: false, error: 'device-conflict' };
+      /* 并入后若产生自身环（该节点与目标节点之间已有直连段）→ 该段退化；接驳段引用时拒绝 */
+      var loops = net.segments.filter(function (s) {
+        return (s.fromNodeId === nodeId && s.toNodeId === other.id) || (s.toNodeId === nodeId && s.fromNodeId === other.id);
+      });
+      if (loops.some(function (s) { return net.zoneInlets.some(function (inlet) { return inlet && inlet.segmentId === s.id; }); }))
+        return { ok: false, error: 'inlet-segment-locked' };
+      /* 设备迁移：devices[].nodeId 与目标节点 deviceId 同步 */
+      if (me.deviceId) {
+        var device = next.devices.find(function (d) { return d && d.id === me.deviceId; });
+        if (device) device.nodeId = other.id;
+        other.deviceId = me.deviceId;
+      }
+      if (typeof me.elevationM === 'number' && isFinite(me.elevationM) && !(typeof other.elevationM === 'number')) {
+        other.elevationM = me.elevationM; other.elevationSource = me.elevationSource || 'manual-survey-entry';
+      }
+      net.segments.forEach(function (s) {
+        if (s.fromNodeId === nodeId) s.fromNodeId = other.id;
+        if (s.toNodeId === nodeId) s.toNodeId = other.id;
+      });
+      reseatEndpointVertices(incidentIds, other.point);
+      net.segments = net.segments.filter(function (s) { return loops.indexOf(s) < 0; });
+      net.nodes = net.nodes.filter(function (n) { return n.id !== nodeId; });
+      return { ok: true, draft: next, action: 'merged' };
+    }
+    /* ② T 接拆分：投影命中**非相邻**管段中段（相邻段排除，防自环）；
+       接驳段（zoneInlets 引用）命中时显式拒绝——接入位置无法安全重指，静默自由移动会误导用户 */
+    var closest = null;
+    net.segments.forEach(function (segment) {
+      if (segment.fromNodeId === nodeId || segment.toNodeId === nodeId) return;
+      for (var i = 1; i < segment.vertices.length; i++) {
+        var projected = projection(target, segment.vertices[i - 1], segment.vertices[i]);
+        if (!projected) continue;
+        var distance = dist(projected, target);
+        if (distance <= snap && (!closest || distance < closest.distance))
+          closest = { segment: segment, edge: i, point: projected, distance: distance };
+      }
+    });
+    if (closest && net.zoneInlets.some(function (inlet) { return inlet && inlet.segmentId === closest.segment.id; }))
+      return { ok: false, error: 'inlet-segment-locked' };
+    if (closest) {
+      var old = closest.segment, junction = closest.point;
+      /* 落点贴近段端点 → 等价并入端点节点 */
+      var endA = network.nodes.find(function (n) { return n && n.id === old.fromNodeId; });
+      var endB = network.nodes.find(function (n) { return n && n.id === old.toNodeId; });
+      if (dist(junction, old.vertices[0]) < 0.01 && endA) return moveNode(draft, nodeId, endA.point, options);
+      if (dist(junction, old.vertices[old.vertices.length - 1]) < 0.01 && endB) return moveNode(draft, nodeId, endB.point, options);
+      var junctionId = nodeId + '-snap', secondId = old.id + '-split-' + nodeId;
+      while (net.nodes.some(function (n) { return n.id === junctionId; })) junctionId += '-n';
+      while (net.segments.some(function (s) { return s.id === secondId; })) secondId += '-n';
+      var junctionNode = { id: junctionId, point: junction.slice(), deviceId: null };
+      /* 设备迁移到新 T 接节点 */
+      if (me.deviceId) {
+        var movedDevice = next.devices.find(function (d) { return d && d.id === me.deviceId; });
+        if (movedDevice) movedDevice.nodeId = junctionId;
+        junctionNode.deviceId = me.deviceId;
+      }
+      if (typeof me.elevationM === 'number' && isFinite(me.elevationM)) {
+        junctionNode.elevationM = me.elevationM; junctionNode.elevationSource = me.elevationSource || 'manual-survey-entry';
+      }
+      var head = old.vertices.slice(0, closest.edge), tail = [junction].concat(old.vertices.slice(closest.edge));
+      if (dist(head[head.length - 1], junction) > 0.01) head.push(junction);
+      if (tail.length > 1 && dist(tail[0], tail[1]) <= 0.01) tail.splice(1, 1);
+      var oldEndId = old.toNodeId;
+      old.toNodeId = junctionId; old.vertices = head;
+      net.segments.push(Object.assign({}, old, { id: secondId, fromNodeId: junctionId, toNodeId: oldEndId, vertices: tail }));
+      net.nodes.push(junctionNode);
+      net.segments.forEach(function (s) {
+        if (s.fromNodeId === nodeId) s.fromNodeId = junctionId;
+        if (s.toNodeId === nodeId) s.toNodeId = junctionId;
+      });
+      reseatEndpointVertices(incidentIds, junction);
+      net.nodes = net.nodes.filter(function (n) { return n.id !== nodeId; });
+      return { ok: true, draft: next, action: 'split' };
+    }
+    /* ③ 自由移动 */
+    me.point = target.slice();
+    reseatEndpointVertices(incidentIds, me.point);
+    return { ok: true, draft: next, action: 'moved' };
+  }
   function removeRoute(draft, segmentId) {
     var network = draft && draft.network;
     if (!network || !Array.isArray(network.nodes) || !Array.isArray(network.segments) || !Array.isArray(network.zoneInlets) ||
@@ -165,5 +299,5 @@
       })
     }) };
   }
-  return Object.freeze({ addRoute: addRoute, linkZoneInlet: linkZoneInlet, markSource: markSource, setNodeElevation: setNodeElevation, removeRoute: removeRoute });
+  return Object.freeze({ addRoute: addRoute, linkZoneInlet: linkZoneInlet, markSource: markSource, setNodeElevation: setNodeElevation, removeRoute: removeRoute, moveNode: moveNode });
 });

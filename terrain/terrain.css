@@ -675,6 +675,9 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-net-node-device{fill:#1d7a4f;stroke:#fff}
 .t-mountain-pipe-label{fill:#153e35;font-size:9px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:2px;pointer-events:none}
 .t-mountain-inlet-handle{fill:#fff;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
+/* [v1191 C 管段端点拖拽] pipe-edit 模式节点手柄：可拖大圈，悬停/拖拽中强调 */
+.t-mountain-node-handle{fill:#fff;stroke:#1d7a4f;stroke-width:2;cursor:grab;pointer-events:all}
+.t-mountain-node-handle:hover{fill:#e6f2ec;stroke-width:2.6;cursor:grabbing}
 .t-mtn-cal-panel{padding:8px;margin:0 0 8px;border:1px solid #b8c9bf;background:#f8fbf9;color:#233b31}
 .t-mtn-cal-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.t-mtn-cal-head span{flex:1;color:#53675d;font-size:12px}
 .t-mtn-cal-body{display:flex;gap:12px;align-items:flex-start}.t-mtn-cal-preview{max-width:65%;min-width:240px}.t-mtn-cal-preview img{display:block;max-width:100%;max-height:320px;object-fit:contain;border:1px solid #9aac9f;cursor:crosshair;background:#eef2ef}.t-mtn-cal-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:400px}.t-mtn-cal-controls label{display:flex;gap:5px;align-items:center}.t-mtn-cal-controls input{width:120px}.t-mtn-cal-controls small{flex-basis:100%;color:#64776d}
