@@ -1040,6 +1040,8 @@
     [['mtnSdr', 'sdr'], ['mtnHazenC', 'hazenC'], ['mtnMaxVelocity', 'maxVelocityMps'], ['mtnSafetyFactor', 'safetyFactor']].forEach(function (item) {
       var input = $(item[0]); if (input) input.value = typeof limits[item[1]] === 'number' && isFinite(limits[item[1]]) ? limits[item[1]] : '';
     });
+    /* [v1190 B] 自动分组上限回显（设备能力属性，随方案存档）。 */
+    if ($('mtnAutoGroupCap')) $('mtnAutoGroupCap').value = typeof limits.groupFlowCapM3h === 'number' && isFinite(limits.groupFlowCapM3h) ? limits.groupFlowCapM3h : '';
     if ($('mtnPipeSeries')) $('mtnPipeSeries').value = Array.isArray(limits.pipeSeriesMm) && limits.pipeSeriesMm.length ? limits.pipeSeriesMm.join(',') : '';
     /* 逐段局部损失只回填单一值（所有段相同才回填）；各段不同时留空，让用户按统一值重填。 */
     if ($('mtnSegmentLocalLoss')) {
@@ -1941,6 +1943,60 @@
         draft.operation = Object.assign({}, draft.operation || {}, { groups: assigned.groups });
       });
     });
+    /* ── [v1190 B] 按流量上限自动分组 ──────────────────────────────────────────
+       FFD 装箱：分区按流量从大到小，依次放入第一个还有余量的组，放不下开新组；
+       一个分区只属一组（不拆区）；单区流量本身超上限 = 如实报错，不硬塞。
+       纯函数 mountainAutoGroupPlan 便于单测；落库走 mountainSaveMutation 抬修订，
+       上限本身随方案存档（designLimits.groupFlowCapM3h），重开页面回显。 */
+    function mountainAutoGroupPlan(zoneFlows, cap) {
+      if (!Array.isArray(zoneFlows) || !zoneFlows.length) return { ok: false, error: '没有分区流量可分' };
+      if (!(typeof cap === 'number' && isFinite(cap) && cap > 0)) return { ok: false, error: '流量上限必须是大于 0 的数字' };
+      var items = zoneFlows.filter(function (z) { return z && typeof z.zoneId === 'string' && typeof z.flowM3h === 'number' && isFinite(z.flowM3h) && z.flowM3h >= 0; });
+      if (items.length < zoneFlows.length) return { ok: false, error: '有分区流量未算出（先点「保存并计算分区流量」）' };
+      items = items.slice().sort(function (a, b) { return b.flowM3h - a.flowM3h; });
+      var over = items.filter(function (z) { return z.flowM3h > cap + 1e-9; });
+      if (over.length) {
+        return { ok: false, error: '单区流量超过上限，无法分组：' + over.map(function (z) { return z.zoneId + ' ' + z.flowM3h.toFixed(2); }).join('、') + '（上限 ' + cap + ' m³/h——请提高上限或调整该区灌溉参数）' };
+      }
+      var groups = []; /* {id, zoneIds, load} */
+      items.forEach(function (z) {
+        var placed = null;
+        for (var i = 0; i < groups.length; i++) {
+          if (groups[i].load + z.flowM3h <= cap + 1e-9) { placed = groups[i]; break; }
+        }
+        if (!placed) { placed = { id: 'G' + (groups.length + 1), zoneIds: [], load: 0 }; groups.push(placed); }
+        placed.zoneIds.push(z.zoneId);
+        placed.load += z.flowM3h;
+      });
+      return { ok: true, groups: groups.map(function (g) { return { id: g.id, zoneIds: g.zoneIds, load: Math.round(g.load * 1000) / 1000 }; }) };
+    }
+    function mountainAutoGroupRun() {
+      var box = $('mtnAutoGroupSummary'); if (!box) return;
+      var draft = state.mountain;
+      if (!draft || !Array.isArray(draft.zones) || !draft.zones.length) { box.textContent = '先建立分区'; return; }
+      var cap = mountainInputNumber('mtnAutoGroupCap');
+      if (cap === null || !(cap > 0)) { box.textContent = '先填「单组流量上限」（m³/h）'; return; }
+      var flow = MountainF && MountainF.calculate ? MountainF.calculate(draft.zones, draft.operation && draft.operation.agronomy, draft.operation && draft.operation.groups, draft.operation && draft.operation.zoneParams) : null;
+      if (!flow || !flow.ok || !Array.isArray(flow.zoneFlows)) {
+        box.textContent = '分区流量未就绪：' + (flow && flow.error || '先点「保存并计算分区流量」'); return;
+      }
+      var plan = mountainAutoGroupPlan(flow.zoneFlows, cap);
+      if (!plan.ok) { box.textContent = '未能自动分组：' + plan.error; return; }
+      var nameById = {};
+      draft.zones.forEach(function (z) { if (z && z.id) nameById[z.id] = z.name || z.id; });
+      var current = draft.operation && draft.operation.groups || [];
+      var normalized = plan.groups.map(function (g) { return { id: g.id, zoneIds: g.zoneIds }; });
+      if (JSON.stringify(normalized) === JSON.stringify(current)) { box.textContent = '当前分组已满足上限 ' + cap + ' m³/h，没有变化'; return; }
+      if (!mountainSaveMutation('已按流量上限 ' + cap + ' m³/h 自动分组（' + plan.groups.length + ' 组）', function (d) {
+        d.operation = Object.assign({}, d.operation || {}, { groups: normalized });
+        d.operation.designLimits = Object.assign({}, d.operation && d.operation.designLimits || {}, { groupFlowCapM3h: cap });
+      })) return;
+      var rows = plan.groups.map(function (g) {
+        return '<b>' + esc(g.id) + '</b> ' + g.load.toFixed(2) + ' m³/h（' + g.zoneIds.map(function (id) { return esc(nameById[id] || id); }).join('、') + '）';
+      });
+      box.innerHTML = '已生成 ' + plan.groups.length + ' 个轮灌组：<br>' + rows.join('<br>');
+    }
+    if ($('mtnAutoGroupBtn')) { $('mtnAutoGroupBtn').addEventListener('click', mountainAutoGroupRun); window.__autoGroupBound = true; } else { window.__autoGroupBound = 'missing-btn'; }
     /* ── [v1156 管网水力校核（工作包 C）] ───────────────────────────────────────
        C 的输入契约比上方「试算供水压头」严格得多：种植/滴头参数必须人工核实（勾选才置 confirmed）、
        管系列/SDR/Hazen-C/最大流速/安全系数逐项显式、水源与分区高程取节点实测记录（没录就是缺项）、
