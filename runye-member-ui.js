@@ -86,6 +86,12 @@
       function openPanel() {
         ensureCss();
         close();
+        /* [v1202-lazy] SDK 改按需加载：用户表达登录意图时提前预热（不阻塞弹框，
+           验证码/同步动作触发 cloudInit 时若还没就绪，cloud-sync 内部会再兜一次） */
+        try {
+          var CS0 = window.CloudSync;
+          if (CS0 && typeof CS0.ensureCloudbase === 'function') CS0.ensureCloudbase();
+        } catch (e) { }
         var CS = window.CloudSync;
 
         maskEl = document.createElement('div');
@@ -223,6 +229,11 @@
         openPanel: openPanel,
         showUpgrade: function () {},
         close: close,
+        /* [v1202-lazy] SDK 按需加载转发到 CloudSync（对外兼容入口） */
+        ensureCloudbase: function () {
+          var CS = window.CloudSync;
+          return (CS && typeof CS.ensureCloudbase === 'function') ? CS.ensureCloudbase() : Promise.resolve(false);
+        },
         autoBind: function () { return Promise.resolve(null); },
         refFromUrl: function () { return ''; }
       };
@@ -912,6 +923,8 @@
   /* ---------- 对外 ---------- */
   var RyMemberUI = {
     openPanel: function () {
+      /* [v1202-lazy] SDK 按需加载：打开面板即预热权益初始化（不再开机自动跑） */
+      try { initEntitlements(); } catch (e) { }
       var anchor = pills[0] || document.body;
       openAt(anchor, '会员中心', null);
     },
@@ -934,6 +947,13 @@
       openAt(anchor, '开通高级会员', box);
     },
     close: closePanel,
+    /* [v1202-lazy] 权益初始化按需入口（原 boot() 自动链搬到这里） */
+    initEntitlements: function () { return initEntitlements(); },
+    /* [v1202-lazy] SDK 按需加载转发到 CloudSync（对外兼容入口） */
+    ensureCloudbase: function () {
+      var cs = window.CloudSync;
+      return (cs && typeof cs.ensureCloudbase === 'function') ? cs.ensureCloudbase() : Promise.resolve(false);
+    },
     /* [v361] 测试/外部触发：消费 ?ref= 或暂存码 */
     autoBind: autoBind,
     refFromUrl: refFromUrl
@@ -964,6 +984,38 @@
     setTimeout(once, 6000);   /* 6 秒兜底：超时也走一次（会失败并保持放行） */
   }
 
+  /* [v1202-lazy] 权益初始化改为按需：boot() 只挂胶囊、不再自动拉 SDK。
+     触发点 = openPanel() / ?login=1；保证首屏不再下载 772KB bundle。
+     幂等：entInitPending 去重，重复调用共享同一链。 */
+  var entInitPending = null;
+  function initEntitlements() {
+    if (entInitPending) return entInitPending;
+    entInitPending = new Promise(function (resolve) {
+      whenSdk(function () {
+        var en = E();
+        if (!en) { resolve(false); return; }
+        var cs = window.CloudSync;
+        var pre = (cs && typeof cs.ensureAnon === 'function') ? cs.ensureAnon() : Promise.resolve(false);
+        Promise.resolve(pre).then(function () {
+          return en.init();
+        }).then(function () {
+          refreshPills();
+          /* [v361] 登录态访客直接带 ?ref= 打开 ⇒ 启动即自动绑定 */
+          return autoBind();
+        }).then(function () {
+          /* [v621] 绑定完再看是否够 3 人该发奖（PC 端原先完全没有这一步） */
+          return maybeGrantReward();
+        }).then(function () {
+          refreshPills();
+          /* 通知导航：权益已就绪，可以重渲染上锁了 */
+          try { document.dispatchEvent(new Event('ryentitle-ready')); } catch (e) { }
+          resolve(true);
+        }, function () { resolve(false); /* 静默失败：门控保持放行 */ });
+      });
+    });
+    return entInitPending;
+  }
+
   function boot() {
     var en = E();
     if (!en) { mountPills(); return; }
@@ -983,28 +1035,11 @@
     if (typeof en.onChange === 'function') en.onChange(refreshPills);
     mountPills();
     mountAcceptBar();   /* [v361] 邀请链接落地：未登录先出接受条并暂存码 */
-    whenSdk(function () {
-      var cs = window.CloudSync;
-      var pre = (cs && typeof cs.ensureAnon === 'function') ? cs.ensureAnon() : Promise.resolve(false);
-      Promise.resolve(pre).then(function () {
-        return en.init();
-      }).then(function () {
-        refreshPills();
-        /* [v361] 登录态访客直接带 ?ref= 打开 ⇒ 启动即自动绑定 */
-        return autoBind();
-      }).then(function () {
-        /* [v621] 绑定完再看是否够 3 人该发奖（PC 端原先完全没有这一步） */
-        return maybeGrantReward();
-      }).then(function () {
-        refreshPills();
-        /* 通知导航：权益已就绪，可以重渲染上锁了 */
-        try { document.dispatchEvent(new Event('ryentitle-ready')); } catch (e) { }
-      }, function () { /* 静默失败：门控保持放行 */ }).then(function () {
-        /* [v632] ?login=1：直接把会员中心（含手机号登录框）弹出来。
-           放在最后一步，确保权益已拉完、胶囊已渲染，弹层里的状态是准的。 */
-        if (qsVal('login') === '1') { try { RyMemberUI.openPanel(); } catch (e) { } }
-      });
-    });
+    /* [v1202-lazy] ?login=1：权益按需初始化 + 直接把会员中心（含手机号登录框）弹出来 */
+    if (qsVal('login') === '1') {
+      initEntitlements();
+      setTimeout(function () { try { RyMemberUI.openPanel(); } catch (e) { } }, 300);
+    }
   }
 
   if (document.readyState === 'loading') {

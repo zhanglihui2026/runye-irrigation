@@ -120,6 +120,57 @@ function cloudReasonUnavailable(){
           ② 就绪等待改用墙钟 deadline（原 40 次 setTimeout 计数在后台节流下会远超 10 秒）；
           ③ 成功后只清除属于初始化阶段的旧错误（sdk_not_loaded / init_failed），避免诊断误报，
              其他业务错误一律不动。 */
+/* ---------- [v1202-lazy] CloudBase SDK 按需加载 ----------
+   原先 index.html / terrain / plugin-admin 各页用静态 <script defer> 加载
+   772KB 的 SDK bundle，首屏白白多拉一个大件；而实际只有「登录 / 云同步 /
+   管理后台」三个动作真正需要它。改造后：
+     · 各页静态标签删除，SDK 改由本函数按需注入
+       （本地 bundle 优先，onerror 再走 CDN ESM 兜底，与 member-ui whenSdk 同源）；
+     · 触发点：① cloudInit() 发现 SDK 未就绪时（云同步 / 登录动作）；
+              ② member-ui 登录面板打开时预热（RyMemberUI.ensureCloudbase 转发到这）；
+     · 未触发时权益门控保持「无 SDK = 全放行」（v361 契约），行为不变。
+   并发安全：同一 pending Promise 去重；成功即派发 cloudbase-ready
+   （member-ui 靠它刷新按钮文案，whenSdk 也监听它）。 */
+var SDK_BUNDLE_FILE = 'pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v=359';
+var SDK_CDN_ESM = 'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@3.8.2/+esm';
+var sdkLoadPending = null;
+function ensureCloudbase(){
+  if(typeof cloudbase !== 'undefined') return Promise.resolve(true);
+  if(sdkLoadPending) return sdkLoadPending;
+  sdkLoadPending = new Promise(function(resolve){
+    /* bundle 路径跟随本脚本：根页 cloud-sync.js → 根目录；terrain 页 ../cloud-sync.js → 上一级 */
+    var base = '';
+    try{
+      var s = document.querySelector('script[src*="cloud-sync.js"]');
+      if(s && s.src) base = s.src.replace(/cloud-sync\.js.*$/, '');
+    }catch(e){}
+    var el = document.createElement('script');
+    el.src = base + SDK_BUNDLE_FILE;
+    var settled = false;
+    function finish(ok){ if(settled) return; settled = true; resolve(ok); }
+    el.onload = function(){ finish(typeof cloudbase !== 'undefined'); };
+    el.onerror = function(){
+      /* 本地 bundle 失败（缓存被清 / 路径变更）→ CDN ESM 兜底 */
+      try{
+        import(SDK_CDN_ESM).then(function(m){
+          window.cloudbase = (m && m.default) || m;
+          finish(!!window.cloudbase);
+        }, function(){ finish(false); });
+      }catch(e){ finish(false); }
+    };
+    (document.head || document.documentElement).appendChild(el);
+    setTimeout(function(){ finish(typeof cloudbase !== 'undefined'); }, 20000);
+  }).then(function(ok){
+    if(ok){
+      try{ window.dispatchEvent(new Event('cloudbase-ready')); }catch(e){}
+    }else{
+      sdkLoadPending = null;   /* 失败允许下次动作重试 */
+    }
+    return ok;
+  });
+  return sdkLoadPending;
+}
+
 function cloudInit(){
   if(!CLOUDBASE_USE_CLOUD) return Promise.resolve(false);
   if(!CLOUDBASE_ACCESS_KEY){
@@ -132,6 +183,10 @@ function cloudInit(){
   if(typeof cloudbase !== 'undefined'){
     wait = Promise.resolve(true);
   }else{
+    /* [v1202-lazy] SDK 改按需加载（各页静态标签已删）：等待期间主动拉起。
+       拉起成功后 cloudbase 全局就绪，下面的轮询下一拍就会命中；
+       失败/超时仍由 20 秒墙钟兜底判 sdk_not_loaded。 */
+    try{ ensureCloudbase(); }catch(e){}
     wait = new Promise(function(resolve){
       /* [v371c 2026-10-20] 10 秒 → 20 秒。SDK bundle 有 787KB，国内访问 GitHub Pages
          偶尔十几秒才到；原来 10 秒就判失败，管理后台直接显示「CloudBase 初始化失败」。
@@ -713,6 +768,7 @@ window.CloudSync = {
   available: cloudAvailable,
   reasonUnavailable: cloudReasonUnavailable,
   init: cloudInit,
+  ensureCloudbase: ensureCloudbase,   /* [v1202-lazy] SDK 按需加载（member-ui / 外部触发点） */
   ensureAnon: cloudEnsureAnon,
   callFn: cloudCallFn,
   rdb: cloudRdb,                 /* [v360c] rdb 句柄（未登录/SDK 不支持时 null） */
