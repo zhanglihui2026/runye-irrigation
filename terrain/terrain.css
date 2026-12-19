@@ -541,6 +541,12 @@ body.t-page .t-canvas-wrap{border:0}
 .t-zone-param-row .t-zp-head b{color:#1c6b4f}
 /* [v1168] 第②步每区面积徽标：先面积 → 再定灌溉方式（主线口径） */
 .t-zone-param-row .t-zp-head .t-zp-area{margin-left:auto;color:#52705f;font-size:10px;white-space:nowrap}
+/* [v1232] 「本区滴灌参数（可选覆盖）」是裸 details：UA 默认 ▶ 与缩进跟 .t-fold 折叠头不齐。
+   对齐嵌套折叠卡口径：去 marker、11px 左对齐、右侧 ▸/▾ 随开合。 */
+.t-zone-param-row details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:11px;color:#334155;padding:3px 0}
+.t-zone-param-row details>summary::-webkit-details-marker{display:none}
+.t-zone-param-row details>summary::after{content:'▸';margin-left:auto;color:#52625b;font-size:10px}
+.t-zone-param-row details[open]>summary::after{content:'▾'}
 /* [v1174b] 下面两条 select/input 必须带 !important：runye-typography.css 的
    select,input{font-size:var(--ry-fs-body)!important}(13px) 带全局 !important，
    裸 11px 会被压掉——用户实测「分区1 …滴灌 那两个字明显比其他文字大」即此根因
@@ -549,7 +555,11 @@ body.t-page .t-canvas-wrap{border:0}
 .t-zone-param-row .t-zp-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
 .t-zone-param-row .t-zp-fields[hidden]{display:none!important}
 .t-zone-param-row label{display:flex;flex-direction:column;gap:1px;color:#64748b;font-size:10px}
-.t-zone-param-row input{width:100%;min-width:0;height:22px;padding:1px 4px;border:1px solid #cbd5e1;font-size:11px!important}
+/* [v1232] input 排除 checkbox：批量勾选框[data-zp-batch]原本命中 width:100%，
+   被拉成整行宽的空边框盒，把 .t-zp-head 的分区名按钮挤成竖排一字宽
+   （2026-12-19 用户实测截图「左侧面板连接管网的文字排列太乱」主因）。 */
+.t-zone-param-row input:not([type=checkbox]){width:100%;min-width:0;height:22px;padding:1px 4px;border:1px solid #cbd5e1;font-size:11px!important}
+.t-zone-param-row input[type=checkbox]{width:auto;height:auto;margin:0;flex:0 0 auto}
 .t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
 .t-side>details.t-fold.t-card:last-child{border-bottom:0}
 body.t-page .t-side>details.t-fold>summary{
@@ -687,6 +697,9 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-cut-piece-0{fill:#73ba94}.t-cut-piece-1{fill:#e1bb69}
 #mtnObjectSummary,#mtnObjectFeedback{font-size:11px;line-height:1.6;margin:4px 0;overflow-wrap:anywhere}
 #mtnObjectFields input{min-width:0;width:80px}#mtnObjectFields input[type=text]{flex:1}
+/* [v1232] 「保存并计算已编辑的分区参数」长按钮原是半宽 inline-block（窄栏实测 165px），
+   与上下全宽按钮错位；对齐 .t-btncol 口径：块级占满一行、文字左对齐、右缘与卡身齐。 */
+#mtnObjectFields>button{display:block;width:100%;text-align:left}
 .t-zp-head button{font:inherit;cursor:pointer;border:0;background:transparent;color:#284b3d;text-align:left;padding:0}
 .t-outlet-flow-row{padding:7px 10px;border-bottom:1px solid #e0e7e2}
 .t-outlet-flow-row .t-sprow{padding:2px 0}
