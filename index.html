@@ -271,7 +271,7 @@
     <ol style="margin:0 0 14px;padding-left:22px;font-size:13.5px">
       <li><b>① 在线地图</b>：卫星图上画地块、量亩、存地块库 → 回传。</li>
       <li><b>② 分区与布管</b>：划分区，自动生成支管、滴灌带、阀门。</li>
-      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（顶栏没有③按钮）；绘制主管及节点（划线连接 / 插入配件），点「生成施工图」传给在线地图。</li>
+      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（顶栏没有③按钮）；用「手绘主管」画主管、插节点配件，点「生成施工图」传给在线地图。</li>
       <li><b>回① 画总管</b>：在在线地图用「绘制」画手绘总管；水路闭环后点「分组组合 · 轮灌演示」看各分区流量与扬程。</li>
       <li><b>④ 多地块</b>：成组汇总，统一布组级总管。</li>
       <li><b>⑤ 山地</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
@@ -1404,7 +1404,7 @@
     <span class="ry-step-tag">第③步</span>
     <strong>管线编辑</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">由第②步管线生成后自动进入（顶栏无③按钮）：绘制主管及节点（划线连接节点 / 插入配件）→ 点「生成施工图」传给在线地图；回在线地图画手绘总管，水路闭环后「轮灌演示」看各分区流量与扬程</span>
+    <span class="ry-step-flow">由第②步管线生成后自动进入（顶栏无③按钮）：工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图；回在线地图画手绘总管，水路闭环后「轮灌演示」看各分区流量与扬程</span>
   </div>
   <!-- [v194] 按块进入三级页时的返回条：只在「从成组管路页进来」时显示。
        ★ 必须有这条：三级页按单地块口径算，用户在这一页改的是**某一块**，
@@ -1655,7 +1655,12 @@
       <button class="tl-ws-fitmenu-item" id="tlWsFitValve" type="button" role="menuitem" aria-pressed="false" data-fit="valve" title="阀门：选择后点管线上的位置即插入（自动/手工管线都支持）">阀门</button>
       <button class="tl-ws-fitmenu-item" id="tlWsFitNode" type="button" role="menuitem" aria-pressed="false" data-fit="node" title="节点（配件组合）：选择后点管线即插入节点圆点；点节点弹面板勾选配件组合（三通/阀门/45°弯头/90°弯头/变径），两节点可连线，配件按数量计入工程量">节点（配件组合）</button>
     </div>
-    <button class="tl-ws-btn" id="tlLineBtn" type="button" aria-pressed="false" onclick="RyTlWs.toggleLineMode()" title="划线（新增）：进入后在节点圆点(N-##)上按住，拖到另一节点松手即生成连接线（自动吸附节点，不区分主管/支管/总管）；松手后弹出管径面板选直径；再点本按钮或 Esc 退出">划线</button>
+    <!-- [v1205 用户拍板] 「划线」按钮移除：主管绘制走工具栏专项「手绘主管」按钮
+         （#ppManualMainBtn，蓝底强调样式，靠近阀门自动吸附、双击/右键收线），
+         节点/配件走「节点（配件组合）」——划线与手绘主管职责重复且不区分主管/支管/总管，
+         容易画出口径不明的连接线。tl-workspace.js 的 setLineMode/toggleLineMode 能力保留
+         未删（无入口不可达）；恢复：从 git 历史恢复本行按钮 + plot-editor.js:4149 capture
+         选择器补回 #tlLineBtn + ry-icons/inline-18 两处图标表条目补回。 -->
     <span class="tl-ws-sep"></span>
     <!-- ↩回退 / 🗑清空手工（2026-09-28 用户指令取消）：只作用于手工管线，画线入口移除后成孤儿按钮；
          手工管线无本地持久化（仅会话内有效），无遗留清理问题。RyTlWs.undo/clearManual 核心能力保留。 -->
@@ -2325,7 +2330,7 @@
 <!-- ===== 实际地块规划 JS ===== -->
 <script src="mod/inline-11.js?v=dc164d9e"></script>
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
-<script src="mod/plot-editor.js?v=8794151e"></script>
+<script src="mod/plot-editor.js?v=1912f858"></script>
 <script src="mod/inline-12.js?v=4d301822"></script>
 <script src="mod/inline-13.js?v=bc98f528"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
@@ -2350,8 +2355,8 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=ab6c965e"></script>
-<script src="mod/inline-18.js?v=3825f2b4"></script>
+<script src="mod/ry-icons.js?v=521b6291"></script>
+<script src="mod/inline-18.js?v=81c2a5bc"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
 

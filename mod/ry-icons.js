@@ -157,7 +157,7 @@
     ppStatusBtn:'status',
     /* [v1124] 组件面板开关（阀门样式调出，将来扩展更多组件） */
     ryComponentBtn:'components',
-    tlLineBtn:'line', tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',
+    tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',
     tlWsCalBtn:'diameter', tlWsMultiCalBtn:'diameter2', tlWsMultiClearBtn:'exitmulti',
     tlWsZoomIn:'zoomin', tlWsZoomOut:'zoomout', tlWsZoomFit:'fit', tlWsMultiBtn:'multi',
     tlWsMaskBtn:'mask', tlDesignUploadBtn:'upload', tlDimSaveBtn:'save',

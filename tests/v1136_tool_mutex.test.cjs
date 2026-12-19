@@ -43,9 +43,12 @@ ok('ppSetMode 接线：切二级模式自动退出三级工具态与接驳放置
   assert.ok(seg.includes('ppExitTlToolModes();'), 'ppSetMode 未调 ppExitTlToolModes');
 });
 
-ok('capture click 锁管路工具组五按钮：手绘中点工具按钮则手绘自动停止', () => {
+ok('capture click 锁管路工具组四按钮：手绘中点工具按钮则手绘自动停止', () => {
   const seg = pe.slice(pe.indexOf("[v1136 统一工具互斥]"), pe.indexOf("[v1136 统一工具互斥]") + 2200);
-  assert.ok(seg.includes("#tlWsFitValve,#tlWsFitTee,#tlWsFitElbow,#tlWsFitNode,#tlLineBtn"), 'capture click 未锁全部五个工具按钮');
+  /* [v1205 用户拍板移除「划线」按钮] 工具组由五按钮减为四（#tlLineBtn 入口已删，
+     tl-workspace 内部 lineMode 能力保留未删）。 */
+  assert.ok(seg.includes("#tlWsFitValve,#tlWsFitTee,#tlWsFitElbow,#tlWsFitNode"), 'capture click 未锁全部四个工具按钮');
+  assert.ok(!seg.includes('#tlLineBtn'), '划线按钮入口已移除，不得回潮');
   assert.ok(seg.includes("ppSetMode('main');"), '手绘中点工具按钮未自动停止');
   assert.ok(seg.includes("},true);"), '监听未用 capture（须先于工具轨自身绑定执行）');
   assert.ok(seg.includes('if(ppCouplerPlacing)ppCouplerSetPlacing(false);'), '点击工具按钮未退出接驳放置态');

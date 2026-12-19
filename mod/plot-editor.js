@@ -4146,7 +4146,7 @@
     }catch(e){}
   }
   document.addEventListener('click',function(e){
-    var t=e.target&&e.target.closest?e.target.closest('#tlWsFitValve,#tlWsFitTee,#tlWsFitElbow,#tlWsFitNode,#tlLineBtn'):null;
+    var t=e.target&&e.target.closest?e.target.closest('#tlWsFitValve,#tlWsFitTee,#tlWsFitElbow,#tlWsFitNode'):null;
     if(!t)return;
     if(ppState.mode==='manualMain')ppSetMode('main');   /* 手绘按钮自动停止（清草稿/关穿透） */
     if(ppCouplerPlacing)ppCouplerSetPlacing(false);
