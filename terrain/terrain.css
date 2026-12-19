@@ -673,7 +673,7 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-snap-target{fill:rgba(29,122,79,.12);stroke:#1d7a4f;stroke-width:1.5;stroke-dasharray:3 2;pointer-events:none}
 .t-mountain-net-node{fill:#fff;stroke:#8ba39a;stroke-width:1.2;pointer-events:none}
 .t-mountain-net-node-device{fill:#1d7a4f;stroke:#fff}
-.t-mountain-pipe-label{fill:#153e35;font-size:9px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:2px;pointer-events:none}
+.t-mountain-pipe-label{fill:#153e35;font-size:var(--mtn-label-size,9px);font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:var(--mtn-label-stroke,2px);pointer-events:none}
 .t-mountain-inlet-handle{fill:#fff;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 /* [v1191 C 管段端点拖拽] pipe-edit 模式节点手柄：可拖大圈，悬停/拖拽中强调 */
 .t-mountain-node-handle{fill:#fff;stroke:#1d7a4f;stroke-width:2;cursor:grab;pointer-events:all}
@@ -700,3 +700,9 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 #mtnObjectSummary,#mtnObjectFeedback{font-size:11px;line-height:1.6;margin:4px 0;overflow-wrap:anywhere}
 #mtnObjectFields input{min-width:0;width:80px}#mtnObjectFields input[type=text]{flex:1}
 .t-zp-head button{font:inherit;cursor:pointer;border:0;background:transparent;color:#284b3d;text-align:left;padding:0}
+.t-outlet-flow-row{padding:7px 10px;border-bottom:1px solid #e0e7e2}
+.t-outlet-flow-row .t-sprow{padding:2px 0}
+.t-outlet-flow-row b{font-size:12px;color:#173e32}
+.t-outlet-flow-row input[type=number]{width:74px;flex:0 0 74px;height:24px}
+.t-outlet-flow-row button{font:inherit;cursor:pointer;border:0;background:transparent;color:#1c6b4f;text-decoration:underline}
+#mtnOutletFlowStatus{font-size:11px;line-height:1.5;margin:6px 10px;color:#52625b}

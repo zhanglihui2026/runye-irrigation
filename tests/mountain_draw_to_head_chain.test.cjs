@@ -1094,6 +1094,39 @@ test('batch parameters preserve per-zone quantities and skip locked targets with
   a.fields.pressure.value = '30'; context.mountainBatchZoneParams();
   assert.equal(b.fields.pressure.value, '25');
 });
+test('visible outlet table saves all branch flows atomically, switches mode, and rejects empty or stale rows', () => {
+  function fixture() {
+    const draft=outletDraft();draft.network.outletDemands=[];draft.devices=draft.devices.filter(d=>d.kind==='reservoir');
+    draft.network.nodes.forEach(n=>{if(n.deviceId && !draft.devices.some(d=>d.id===n.deviceId))n.deviceId=null;});
+    draft.operation.flowMode='zones';
+    const status={},box={attrs:{},getAttribute(k){return this.attrs[k]||null;},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+    let saved=0;
+    const c={state:{mountain:draft},MountainN:Routes,mountainInspect:null,esc:String,
+      $:id=>id==='mtnOutletFlowStatus'?status:id==='mtnOutletFlowList'?box:null,mountainStatus(){},
+      mountainSaveMutation(label,fn){saved++;fn(draft);draft.revision++;return true;}};
+    vm.createContext(c);
+    vm.runInContext(section('mountainOutletRows(', 'mountainQuickEstimate()'),c);
+    c.mountainRenderOutletFlows(false);
+    const data=c.mountainOutletRows(draft);
+    const inputs=data.map((r,i)=>({node:r.nodeId,flow:{value:String(i?18:12),validity:{badInput:false},focus(){}},group:{value:''}}));
+    box.querySelectorAll=()=>inputs.map(r=>({getAttribute:()=>r.node,querySelector:s=>s==='[data-outlet-flow]'?r.flow:r.group}));
+    return {c,box,status,inputs,saves:()=>saved};
+  }
+  const good=fixture();
+  assert.match(good.box.innerHTML,/末端流量/);assert.match(good.box.innerHTML,/m³\/h/);assert.match(good.box.innerHTML,/支管1/);
+  assert.equal(good.c.mountainSaveOutletFlows(),true);assert.equal(good.saves(),1);
+  assert.equal(good.c.state.mountain.operation.flowMode,'outlets');
+  assert.equal(good.c.state.mountain.network.outletDemands.reduce((s,d)=>s+d.flowM3h,0),30);
+  assert(good.c.state.mountain.network.outletDemands.every(d=>d.groupId==='默认同时运行'));
+  assert.equal(Flow.calculate(good.c.state.mountain).designFlowM3h,30,'drawing flow and quick estimate share the saved simultaneous group');
+  assert(good.c.state.mountain.network.outletDemands.every(d=>d.pressureAssumedForEstimate));
+  const bad=fixture(),before=JSON.stringify(bad.c.state.mountain);bad.inputs[1].flow.value='';
+  assert.equal(bad.c.mountainSaveOutletFlows(),false);assert.equal(bad.saves(),0);assert.equal(JSON.stringify(bad.c.state.mountain),before);
+  bad.inputs[1].flow.value='18';bad.inputs[0].flow.validity.badInput=true;
+  assert.equal(bad.c.mountainSaveOutletFlows(),false);assert.equal(bad.saves(),0);
+  const stale=fixture();stale.c.state.mountain.network.segments.find(s=>s.id==='b1').kind='main';
+  assert.equal(stale.c.mountainSaveOutletFlows(),false);assert.equal(stale.saves(),0);assert.match(stale.status.textContent,/重新载入/);
+});
 for (const kind of ['trunk', 'main', 'branch']) {
   test(kind + ': completing drawing saves a real route; failed persistence retains pending vertices', () => {
     const drawing = { kind, points: [{ x: 10, y: 10 }, { x: 30, y: 10 }, { x: 30, y: 40 }] };

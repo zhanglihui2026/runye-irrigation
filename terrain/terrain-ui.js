@@ -775,6 +775,7 @@
     /* [v1186] 管网节点常显：白圈小圆点（阀门/水源节点绿底）——一眼看出哪里已连接成水路 */
     if (state.mountain.network && Array.isArray(state.mountain.network.nodes) && pipeSegments.length) {
       var netNodeR = Math.max(2.5, (canvasView ? canvasView.w : 100) * 0.006);
+      var outletLabels = mountainOutletRows(state.mountain);
       state.mountain.network.nodes.forEach(function (node) {
         if (!node || !Array.isArray(node.point)) return;
         /* [v1191] 被拖节点实时跟手显示 */
@@ -782,6 +783,8 @@
         if (mountainPipeNodeDrag && node.id === mountainPipeNodeDrag.nodeId)
           nodePoint = mountainPipeNodeDrag.snap ? [mountainPipeNodeDrag.snap.x, mountainPipeNodeDrag.snap.y] : mountainPipeNodeDrag.point;
         var np = mountainWorldPoint(nodePoint);
+        var outletLabel = outletLabels.find(function (r) { return r.nodeId === node.id; });
+        if (outletLabel) out.push('<text class="t-mountain-pipe-label" x="' + Number(np[0]+netNodeR*2).toFixed(2) + '" y="' + (mountainFlip-Number(np[1])-netNodeR*2).toFixed(2) + '">' + esc(outletLabel.label) + ' ' + (outletLabel.flow > 0 ? Number(outletLabel.flow).toFixed(2)+' m³/h' : '流量待填') + '</text>');
         var isDevice = !!node.deviceId;
         var degree=pipeSegments.filter(function(s){return s.fromNodeId===node.id || s.toNodeId===node.id;}).length;
         out.push('<circle data-mtn-graph-node="'+esc(node.id)+'" class="t-mountain-net-node' + (isDevice || degree>1 ? ' t-mountain-net-node-device' : ' t-mountain-free-end') + '" cx="' + Number(np[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(np[1])).toFixed(2) + '" r="' + netNodeR.toFixed(2) + '"><title>' + (isDevice ? '阀门/水源节点' : degree>1 ? '已连接节点：'+degree+'段' : '自由端点：尚未设为供水末端') + '</title></circle>');
@@ -966,6 +969,15 @@
     svg.setAttribute('viewBox',
       canvasView.x.toFixed(2) + ' ' + canvasView.y.toFixed(2) + ' ' +
       canvasView.w.toFixed(2) + ' ' + canvasView.h.toFixed(2));
+    var host = svg.parentElement;
+    if (host && host.getBoundingClientRect && svg.style && svg.style.setProperty) {
+      var rect = host.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        var unit = Math.max(canvasView.w / rect.width, canvasView.h / rect.height);
+        svg.style.setProperty('--mtn-label-size', (12 * unit) + 'px');
+        svg.style.setProperty('--mtn-label-stroke', (2 * unit) + 'px');
+      }
+    }
   }
 
   function canvasZoomAt(svgPt, factor) {
@@ -1274,6 +1286,7 @@
   function mountainGotoStep(step, quiet) {
     mountainStep = Number(step) || 1;
     if (mountainStep === 2 && state.mountain && state.mountain.operation && state.mountain.operation.flowMode === 'outlets') mountainStep = 3;
+    if (mountainStep === 3 && $('mtnEstimateCard')) { $('mtnEstimateCard').open = true; mountainRenderOutletFlows(false); }
     var nav = $('mtnStepNav');
     if (nav) Array.prototype.forEach.call(nav.querySelectorAll('button[data-mtn-goto]'), function (b) {
       b.classList.toggle('on', Number(b.getAttribute('data-mtn-goto')) === mountainStep);
@@ -1458,6 +1471,77 @@
     if (bad || !series.length) return { error: '外径系列只能填正的毫米数值（逗号分隔），"' + (bad || '—') + '" 不合法' };
     series.sort(function (a, b) { return a - b; });
     return { series: series };
+  }
+  function mountainOutletRows(draft) {
+    var net = draft && draft.network || {}, segments = net.segments || [], nodes = net.nodes || [], devices = draft && draft.devices || [];
+    var sources = devices.filter(function (d) { return d.kind === 'reservoir'; }).map(function (d) { return d.nodeId; });
+    var rows = [], branchIndex = 0;
+    segments.forEach(function (segment) {
+      if (segment.kind !== 'branch') return;
+      branchIndex++;
+      var ends = [segment.fromNodeId, segment.toNodeId].filter(function (id) {
+        return sources.indexOf(id) < 0 && nodes.some(function (n) { return n.id === id; }) && segments.filter(function (s) { return s.fromNodeId === id || s.toNodeId === id; }).length === 1;
+      });
+      ends.forEach(function (id, index) {
+        var demand = (net.outletDemands || []).find(function (d) { return devices.some(function (v) { return v.id === d.valveDeviceId && v.nodeId === id; }); });
+        rows.push({ nodeId: id, segmentId: segment.id, label: '支管' + branchIndex + (ends.length > 1 ? '·端' + (index+1) : '') ,
+          flow: demand && demand.flowM3h, group: demand && demand.groupId || '', pressure: demand && demand.requiredInletPressureM,
+          pressureAssumed: !demand || demand.pressureAssumedForEstimate === true });
+      });
+    });
+    return rows;
+  }
+  function mountainOutletSignature() {
+    var draft = state.mountain || {};
+    return JSON.stringify([draft.projectId, draft.boundPlotId, mountainOutletRows(draft)]);
+  }
+  function mountainRenderOutletFlows(force) {
+    var box = $('mtnOutletFlowList'), status = $('mtnOutletFlowStatus'); if (!box) return;
+    var sig = mountainOutletSignature();
+    if (!force && box.getAttribute('data-outlet-dirty') === 'true') {
+      if (box.getAttribute('data-outlet-signature') !== sig && status) status.textContent = '管路或已保存流量已变化；未保存输入仍保留，请重新载入后核对，避免覆盖新数据';
+      return;
+    }
+    if (!force && box.getAttribute('data-outlet-signature') === sig) return;
+    var rows = mountainOutletRows(state.mountain);
+    box.setAttribute('data-outlet-signature', sig); box.removeAttribute('data-outlet-dirty');
+    box.innerHTML = rows.length ? rows.map(function (r, i) {
+      return '<div class="t-outlet-flow-row" data-outlet-node="' + esc(r.nodeId) + '"><b>' + esc(r.label) + '</b> <button type="button" data-outlet-locate="' + esc(r.nodeId) + '">在图上定位</button>'
+        + '<div class="t-sprow"><label for="mtnOutletFlow' + i + '">末端流量</label><input id="mtnOutletFlow' + i + '" data-outlet-flow type="number" min="0" step="any" placeholder="必填" value="' + (r.flow == null ? '' : esc(r.flow)) + '"><span>m³/h</span></div>'
+        + '<div class="t-sprow"><label for="mtnOutletGroup' + i + '">轮灌组</label><input id="mtnOutletGroup' + i + '" data-outlet-group type="text" placeholder="留空同时开" value="' + esc(r.group) + '"></div></div>';
+    }).join('') : '<div class="t-hintbox">还没有可填写的支管末端。点击顶部“画支管”，画好后这里自动出现流量输入框。</div>';
+    if (status) status.textContent = rows.length ? rows.length + '个末端 · 已填' + rows.filter(function (r) { return r.flow > 0; }).length + '个；图上支管编号与此处一致' : '';
+  }
+  function mountainSaveOutletFlows() {
+    var box = $('mtnOutletFlowList'), status = $('mtnOutletFlowStatus'); if (!box || !status) return false;
+    function fail(message) { status.textContent = message; mountainStatus(message); return false; }
+    if (mountainInspect && mountainInspect.dirty) return fail('所选对象还有未保存修改，请先保存或取消');
+    if (box.getAttribute('data-outlet-signature') !== mountainOutletSignature()) return fail('管路或已保存流量已变化，请点击“重新载入已保存流量”后核对');
+    var rows = mountainOutletRows(state.mountain), values = [];
+    if (!rows.length) return fail('请先绘制支管，形成用水末端');
+    var valid = true;
+    rows.forEach(function (r) {
+      var row = Array.prototype.find.call(box.querySelectorAll('[data-outlet-node]'), function (el) { return el.getAttribute('data-outlet-node') === r.nodeId; });
+      var input = row && row.querySelector('[data-outlet-flow]'), group = row && row.querySelector('[data-outlet-group]');
+      if (!input || input.validity && input.validity.badInput || !input.value.trim() || !Number.isFinite(Number(input.value)) || Number(input.value) <= 0) { valid = false; if (input) input.focus(); return; }
+      values.push({ row: r, flow: Number(input.value), group: group ? group.value.trim() : '' });
+    });
+    if (!valid) return fail('请为每个支管末端填写大于0的流量，单位 m³/h；本次未保存');
+    var switched = MountainN.switchFlowMode(state.mountain, 'outlets');
+    if (!switched.ok) return fail('流量方式未切换：' + switched.error);
+    var draft = switched.draft;
+    for (var i = 0; i < values.length; i++) {
+      var v = values[i], updated = MountainN.setOutletDemand(draft, v.row.segmentId, v.row.nodeId, {
+        flowM3h: v.flow, groupId: v.group || '默认同时运行', requiredInletPressureM: v.row.pressure == null ? 0 : v.row.pressure,
+        pressureAssumedForEstimate: v.row.pressureAssumed
+      });
+      if (!updated.ok) return fail('支管流量未保存：' + updated.error);
+      draft = updated.draft;
+    }
+    var saved = mountainSaveMutation('支管末端流量已保存，可直接初估', function (m) { m.network = draft.network; m.operation = draft.operation; m.devices = draft.devices; });
+    if (!saved) return false;
+    mountainRenderOutletFlows(true); status.textContent = '已保存' + values.length + '个末端流量 · 未分组末端按同时运行初估';
+    return true;
   }
   function mountainQuickEstimate() {
     var box = $('mtnEstimateSummary'); if (!box) return;
@@ -2329,6 +2413,7 @@
   }
   function mountainRefreshEditorUI() {
     mountainDrawActionsRefresh();
+    mountainRenderOutletFlows(false);
     var estimateBox = $('mtnEstimateSummary');
     if (estimateBox && estimateBox.getAttribute('data-estimate-plan') && estimateBox.getAttribute('data-estimate-plan') !== JSON.stringify([state.mountain.projectId,state.mountain.boundPlotId,state.mountain.revision])) {
       estimateBox.textContent = '方案已修改，初估结果已过期，请重新点击“一键初估”'; estimateBox.removeAttribute('data-estimate-plan');
@@ -2366,7 +2451,19 @@
   }
   function initMountainEditor() {
     mountainInitInteractionTools();
-    if ($('mtnQuickEstimate')) $('mtnQuickEstimate').addEventListener('click', mountainQuickEstimate);
+    if ($('mtnQuickEstimate')) $('mtnQuickEstimate').addEventListener('click', function () { if (mountainSaveOutletFlows()) mountainQuickEstimate(); });
+    if ($('mtnOutletFlowReload')) $('mtnOutletFlowReload').addEventListener('click', function () { mountainRenderOutletFlows(true); });
+    if ($('mtnOutletFlowList')) {
+      $('mtnOutletFlowList').addEventListener('input', function () {
+        $('mtnOutletFlowList').setAttribute('data-outlet-dirty', 'true');
+        $('mtnOutletFlowStatus').textContent = '流量尚未保存；填完后点击“保存支管流量并初估”';
+        var summary = $('mtnEstimateSummary'); if (summary) { summary.textContent = '支管流量已修改，初估结果已过期'; summary.removeAttribute('data-estimate-plan'); }
+      });
+      $('mtnOutletFlowList').addEventListener('click', function (e) {
+        var button = e.target.closest && e.target.closest('[data-outlet-locate]');
+        if (button) mountainFocusObject('node', button.getAttribute('data-outlet-locate'));
+      });
+    }
     ['mtnEstimatePressure', 'mtnEstimateRise'].forEach(function (id) { var input = $(id); if (input) input.addEventListener('input',function () {
       var box = $('mtnEstimateSummary'); if (box) { box.textContent = '初估假设已修改，请重新计算'; box.removeAttribute('data-estimate-plan'); }
     }); });
@@ -2921,6 +3018,10 @@
         if (!state.mountain.site) { mountainStatus('请先建立园区，再画管路'); return; }
         mountainCancelDrawing('已取消未完成的绘制');
         mountainMode = mountainMode === item[0] ? 'select' : item[0];
+        if (mountainMode === item[0]) {
+          mountainGotoStep(3, true);
+          if ($('mtnEstimateCard') && $('mtnEstimateCard').scrollIntoView) $('mtnEstimateCard').scrollIntoView({block:'nearest'});
+        }
         ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) { var b = $(id); if (b) b.classList.toggle('on', id === item[1] && mountainMode === item[0]); });
         drawCanvas();
         mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：逐点点击画折线，点击上方“完成绘制”保存，也可双击末点或按 Enter；Backspace 撤点，Esc 取消；端点靠近既有管路/节点会自动吸附连接（绿圈提示）' : '已退出管路绘制');
