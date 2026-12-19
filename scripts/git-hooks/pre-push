@@ -1,0 +1,19 @@
+#!/bin/sh
+# 推送前只做检查：不改文件、不碰暂存区、不 amend。
+# 红 = 阻断推送；修复动作交给人（一句话提示到位）。
+# [G05 2026-12-19] 文档收口任务书：version-hash + doc-sync 双门（doc-sync 已是硬门口径，
+# 此处显式不传 --soft、不跟随 RY_HYGIENE_SOFT 环境变量——发布动作不放行假绿）。
+node scripts/version-hash.cjs --check || {
+  echo ""
+  echo "❌ 有资源的 ?v= 与文件内容不一致，推送已阻断（用户会吃到旧缓存）。"
+  echo "   修复：node scripts/version-hash.cjs --write  →  把改动一并提交  →  重新 git push"
+  echo "   急用：git push --no-verify（不推荐：版本串与内容脱钩，属于发旧代码）"
+  exit 1
+}
+node scripts/doc-sync.cjs --check || {
+  echo ""
+  echo "❌ 文档快照与仓库不一致，推送已阻断。"
+  echo "   修复：node scripts/doc-sync.cjs --write 后提交"
+  exit 1
+}
+exit 0

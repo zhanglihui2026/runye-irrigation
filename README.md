@@ -56,4 +56,22 @@
 
 本仓库用于 GitHub Pages 静态托管。根目录即站点根，仓库名 `runye-irrigation`。
 
+### 首次配置（换电脑 / 重新克隆后必须做一次）
+
+```powershell
+git config core.hooksPath scripts/git-hooks
+node scripts/version-hash.cjs --check    # 自检：应输出全绿
+```
+
+`core.hooksPath` 是仓库级配置、不进版本库——不配置则推送前闸门（pre-push）静默失效。
+钩子做**只读检查**（version-hash + doc-sync），红即阻断推送并打印修复指引；它不改任何文件。
+
+### 发布三步（钩子缺失时的人肉防线）
+
+1. `npm run check` —— 静态契约 + 资源哈希 + 文档快照
+2. `npm test` —— 全量回归
+3. `git push` —— GitHub Pages 自动部署
+
+### ⚠️ 注意
+
 > 注意：在线地图已统一在 `index.html#onlineMapSection`；地图回传依赖联网加载高德卫星瓦片与 Leaflet 本地依赖，并通过 `core/measured-area-bridge-store.js` 等桥接层传参，发布后照常可用。
