@@ -8,7 +8,7 @@
    ============================================================ */
 const test = require('node:test');
 const assert = require('node:assert');
-const { splice } = require('../scripts/doc-sync.cjs');
+const { splice, syncDocuments } = require('../scripts/doc-sync.cjs');
 
 const BEGIN = '<!-- AUTO-SNAPSHOT:BEGIN -->';
 const END = '<!-- AUTO-SNAPSHOT:END -->';
@@ -54,4 +54,25 @@ test('③ 缺标记报错不写：throw 而非静默产出', () => {
   assert.throws(() => splice('没有标记的文档', BEGIN, END, 'x'), /缺少标记块/);
   assert.throws(() => splice('只有 END\n' + END, BEGIN, END, 'x'), /缺少标记块/);
   assert.throws(() => splice('BEGIN 在 END 之后 ' + END + ' ... ' + BEGIN, BEGIN, END, 'x'), /缺少标记块/);
+});
+
+test('multiple documents are preflighted before any write', () => {
+  const writes = [], targets = ['one.md','two.md'].map(file=>({file,begin:BEGIN,end:END,body:'\nnew\n'}));
+  const io={readFileSync:p=>p.endsWith('one.md')?sampleDoc():'missing markers',writeFileSync:(...args)=>writes.push(args)};
+  assert.throws(()=>syncDocuments(targets,'--write',io),/缺少标记块/);
+  assert.equal(writes.length,0);
+  io.readFileSync=()=>sampleDoc();
+  assert.equal(syncDocuments(targets,'--check',io),2);assert.equal(writes.length,0);
+  assert.equal(syncDocuments(targets,'--write',io),2);assert.equal(writes.length,2);
+});
+
+test('style budget excludes vendor assets, not first-party PWA styles', t => {
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const {scan}=require('../scripts/css-budget.cjs');
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'ry-budget-review-'));
+  t.after(()=>{assert.ok(path.basename(root).startsWith('ry-budget-review-'));fs.rmSync(root,{recursive:true,force:true});});
+  fs.mkdirSync(path.join(root,'pwa/vendor'),{recursive:true});
+  fs.writeFileSync(path.join(root,'pwa/pwa.css'),'.install{color:red!important}');
+  fs.writeFileSync(path.join(root,'pwa/vendor/library.css'),'.vendor{color:red!important}');
+  assert.deepEqual(scan(root),{'pwa/pwa.css':1});
 });

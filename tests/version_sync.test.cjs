@@ -26,6 +26,39 @@ const { refSha8, auditPageRefs, countHashRefs } = require('./_verhash_lib.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
+test('hash refresh covers dynamic scripts and updates loader dependencies in one pass', t => {
+  const os=require('node:os'),{scan,refresh}=require('../scripts/version-hash.cjs');
+  const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'ry-hash-review-'));
+  t.after(()=>{assert.ok(path.basename(fixture).startsWith('ry-hash-review-'));fs.rmSync(fixture,{recursive:true,force:true});});
+  fs.writeFileSync(path.join(fixture,'child.js'),'export const value=2;');
+  fs.writeFileSync(path.join(fixture,'loader.js'),"import {value} from './child.js?v=old';");
+  fs.writeFileSync(path.join(fixture,'ai.js'),'window.ai=1;');
+  fs.writeFileSync(path.join(fixture,'index.html'),'<script src="loader.js?v=old"></script><script>s.src = \'ai.js?v=old\';</script><script src="https://cdn.example.com/library.js?v=1"></script>');
+  const files=['index.html','loader.js'];
+  assert.equal(scan(fixture,files).points.length,3);
+  refresh(fixture,files);
+  assert.deepEqual(scan(fixture,files).points.filter(p=>p.oldV!==p.newV),[]);
+  assert.deepEqual(refresh(fixture,files),[],'second run makes no writes');
+  fs.writeFileSync(path.join(fixture,'child.js'),'export const value=3;');
+  refresh(fixture,files);
+  assert.deepEqual(scan(fixture,files).points.filter(p=>p.oldV!==p.newV),[],'index reflects changed loader bytes immediately');
+  const before=fs.readFileSync(path.join(fixture,'loader.js'),'utf8');
+  fs.writeFileSync(path.join(fixture,'index.html'),'<script src="missing.js?v=old"></script>');
+  assert.throws(()=>refresh(fixture,files),/引用目标不存在/);
+  assert.equal(fs.readFileSync(path.join(fixture,'loader.js'),'utf8'),before,'missing targets reject before any write');
+});
+
+test('production dynamic AI and SDK loader references are covered by the hash checker', () => {
+  const {scan}=require('../scripts/version-hash.cjs');
+  const result=scan();
+  assert.deepEqual(result.missing,[]);
+  for(const rel of ['runye-ai-plan.js','pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js']) {
+    const dynamic=result.points.filter(p=>p.rel===rel && /s\.src|SDK_BUNDLE_FILE/.test(p.full));
+    assert.ok(dynamic.length,rel+' dynamic reference is audited');
+    assert.ok(dynamic.every(p=>p.oldV===p.newV));
+  }
+});
+
 /* ---------- 审计函数（纯函数，便于反向自检） ---------- */
 
 function readVersion(swText) {

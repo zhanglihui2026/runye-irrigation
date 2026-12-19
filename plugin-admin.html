@@ -37,7 +37,7 @@
   </style>
   <!-- [v1202-lazy] CloudBase SDK 772KB 改按需加载：cloud-sync cloudInit() 发现 SDK 缺失时
        自动拉起（ensureCloudbase），诊断页拉取云数据即触发；下方动态 loader 保留兜底。 -->
-  <script defer src="cloud-sync.js?v=c29d4691"></script>
+  <script defer src="cloud-sync.js?v=4835f3d2"></script>
 </head>
 <body><header>润野灌溉 · 管理后台</header>
 <main>
@@ -397,7 +397,7 @@
        v628 起 SW 对这份 bundle 是「缓存优先」，所以重挂通常立刻命中本地缓存；
        query 只是破一次 HTTP 缓存，SW 的 key() 会抹掉查询串，不影响命中。 */
     if(typeof window.cloudbase==='undefined'){
-      try{var s=document.createElement('script');s.src='pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v='+Date.now();document.head.appendChild(s);}catch(e){}
+      try{var s=document.createElement('script');s.src='pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v=b2e07128'+Date.now();document.head.appendChild(s);}catch(e){}
     }
     setService('重新连接中…',false);
     boot();

@@ -21,22 +21,23 @@ const ROOT = path.join(__dirname, '..');
 const BUDGET = path.join(__dirname, '..', 'style-budget.json');
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.workbuddy', 'tmp',
-  '_archive_', 'feature-archive', 'pwa', 'project-planning',
+  '_archive_', 'feature-archive', 'project-planning',
 ]);
 
-function scan() {
+function scan(root = ROOT) {
   const counts = {};
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       if (e.isDirectory()) {
+        if (path.relative(root, path.join(dir, e.name)).replace(/\\/g, '/') === 'pwa/vendor') continue;
         if (SKIP_DIRS.has(e.name) || e.name.startsWith('_backup') || e.name.startsWith('_p')) continue;
         walk(path.join(dir, e.name));
       } else if (/\.(css|html)$/.test(e.name)) {
         const n = (fs.readFileSync(path.join(dir, e.name), 'utf8').match(/!important/g) || []).length;
-        if (n > 0) counts[path.relative(ROOT, path.join(dir, e.name)).replace(/\\/g, '/')] = n;
+        if (n > 0) counts[path.relative(root, path.join(dir, e.name)).replace(/\\/g, '/')] = n;
       }
     }
-  })(ROOT);
+  })(root);
   return counts;
 }
 
@@ -76,9 +77,12 @@ function runWrite() {
   console.log(`[css-budget] 基线已写：${total} 处 / ${Object.keys(now).length} 个文件`);
 }
 
+if (require.main === module) {
 if (process.argv.includes('--check')) runCheck();
 else if (process.argv.includes('--write')) runWrite();
 else {
   console.log('用法：node scripts/css-budget.cjs --check | --write');
   process.exit(2);
 }
+}
+module.exports = { scan };

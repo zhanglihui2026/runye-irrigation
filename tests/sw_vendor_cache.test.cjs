@@ -76,3 +76,50 @@ require('node:test')('activation preserves unchanged content hashes and bounds r
   handlers.activate({waitUntil:p=>{done=p;}});await done;
   assert.equal(entries.length,320);assert.equal(entries[0].url,'https://test.local/10.js?v=0000000a');
 });
+
+require('node:test')('versioned offline requests recover only matching precached CORE bytes', async () => {
+  const vm=require('node:vm'),{createHash,webcrypto}=require('node:crypto'),handlers={};
+  const bytes='/* offline core */',hash=createHash('sha1').update(bytes).digest('hex').slice(0,8);
+  const cache={keys:async()=>[],match:async()=>null,put:async()=>{}};
+  const core={match:async url=>url.endsWith('/runye-geo.js')?new Response(bytes):undefined};
+  const ctx={URL,Request,Response,console,crypto:webcrypto,fetch:async()=>{throw Error('offline');},
+    self:{location:{href:'https://test.local/sw.js'},addEventListener:(type,fn)=>{handlers[type]=fn;}},
+    caches:{open:async name=>name.endsWith('-core')?core:cache}};
+  vm.runInNewContext(sw,ctx);
+  async function request(version){let result;handlers.fetch({request:new Request('https://test.local/runye-geo.js?v='+version),respondWith:p=>{result=p;},waitUntil(){}});return result;}
+  assert.equal(await (await request(hash)).text(),bytes);
+  assert.equal((await request(hash==='00000000'?'11111111':'00000000')).status,504,'do not serve mismatched bytes under a hash');
+  ctx.fetch=async()=>new Response('unavailable',{status:503});
+  assert.equal(await (await request(hash)).text(),bytes,'HTTP server errors also use verified local fallback');
+});
+
+require('node:test')('background refresh waits for its cache write before ending the event lifetime', async () => {
+  const vm=require('node:vm'),handlers={};let finishWrite,wrote=false;
+  const put=new Promise(resolve=>{finishWrite=()=>{wrote=true;resolve();};});
+  const ctx={URL,Request,Response,console,fetch:async()=>new Response('new'),
+    self:{location:{href:'https://test.local/sw.js'},addEventListener:(type,fn)=>{handlers[type]=fn;}},
+    caches:{open:async()=>({match:async()=>new Response('cached'),put:()=>put})}};
+  vm.runInNewContext(sw,ctx);
+  let response,lifetime;handlers.fetch({request:new Request('https://test.local/runye-geo.js?v=deadbeef'),respondWith:p=>{response=p;},waitUntil:p=>{lifetime=p;}});
+  assert.equal(await (await response).text(),'cached');
+  let ended=false;lifetime.then(()=>{ended=true;});await Promise.resolve();await Promise.resolve();
+  assert.equal(ended,false);assert.equal(wrote,false);
+  finishWrite();await lifetime;assert.equal(wrote,true);
+});
+
+require('node:test')('on-demand SDK loading stays idle at startup, deduplicates and permits timeout retry', async () => {
+  const vm=require('node:vm'),scripts=[],timers=[],events=[];
+  const code=sync.slice(sync.indexOf('var SDK_BUNDLE_FILE'),sync.indexOf('function cloudInit()'));
+  const ctx={Promise,Event,setTimeout:fn=>{timers.push(fn);},
+    document:{querySelector:()=>({src:'https://test.local/terrain/../cloud-sync.js?v=hash'}),createElement:()=>({}),head:{appendChild:s=>scripts.push(s)}},
+    dispatchEvent:event=>events.push(event.type)};
+  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(code,ctx);
+  assert.equal(scripts.length,0,'loading the adapter does not fetch the SDK');
+  const first=vm.runInContext('ensureCloudbase()',ctx),second=vm.runInContext('ensureCloudbase()',ctx);
+  assert.equal(first,second);assert.equal(scripts.length,1);
+  assert.equal(new URL(scripts[0].src).pathname,'/pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js');
+  timers[0]();assert.equal(await first,false);
+  const retry=vm.runInContext('ensureCloudbase()',ctx);assert.equal(scripts.length,2);
+  ctx.cloudbase={};scripts[1].onload();assert.equal(await retry,true);
+  assert.deepEqual(events,['cloudbase-ready']);
+});

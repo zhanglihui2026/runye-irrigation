@@ -173,6 +173,21 @@ function stripHeadLine(s) {
   return s.replace(/^\| HEAD \| `[^`]*`（[^）]*） \|$/mg, '| HEAD | · |');
 }
 
+function syncDocuments(targets, mode, io = fs) {
+  // Preflight every document before writing the first: a missing marker in the
+  // second document must not leave the first one partly updated.
+  const prepared = targets.map(t => {
+    const p = path.join(ROOT, t.file), doc = io.readFileSync(p, 'utf8');
+    const out = splice(doc, t.begin, t.end, t.body);
+    return { ...t, p, doc, out, dirty: stripHeadLine(out) !== stripHeadLine(doc) };
+  });
+  for (const t of prepared) {
+    if (mode === '--write' && t.out !== t.doc) io.writeFileSync(t.p, t.out, 'utf8');
+    console.log('[doc-sync] ' + t.file + (t.dirty ? (mode === '--write' ? ' 已写回（块外未动）' : ' 有差异（--check，未写入）') : ' 已是最新（HEAD 为快照时点）'));
+  }
+  return prepared.filter(t => t.dirty).length;
+}
+
 function main() {
   const mode = process.argv[2] || '--check';
   if (mode !== '--check' && mode !== '--write') {
@@ -184,30 +199,9 @@ function main() {
     { file: 'AGENT_HANDOFF.md', begin: '<!-- AUTO-SNAPSHOT:BEGIN -->', end: '<!-- AUTO-SNAPSHOT:END -->', body: renderHandoff(d) },
     { file: '架构结构图.md', begin: '<!-- AUTO:STRUCT:BEGIN -->', end: '<!-- AUTO:STRUCT:END -->', body: renderStruct(d) }
   ];
-  let dirty = 0;
-  for (const t of targets) {
-    const p = path.join(ROOT, t.file);
-    const doc = fs.readFileSync(p, 'utf8');
-    let out;
-    try { out = splice(doc, t.begin, t.end, t.body); }
-    catch (e) { console.error('ERROR: ' + e.message); process.exit(2); }
-    if (stripHeadLine(out) === stripHeadLine(doc)) {
-      if (out !== doc && mode === '--write') {
-        fs.writeFileSync(p, out, 'utf8');
-        console.log('[doc-sync] ' + t.file + ' HEAD 行已刷新（快照时点元信息，不计漂移）');
-      } else {
-        console.log('[doc-sync] ' + t.file + ' 已是最新');
-      }
-      continue;
-    }
-    dirty++;
-    if (mode === '--write') {
-      fs.writeFileSync(p, out, 'utf8');
-      console.log('[doc-sync] ' + t.file + ' 已写回（块外未动）');
-    } else {
-      console.log('[doc-sync] ' + t.file + ' 有差异（--check，未写入）');
-    }
-  }
+  let dirty;
+  try { dirty = syncDocuments(targets, mode); }
+  catch (e) { console.error('ERROR: ' + e.message); process.exit(2); }
   /* 摘要行（给 npm run check 用） */
   console.log('[doc-sync] index 本地引用 ' + d.indexLocal.length + '（带 ?v= ' + d.indexVersioned.length + '）· 插件 ' + d.plugins.length + ' · 导航 ' + d.navItems.length + ' · 测试 ' + d.testCount + ' · HEAD ' + d.head);
   process.exit(mode === '--write' ? 0 : (dirty ? 1 : 0));
@@ -215,4 +209,4 @@ function main() {
 
 if (require.main === module) main();
 /* [H08 S1] 导出纯函数供 tests/doc_sync.test.cjs 单测（幂等/块外不变/缺标记报错） */
-module.exports = { splice, collect, renderHandoff, renderStruct };
+module.exports = { splice, collect, renderHandoff, renderStruct, syncDocuments };

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T13:33:09Z",
-  "updated_at": "2026-12-18T22:54:17Z",
+  "updated_at": "2026-12-18T23:06:20Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -178,9 +178,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "b5a086efe9e2c0aac2cf5c233a340516bdfa35c80fe0ebca36b134ce58bfc1a3",
-      "size": 149256,
-      "normalized_sha256": "b5a086efe9e2c0aac2cf5c233a340516bdfa35c80fe0ebca36b134ce58bfc1a3"
+      "sha256": "74b0912515d256ad856eef6d0e36ea86e5da262565f21226ca0e829d94ce0505",
+      "size": 149450,
+      "normalized_sha256": "74b0912515d256ad856eef6d0e36ea86e5da262565f21226ca0e829d94ce0505"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -232,9 +232,9 @@
     },
     "cloud-sync.js": {
       "role": "index",
-      "sha256": "be5816766ec27f4ccf49d03e49270be976e4635aad8f111d02c9e6cb46bdaa81",
-      "size": 44511,
-      "normalized_sha256": "be5816766ec27f4ccf49d03e49270be976e4635aad8f111d02c9e6cb46bdaa81"
+      "sha256": "070fe09bd48f07f04dbcaa75d87f835f8d9a057a2674366435c4e1652d1c32d4",
+      "size": 44516,
+      "normalized_sha256": "070fe09bd48f07f04dbcaa75d87f835f8d9a057a2674366435c4e1652d1c32d4"
     },
     "cloudfn/ryEntitle-plugin-control.zip": {
       "role": "index",
@@ -980,15 +980,15 @@
     },
     "index.html": {
       "role": "index",
-      "sha256": "65c71cd3351977ecc4c69febf700bb054f5b92a28a7bc84cb10b308f6fba4968",
-      "size": 215590,
-      "normalized_sha256": "65c71cd3351977ecc4c69febf700bb054f5b92a28a7bc84cb10b308f6fba4968"
+      "sha256": "d737ed79ca7c3b1658d0f50f4042656892d93101e18a988b2c1f01e584b62145",
+      "size": 215575,
+      "normalized_sha256": "d737ed79ca7c3b1658d0f50f4042656892d93101e18a988b2c1f01e584b62145"
     },
     "invite.html": {
       "role": "index",
-      "sha256": "325495f15744bda565045d5973bc9776cff30d775163b36ba3512e0279724639",
+      "sha256": "0438c91d7016199c7d4bd971b8eaf4f0100e9b6f32b3259a996a353ddb588fac",
       "size": 137925,
-      "normalized_sha256": "325495f15744bda565045d5973bc9776cff30d775163b36ba3512e0279724639"
+      "normalized_sha256": "0438c91d7016199c7d4bd971b8eaf4f0100e9b6f32b3259a996a353ddb588fac"
     },
     "irr_optim.js": {
       "role": "index",
@@ -1580,9 +1580,9 @@
     },
     "plugin-admin.html": {
       "role": "index",
-      "sha256": "0c51db19b79ce7881cd7236e09a5a34b0f8e8123bdd8eb37351623bf9950fb58",
-      "size": 37202,
-      "normalized_sha256": "0c51db19b79ce7881cd7236e09a5a34b0f8e8123bdd8eb37351623bf9950fb58"
+      "sha256": "5f29fb797b95f47943c1e2cecad1f816e37e87e3b1ef4650e80ab6c89a0f1708",
+      "size": 37210,
+      "normalized_sha256": "5f29fb797b95f47943c1e2cecad1f816e37e87e3b1ef4650e80ab6c89a0f1708"
     },
     "plugins.json": {
       "role": "index",
@@ -1910,9 +1910,9 @@
     },
     "project-planning/整改记录/2026-12-18_工程卫生.md": {
       "role": "index",
-      "sha256": "9448c2fbbc7edc3bb40a098582960314f5dc43617792078569ba4ea6d2465a3c",
-      "size": 3689,
-      "normalized_sha256": "9448c2fbbc7edc3bb40a098582960314f5dc43617792078569ba4ea6d2465a3c"
+      "sha256": "1e1ecb7cb4b624c61b317033375bc6fd83c318ba59f876694cbd55b8311e3c33",
+      "size": 4318,
+      "normalized_sha256": "1e1ecb7cb4b624c61b317033375bc6fd83c318ba59f876694cbd55b8311e3c33"
     },
     "project-planning/整改记录/备份搬迁_20261218.md": {
       "role": "index",
@@ -2363,9 +2363,9 @@
     },
     "scripts/check.cjs": {
       "role": "index",
-      "sha256": "71812ff9ea8091e5a6a62f1c619c386ef9d8fdebecb7b42348e344480c8e91ef",
-      "size": 7982,
-      "normalized_sha256": "71812ff9ea8091e5a6a62f1c619c386ef9d8fdebecb7b42348e344480c8e91ef"
+      "sha256": "7074c84d8adebe4c0983b3e85f41fbd4d9b7463146ad494b11c96aa466a562de",
+      "size": 8083,
+      "normalized_sha256": "7074c84d8adebe4c0983b3e85f41fbd4d9b7463146ad494b11c96aa466a562de"
     },
     "scripts/check_panel_drift.cjs": {
       "role": "index",
@@ -2375,15 +2375,15 @@
     },
     "scripts/css-budget.cjs": {
       "role": "index",
-      "sha256": "a7944a7a8d630fe15ee606ea5ac73d394d6c0b82e93bc15f6f393b91bf7f3710",
-      "size": 3844,
-      "normalized_sha256": "a7944a7a8d630fe15ee606ea5ac73d394d6c0b82e93bc15f6f393b91bf7f3710"
+      "sha256": "2d7b6ee0e9e3b7c7704dca3a27a23c1a22b1b8e4b936fa7479ba7fe3d267a18e",
+      "size": 4012,
+      "normalized_sha256": "2d7b6ee0e9e3b7c7704dca3a27a23c1a22b1b8e4b936fa7479ba7fe3d267a18e"
     },
     "scripts/doc-sync.cjs": {
       "role": "index",
-      "sha256": "7f4c7b47120d9328b56a7ca898d594cef93e8a4ccbe1ee0b1187fee95a9f11af",
-      "size": 9790,
-      "normalized_sha256": "7f4c7b47120d9328b56a7ca898d594cef93e8a4ccbe1ee0b1187fee95a9f11af"
+      "sha256": "d4bc1f1b5e1e6f415e0e4e559f134e51d4e994d318b7362d56dd45c1acbf5ecf",
+      "size": 9853,
+      "normalized_sha256": "d4bc1f1b5e1e6f415e0e4e559f134e51d4e994d318b7362d56dd45c1acbf5ecf"
     },
     "scripts/equivalence-compare.cjs": {
       "role": "index",
@@ -2447,9 +2447,9 @@
     },
     "scripts/version-hash.cjs": {
       "role": "index",
-      "sha256": "33944d27fb71e5d491243eb3c4fa95ec8d3878b48a5f1e8ffea29a8aab758f85",
-      "size": 6955,
-      "normalized_sha256": "33944d27fb71e5d491243eb3c4fa95ec8d3878b48a5f1e8ffea29a8aab758f85"
+      "sha256": "76b988f032c60a20723c4bee17eddb177c28395c9daa330c62c6d9e94cf6ff6f",
+      "size": 7970,
+      "normalized_sha256": "76b988f032c60a20723c4bee17eddb177c28395c9daa330c62c6d9e94cf6ff6f"
     },
     "sql/route_c_migration_v1.sql": {
       "role": "index",
@@ -2495,15 +2495,15 @@
     },
     "sw.js": {
       "role": "index",
-      "sha256": "269f5809b9b194cf5c0f923368252114eda8380f72b0bdaab4f04f8062a4a25a",
-      "size": 303966,
-      "normalized_sha256": "269f5809b9b194cf5c0f923368252114eda8380f72b0bdaab4f04f8062a4a25a"
+      "sha256": "d306fef9728df9ca163758340f05d43885dd3e42ba8911fdd781c07fa81a684a",
+      "size": 304872,
+      "normalized_sha256": "d306fef9728df9ca163758340f05d43885dd3e42ba8911fdd781c07fa81a684a"
     },
     "terrain/index.html": {
       "role": "index",
-      "sha256": "8d3d120d12ea5b3a67f935f99192954167cdf566efe680ca79a118291bbd275d",
+      "sha256": "5db2b220f25c6abc31174ed1b1c42cc9444951d4d036c863e2b013f1f5225cb5",
       "size": 47432,
-      "normalized_sha256": "8d3d120d12ea5b3a67f935f99192954167cdf566efe680ca79a118291bbd275d"
+      "normalized_sha256": "5db2b220f25c6abc31174ed1b1c42cc9444951d4d036c863e2b013f1f5225cb5"
     },
     "terrain/mountain-basemap.js": {
       "role": "index",

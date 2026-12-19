@@ -75,6 +75,7 @@ if (fs.existsSync(eslintBin)) {
   console.log('\n== ESLint 静态检查 ==\nnode_modules/eslint 未安装，跳过（在本机跑一次 npm install 即自动纳入）。');
 }
 
+if (run('资源内容哈希', node, ['scripts/version-hash.cjs', '--check']) !== 0) process.exit(1);
 if (run('静态契约', node, ['ci_check_static.cjs']) !== 0) process.exit(1);
 
 const listedTests = spawnSync('git', [

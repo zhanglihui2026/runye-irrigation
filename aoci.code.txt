@@ -13,7 +13,7 @@ README.md[SV8T]: F:介绍项目页面与模块边界、核心目录、插件系�
 RYPLOT_SCHEMA.md[SD8T]: F:定义地块库分层数据结构、权威几何字段、跨页地块引用和只读物料快照契约 | R:code:core/data-service.js,code:TASK_ryplot-interface_20261012.md | A:地块数据模式 | S:跨页引用只保存地块ID，目标缺失或无效时必须报错并保留原引用
 build_sdk_bundle.cjs[XV8S]: F:核对CloudBase SDK构建依赖版本并生成浏览器自包含IIFE bundle与就绪事件 | R:code:pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js | A:CloudBase SDK构建脚本 | S:依赖版本固定且输出必须保持IIFE以暴露window.cloudbase并触发cloudbase-ready
 ci_check_static.cjs[CV6T]: F:静态检查页面装配、发布资源、跨页存储、共享设置、绘图样式和发布引用边界 | R:code:scripts/check.cjs,code:index.html,code:sw.js,code:plugins.json,code:core/irrigation-data-store.js,code:check_publish_refs.cjs | A:静态CI门禁 | S:内联脚本只编译不执行；独立检查脚本作为门禁输入，新增资源须核对存在和Service Worker收录
-cloud-sync.js[LI8M]: F:按需加载CloudBase SDK，提供登录、云同步和按用户命名空间的键值访问 | R:code:core/data-service.js,code:runye-member-ui.js,code:cloudfn/ryEntitle-v2/index.js | A:云同步适配层 | S:SDK加载共享Promise，本地bundle失败才用CDN，超时后可重试；数据库行归属来自auth.uid，SDK uid仅作键命名空间
+cloud-sync.js[LI8L]: F:按需加载CloudBase SDK，提供登录、云同步和用户命名空间键值访问 | R:code:core/data-service.js,code:runye-member-ui.js,code:cloudfn/ryEntitle-v2/index.js,code:scripts/version-hash.cjs | A:云同步适配层 | S:动态bundle地址也使用内容哈希；加载共享Promise，本地失败用CDN，超时可重试；行归属来自auth.uid，SDK uid仅作键命名空间
 expand_index.cjs[XV4T]: F:将根index.html引用的mod内联脚本和样式展开为内存中的虚拟HTML供静态检查及既有文本契约使用 | R:code:ci_check_static.cjs | A:主页面展开工具 | S:仅替换内存字符串，不写回展开结果
 index.html[EB8L]: F:装配在线地图、分区管路、山地与水力工作区的页面结构、脚本及共享控件 | R:code:mod/inline-18.js,code:mod/inline-09.js,code:terrain/terrain-ui.js,code:terrain/mountain-fittings.js,code:mod/online-map.js,code:mod/map-right-drawer.js,code:sw.js | A:主页面与绘图工作区装配 | S:经典脚本依赖DOM锚点和加载顺序；主页资源版本与Service Worker缓存策略需协调
 invite.html[EU7L]: F:保留历史邀请注册页面，默认将旧链接导回主程序，可显式打开历史页面 | R:code:runye-entitle.js,code:cloud-sync.js | A:历史邀请页面 | S:仅noRedirect=1跳过默认跳转；历史邀请数据和权益逻辑仍依赖服务端
@@ -50,7 +50,7 @@ runye-nav.js[EU8L]: F:维护主程序与独立页面统一导航清单，渲染�
 runye-theme.css[CG7M]: F:定义全站品牌颜色、间距、字号和共享界面组件的设计令牌 | R:code:runye-landing.html,code:runye-typography.css,code:mod/ry-panel.css | A:全站主题令牌 | S:页面可局部覆盖主题默认值；面板专用令牌由共享样式表补充
 runye-typography.css[CU6M]: F:统一工具页面屏幕文字层级、字号和控件排版 | R:code:index.html,code:runye-nav.css,code:mod/style-01.css | A:全站屏幕排版 | S:仅作用于屏幕，不覆盖工程图打印的字号
 runye-undo.js[CR7L]: F:复用工程快照为分区、管路与多地块规划提供Ctrl+Z恢复 | R:code:runye-nav.js,code:runye-inverse-design.js,code:mod/inline-12.js,code:mod/inline-29.js,code:mod/plot-editor.js | A:规划工程撤销服务 | S:捕获先清临时键且仅接受本次快照保存成功；仅在runyeLoadProject确认恢复成功后移动历史位置，失败保留待撤销位置
-sw.js[RP8L]: F:管理离线壳、供应商资源与版本化缓存，处理安装激活和网络回退 | R:code:index.html,code:terrain/index.html,code:scripts/version-hash.cjs,code:manifest.webmanifest | A:Service Worker缓存运行层 | S:带v的js/css按完整URL缓存并后台更新；激活保留八位内容哈希并限制历史320项，清旧发布标签；CORE剥查询串，HTML网络优先；预缓存失败不接管，发布版本独立于内容哈希
+sw.js[RP8L]: F:管理离线壳和版本化资源缓存，处理安装激活、后台更新及断网回退 | R:code:index.html,code:terrain/index.html,code:scripts/version-hash.cjs,code:manifest.webmanifest | A:Service Worker缓存运行层 | S:带v的js/css按完整URL缓存，后台更新等待缓存写入；未命中且网络失败时可回当前CORE，哈希须匹配；激活保留八位哈希并限320项；HTML网络优先，核心预缓存失败不接管
 vercel.json[CV4T]: F:配置Vercel部署中AI灌溉API函数的最大执行时长 | R:code:api/ai-irrigation.js | A:Vercel部署配置 | S:当前仅为api/ai-irrigation.js声明300秒函数时长
 三级系统图.html[AU8L]: F:提供三级管网系统图及供水首部设计页面，装配管线工作区、节点、手工管段与路径分析 | R:code:index.html,code:tl-workspace/tl-workspace.js,code:tl-workspace/tl-nodes.js,code:tl-workspace/tl-path-measure.js | A:三级系统图页面 | S:共享主页加载的tl-workspace模块与编辑状态；打印视图只呈现系统图区域
 二级系统图.html[AU8L]: F:提供二级自动管网系统图与供水首部设计页面 | R:code:index.html,code:tl-workspace/tl-auto-edits.js | A:二级系统图页面 | S:页面几何与管线数据来自主设计入口生成结果；页面参数另存于drip-cfg-l2
@@ -399,7 +399,7 @@ tl-workspace.js[AU9L]: F:从三级管网几何渲染可编辑SVG，承载自动�
 architecture.md[SQ7S]: F:约定润野灌溉的目标分层、模块接口、数据与计算契约及渐进迁移流程，并记录经源码核对的当前结构与数据流 | R:code:index.html,code:core/bootstrap.js,code:core/data-service.js,code:core/loader.js,code:plugins.json,code:scripts/check.cjs,code:sw.js,code:.github/workflows/ci.yml | A:架构与协作约定 | S:五层是目标职责模型而非当前目录或实现事实；主页面仍以经典脚本和全局状态为主，加载顺序与Service Worker CORE须同步
 
 ===C:/Users/AHS/runye-irrigation/scripts/===
-check.cjs[XQ8T]: F:依次执行仓库脚本语法、ESLint、静态契约、Node单测和绘图拼接检查 | R:code:ci_check_static.cjs,code:tests,code:tests/plot_merge.smoke.cjs,code:.github/workflows/ci.yml,code:scripts/lint.cjs | A:本地与CI工程检查入口 | S:脚本集合由Git已跟踪及未忽略文件枚举；阶段失败即停，绘图smoke须在Git可见集合中才会运行
+check.cjs[XQ8S]: F:依次执行语法、ESLint、资源内容哈希、静态契约、Node单测及计算绘图检查 | R:code:scripts/version-hash.cjs,code:scripts/lint.cjs,code:ci_check_static.cjs,code:tests/plot_merge.smoke.cjs,code:scripts/doc-sync.cjs,code:scripts/css-budget.cjs | A:统一工程检查入口 | S:运行Git可见文件集，核心阶段失败即停；文档和样式预算目前只告警；忽略未入库测试明确列出，不把未跑算通过
 refresh-cad-twin-css.cjs[XV7M]: F:从主页选择器安全生成CAD侧栏孪生规则并支持预览与受保护写入 | R:code:index.html,code:mod/ry-cad-toolbar.js,code:scripts/check_panel_drift.cjs | A:CAD镜像样式工具 | S:默认只预览；应用须给出预览SHA-256且页面摘要变化时拒绝写入
 check_panel_drift.cjs[XQ6M]: F:核对主页样式与CAD工具侧栏迁移后双份选择器规则是否发生漂移 | R:code:index.html,code:mod/style-01.css,code:mod/ry-cad-toolbar.js,code:scripts/panel-drift-baseline.json | A:面板样式漂移门禁 | S:默认只检查；仅显式--update才重写漂移基线，且有意差异须登记原因
 equivalence-compare.cjs[TQ7T]: F:比较基线与当前页面的场景快照并报告差异 | R:code:scripts/simplify-equivalence.cjs | A:等价性比较 | S:缺失证据不能判通过
@@ -411,9 +411,9 @@ runye-irrigation-design.cjs[KB7S]: F:按面积、种植密度、轮灌区和供�
 simplify-equivalence.cjs[TQ7L]: F:采集基线与当前页面的计算、结构和交互证据，运行保守简化等价性检查 | R:code:scripts/equivalence-compare.cjs,code:index.html | A:页面等价性验收 | S:通过仅覆盖采样场景，缺证据时不得判等价
 gen-eslint-globals.cjs[XQ5T]: F:从仓库已跟踪脚本提取window、globalThis和self顶层导出并生成ESLint全局白名单 | R:code:eslint.globals.json,code:eslint.config.js | A:全局符号清单生成器 | S:仅扫描Git已跟踪JS类文件且排除功能归档和第三方vendor；生成文件不可手工维护
 lint.cjs[XQ7T]: F:以Git可见的JS类文件集运行ESLint，并把忽略警告和非零警告纳入门禁 | R:code:eslint.config.js,code:package.json,code:scripts/check.cjs | A:ESLint本地门禁包装器 | S:含已跟踪及未忽略未跟踪文件，排除归档、vendor和磁盘缺失项；无ESLint依赖时明确失败提示npm安装
-css-budget.cjs[XQ6T]: F:统计页面及样式的important用量，按文件与保存基线比较并支持显式重建预算 | R:code:style-budget.json,code:scripts/check.cjs,code:UI面板设计规范.md | A:样式预算检查 | S:只制止单文件增长，不自动清存量；write会重建基线，统一check入口目前对超限仅告警
-doc-sync.cjs[XQ6M]: F:从页面、插件、导航、测试及存储清单生成交接和架构文档的标记块快照 | R:code:AGENT_HANDOFF.md,code:架构结构图.md,code:core/storage-keys.js,code:scripts/check.cjs | A:结构文档同步工具 | S:只替换指定标记块，缺标记拒写；check忽略HEAD时点行以避免提交造成永久漂移，write仍记录真实HEAD
-version-hash.cjs[XV7T]: F:计算指定页面和模块入口本地资源内容哈希，提供预览、更新和一致性检查 | R:code:index.html,code:terrain/index.html,code:core/bootstrap.js,code:tests/version_sync.test.cjs | A:资源缓存键维护 | S:使用目标原始字节sha1前八位；匹配静态src和href及模块import；缺目标仅告警跳过，发布完整性仍依赖独立引用门禁
+css-budget.cjs[XQ6T]: F:按文件统计页面及样式important用量，比较基线并支持显式重建预算 | R:code:style-budget.json,code:scripts/check.cjs,code:UI面板设计规范.md | A:样式预算检查 | S:第三方pwa/vendor排除但应用PWA样式纳入；只制止单文件增长，write会重建预算；统一check入口对超限目前仅告警
+doc-sync.cjs[XQ6M]: F:采集页面插件导航测试和存储清单，更新交接与架构文档标记块快照 | R:code:AGENT_HANDOFF.md,code:架构结构图.md,code:core/storage-keys.js,code:scripts/check.cjs | A:结构文档同步工具 | S:写入前预检所有目标，缺标记则一份也不改；只替换标记块，check忽略HEAD时点行，write仍记录真实HEAD；不保证磁盘写失败时跨文件原子性
+version-hash.cjs[XV7S]: F:检查和更新页面、内部依赖及动态本地脚本的内容哈希引用 | R:code:index.html,code:core/bootstrap.js,code:cloud-sync.js,code:scripts/check.cjs,code:tests/version_sync.test.cjs | A:资源缓存键维护 | S:用目标原始字节sha1前八位；先更新JS加载器再重算页面引用，缺目标写入前拒绝，CDN跳过；不更改SW发布VERSION
 
 ===C:/Users/AHS/runye-irrigation/feature-archive/二级简图/===
 README.md[SR5T]: F:记录二级简图入口暂停状态、实现所在位置及恢复步骤 | R:code:index.html,code:mod/inline-09.js,code:mod/plot-editor.js,code:mod/style-01.css | A:功能保留与恢复说明 | S:二级简图实现保留在原页面源码中，恢复时需同步检查入口、路由保护、样式和状态提示
@@ -574,5 +574,5 @@ workbuddy-cloud-sdk.js[LI7L]: F:提供WorkBuddy Cloud浏览器客户端，封装
 v513-v1106_2026-10至11.md[SW5L]: F:保存交接文档旧版架构快照与v513至v1106开发流水账，供追溯历史决策 | R:code:AGENT_HANDOFF.md | A:开发历史归档 | S:章节与版本均为历史时点，不得据其发布状态或旧契约覆盖当前源码
 
 ===C:/Users/AHS/runye-irrigation/project-planning/整改记录/===
-2026-12-18_工程卫生.md[SQ5T]: F:汇总工程卫生整改提交、检查结果及内容哈希发布和样式硬门后续项 | R:code:TASK_工程卫生整改_20261218.md,code:scripts/version-hash.cjs,code:scripts/doc-sync.cjs,code:scripts/css-budget.cjs | A:整改验收记录 | S:测试及计数绑定记录时点；发布后缓存验证与预算转硬门尚需单独完成
+2026-12-18_工程卫生.md[SQ5T]: F:汇总工程卫生整改提交、检查与发布记录及预算硬门后续事项 | R:code:TASK_工程卫生整改_20261218.md,code:scripts/version-hash.cjs,code:scripts/doc-sync.cjs,code:scripts/css-budget.cjs | A:整改记录 | S:提交和线上核对属于记录时点；缓存键构造正确不等于浏览器缓存实测，预算转硬门仍需单独执行
 备份搬迁_20261218.md[SR5T]: F:记录备份外置清单、保留白名单、发布基线标签与搬迁核对证据 | R:code:TASK_工程卫生整改_20261218.md | A:备份搬迁记录 | S:同盘搬迁用于减少检索污染，不是异地备份；依赖探针的白名单目录原位保留

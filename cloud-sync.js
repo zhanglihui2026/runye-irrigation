@@ -131,7 +131,7 @@ function cloudReasonUnavailable(){
      · 未触发时权益门控保持「无 SDK = 全放行」（v361 契约），行为不变。
    并发安全：同一 pending Promise 去重；成功即派发 cloudbase-ready
    （member-ui 靠它刷新按钮文案，whenSdk 也监听它）。 */
-var SDK_BUNDLE_FILE = 'pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v=359';
+var SDK_BUNDLE_FILE = 'pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v=b2e07128';
 var SDK_CDN_ESM = 'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@3.8.2/+esm';
 var sdkLoadPending = null;
 function ensureCloudbase(){
