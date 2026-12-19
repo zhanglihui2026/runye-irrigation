@@ -147,16 +147,21 @@ try {
   process.exit(1);
 }
 
-/* [H11 · 2026-12-18] !important 预算棘轮：只打印告警不阻断（D-4：稳定 3 次提交后单独提交改阻断）。
-   超基线时 css-budget 退出码 1，但这里不 process.exit：check 保持绿，仅指出超预算文件。 */
+/* [H11-P5 · 2026-12-19] !important 预算棘轮转阻断：D-4 条件已满足——v1213/v1214/v1215
+   连续 3 次发布零争议、基线 1076/1076 无漂移。css-budget 退出码非 0 即阻断本次 check。
+   确需突破基线时：评审后 `node scripts/css-budget.cjs --write` 抬升，提交说明注明理由。 */
 try {
   const cb = spawnSync('node', [path.join(__dirname, 'css-budget.cjs'), '--check'], { cwd: root, encoding: 'utf8' });
   const out = (cb.stdout || '').trim() + '\n' + (cb.stderr || '').trim();
   for (const l of out.split('\n').filter(l => l.includes('[css-budget]'))) console.log('  ' + l.trim());
   if (cb.status !== 0) {
-    console.log('\n⚠ !important 用量超基线（H11 棘轮）。新增规则禁止 !important（UI面板设计规范.md）。');
-    console.log('    ⇒ 本次 check 不阻断；确需突破基线时评审后 `node scripts/css-budget.cjs --write` 抬升。');
+    console.log('\n❌ !important 用量超基线（H11 棘轮）——阻断本次 check。新增规则禁止 !important（UI面板设计规范.md）。');
+    console.log('    ⇒ 确需突破基线时：评审后 `node scripts/css-budget.cjs --write` 抬升，并在提交说明中注明理由。');
+    process.exit(1);
   }
-} catch (e) { /* css-budget 缺失/异常不阻断 check */ }
+} catch (e) {
+  console.log('⚠ css-budget 缺失或异常（' + (e.message || e) + '）——按阻断口径处理。');
+  process.exit(1);
+}
 
 console.log('\n全部检查通过。');
