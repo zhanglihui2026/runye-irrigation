@@ -72,6 +72,8 @@
   var mountainHydraulicsResult = null;
   var mountainPendingInputs = { water: false, flow: false, zones: false };
   var mountainCutPreview = null, mountainInspect = null;
+  /* [v1224] 初估「图上定位」轻量高亮状态：只放大+闪烁，不动 mountainInspect（不弹对象卡、不改选择） */
+  var mountainLocateFlash = null, mountainLocateTimer = 0;
   var mountainImageUrl = null, mountainImageSize = null, mountainImagePoint = null, mountainImagePairs = [], mountainImageOperation = 0;
 
   var $ = function (id) { return root.querySelector('#' + (id === 'btnClear' && root.id === 'terrainSection' ? 'terrainBtnClear' : id)); };
@@ -780,7 +782,7 @@
       }
       var pts = previewPts.map(function (pt) { var wpt = mountainWorldPoint(pt); return Number(wpt[0]).toFixed(2) + ',' + (mountainFlip - Number(wpt[1])).toFixed(2); }).join(' ');
       var size = sizesByPipe[segment.id];
-      out.push('<polyline class="t-mountain-pipe t-mountain-pipe-' + esc(segment.kind) + (mountainMode === 'delete-pipe' || mountainMode === 'fittings' ? ' delete-target' : '') + '" data-mtn-pipe="' + esc(segment.id) + '" points="' + pts + '"><title>' + esc(segment.kind === 'trunk' ? '总管' : segment.kind === 'main' ? '主管' : '支管') + '路由 · ' + (pipeFlows && pipeFlows.ok ? '峰值流量 ' + peakByPipe[segment.id].toFixed(2) + ' m³/h · ' : '') + (size && size.status === 'preliminary' ? '初选外径 Ø' + size.outerDiameterMm + ' mm；扬程待校核' : '管径待水力计算') + (Array.isArray(segment.fittings) && segment.fittings.length && MountainFT ? ' · 管件：' + MountainFT.formatCounts(segment.fittings) + '（校核时自动算局部损失）' : '') + '</title></polyline>');
+      out.push('<polyline class="t-mountain-pipe t-mountain-pipe-' + esc(segment.kind) + (mountainLocateFlash && mountainLocateFlash.id === segment.id ? ' t-pipe-locate-flash' : '') + (mountainMode === 'delete-pipe' || mountainMode === 'fittings' ? ' delete-target' : '') + '" data-mtn-pipe="' + esc(segment.id) + '" points="' + pts + '"><title>' + esc(segment.kind === 'trunk' ? '总管' : segment.kind === 'main' ? '主管' : '支管') + '路由 · ' + (pipeFlows && pipeFlows.ok ? '峰值流量 ' + peakByPipe[segment.id].toFixed(2) + ' m³/h · ' : '') + (size && size.status === 'preliminary' ? '初选外径 Ø' + size.outerDiameterMm + ' mm；扬程待校核' : '管径待水力计算') + (Array.isArray(segment.fittings) && segment.fittings.length && MountainFT ? ' · 管件：' + MountainFT.formatCounts(segment.fittings) + '（校核时自动算局部损失）' : '') + '</title></polyline>');
       if (pipeFlows && pipeFlows.ok && peakByPipe[segment.id] > 0) {
         var middleIndex = Math.floor((segment.vertices.length - 1) / 2), middleA = segment.vertices[middleIndex], middleB = segment.vertices[middleIndex + 1];
         var labelPoint = mountainWorldPoint([(middleA[0] + middleB[0]) / 2, (middleA[1] + middleB[1]) / 2]);
@@ -2470,6 +2472,31 @@
     $('mtnObjectCard').scrollIntoView({block:'nearest'});
     return true;
   }
+  /* [v1224] 初估「图上定位」轻量版：只把视图放大到该管段并橙色闪烁 3.5 秒——
+     用户实测「不用图上定位就单独把管道放大，只要在总图上能看到是哪段就行，这样比较直观」。
+     与 mountainFocusObject 的区别：不走 mountainInspectObject（不弹「所选对象」卡）、
+     不 mountainCancelDrawing/不改 mountainMode/不 scrollIntoView——地图交互状态完全不动。
+     视野机制：只改 canvasView 后 drawCanvas()，fitKey（几何）未变 → 视图保留 → canvasApplyView 生效。 */
+  function mountainLocatePipe(segmentId) {
+    var draft = state.mountain, seg = draft && draft.network && Array.isArray(draft.network.segments)
+      ? draft.network.segments.find(function (s) { return s.id === segmentId; }) : null;
+    if (!seg || !Array.isArray(seg.vertices) || !seg.vertices.length) return false;
+    if (canvasView) {
+      var xy = seg.vertices.map(function (p) { var w = mountainWorldPoint(p); return [w[0], mountainFlip - w[1]]; });
+      var xs = xy.map(function (p) { return p[0]; }), ys = xy.map(function (p) { return p[1]; });
+      var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+      var ratio = canvasView.w / canvasView.h;
+      var w = Math.max(20, (maxX - minX) * 2.2, (maxY - minY) * ratio * 2.2);
+      canvasView.x = (minX + maxX - w) / 2; canvasView.y = (minY + maxY - w / ratio) / 2;
+      canvasView.w = w; canvasView.h = w / ratio;
+    }
+    mountainLocateFlash = { id: segmentId, until: Date.now() + 3500 };
+    clearTimeout(mountainLocateTimer);
+    mountainLocateTimer = setTimeout(function () { mountainLocateFlash = null; drawCanvas(); }, 3500);
+    drawCanvas();
+    mountainStatus('已在图上放大并高亮该管段（橙色闪烁）；3.5 秒后自动恢复');
+    return true;
+  }
   function mountainRefreshEditorUI() {
     mountainDrawActionsRefresh();
     mountainRenderOutletFlows(false);
@@ -2551,10 +2578,11 @@
         if (button) mountainFocusObject('node', button.getAttribute('data-outlet-locate'));
       });
     }
-    /* [v1221] 初估结果行「图上定位」：data-est-locate 存管段 ID，正文不出现 pipe-xxx */
+    /* [v1221→v1224] 初估结果行「图上定位」：data-est-locate 存管段 ID；v1224 用户实测改轻量版——
+       只放大视图+橙色闪烁（mountainLocatePipe），不弹「所选对象」卡、不改当前选择 */
     if ($('mtnEstimateSummary')) $('mtnEstimateSummary').addEventListener('click', function (e) {
       var button = e.target.closest && e.target.closest('[data-est-locate]');
-      if (button) mountainFocusObject('pipe', button.getAttribute('data-est-locate'));
+      if (button) mountainLocatePipe(button.getAttribute('data-est-locate'));
     });
     ['mtnEstimatePressure', 'mtnEstimateRise'].forEach(function (id) { var input = $(id); if (input) input.addEventListener('input',function () {
       var box = $('mtnEstimateSummary'); if (box) { box.textContent = '初估假设已修改，请重新计算'; box.removeAttribute('data-estimate-plan'); }

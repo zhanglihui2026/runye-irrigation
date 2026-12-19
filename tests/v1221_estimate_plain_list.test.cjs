@@ -22,8 +22,8 @@ assert.ok(ui.includes("g.indexOf('group:') === 0") && ui.includes('轮灌组「'
 assert.ok(ui.includes("g.indexOf('single:') === 0") && ui.includes('未分组末端单独运行'), 'single: 前缀必须改「未分组末端单独运行」');
 assert.ok(ui.includes("data-est-locate=\"' + esc(p.segmentId) + '\""), '定位按钮必须带 data-est-locate 属性（原始 ID 只进按钮）');
 
-/* ③ 定位按钮接线：委托 mountainFocusObject('pipe', …)（与支管列表 data-outlet-locate 同机制） */
-assert.ok(/mtnEstimateSummary'\)\.addEventListener\('click'[\s\S]{0,300}data-est-locate[\s\S]{0,300}mountainFocusObject\('pipe'/.test(ui), '初估结果必须有 data-est-locate 点击委托 → mountainFocusObject(pipe)');
+/* ③ 定位按钮接线：委托 mountainLocatePipe(…)（v1224 轻量版：只放大+闪烁，不弹对象卡） */
+assert.ok(/mtnEstimateSummary'\)\.addEventListener\('click'[\s\S]{0,300}data-est-locate[\s\S]{0,300}mountainLocatePipe\(/.test(ui), '初估结果必须有 data-est-locate 点击委托 → mountainLocatePipe');
 
 /* ④ CSS：列表与定位按钮样式存在（与支管列表按钮同风格） */
 assert.ok(css.includes('#mtnEstimateSummary .t-est-head'), 'CSS 缺 .t-est-head 小节标题样式');
@@ -31,7 +31,7 @@ assert.ok(css.includes('#mtnEstimateSummary ul.t-est-list'), 'CSS 缺 t-est-list
 assert.ok(/#mtnEstimateSummary ul\.t-est-list button\{[^}]*text-decoration:underline/.test(css), 'CSS 缺定位按钮下划线样式');
 
 /* ⑤ sw.js 版本契约 */
-assert.ok(/const VERSION = 'v1223-mtn-headrow';/.test(sw), 'VERSION 必须随每次发布抬号（当前 v1223-mtn-headrow）');
+assert.ok(/const VERSION = 'v1224-locate-zoom';/.test(sw), 'VERSION 必须随每次发布抬号（当前 v1224-locate-zoom）');
 assert.ok(/VERSION 沿革：v1221-estimate-plain-list/.test(sw), 'VERSION 沿革必须含 v1221 条目');
 
 console.log('v1221_estimate_plain_list: 5 组断言全部通过');

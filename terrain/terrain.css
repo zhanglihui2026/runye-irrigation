@@ -692,6 +692,9 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 #mtnEstimateSummary ul.t-est-list li{margin:3px 0;line-height:1.55}
 #mtnEstimateSummary ul.t-est-list b{color:#173e32}
 #mtnEstimateSummary ul.t-est-list button{font:inherit;cursor:pointer;border:0;background:transparent;color:#1c6b4f;text-decoration:underline;padding:0}
+/* [v1224] 初估「图上定位」轻量高亮：只放大视图 + 目标管段橙色脉冲闪烁 3.5 秒（不弹对象卡不改选择） */
+@keyframes t-pipe-locate-pulse{0%,100%{stroke-width:7;opacity:1}50%{stroke-width:11;opacity:.55}}
+.t-mountain-pipe.t-pipe-locate-flash{stroke:#d97b1f;stroke-width:7;animation:t-pipe-locate-pulse 1s ease-in-out 3}
 
 /* —— [v1213-task#34] 山地设置弹窗（精简版：管材单价/造价假设，与主页 store 互通） —— */
 .ms-mask{position:fixed;inset:0;background:rgba(15,35,25,.45);z-index:9999;display:flex;align-items:center;justify-content:center}

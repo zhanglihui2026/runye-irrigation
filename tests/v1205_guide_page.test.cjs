@@ -44,7 +44,7 @@ test('nav registers guide entry, free and new-window', () => {
 test('sw CORE includes guide page and version bumped', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('"操作指南.html"'), 'CORE 收编指南页（离线可用）');
-  assert.ok(/const VERSION = 'v1223-mtn-headrow';/.test(sw), 'VERSION 抬号');
+  assert.ok(/const VERSION = 'v1224-locate-zoom';/.test(sw), 'VERSION 抬号');
 });
 
 test('version-hash contract covers the new page', () => {

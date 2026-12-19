@@ -237,3 +237,4 @@ npm-debug.log*
 !tests/v1221_estimate_plain_list.test.cjs
 !tests/v1222_stepnav_top.test.cjs
 !tests/v1223_mtn_header_row.test.cjs
+!tests/v1224_locate_zoom.test.cjs
