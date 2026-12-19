@@ -36,7 +36,7 @@ assert.ok(omCss.includes('.side-grip:hover::before,#onlineMapSection .side-grip:
 assert.ok(!omCss.includes('.side-grip:hover,.side-grip:active{background:var(--g-100)}'), '旧「整列变灰」样式必须移除');
 
 /* ⑤ sw.js 版本契约 */
-assert.ok(/const VERSION = 'v1232-step3-tidy';/.test(sw), 'VERSION 必须抬到 v1225-grip-unify');
+assert.ok(/const VERSION = 'v1233-undo-line';/.test(sw), 'VERSION 必须抬到 v1225-grip-unify');
 assert.ok(/VERSION 沿革：v1225-grip-unify/.test(sw), 'VERSION 沿革必须含 v1225 条目');
 
 console.log('v1225_grip_unify: 5 组断言全部通过');

@@ -29,12 +29,30 @@
  *    ⚠ 但在目标页内是**全局接管**（包括输入框）：这是用户明确要的
  *      「不管我做了什么指令，只要 ctrl+z 就回退上一步」。
  *
- * 对外接口：window.RyUndo.undo() / .capture() / .debug()
+ * 对外接口：window.RyUndo.undo() / .redo() / .capture() / .registerSource() / .debug()
+ *
+ * ── [v1233 2026-12-19 全局一条线]（用户决策：「全局一条线更有利于后续软件发展，时间成本高一点没关系」）──
+ * 4) **redo（重做）**：pushTo 在历史中间做新编辑时砍掉重做分支（标准 undo 语义）保留不变；
+ *    补上 redo()（游标前移一格 + 恢复）与 Ctrl+Shift+Z / Ctrl+Y 键位，undo/redo 成对闭环。
+ *    redo 与 undo 一样「向前/向后跳过与当前状态相同的快照」，语义才稳。
+ * 5) **写库出口自动捕获**：包装 window.runyeSaveProject——任何成功的工程写入（含静默自动存档，
+ *    即 AI 应用 / 程序化改径 / data-service 等绕过 DOM 手势的写入路径）都落进同一条历史线；
+ *    150ms 防抖 + pushTo 字符串去重，与手势双快照天然合并，不会多占步数。
+ *    capture/restore 自身的临时 key 写入（__ryUndoQuiet=true 期间）不触发，杜绝自递归。
+ * 6) **状态源注册（registerSource）**：工程快照够不着的模块私有状态（如面积工具的
+ *    多边形/标定点）经 registerSource({id,active,snapshot,restore}) 并入同一份快照——
+ *    一个栈条目 = 工程快照 + 全部活跃状态源，undo/redo 一次恢复整条线。
+ *    onlineMapSection 不并入：该页已有完整 undo+redo 引擎（RyTrunkHistory，v834），
+ *    且撤销域是 plot.trunk 子树，跨引擎合并风险大于收益，维持独立一条线。
  */
 (function (global) {
   'use strict';
 
-  var SECS = ['pipePlanSection', 'tlPipePlanSection', 'grPipeSection'];
+  /* [v1233] areaTool（面积测量工具页）并入目标页：该页此前只有 inline-10 自己的
+     Ctrl+Z 弹点（单步、无重做、与全局线互不相通），现经 registerSource 把多边形/
+     标定点并入全局快照，Ctrl+Z / Ctrl+Shift+Z 走同一条线。
+     onlineMapSection 有意不加：该页已有完整 undo+redo 引擎（见文件头第 6 条）。 */
+  var SECS = ['pipePlanSection', 'tlPipePlanSection', 'grPipeSection', 'areaTool'];
   var MAX = 30;                 // 栈深（30 步足够，且控制内存）
   var KEY = '__ry_undo_tmp__';  // 临时存档 key（每次用完即删，不污染用户存档）
   var INPUT_MERGE_MS = 600;     // 连续输入合并成一步
@@ -194,6 +212,54 @@
   }
   function push(snap, src) { return pushTo(curSlot(), snap, src); }
 
+  /* —— [v1233] 状态源（registerSource）：模块私有状态并入全局快照 ——
+     一个栈条目 = 工程快照字符串 + 全部「活跃」状态源的快照。
+     无活跃源时条目保持纯工程快照字符串（与 v619 前格式逐字节一致，dump/探针不受影响）；
+     有源时条目为 {"__composite":1,"p":<工程快照>,"src":{<id>:<源快照>}}。
+     源快照一律转成字符串存（对象源由 registerSource 调用方自己 JSON.stringify，
+     restore 收到原字符串自行 parse），比较与去重全部走整条字符串，语义不变。 */
+  var SOURCES = [];   // [{id, active, snapshot, restore}]
+  function registerSource(def) {
+    if (!def || !def.id || typeof def.snapshot !== 'function' || typeof def.restore !== 'function') return false;
+    for (var i = 0; i < SOURCES.length; i++) {
+      if (SOURCES[i].id === def.id) { SOURCES[i] = def; return true; }
+    }
+    SOURCES.push(def);
+    return true;
+  }
+  function snapshotAll() {
+    var s = capture();
+    if (!s) return null;
+    var regs = {}, has = false;
+    for (var i = 0; i < SOURCES.length; i++) {
+      try {
+        var r = SOURCES[i];
+        if (typeof r.active === 'function' && !r.active()) continue;
+        var v = r.snapshot();
+        if (v == null) continue;
+        regs[r.id] = typeof v === 'string' ? v : JSON.stringify(v);
+        has = true;
+      } catch (e) { /* 单个源挂了不拖累整条线 */ }
+    }
+    if (!has) return s;
+    try { return JSON.stringify({ __composite: 1, p: s, src: regs }); }
+    catch (e2) { return s; }
+  }
+  /* 恢复一个栈条目：工程主体 + 全部已登记源（源数据缺失 = 该源当时不活跃，跳过）。 */
+  function applySnap(str) {
+    var o = null;
+    try { o = JSON.parse(str); } catch (e) { }
+    if (!o || o.__composite !== 1) return restore(str);
+    if (!restore(o.p)) return false;
+    for (var i = 0; i < SOURCES.length; i++) {
+      try {
+        var r = SOURCES[i];
+        if (o.src && o.src[r.id] != null && typeof r.restore === 'function') r.restore(o.src[r.id]);
+      } catch (e2) { }
+    }
+    return true;
+  }
+
   /* 「操作前」入栈：栈里还没有历史时，它是**基线**，不是新的一步。
      ★ 为什么单独一条路径（v619 探针 run3 抓到）：stack[0] 是进入本页时由 syncSection
        拍的，三级页的简图生成是异步的（切页 400ms 后才拍，生成往往还没完），
@@ -226,11 +292,11 @@
        捕获阶段一定是"操作前"，先入栈它（与栈顶相同会被 push 去重跳过），
        再入栈"操作后" ⇒ 撤销必然回到这一步之前，不再依赖基线时机。
        代价是每次手势多一次序列化；capture 内部已跳过材料重算，实测可接受。 */
-    var pre = capture();
+    var pre = snapshotAll();
     setTimeout(function () {
       pending = false;
       if (pre) pushPre(pre);
-      push(capture(), 'mark.post');
+      push(snapshotAll(), 'mark.post');
     }, 0);
   }
 
@@ -323,16 +389,36 @@
        不产生 pointer 事件……都可能让栈里出现连续两份"操作后"），只做 top-- 就会退到
        一份和现在一模一样的快照 ⇒ 用户看到的就是"按了没反应"。
        改成"退到第一个和现在不同的状态"，撤销语义才稳。 */
-    var cur = capture();
+    var cur = snapshotAll();
     var i = S.top - 1;
     while (i >= 0 && S.stack[i] === cur) i--;
     if (i < 0) { S.top = 0; tip('没有可回退的步骤'); return false; }
-    if (!restore(S.stack[i])) {
+    if (!applySnap(S.stack[i])) {
       tip('撤销恢复失败，历史位置已保留');
       return false;
     }
     S.top = i;
     tip('已回退上一步（还可回退 ' + S.top + ' 步）');
+    return true;
+  }
+
+  /* [v1233] 重做：undo 的镜像。游标前移，跳过「与当前状态相同」的快照（同 undo 的
+     去重理由），恢复后 tip 报剩余可重做步数。pushTo 的「历史中间做新编辑砍掉重做分支」
+     保持不变 —— 这是标准 undo 语义，redo 只在游标 < len-1 时可用。 */
+  function redo() {
+    var S = curSlot();
+    if (!S || S.top < 0 || S.top >= S.stack.length - 1) { tip('没有可重做的步骤'); return false; }
+    var cur = snapshotAll();
+    var i = S.top + 1;
+    var n = S.stack.length;
+    while (i < n && S.stack[i] === cur) i++;
+    if (i >= n) { S.top = n - 1; tip('没有可重做的步骤'); return false; }
+    if (!applySnap(S.stack[i])) {
+      tip('重做恢复失败，历史位置已保留');
+      return false;
+    }
+    S.top = i;
+    tip('已重做（还可重做 ' + (S.stack.length - 1 - S.top) + ' 步）');
     return true;
   }
 
@@ -369,7 +455,7 @@
   document.addEventListener('input', function () {
     if (!isTarget()) return;
     clearTimeout(timer);
-    timer = setTimeout(function () { push(capture(), 'input'); }, INPUT_MERGE_MS);
+    timer = setTimeout(function () { push(snapshotAll(), 'input'); }, INPUT_MERGE_MS);
   }, true);
 
   /* ★ [v619 2026-10-20] 拖动也要产生「操作后」快照 —— 这是「误操作拖了标识/管道却退不回去」的根因。
@@ -387,18 +473,25 @@
   function schedulePost() {
     if (!isTarget()) return;
     clearTimeout(postT);
-    postT = setTimeout(function () { postT = 0; push(capture(), 'post'); }, 120);
+    postT = setTimeout(function () { postT = 0; push(snapshotAll(), 'post'); }, 120);
   }
   ['pointerup', 'mouseup', 'touchend', 'pointercancel'].forEach(function (t) {
     document.addEventListener(t, schedulePost, true);
   });
 
+  /* [v1233] Ctrl+Z = 撤销；Ctrl+Shift+Z / Ctrl+Y = 重做。目标页内全局接管（含输入框，
+     用户明确要求）。非目标页完全不插手，浏览器原生行为保持。 */
   document.addEventListener('keydown', function (e) {
     if (global.__ryUndoInjectDisable) return;   /* 仅注入体检用：关掉拦截以证明本探针不是恒绿 */
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    if (String(e.key).toLowerCase() !== 'z') return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var k = String(e.key).toLowerCase();
+    if (k !== 'z' && k !== 'y') return;
     if (!isTarget()) return;              // 非目标页 → 完全不插手
-    if (!undo()) { e.preventDefault(); return; }
+    if (k === 'y' || e.shiftKey) {
+      if (!redo()) { e.preventDefault(); return; }
+    } else {
+      if (!undo()) { e.preventDefault(); return; }
+    }
     e.preventDefault();
   }, true);
 
@@ -416,9 +509,38 @@
       }
       var S = curSlot();
       var n = S ? S.top : -1;
-      b.textContent = n > 0 ? '↩ 可回退 ' + n + ' 步' : '';
+      var m = S ? (S.stack.length - 1 - S.top) : 0;
+      b.textContent = (n > 0 ? '↩ 可回退 ' + n + ' 步' : '') + (m > 0 ? ' ⇧ 可重做 ' + m + ' 步' : '');
     } catch (e) { }
   }
+
+  /* —— [v1233] 写库出口自动捕获：包装 window.runyeSaveProject ——
+     主站所有工程写入（含 AI 应用、程序化改径、data-service 等绕过 DOM 手势的路径）
+     最终都汇到这里；包装后在写入成功且本页是目标页时防抖补拍一次快照。
+     三重防误触：①__ryUndoQuiet（capture/restore 自己的临时 key 写入，杜绝自递归）；
+     ②key===KEY（本模块临时 key 兜底）；③isTarget()（非目标页写入不入本页栈——
+     各页栈是独立的，别页写入由该页下次手势的 mark() 差异捕获）。
+     inline-12 的 RESTORE_ROLLBACK_KEY / runye-ai-plan 的 AI_UNDO_KEY 等临时 key 写入
+     只是"拍当前状态"不是"改状态"，快照与栈顶相同会被 pushTo 去重跳过，零副作用。 */
+  var saveExitT = 0;
+  function saveExitCapture() {
+    clearTimeout(saveExitT);
+    saveExitT = setTimeout(function () { saveExitT = 0; push(snapshotAll(), 'save.exit'); }, 150);
+  }
+  (function wrapSaveProject() {
+    var f = global.runyeSaveProject;
+    if (typeof f !== 'function') { setTimeout(wrapSaveProject, 300); return; }   // 主站脚本在本文件之前，正常一次就位
+    if (f.__ryUndoWrapped) return;
+    var wrapped = function (silent, key, snapshotOnly) {
+      var r = f.apply(this, arguments);
+      try {
+        if (r === true && !global.__ryUndoQuiet && key !== KEY && isTarget()) saveExitCapture();
+      } catch (e) { /* 出口钩子绝不影响保存主链路 */ }
+      return r;
+    };
+    wrapped.__ryUndoWrapped = true;
+    global.runyeSaveProject = wrapped;
+  })();
 
   /* 预热：等主站初始化完成（能取到快照）即可；基线不再在这里压 ——
      每页的基线由 syncSection 在**首次进入该页**时建立（否则会把别的页的状态当成本页基线）。 */
@@ -434,10 +556,13 @@
 
   global.RyUndo = {
     undo: undo,
+    redo: redo,
     capture: capture,
     push: push,
+    registerSource: registerSource,
     depth: function () { var S = curSlot(); return S ? S.top : -1; },
-    debug: function () { var S = curSlot(); return { top: S ? S.top : -1, len: S ? S.stack.length : 0, target: isTarget(), sec: activeSec(), pages: Object.keys(ALL) }; },
+    redoDepth: function () { var S = curSlot(); return S ? (S.stack.length - 1 - S.top) : 0; },
+    debug: function () { var S = curSlot(); return { top: S ? S.top : -1, len: S ? S.stack.length : 0, target: isTarget(), sec: activeSec(), pages: Object.keys(ALL), sources: SOURCES.map(function (r) { return r.id; }) }; },
     /* 诊断用：最近 60 次入栈尝试（谁拍的 / 有没有真入栈 / 入栈前后的栈深与内容指纹） */
     trace: function (n) { return TRACE.slice(-(n || 20)); },
     traceClear: function () { TRACE.length = 0; },
@@ -448,10 +573,12 @@
       for (var i = 0; i <= S.top && i < S.stack.length; i++) {
         try {
           var d = JSON.parse(S.stack[i]);
+          var srcKeys = null;
+          if (d && d.__composite === 1) { srcKeys = Object.keys(d.src || {}); d = JSON.parse(d.p); }
           var pp = d.pipePlan || {};
           var m = pp.mainPipes ? pp.mainPipes.length : null;
           if (m === null && pp.mains) m = pp.mains.length;
-          out.push({ i: i, pm: m, ppKeys: Object.keys(pp).slice(0, 10), size: S.stack[i].length });
+          out.push({ i: i, pm: m, ppKeys: Object.keys(pp).slice(0, 10), src: srcKeys, size: S.stack[i].length });
         } catch (e) { out.push({ i: i, parse: 'fail' }); }
       }
       return out;

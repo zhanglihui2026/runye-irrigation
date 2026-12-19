@@ -95,6 +95,9 @@ tests/*
 !tests/v981_path_recheck_linkguard.test.cjs
 !tests/v982_coupler_entry_removed.test.cjs
 
+# v1233 全局一条线撤销模型回归
+!tests/v1233_undo_line.test.cjs
+
 # 手动高程与压力校核回归
 !tests/terrain.test.cjs
 !tests/runye_hydraulics_topology.test.cjs

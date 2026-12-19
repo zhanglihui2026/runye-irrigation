@@ -429,16 +429,12 @@ atCanvas.addEventListener('wheel',function(e){
 },{passive:false});
 
 // 键盘（仅在面积工具区域内聚焦时生效）
+/* [v1233 全局一条线] 原 Ctrl+Z 弹点分支整体撤除：面积工具页已并入 runye-undo 目标页
+   （SECS 含 'areaTool'），多边形/标定状态经下方 registerSource 并入全局快照——
+   Ctrl+Z / Ctrl+Shift+Z 由 runye-undo.js 统一接管（含重做），不再各自为战。 */
 const atKeyHandler=function(e){
   if(e.code==='Space'&&!atSpacePressed){atSpacePressed=true;atCanvas.style.cursor='grab';e.preventDefault();}
   if(e.code==='Escape')atSetMode('none');
-  if(e.ctrlKey&&e.code==='KeyZ'){
-    if(atState.polygon.length>0){
-      if(atState.polygonClosed)atState.polygonClosed=false;
-      else atState.polygon.pop();
-      atRender();atCalculateArea();
-    }
-  }
 };
 const atKeyUpHandler=function(e){if(e.code==='Space'){atSpacePressed=false;atCanvas.style.cursor='';}};
 document.addEventListener('keydown',atKeyHandler);
@@ -577,5 +573,44 @@ atSetMode('none');
 // Export utilities for use outside this IIFE
 window.atPointInPolygon = atPointInPolygon;
 window.atShoelaceArea = polyAreaM2;
+
+/* [v1233 全局一条线] 面积工具的编辑状态并入 runye-undo 全局快照：
+   快照 = 多边形（含闭合态）+ 比例标定点/标定距离；恢复后重绘 + 重算面积。
+   本文件加载早于 runye-undo.js（index.html 2327 行 vs 2532 行），轮询等它就绪。 */
+(function registerAreaToolSource(){
+  var tries=0;
+  (function step(){
+    if(window.RyUndo && typeof window.RyUndo.registerSource==='function'){
+      window.RyUndo.registerSource({
+        id:'areaTool',
+        active:function(){
+          var s=document.querySelector('main > .ry-sec.ry-active');
+          return !!s && s.id==='areaTool';
+        },
+        snapshot:function(){
+          return JSON.stringify({
+            polygon:atState.polygon,
+            polygonClosed:atState.polygonClosed,
+            calibPoints:atState.calibPoints,
+            realDistance:atState.realDistance,
+            realUnit:atState.realUnit
+          });
+        },
+        restore:function(str){
+          var o; try{ o=JSON.parse(str); }catch(e){ return; }
+          if(!o||typeof o!=='object')return;
+          if(Array.isArray(o.polygon))atState.polygon=o.polygon;
+          atState.polygonClosed=!!o.polygonClosed;
+          if(Array.isArray(o.calibPoints))atState.calibPoints=o.calibPoints;
+          if(typeof o.realDistance==='number')atState.realDistance=o.realDistance;
+          if(typeof o.realUnit==='string')atState.realUnit=o.realUnit;
+          atRender();atCalculateArea();
+        }
+      });
+      return;
+    }
+    if(++tries<50) setTimeout(step,200);
+  })();
+})();
 
 })();
