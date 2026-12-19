@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=61414e85">
+<link rel="stylesheet" href="terrain.css?v=5ea3c9a2">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -131,6 +131,18 @@
       <button type="button" data-mtn-goto="3">画管路</button>
       <button type="button" data-mtn-goto="4">水力计算</button>
     </div>
+    <details class="t-card t-fold" id="mtnObjectCard" open hidden>
+      <summary>所选对象 <small id="mtnObjectTitle"></small></summary>
+      <div class="t-cardbody">
+        <div id="mtnObjectSummary"></div><div id="mtnObjectFields"></div>
+        <div id="mtnObjectZoneSlot"></div>
+        <div class="t-btnrow"><button class="t-btn ghost" type="button" id="mtnObjectSave">保存对象参数</button><button class="t-btn ghost" type="button" id="mtnObjectCancel">取消修改</button></div>
+        <div id="mtnObjectFeedback" role="status"></div>
+      </div>
+    </details>
+    <details class="t-card t-fold" id="mtnIssueCard" open hidden>
+      <summary>待完善事项 <small>点击定位</small></summary><div class="t-cardbody" id="mtnIssueList"></div>
+    </details>
     <details class="t-card t-fold" data-mtn-step="1">
       <summary>地块边界 <small>多子多边形 · 梯田分层预留</small></summary>
       <div class="t-cardbody">
@@ -211,6 +223,8 @@
       <summary>分区灌溉参数 <small>每区滴灌 / 喷灌</small></summary>
       <div class="t-cardbody">
         <div id="mtnZoneParamList"></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnBatchAll" type="button">全选／取消</button><button class="t-btn ghost" id="mtnBatchApply" type="button">将所选分区参数应用到勾选区</button></div>
+        <div class="t-hintbox">批量应用保留各区实际喷头数量和轮灌组；修改后点击“保存并计算分区流量”。</div>
         <details class="t-card t-fold" id="mtnGlobalDripDefaults" style="margin-top:6px">
           <summary>全局滴灌默认值 <small>逐区留空时用</small></summary>
           <div class="t-cardbody">
@@ -437,6 +451,12 @@
       </div>
       <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
     </div>
+    <div id="mtnDrawActions" class="t-draw-actions" hidden role="group" aria-label="当前绘制操作">
+      <span id="mtnDrawHint" role="status"></span>
+      <button id="mtnDrawFinish" type="button">完成绘制</button>
+      <button id="mtnDrawBack" type="button">撤销上一点</button>
+      <button id="mtnDrawCancel" type="button">取消绘制</button>
+    </div>
     <section id="mtnCalPanel" class="t-mtn-cal-panel" hidden aria-label="底图控制点配准">
       <div class="t-mtn-cal-head"><b>底图配准</b><span>依次在图片上点选明显位置，再输入该点的工程局部坐标（米）；至少 3 点</span><button id="mtnCalClose" type="button">关闭</button></div>
       <div class="t-mtn-cal-body">
@@ -515,7 +535,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=fb12d8f5"></script>
+<script src="terrain-ui.js?v=e076422b"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T13:33:09Z",
-  "updated_at": "2026-12-18T23:06:20Z",
+  "updated_at": "2026-12-19T05:27:23Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -35,9 +35,9 @@
     },
     "AGENT_HANDOFF.md": {
       "role": "index",
-      "sha256": "cf7241a17f120f8d4e8b7bc6d16ee2613bcf5f02d262cb0414fb31271e5ecc2a",
-      "size": 52728,
-      "normalized_sha256": "cf7241a17f120f8d4e8b7bc6d16ee2613bcf5f02d262cb0414fb31271e5ecc2a"
+      "sha256": "fb11ef82f891a3b6b0afb7e4d925e648941fb720b4a7cd07c50e3eb67433ccfd",
+      "size": 52158,
+      "normalized_sha256": "fb11ef82f891a3b6b0afb7e4d925e648941fb720b4a7cd07c50e3eb67433ccfd"
     },
     "AI_ONLINE.md": {
       "role": "index",
@@ -89,9 +89,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "278e3918d52f7a4306f09471aa95c31241cb416ddbd78f1a195249547a50ea1a",
-      "size": 5455,
-      "normalized_sha256": "278e3918d52f7a4306f09471aa95c31241cb416ddbd78f1a195249547a50ea1a"
+      "sha256": "b53249275d33a518e914ce4bf08d53684412ba1e37dde5957f6bd892eaf4870a",
+      "size": 6117,
+      "normalized_sha256": "b53249275d33a518e914ce4bf08d53684412ba1e37dde5957f6bd892eaf4870a"
     },
     "RYPLOT_SCHEMA.md": {
       "role": "index",
@@ -116,6 +116,18 @@
       "sha256": "5237ccfe0e6cba3874f145e19c2ff4d12562c60609e7a4ff782c18e1bc4d4f23",
       "size": 28648,
       "normalized_sha256": "5237ccfe0e6cba3874f145e19c2ff4d12562c60609e7a4ff782c18e1bc4d4f23"
+    },
+    "TASK_文档收口_20261219.md": {
+      "role": "index",
+      "sha256": "069d6748a0097934dcd14ec42e94729c85f6975ae74db0995a90bab185e5ee54",
+      "size": 29027,
+      "normalized_sha256": "069d6748a0097934dcd14ec42e94729c85f6975ae74db0995a90bab185e5ee54"
+    },
+    "TASK_首屏按需_20261219.md": {
+      "role": "index",
+      "sha256": "bfb1157bc61e0152612189301ab0bc10f3d4eeb39b10c5c022a4d151f71f7a0f",
+      "size": 25672,
+      "normalized_sha256": "bfb1157bc61e0152612189301ab0bc10f3d4eeb39b10c5c022a4d151f71f7a0f"
     },
     "UI界面与控制面板地图.md": {
       "role": "index",
@@ -178,9 +190,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "74b0912515d256ad856eef6d0e36ea86e5da262565f21226ca0e829d94ce0505",
-      "size": 149450,
-      "normalized_sha256": "74b0912515d256ad856eef6d0e36ea86e5da262565f21226ca0e829d94ce0505"
+      "sha256": "429b6aa129c5f9d03bf4b8ba9d03e854ec022b128b10c624812b7d2721655dbc",
+      "size": 151770,
+      "normalized_sha256": "429b6aa129c5f9d03bf4b8ba9d03e854ec022b128b10c624812b7d2721655dbc"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -980,9 +992,9 @@
     },
     "index.html": {
       "role": "index",
-      "sha256": "d737ed79ca7c3b1658d0f50f4042656892d93101e18a988b2c1f01e584b62145",
-      "size": 215575,
-      "normalized_sha256": "d737ed79ca7c3b1658d0f50f4042656892d93101e18a988b2c1f01e584b62145"
+      "sha256": "6e092c8a6b5b767e4db9e11d078ff8189dacebbb118fb88ff65370bffce991ed",
+      "size": 219339,
+      "normalized_sha256": "6e092c8a6b5b767e4db9e11d078ff8189dacebbb118fb88ff65370bffce991ed"
     },
     "invite.html": {
       "role": "index",
@@ -1142,9 +1154,9 @@
     },
     "mod/inline-18.js": {
       "role": "index",
-      "sha256": "4bb0ac3b59c596b393b20dfd589145d0610ac61d5c34b3f8f043b17ac45f2b02",
-      "size": 70166,
-      "normalized_sha256": "4bb0ac3b59c596b393b20dfd589145d0610ac61d5c34b3f8f043b17ac45f2b02"
+      "sha256": "f100ecebbbbaaad9a3f1928cca32964fc959ffa70141265ae270e137f3a12e62",
+      "size": 70150,
+      "normalized_sha256": "f100ecebbbbaaad9a3f1928cca32964fc959ffa70141265ae270e137f3a12e62"
     },
     "mod/inline-19.js": {
       "role": "index",
@@ -1268,9 +1280,9 @@
     },
     "mod/plot-editor.js": {
       "role": "index",
-      "sha256": "b9a564ad78519a4ee164c5019ff8a3ae0c632bd34480a0c93a68396298a133e7",
-      "size": 426453,
-      "normalized_sha256": "b9a564ad78519a4ee164c5019ff8a3ae0c632bd34480a0c93a68396298a133e7"
+      "sha256": "bc8bf86e53db812432c867cb7bc8ef83afea518e8933ea55fece8cc0227a9717",
+      "size": 426442,
+      "normalized_sha256": "bc8bf86e53db812432c867cb7bc8ef83afea518e8933ea55fece8cc0227a9717"
     },
     "mod/ry-cad-toolbar.js": {
       "role": "index",
@@ -1286,9 +1298,9 @@
     },
     "mod/ry-icons.js": {
       "role": "index",
-      "sha256": "09bc836de57769c749357629a3785f21cd2d0d25f8341e73ea39edba7fc54a4d",
-      "size": 23226,
-      "normalized_sha256": "09bc836de57769c749357629a3785f21cd2d0d25f8341e73ea39edba7fc54a4d"
+      "sha256": "3d84f6a034b13465a65564dd98ecc1445cad120ab946534d867ada69de619b67",
+      "size": 23208,
+      "normalized_sha256": "3d84f6a034b13465a65564dd98ecc1445cad120ab946534d867ada69de619b67"
     },
     "mod/ry-panel.css": {
       "role": "index",
@@ -1914,6 +1926,18 @@
       "size": 4318,
       "normalized_sha256": "1e1ecb7cb4b624c61b317033375bc6fd83c318ba59f876694cbd55b8311e3c33"
     },
+    "project-planning/整改记录/2026-12-19_文档收口.md": {
+      "role": "index",
+      "sha256": "240a5d533cf47e24fb1095241086a5f3f25ffbc1ed1d9cfbaba5788002d14b73",
+      "size": 7529,
+      "normalized_sha256": "240a5d533cf47e24fb1095241086a5f3f25ffbc1ed1d9cfbaba5788002d14b73"
+    },
+    "project-planning/整改记录/flaky_测试台账.md": {
+      "role": "index",
+      "sha256": "3c7de4d7c002425840e33a97a2cd8af6bc5fafb3ce7ca88fdadca1822ef8495e",
+      "size": 833,
+      "normalized_sha256": "3c7de4d7c002425840e33a97a2cd8af6bc5fafb3ce7ca88fdadca1822ef8495e"
+    },
     "project-planning/整改记录/备份搬迁_20261218.md": {
       "role": "index",
       "sha256": "38d2b3a3cd5aea9c54b0a72f564e8d5822065043a89dbb8aa64042e1cf074602",
@@ -2327,9 +2351,9 @@
     },
     "runye-nav.js": {
       "role": "index",
-      "sha256": "d139df52552ee7bea2758b6e4456b345f18fe848288c0648fd7d873e861485be",
-      "size": 30745,
-      "normalized_sha256": "d139df52552ee7bea2758b6e4456b345f18fe848288c0648fd7d873e861485be"
+      "sha256": "375bc671030659f570cc4807042d5a6b8839dd432c47fecad6be87da93b87a2f",
+      "size": 31624,
+      "normalized_sha256": "375bc671030659f570cc4807042d5a6b8839dd432c47fecad6be87da93b87a2f"
     },
     "runye-terrain.css": {
       "role": "index",
@@ -2363,9 +2387,9 @@
     },
     "scripts/check.cjs": {
       "role": "index",
-      "sha256": "7074c84d8adebe4c0983b3e85f41fbd4d9b7463146ad494b11c96aa466a562de",
-      "size": 8083,
-      "normalized_sha256": "7074c84d8adebe4c0983b3e85f41fbd4d9b7463146ad494b11c96aa466a562de"
+      "sha256": "066815e7dacf272135ddc9a4288f537a7af9b0b5372e5ec9251c632eb8b26f9d",
+      "size": 8564,
+      "normalized_sha256": "066815e7dacf272135ddc9a4288f537a7af9b0b5372e5ec9251c632eb8b26f9d"
     },
     "scripts/check_panel_drift.cjs": {
       "role": "index",
@@ -2381,9 +2405,9 @@
     },
     "scripts/doc-sync.cjs": {
       "role": "index",
-      "sha256": "d4bc1f1b5e1e6f415e0e4e559f134e51d4e994d318b7362d56dd45c1acbf5ecf",
-      "size": 9853,
-      "normalized_sha256": "d4bc1f1b5e1e6f415e0e4e559f134e51d4e994d318b7362d56dd45c1acbf5ecf"
+      "sha256": "701e78c477c2e7c1d1468fe7ba224f58376e02fb4f34dd1a3dc37a9852e0a6c9",
+      "size": 10643,
+      "normalized_sha256": "701e78c477c2e7c1d1468fe7ba224f58376e02fb4f34dd1a3dc37a9852e0a6c9"
     },
     "scripts/equivalence-compare.cjs": {
       "role": "index",
@@ -2402,6 +2426,12 @@
       "sha256": "bd00d29931fa5c1c2549702ea2f7f9fa7a7a69cda1ed2c795d1c3ac853ed5ac5",
       "size": 2155,
       "normalized_sha256": "bd00d29931fa5c1c2549702ea2f7f9fa7a7a69cda1ed2c795d1c3ac853ed5ac5"
+    },
+    "scripts/git-hooks/pre-push": {
+      "role": "index",
+      "sha256": "8384a88bc6bfed00fe11d3940b97b6db415d56dfffdef5fd536ff347a4fb701b",
+      "size": 953,
+      "normalized_sha256": "8384a88bc6bfed00fe11d3940b97b6db415d56dfffdef5fd536ff347a4fb701b"
     },
     "scripts/irrigation-design.sample.json": {
       "role": "index",
@@ -2447,9 +2477,9 @@
     },
     "scripts/version-hash.cjs": {
       "role": "index",
-      "sha256": "76b988f032c60a20723c4bee17eddb177c28395c9daa330c62c6d9e94cf6ff6f",
-      "size": 7970,
-      "normalized_sha256": "76b988f032c60a20723c4bee17eddb177c28395c9daa330c62c6d9e94cf6ff6f"
+      "sha256": "a2d8d3049ea83075202d08c236296ff72799cf43d682ec60517c639110504170",
+      "size": 8101,
+      "normalized_sha256": "a2d8d3049ea83075202d08c236296ff72799cf43d682ec60517c639110504170"
     },
     "sql/route_c_migration_v1.sql": {
       "role": "index",
@@ -2495,15 +2525,15 @@
     },
     "sw.js": {
       "role": "index",
-      "sha256": "d306fef9728df9ca163758340f05d43885dd3e42ba8911fdd781c07fa81a684a",
-      "size": 304872,
-      "normalized_sha256": "d306fef9728df9ca163758340f05d43885dd3e42ba8911fdd781c07fa81a684a"
+      "sha256": "b1c7566d7455fa503dddbb56f435377dc498eddfd4b414471cc5383ca11f5bb9",
+      "size": 306153,
+      "normalized_sha256": "b1c7566d7455fa503dddbb56f435377dc498eddfd4b414471cc5383ca11f5bb9"
     },
     "terrain/index.html": {
       "role": "index",
-      "sha256": "5db2b220f25c6abc31174ed1b1c42cc9444951d4d036c863e2b013f1f5225cb5",
-      "size": 47432,
-      "normalized_sha256": "5db2b220f25c6abc31174ed1b1c42cc9444951d4d036c863e2b013f1f5225cb5"
+      "sha256": "cc06a20a6ddf9741dcddcfec128d43aa2164683137299765b066ce1e8bf512be",
+      "size": 48963,
+      "normalized_sha256": "cc06a20a6ddf9741dcddcfec128d43aa2164683137299765b066ce1e8bf512be"
     },
     "terrain/mountain-basemap.js": {
       "role": "index",
@@ -2591,15 +2621,15 @@
     },
     "terrain/terrain-ui.js": {
       "role": "index",
-      "sha256": "cf25e216a4c30c40a150d74f69facff2a0b49520574070bc63dc037f27ffeb0c",
-      "size": 292124,
-      "normalized_sha256": "cf25e216a4c30c40a150d74f69facff2a0b49520574070bc63dc037f27ffeb0c"
+      "sha256": "80525ca274d2ae6df8ab288ebac4dbd6f326e79cdf69e3208bbe11217e111c3c",
+      "size": 310554,
+      "normalized_sha256": "80525ca274d2ae6df8ab288ebac4dbd6f326e79cdf69e3208bbe11217e111c3c"
     },
     "terrain/terrain.css": {
       "role": "index",
-      "sha256": "a236cced5c2e85fcdcae1b4114b27ed73195b315db2506ce38994c2361b66909",
-      "size": 44813,
-      "normalized_sha256": "a236cced5c2e85fcdcae1b4114b27ed73195b315db2506ce38994c2361b66909"
+      "sha256": "46c25d270b4f2b801538fb2d150dfa84e0dffcbbb5dcbf011224c563583a4a0b",
+      "size": 46389,
+      "normalized_sha256": "46c25d270b4f2b801538fb2d150dfa84e0dffcbbb5dcbf011224c563583a4a0b"
     },
     "tests/_sprinkler_panel_check.png": {
       "role": "observe",
@@ -3390,6 +3420,12 @@
       "size": 56760,
       "normalized_sha256": "2a105a60e68e11c7396e4a871c5d4d983fddf908508e1a2494a19eed3a5daf59"
     },
+    "操作指南.html": {
+      "role": "index",
+      "sha256": "31c1d995ff53b109a3a551127573554ba11b32a79c0bebe4dfbc4bf4a537e2bc",
+      "size": 8859,
+      "normalized_sha256": "31c1d995ff53b109a3a551127573554ba11b32a79c0bebe4dfbc4bf4a537e2bc"
+    },
     "数字农业.html": {
       "role": "index",
       "sha256": "feef9025df00162dbc56f4f29f9b18a722b4e3669515e2e167b0d7178e78808a",
@@ -3404,9 +3440,9 @@
     },
     "架构结构图.md": {
       "role": "index",
-      "sha256": "517764eb8c1dbc3ef545f70ba0ded5885b76c7cec9b0397d2d312c5ae8447f1f",
-      "size": 17578,
-      "normalized_sha256": "517764eb8c1dbc3ef545f70ba0ded5885b76c7cec9b0397d2d312c5ae8447f1f"
+      "sha256": "9d43ff0595e02b21489ac59020fb8a5143d7df21c4e21297b85d8a27344cf95f",
+      "size": 18393,
+      "normalized_sha256": "9d43ff0595e02b21489ac59020fb8a5143d7df21c4e21297b85d8a27344cf95f"
     },
     "清理记录_20261014.md": {
       "role": "index",
@@ -3416,9 +3452,9 @@
     },
     "程序地图_大白话版.md": {
       "role": "index",
-      "sha256": "30fc274b17ce0fcc1f3d12720621969a0e1499ae7dd6b922cf3e88680f5fc232",
-      "size": 5544,
-      "normalized_sha256": "30fc274b17ce0fcc1f3d12720621969a0e1499ae7dd6b922cf3e88680f5fc232"
+      "sha256": "bbb679a4f579d83e821ddf3a9a8910373ed4d04cb3f40e7ea76fbe1b0714a606",
+      "size": 3739,
+      "normalized_sha256": "bbb679a4f579d83e821ddf3a9a8910373ed4d04cb3f40e7ea76fbe1b0714a606"
     },
     "管网优化模块说明.md": {
       "role": "index",
@@ -3428,15 +3464,15 @@
     },
     "管路接驳拼装.html": {
       "role": "index",
-      "sha256": "d127188add7abf13665ff1368e4f0943ed88de2612f82abc08d2f8fefa2d1afe",
+      "sha256": "6ecde9b55bfe9e00e0867de4998b3b4aa6b7aee096626a268f09d3da318c3e88",
       "size": 130920,
-      "normalized_sha256": "d127188add7abf13665ff1368e4f0943ed88de2612f82abc08d2f8fefa2d1afe"
+      "normalized_sha256": "6ecde9b55bfe9e00e0867de4998b3b4aa6b7aee096626a268f09d3da318c3e88"
     },
     "耐特菲姆滴灌带长度查询器.html": {
       "role": "index",
-      "sha256": "888949cd483a2ece39baed279569b7a49ecd066136298511ed8faf291d7e15c1",
+      "sha256": "94180d149ffccc96cbc0c2f868e5d974d425facff39e429f845961c0bdd6648f",
       "size": 36474,
-      "normalized_sha256": "888949cd483a2ece39baed279569b7a49ecd066136298511ed8faf291d7e15c1"
+      "normalized_sha256": "94180d149ffccc96cbc0c2f868e5d974d425facff39e429f845961c0bdd6648f"
     },
     "设备块库_实施方案.md": {
       "role": "index",

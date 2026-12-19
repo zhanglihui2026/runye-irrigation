@@ -606,7 +606,7 @@ test('moving an existing zone vertex neither adds a point nor auto-merges a near
 test('cutting a sprinkler zone preserves its demand parameters and group', () => {
   const vm = require('node:vm');
   const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
-  const start = source.indexOf('  function mountainFinishCut()');
+  const start = source.indexOf('  function mountainFinishCut(');
   const end = source.indexOf('  /* [v1175]', start);
   const polygon = { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] };
   const draft = { zones: [{ id: 'a', name: '喷灌区', polygon, status: 'geometry-valid', locked: false }],
@@ -615,9 +615,9 @@ test('cutting a sprinkler zone preserves its demand parameters and group', () =>
   const before = Demand.calculate(draft.zones, {}, draft.operation.groups, draft.operation.zoneParams);
   const context = { state: { mountain: draft }, mountainCut: { zoneId: 'a', points: [{x:50,y:-10},{x:50,y:110}] },
     MountainG: require('../terrain/mountain-zone-geometry.js'), MountainF: Demand,
-    drawCanvas() {}, mountainStatus(message) { throw new Error(message); },
+    drawCanvas() {}, mountainStatus(message) { if(!message.startsWith('切分预览')) throw new Error(message); },
     mountainSaveMutation(label, mutate) { mutate(draft); } };
-  vm.runInNewContext(source.slice(start, end) + '\nmountainFinishCut();', context);
+  vm.runInNewContext(source.slice(start, end) + '\nmountainFinishCut(); mountainFinishCut(true);', context);
   assert.equal(draft.zones.length, 2);
   const newId = draft.zones[1].id;
   assert.deepEqual(draft.operation.zoneParams[newId], draft.operation.zoneParams.a);
@@ -709,7 +709,7 @@ test('zone form reads actual sprinkler quantity and individual pressure without 
 test('100 mu cut into 60 and 32 automatically leaves an editable 8 mu zone', () => {
   const vm = require('node:vm');
   const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
-  const cutStart = source.indexOf('  function mountainFinishCut()');
+  const cutStart = source.indexOf('  function mountainFinishCut(');
   const code = source.slice(cutStart, source.indexOf('  /* [v1175]', cutStart));
   const G = require('../terrain/mountain-zone-geometry.js');
   const polygon = { outer: [[0,0],[100,0],[100,666.67],[0,666.67]], holes: [] };
@@ -718,13 +718,15 @@ test('100 mu cut into 60 and 32 automatically leaves an editable 8 mu zone', () 
       tapeSpacingM: 1, emitterSpacingM: 0.5, emitterFlowLh: 2 } } };
   let savedCount = 0;
   const context = { state: { mountain: draft }, MountainG: G, MountainF: Demand,
-    drawCanvas() {}, mountainStatus(message) { throw new Error(message); },
+    drawCanvas() {}, mountainStatus(message) { if(!message.startsWith('切分预览')) throw new Error(message); },
     mountainSaveMutation(label, mutate) { mutate(draft); savedCount++; } };
   vm.runInNewContext(code, context);
   for (const x of [60, 92]) {
     const target = draft.zones.find(z => z.polygon.outer.some(p => p[0] === 100));
     context.mountainCut = { zoneId: target.id, points: [{ x, y: -10 }, { x, y: 680 }] };
     vm.runInNewContext('mountainFinishCut();', context);
+    assert.equal(savedCount, draft.zones.length-1);
+    vm.runInNewContext('mountainFinishCut(true);', context);
   }
   assert.equal(savedCount, 2);
   assert.equal(draft.zones.length, 3);
@@ -904,3 +906,136 @@ test('pump selection covers every operating group and invalidates after editing'
   assert.match(box.textContent, /暂无可用校核结果/);
   assert.match(source, /function mountainHydraulicSummaryRefresh\(\)\s*\{\s*mountainPumpSelect\(\);/);
 });
+
+// Pipe drawing completion regression coverage.
+{
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+const Routes = require('../terrain/mountain-network-draft.js');
+const Basemap = require('../terrain/mountain-basemap.js');
+function section(start, end) {
+  const a = source.indexOf('  function ' + start);
+  const b = source.indexOf('  function ' + end, a + 1);
+  assert(a >= 0 && b > a);
+  return source.slice(a, b);
+}
+function controls() {
+  const nodes = Object.fromEntries(['mtnDrawActions', 'mtnDrawHint', 'mtnDrawFinish', 'mtnDrawBack', 'mtnDrawCancel']
+    .map(id => [id, { hidden: true, addEventListener(type, fn) { this[type] = fn; } }]));
+  const context = { $: id => nodes[id], mountainMode: 'trunk', mountainCut: null, mountainPipe: null,
+    mountainRoad: null, mountainCutPreview: null, drawCanvas() {}, mountainCancelDrawing() {}, mountainStatus() {},
+    mountainFinishPipe() {}, mountainFinishRoad() {}, mountainFinishCut() {} };
+  vm.createContext(context);
+  vm.runInContext(section('mountainExitDrawingMode()', 'mountainInspectObject('), context);
+  vm.runInContext(section('mountainInitInteractionTools()', 'initMountainEditor()'), context);
+  context.mountainInitInteractionTools();
+  return { nodes, context };
+}
+test('page ships finish/back/cancel controls outside the icon-only toolbar', () => {
+  const html = fs.readFileSync(require.resolve('../terrain/index.html'), 'utf8');
+  for (const id of ['mtnDrawActions', 'mtnDrawFinish', 'mtnDrawBack', 'mtnDrawCancel']) {
+    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
+  }
+  assert(html.indexOf('id="mtnDrawActions"') > html.indexOf('id="mtnStatus"'));
+});
+test('finish controls work without the optional object inspector, in all three pipe modes', () => {
+  const { nodes, context: c } = controls();
+  for (const kind of ['trunk', 'main', 'branch']) {
+    c.mountainMode = kind;
+    c.mountainPipe = null; c.mountainDrawActionsRefresh();
+    assert.equal(nodes.mtnDrawActions.hidden, false);
+    assert.equal(nodes.mtnDrawFinish.disabled, true);
+    c.mountainPipe = { kind, points: [{ x: 0, y: 0 }] };
+    c.mountainDrawActionsRefresh(); assert.equal(nodes.mtnDrawFinish.disabled, true);
+    c.mountainPipe.points.push({ x: 10, y: 0 });
+    c.mountainDrawActionsRefresh(); assert.equal(nodes.mtnDrawFinish.disabled, false);
+    let finished = 0; c.mountainFinishPipe = () => finished++;
+    nodes.mtnDrawFinish.click(); assert.equal(finished, 1);
+    let cancelled = 0; c.mountainCancelDrawing = () => cancelled++;
+    nodes.mtnDrawCancel.click(); assert.equal(cancelled, 1);
+    assert.equal(c.mountainMode, 'select');
+    c.mountainPipe.lastClick = { x: 1, y: 1, time: 100 };
+    nodes.mtnDrawBack.click();
+    assert.equal(c.mountainPipe.points.length, 1);
+    assert.equal(c.mountainPipe.lastClick, null);
+  }
+});
+test('double click accepts small screen jitter but fast distinct vertices remain separate', () => {
+  const c = {};
+  vm.createContext(c);
+  vm.runInContext(section('mountainAddDrawingPoint(', 'mountainDrawActionsRefresh()'), c);
+  const d = { points: [] };
+  const point = (xy, x, y, t) => c.mountainAddDrawingPoint(d, xy, { clientX: x, clientY: y, timeStamp: t });
+  assert.equal(point([0, 0], 10, 10, 0), false);
+  assert.equal(point([100, 0], 110, 10, 150), false);
+  assert.equal(point([101, 1], 112, 11, 300), true);
+  assert.equal(d.points.length, 2);
+  assert.equal(d.points[1].x, 100);
+  d.lastClick = null;
+  assert.equal(point([105, 0], 112, 11, 350), false);
+  assert.equal(point([108, 0], 115, 11, 1000), false);
+  assert.equal(d.points.length, 4);
+});
+test('batch parameters preserve per-zone quantities and skip locked targets without saving the draft', () => {
+  const keys = ['mode','tape','emitter','flow','spacing','headflow','layout','pressure','count','group'];
+  function row(id, checked, values) {
+    const fields = Object.fromEntries(keys.map(k => [k, { value: values[k] || '', validity: { badInput: false } }]));
+    fields.batch = { checked }; fields.drip = {}; fields.sprinkler = {};
+    return { fields, getAttribute: () => id, querySelector: s => fields[s.slice(9, -1)],
+      querySelectorAll: () => Object.values(fields).filter(f => f.validity) };
+  }
+  const a = row('a', false, { mode:'sprinkler', headflow:'0.35', pressure:'25', spacing:'8', count:'30', group:'g1' });
+  const b = row('b', true, { mode:'drip', count:'12', group:'g2' });
+  const c = row('c', true, { mode:'drip', count:'9', group:'g3' });
+  const draft = { revision: 7, selectedZoneId:'a', zones:[{id:'a'},{id:'b'},{id:'c',locked:true}] };
+  const before = JSON.stringify(draft);
+  const context = { state:{mountain:draft}, root:{querySelectorAll:()=>[a,b,c]}, mountainPendingInputs:{},
+    mountainStatus(){}, mountainHydraulicSummaryRefresh(){} };
+  vm.createContext(context);
+  vm.runInContext(section('mountainBatchZoneParams()', 'mountainConnectionState('), context);
+  context.mountainBatchZoneParams();
+  assert.equal(b.fields.mode.value, 'sprinkler');
+  assert.equal(b.fields.headflow.value, '0.35');
+  assert.equal(b.fields.count.value, '12'); assert.equal(b.fields.group.value, 'g2');
+  assert.equal(c.fields.mode.value, 'drip');
+  assert.equal(JSON.stringify(draft), before);
+  assert.equal(context.mountainPendingInputs.zones, true);
+  a.fields.headflow.validity.badInput = true;
+  a.fields.pressure.value = '30'; context.mountainBatchZoneParams();
+  assert.equal(b.fields.pressure.value, '25');
+});
+for (const kind of ['trunk', 'main', 'branch']) {
+  test(kind + ': completing drawing saves a real route; failed persistence retains pending vertices', () => {
+    const drawing = { kind, points: [{ x: 10, y: 10 }, { x: 30, y: 10 }, { x: 30, y: 40 }] };
+    const draft = { site: { id: 'site', boundary: { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] }, features: [] },
+      devices: [], network: { nodes: [], segments: [], zoneInlets: [] } };
+    let saves = 0;
+    const c = { mountainPipe: drawing, mountainMode: kind, $: () => null, mountainDrawingPointerId: null, MountainN: Routes, MountainA: Basemap,
+      state: { mountain: draft }, mountainClone: o => JSON.parse(JSON.stringify(o)), mountainSnapTolM: () => .01,
+      drawCanvas() {}, mountainStatus() {}, mountainSaveMutation(label, fn) { saves++; fn(draft); return true; } };
+    vm.createContext(c);
+    vm.runInContext(section('mountainExitDrawingMode()', 'mountainDrawActionsRefresh()'), c);
+    vm.runInContext(section('mountainFinishPipe()', 'mountainFinishVertexDrag()'), c);
+    c.mountainFinishPipe();
+    assert.equal(saves, 1); assert.equal(c.mountainPipe, null);
+    assert.equal(c.mountainMode, 'select');
+    assert.equal(draft.network.segments[0].kind, kind);
+    assert.equal(draft.network.segments[0].vertices.length, 3);
+    c.mountainPipe = drawing;
+    c.mountainMode = kind;
+    draft.network = { nodes: [], segments: [], zoneInlets: [] };
+    let failedSaves = 0;
+    c.mountainSaveMutation = () => { failedSaves++; return false; };
+    c.mountainFinishPipe();
+    assert.equal(failedSaves, 1);
+    assert.equal(c.mountainPipe, drawing);
+    assert.equal(c.mountainMode, kind);
+    assert.equal(c.mountainPipe.points.length, 3);
+  });
+}
+
+}

@@ -682,3 +682,21 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mtn-cal-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.t-mtn-cal-head span{flex:1;color:#53675d;font-size:12px}
 .t-mtn-cal-body{display:flex;gap:12px;align-items:flex-start}.t-mtn-cal-preview{max-width:65%;min-width:240px}.t-mtn-cal-preview img{display:block;max-width:100%;max-height:320px;object-fit:contain;border:1px solid #9aac9f;cursor:crosshair;background:#eef2ef}.t-mtn-cal-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:400px}.t-mtn-cal-controls label{display:flex;gap:5px;align-items:center}.t-mtn-cal-controls input{width:120px}.t-mtn-cal-controls small{flex-basis:100%;color:#64776d}
 .t-mountain-basemap-image{opacity:.82;pointer-events:none}
+.t-stage{position:relative}
+.t-draw-actions{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#f3f8f5;border-bottom:1px solid #b8c9bf}
+.t-draw-actions[hidden],#mtnObjectCard[hidden],#mtnIssueCard[hidden]{display:none}
+.t-draw-actions span{flex:1;min-width:160px;font-size:12px;color:#284b3d}
+.t-draw-actions button,.t-issue-link{font:inherit;cursor:pointer;border:1px solid #b8c9bf;background:#fff;color:#284b3d;padding:5px 8px}
+.t-draw-actions button:disabled{opacity:.45;cursor:default}
+.t-issue-link{display:block;width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere}
+.t-issue-link:hover,.t-draw-actions button:hover{background:#e6f2ec}
+.t-mountain-net-node.t-mountain-free-end{fill:#fff7df;stroke:#b97912;pointer-events:all;cursor:pointer}
+.t-mountain-net-node{pointer-events:all;cursor:pointer}
+.t-mountain-net-node.t-network-island,.t-mountain-pipe.t-network-island{stroke:#bc3030;stroke-dasharray:5 3}
+.t-mountain-zone.t-mountain-invalid{fill:#e78484;stroke:#bc3030}
+.t-mountain-pipe.t-object-focused,.t-mountain-net-node.t-object-focused{stroke:#653cc1;stroke-width:4}
+.t-cut-piece{stroke:#fff;stroke-width:2;pointer-events:none;fill-opacity:.5}
+.t-cut-piece-0{fill:#73ba94}.t-cut-piece-1{fill:#e1bb69}
+#mtnObjectSummary,#mtnObjectFeedback{font-size:11px;line-height:1.6;margin:4px 0;overflow-wrap:anywhere}
+#mtnObjectFields input{min-width:0;width:80px}#mtnObjectFields input[type=text]{flex:1}
+.t-zp-head button{font:inherit;cursor:pointer;border:0;background:transparent;color:#284b3d;text-align:left;padding:0}
