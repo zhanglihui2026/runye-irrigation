@@ -2516,7 +2516,8 @@
       if(mountainInspect){var attr=mountainInspect.kind==='zone'?'data-mtn-zone':mountainInspect.kind==='pipe'?'data-mtn-pipe':'data-mtn-graph-node';svg.querySelectorAll('['+attr+']').forEach(function(el){el.classList.toggle('t-object-focused',el.getAttribute(attr)===mountainInspect.id);});}
     }
     var issues=mountainInteractionIssues(state.mountain),card=$('mtnIssueCard'),box=$('mtnIssueList');
-    if(!card||!box)return;card.hidden=!issues.length&&!graph.segments.length;
+    /* [v1227] 待完善事项只属第③步「连接管网」，第④步计算结果不再显示。 */
+    if(!card||!box)return;card.hidden=mountainStep!==3||(!issues.length&&!graph.segments.length);
     box.innerHTML='<div class="t-hintbox">绿点：实际连接节点；橙点：自由端；红色：未连到水源。线条交叉不代表连接。</div>'+(issues.length?'':'<div>水路检查暂无待处理事项；最终结果以水力校核为准</div>')+issues.slice(0,12).map(function(issue){return '<button class="t-issue-link" type="button" data-mtn-issue-kind="'+issue.kind+'" data-mtn-issue-id="'+esc(issue.id)+'" data-mtn-issue-action="'+(issue.action||'')+'">'+esc(issue.message)+'</button>';}).join('')+(issues.length>12?'<div>另有'+(issues.length-12)+'项；修正后自动更新</div>':'');
   }
   function mountainInitInteractionTools() {

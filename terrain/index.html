@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=e62f40ac">
+<link rel="stylesheet" href="terrain.css?v=b8749bc3">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -131,7 +131,7 @@
       <button type="button" data-mtn-goto="4">计算结果</button>
     </div>
     <!-- [v1212] 第②步顶部：流量来源 + 末端压头/高差（两种流量来源通用），随第②步显隐。 -->
-    <div data-mtn-step="2">
+    <div class="t-topblock" data-mtn-step="2">
       <div class="t-sprow"><label for="mtnDemandMode">流量来源</label><select id="mtnDemandMode"><option value="zones">按分区灌溉参数</option><option value="outlets">按支管末端流量（仍需地块）</option></select></div>
       <div class="t-sprow"><label for="mtnEstimatePressure">默认末端压头</label><input id="mtnEstimatePressure" type="number" min="0" step="any" placeholder="未填按0"><span>m</span></div>
       <div class="t-sprow"><label for="mtnEstimateRise">未测末端高差</label><input id="mtnEstimateRise" type="number" step="any" placeholder="未填按平地0"><span>m</span></div>
@@ -157,9 +157,6 @@
         <div class="t-btnrow"><button class="t-btn ghost" type="button" id="mtnObjectSave">保存对象参数</button><button class="t-btn ghost" type="button" id="mtnObjectCancel">取消修改</button></div>
         <div id="mtnObjectFeedback" role="status"></div>
       </div>
-    </details>
-    <details class="t-card t-fold" id="mtnIssueCard" open hidden>
-      <summary>待完善事项 <small>点击定位</small></summary><div class="t-cardbody" id="mtnIssueList"></div>
     </details>
     <details class="t-card t-fold" data-mtn-step="1">
       <summary>地块边界 <small>多子多边形 · 梯田分层预留</small></summary>
@@ -301,6 +298,10 @@
     </details>
 
     <!-- [v1211] 独立喷灌估算已退役（Legacy standalone sprinkler workflow is retired from this page）。 -->
+    <!-- [v1227 2026-12-19 用户要求] 待完善事项是管网连接拓扑检查（绿点/橙点/红点、未连水源的管段），只属第③步「连接管网」；原无 data-mtn-step，JS 刷新逻辑又无条件放开显示，导致第④步计算结果也出现。现移到左栏最底部并钉 data-mtn-step="3"。 -->
+    <details class="t-card t-fold" id="mtnIssueCard" data-mtn-step="3" open hidden>
+      <summary>待完善事项 <small>点击定位</small></summary><div class="t-cardbody" id="mtnIssueList"></div>
+    </details>
   </aside>
 
   <!-- 拖拽条（复刻 .pp-grip：拖动调左栏宽度，双击恢复默认；JS 在 terrain-ui.js） -->
@@ -447,7 +448,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=d8b32fe6"></script>
+<script src="terrain-ui.js?v=806b8e34"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>

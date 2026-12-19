@@ -514,7 +514,8 @@ body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #3979
 /* 与「② 分区与布管」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。
    [v1177] 对齐 pp 页：侧栏去 1px 外框（pp-side 无皮肤口径），画布区去外框，
    栏与画布之间只剩拖拽列那条 2px 浅线 —— 四步面板页与 pp 页风格统一。 */
-body.t-page .t-side{gap:0;padding:0;background:#fff;border:0}
+/* [v1226 2026-12-19 用户要求] 山地左栏与右侧制图区同为白底，边界糊在一起；v1177 撤掉整圈外框后只剩拖拽把手的 36px 短条，不是贯穿线。这里只补一条 1px 淡灰绿右边界（#c9d8d0，与标题行按钮描边同色），box-sizing:border-box 不占额外宽度，栏宽与把手定位不变。 */
+body.t-page .t-side{gap:0;padding:0;background:#fff;border:0;border-right:1px solid #c9d8d0}
 body.t-page .t-canvas-wrap{border:0}
 /* [v1174c] 用户要求取消「⚙ 工具栏」栏头与绿色底条：DOM 已从 terrain/index.html 移除，
    本条规则一并删除。四步步骤导航（.t-stepnav）顶上来成为侧栏首行。 */
@@ -562,6 +563,10 @@ body.t-page .t-side>details.t-fold>summary::after{content:'▸';transform:none;m
 body.t-page .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
 body.t-page .t-side>details.t-fold>summary small{font-size:10px!important;color:#64748b;font-weight:400}
 .t-side>details.t-fold>.t-cardbody{padding:6px 10px}
+/* [v1228 2026-12-19 用户要求] 第②步顶部「流量来源/末端压头/高差」是裸 div（无 .t-cardbody），
+   实测左右 padding=0，内容贴面板边缘、与下方卡片缩进不齐、视觉字号显大。
+   按面板总体规则补 6px 10px（同 .t-side>.t-cardbody），字号/色彩继续继承 11px 口径，不改 DOM 结构。 */
+.t-side>.t-topblock{padding:6px 10px}
 .t-side .t-btncol{gap:4px}
 body.t-page .t-side .t-btncol .t-btn{
   display:block;width:100%;height:26px;min-height:26px;margin:0;padding:0 8px;

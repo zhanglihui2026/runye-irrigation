@@ -145,7 +145,7 @@ test('③ 前端接线：统一计算按钮绑定 + 步骤改名 + 流量来源�
   /* 流量来源选项文案 */
   assert.match(html, /<option value="zones">按分区灌溉参数<\/option>/, 'zones 选项文案按分区灌溉参数');
   /* [v1212] 末端压头/高差输入在第②步包裹层（第④步不再重复） */
-  assert.match(html, /<div data-mtn-step="2">[\s\S]{0,400}id="mtnEstimatePressure"[\s\S]{0,300}id="mtnEstimateRise"/, '压头/高差输入在第②步');
+  assert.match(html, /<div[^>]*data-mtn-step="2"[^>]*>[\s\S]{0,400}id="mtnEstimatePressure"[\s\S]{0,300}id="mtnEstimateRise"/, '压头/高差输入在第②步');
   assert.ok(!/id="mtnCalculationCard"[\s\S]{0,400}id="mtnEstimatePressure"/.test(html), '第④步不得重复出现压头输入');
   /* [v1212] 支管末端流量卡移入第②步；保存并计算后跳第④步看结果 */
   assert.match(html, /id="mtnEstimateCard" data-mtn-step="2"/, '末端流量卡挂第②步');
