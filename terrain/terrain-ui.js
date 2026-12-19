@@ -169,10 +169,7 @@
     surf.classList.toggle('t-locked', !has);
     var surfTxt = '—', surfNote = '需要上传高程数据才可计算';
     if (has) {
-      var rtkPts = [];
-      state.elevations.forEach(function (r) {
-        if (r.data_type === 'rtk_xyz' && Array.isArray(r.point_list)) rtkPts = rtkPts.concat(r.point_list);
-      });
+      var rtkPts = usableElevPoints(); /* [v1215] RTK + 已解析 DEM 统一聚合 */
       var sa = D.surfaceAreaApprox(D.plotsTotalAreaM2(state.plots), rtkPts);
       if (sa.ok) {
         surfTxt = fmtArea(sa.surfSqm);
@@ -419,29 +416,81 @@
     reader.readAsText(file);
   }
 
+  /* [v1215] 可用于水力/绘图/采样的高程点统一聚合：RTK 点云 + 已解析 GeoTIFF DTM。
+     DSM（仅预览）与未解析像素的登记记录绝不参与；cap 限制单源抽稀上限。 */
+  function usableElevPoints(cap) {
+    var pts = [];
+    state.elevations.forEach(function (r) {
+      if (!r || !Array.isArray(r.point_list) || !r.point_list.length) return;
+      var usable = r.data_type === 'rtk_xyz' || (r.data_type === 'dtm_raster' && r.meta && r.meta.hydraulic_usable);
+      if (!usable) return;
+      var max = cap || r.point_list.length;
+      var stp = Math.ceil(r.point_list.length / max);
+      for (var i = 0; i < r.point_list.length; i += stp) pts.push(r.point_list[i]);
+    });
+    return pts;
+  }
+
   function importRaster(file, forcedType) {
     var cls = D.classifyElevFile(file.name);
     if (!cls.ok) { banner('danger', '✕ ' + esc(cls.error)); return; }
     var dtype = forcedType || cls.data_type;
     var previewOnly = dtype === 'dsm_raster';
-    var built = D.buildElevRecord({
-      data_type: dtype,
-      point_list: [], /* tif 像素尚不解析：只登记文件，绝不作为已可用高程 */
-      raster_info: { format: 'tif', note: '阶段1 仅登记元信息，像素读取阶段2实现' },
-      file_name: file.name, file_size: file.size
-    });
-    if (!built.ok) { banner('danger', '✕ ' + esc(built.error)); return; }
-    if (previewOnly) built.record.meta.preview_only = true;
-    built.record.meta.hydraulic_usable = false;
-    state.elevations.push(built.record);
-    persistAndRender();
-    if (previewOnly) {
-      banner('warn', '⚠ <b>DSM（数字表面模型）已登记 —— 仅可预览，不可用于工程水力计算</b>（含树冠/建筑高程，会高估地形起伏）。工程水力请改用 DTM 或 RTK 点。');
-    } else if (cls.needConfirm) {
-      banner('warn', '✓ 栅格已登记（暂按 DTM）。' + esc(cls.note));
-    } else {
-      banner('warn', '✓ ' + esc(D.ELEV_TYPES[dtype].label) + ' 文件已登记，但当前版本尚未读取 tif 像素，<b>不会用于水力或表面积计算</b>。请先导入 RTK XYZ，或待栅格解析功能接入后使用。');
-    }
+    var GTiff = window.RyGeoTiff;
+    if (!GTiff || typeof GTiff.decode !== 'function') { banner('danger', '✕ GeoTIFF 解码模块未加载'); return; }
+    file.arrayBuffer().then(function (buffer) { return window.RyGeoTiff.decode(buffer); }).then(function (raster) {
+      if (!raster.ok) {
+        banner('danger', '✕ GeoTIFF 解析失败：' + esc(raster.error) + (raster.detail ? '（' + esc(raster.detail) + '）' : '') +
+          '——请从无人机软件导出未压缩或 DEFLATE 的投影坐标（米制）GeoTIFF DEM');
+        return;
+      }
+      if (raster.isGeographic) {
+        banner('danger', '✕ 该 DEM 是经纬度坐标（度），与地块米制坐标无法匹配，已拒绝登记。请导出投影坐标系（CGCS2000 / UTM）的 DEM。');
+        return;
+      }
+      /* 像素 → 点集：格网抽稀 ≤3000 点（与绘图消费口径一致），nodata 跳过 */
+      var step = Math.max(1, Math.ceil(Math.sqrt(raster.width * raster.height / 3000)));
+      var points = [];
+      for (var pj = 0; pj < raster.height; pj += step) {
+        for (var pi = 0; pi < raster.width; pi += step) {
+          var z = raster.values[pj * raster.width + pi];
+          if (!isFinite(z) || (raster.nodata !== null && z === raster.nodata)) continue;
+          var wx = raster.origin.x + (pi + 0.5 - raster.origin.i) * raster.pixelScale[0];
+          var wy = raster.origin.y + (raster.origin.j - pj - 0.5) * Math.abs(raster.pixelScale[1]);
+          points.push({ x: wx, y: wy, z: z });
+        }
+      }
+      if (!points.length) { banner('danger', '✕ DEM 有效像素为 0（全 nodata），未登记'); return; }
+      var built = D.buildElevRecord({ data_type: dtype, point_list: points,
+        raster_info: { format: 'tif', width: raster.width, height: raster.height, extent: raster.extent, note: 'GeoTIFF 像素已解析' },
+        file_name: file.name, file_size: file.size });
+      if (!built.ok) { banner('danger', '✕ ' + esc(built.error)); return; }
+      if (previewOnly) built.record.meta.preview_only = true;
+      built.record.meta.hydraulic_usable = !previewOnly;
+      built.record.meta.source = 'geotiff';
+      state.elevations.push(built.record);
+      persistAndRender();
+      /* 与地块范围交叉检查：不重叠时明确警告（点已登记但采样不到地块） */
+      var overlap = false;
+      if (state.plots.length) {
+        var ex = raster.extent;
+        state.plots.forEach(function (p) {
+          if (!Array.isArray(p.poly)) return;
+          for (var k = 0; k < p.poly.length; k++) {
+            var pt = p.poly[k];
+            if (pt.x >= ex.minX && pt.x <= ex.maxX && pt.y >= ex.minY && pt.y <= ex.maxY) { overlap = true; break; }
+          }
+        });
+      } else overlap = true;
+      var resM = raster.pixelScale[0].toFixed(2);
+      if (previewOnly) {
+        banner('warn', '⚠ <b>DSM（数字表面模型）已解析（' + points.length + ' 点 · 分辨率约 ' + resM + ' m）—— 仅可预览，不可用于工程水力计算</b>（含树冠/建筑高程，会高估地形起伏）。工程水力请改用 DTM。');
+      } else if (!overlap) {
+        banner('warn', '✓ DEM 已解析（' + points.length + ' 点 · 分辨率约 ' + resM + ' m），但 <b>DEM 范围与当前地块不重叠</b>——节点采样将取不到值。请确认坐标系一致或更换 DEM。');
+      } else {
+        banner('ok', '✓ DEM 已解析（' + points.length + ' 点 · 分辨率约 ' + resM + ' m）· 可用于水力高差、高程着色与「DEM 填高程」。');
+      }
+    }).catch(function (err) { banner('danger', '✕ GeoTIFF 解析异常：' + esc(err && err.message || err)); });
   }
 
   function renderElev() {
@@ -506,14 +555,8 @@
     var svg = $('tCanvas'), emptyBox = $('canvasEmpty'), meta = $('canvasMeta');
     /* 地块真实坐标固定；图面只展示原始几何。 */
     var polys = tViewPolys();
-    /* [v410] 高程数据收集（rtk_xyz 抽稀 ≤3000）+ 可视化开关 + 地块坡度缓存（数据坐标，旋转不改变坡度） */
-    var rtkPts = [];
-    state.elevations.forEach(function (r) {
-      if (r && r.data_type === 'rtk_xyz' && Array.isArray(r.point_list) && r.point_list.length) {
-        var stp = Math.ceil(r.point_list.length / 3000);
-        r.point_list.forEach(function (pt, i) { if (i % stp === 0) rtkPts.push(pt); });
-      }
-    });
+    /* [v410→v1215] 高程数据收集（RTK + 已解析 DEM，抽稀 ≤3000）+ 可视化开关 + 地块坡度缓存 */
+    var rtkPts = usableElevPoints(3000);
     var showShade = !!($('elevShade') && $('elevShade').checked);
     var showContour = !!($('elevContours') && $('elevContours').checked);
     var zminE = 0, zmaxE = 0;
@@ -3844,6 +3887,9 @@
     /* [v1214] 园区管理入口（独立模式）；plot 绑定模式下 loadMountainPlan/initTerrainUI 会隐藏按钮 */
     var parkBtn = $('mtnParkBtn');
     if (parkBtn) parkBtn.addEventListener('click', mountainParkDialog);
+    /* [v1215] DEM 一键填高程入口 */
+    var demBtn = $('mtnDemSampleBtn');
+    if (demBtn) demBtn.addEventListener('click', mountainDemSampleFill);
     $('btnClear').addEventListener('click', function () {
       if (!state.plots.length && !state.elevations.length) return;
       if (confirm('清空全部地块与高程登记记录？（不可恢复）')) { state.plots = []; state.elevations = []; persistAndRender(); }
@@ -4111,6 +4157,50 @@
   function mountainParkBtnSync() {
     var btn = $('mtnParkBtn');
     if (btn) btn.style.display = activeMountainPlotId ? 'none' : '';
+  }
+  /* [v1215] DEM/RTK 采样：4 近邻 IDW。离点云过远（>50m，节点在数据范围外）不采。 */
+  function mountainSampleZ(pts, x, y) {
+    var best = [];
+    for (var i = 0; i < pts.length; i++) {
+      var dx = pts[i].x - x, dy = pts[i].y - y, d2 = dx * dx + dy * dy;
+      if (d2 < 1e-9) return { ok: true, z: pts[i].z };
+      if (best.length < 4) { best.push({ d2: d2, z: pts[i].z }); best.sort(function (a, b) { return a.d2 - b.d2; }); }
+      else if (d2 < best[3].d2) { best[3] = { d2: d2, z: pts[i].z }; best.sort(function (a, b) { return a.d2 - b.d2; }); }
+    }
+    if (!best.length || Math.sqrt(best[0].d2) > 50) return { ok: false, error: 'out-of-range' };
+    var w = 0, z = 0;
+    best.forEach(function (b) { var wi = 1 / b.d2; w += wi; z += wi * b.z; });
+    return { ok: true, z: z / w };
+  }
+  /* [v1215] 一键 DEM 填高程：只填「缺高程/待复核」的节点；已有实测值不覆盖（dem-sample 来源） */
+  function mountainDemSampleFill() {
+    if (!state.mountain) { mountainStatus('草稿未初始化'); return; }
+    var pts = usableElevPoints();
+    if (!pts.length) { mountainStatus('没有可用高程数据：先导入 RTK XYZ，或在左侧「无人机影像」导入 GeoTIFF DTM'); return; }
+    var targets = [], skipped = 0;
+    var nodes = state.mountain.network && Array.isArray(state.mountain.network.nodes) ? state.mountain.network.nodes : [];
+    nodes.forEach(function (n) {
+      if (!n || !n.point) return;
+      if (typeof n.elevationM === 'number' && isFinite(n.elevationM) && !n.elevationNeedsReview) { skipped++; return; }
+      targets.push(n);
+    });
+    if (!targets.length) { mountainStatus(skipped ? '所有节点都已有实测高程，未改动' : '管网还没有节点，先画管路再填高程'); return; }
+    var samples = targets.map(function (n) { var s = mountainSampleZ(pts, n.point.x, n.point.y); return s.ok ? { id: n.id, z: Math.round(s.z * 100) / 100 } : null; })
+      .filter(Boolean);
+    if (!samples.length) { mountainStatus('节点都落在高程数据覆盖范围之外（>50m），未改动'); return; }
+    var applied = mountainSaveMutation('DEM 填高程', function (m) {
+      samples.forEach(function (s) {
+        for (var i = 0; i < m.network.nodes.length; i++) {
+          if (m.network.nodes[i].id === s.id) {
+            m.network.nodes[i] = Object.assign({}, m.network.nodes[i],
+              { elevationM: s.z, elevationSource: 'dem-sample', elevationNeedsReview: false, elevationInterpolation: null });
+          }
+        }
+      });
+    });
+    if (applied) {
+      mountainStatus('已按高程数据填充 ' + samples.length + ' 个节点高程' + (skipped ? ' · 跳过 ' + skipped + ' 个已有实测值' : '') + ' · 来源 dem-sample，正式校核前建议实测复核');
+    }
   }
   function mountainGenParkId() {
     try {

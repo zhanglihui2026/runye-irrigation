@@ -54,6 +54,7 @@
 /* [v1109-focus-core-cleanup] 2026-12-02 用户逐项确认：取消「参数标定」「喷灌成果」两个非核心入口，从 plugins.json 移除 calib 与 sprinkler（与未发布的参数标定改动合并为本版一次发布）；源码保留，加回清单即可恢复。 */
 /* [v1110-more-always-expanded] 2026-12-02 用户指令：顶部「更多」不再折叠 —— 去掉「更多 ▾」触发钮与全部收起逻辑（buildMore 不再设 hidden、closeAll/placeLast 退役为空壳），.fn-more-panel 改为 position:static 横排常驻，过滤系统/系统图/等高线解析/滴灌带查询 4 项直接铺在顶栏。★ 保留 .fn-more / .fn-more-panel 类名与 getMorePanel 接口：ai-plan/hydraulics 以 .fn-more 为 before 锚点、filter-system/sys-view/contour-dxf 以 .fn-more-panel 为 container，删了会丢入口或双份；源码保留，日后加回触发钮即可恢复折叠。 */
 /* [v1111-toolbar-icons] 2026-12-03 用户截图反馈「怎么连个图标都没有」：定位到分区与管路顶部工具栏「📋 改径结果」(#tlCalRecallBtn) —— 未登记 RyIcons.BY_ID/BY_LABEL，仅被 inline-18 旧字形兜底设为 ↔/🔧，而 v815 起 CSS 已删除 content:attr(data-ry-icon) 字形通道、按钮 font-size:0 ⇒ 只剩空白方块。修复：mod/ry-icons.js 新增 clipboard 线性 SVG（24×24 网格 / currentColor，与 sheet 施工图图标区分）+ BY_ID tlCalRecallBtn:'clipboard'；index.html 按钮去 emoji、补 aria-label。新增 tests/v1111_toolbar_icons.test.cjs 3 条回归锁；本地/线上 DOM 探针确认 20 个可见按钮全部有 SVG、无 pageerror。 */
+/* VERSION 沿革：v1215-mtn-dem（任务 #36 DEM 高程提取落地（GeoTIFF 路径）：新建 terrain/mountain-geotiff.js 零依赖 GeoTIFF 解码器——经典 TIFF 头/IFD 解析、未压缩/Deflate（DecompressionStream，浏览器与 Node 18+ 通用）压缩、8/16/32/64 位 uint/int/float、条带与瓦片布局、ModelPixelScale+ModelTiepoint / ModelTransformation 地理定位（GDAL 北向口径：行号向下 y 递减）、像素中心格点双线性采样、nodata 不跨值插值（退最近有效）、经纬度 GeoKey 标记；不支持的格式（LZW/JPEG/BigTIFF/预测器/超大栅格）一律明确报错并给导出建议；importRaster 真解析像素 → 格网抽稀 ≤3000 点入点集（复用 rtk_xyz 消费链路：高程着色/等高线/坡度面积全生效），经纬度 DEM 拒绝登记、DSM 仍仅预览、DEM 与地块范围不重叠明确警告；新增「DEM 填高程」按钮（mtnDemSampleBtn）：RTK+DEM 统一聚合 usableElevPoints → 4 近邻 IDW 采样 → 只填缺失/待复核节点（elevationSource 'dem-sample'），已有实测值不覆盖；usableElevPoints 替换两处 rtk_xyz-only 聚合；新增 tests/v1215_mtn_dem 5 条（合成 TIFF 构造器覆盖位深/压缩/布局/边界报错））→
 /* VERSION 沿革：v1214-mtn-parks（任务 #35 多园区支持落地（独立模式）：terrain-core 新增园区存储 API——listMountainDrafts（枚举 mountain:* 键回摘要 {parkId,parkName,projectId,revision,zoneCount,boundPlotId,updatedAt} 按 updatedAt 倒序）/ getActiveParkId / setActiveParkId（独立键 :activePark，未设回退遗留 'unbound' 兼容）/ renameMountainDraftPark（写 parkName+parkUpdatedAt 不抬修订）/ removeMountainDraftPark（'unbound' 受保护）；saveMountainDraft 落盘统一补 parkUpdatedAt；terrain-ui：init 与 loadMountainPlan 独立分支改按活动园区加载（mountainActiveParkIdSafe 对 stub 缺 API 回退 null）、独立保存路径不再硬编码 null、mountainSwitchPark/CreatePark/DuplicatePark 复用 loadMountainPlan 整状态重置、mountainParkDialog 弹窗（列表/切换/改名/新建空白/复制当前/删除，列表过滤 boundPlotId 地块草稿、unbound 无删除钮）；index.html 层级条加「🏞 园区」按钮（plot 绑定模式由 terrain-ui 隐藏，地块库路径零影响）；terrain.css 补 mp-* 弹窗样式；新增 tests/v1214_mtn_parks 5 条）→
 /* VERSION 沿革：v1213-mtn-settings（任务 #34 山地页设置入口落地：层级条右侧「⚙️ 设置」按钮 + terrain/mountain-settings.js 精简版弹窗——管材单价 19 档覆盖层（键集显式含 220，hc-core PE_OD_SERIES 是水力 18 档不能直接用）+ 角色单价（总管/主管/支管）+ 造价假设（电价/年运行小时/折旧年限），读写 core/economic-settings-store.js 共享存储与主页设置弹窗即时互通，不复制 TL_PIPE_PRICE_DEF 字面量（单一来源仍是 mod/material-table.js），未填键不预填 0；store 进 sw CORE 预缓存；新增 tests/v1213_mtn_settings 4 条（vm realm 原型坑：跨 realm 对象须拷回宿主再 deepStrictEqual））→
 /* VERSION 沿革：v1212-terrain-params-panel（用户实测反馈三连修：①「末端流量有了但不能水力计算」——根因是 outlets 模式点第②步被强制跳第③步（gotoStep 1248 行），且保存/计算的反馈写在别的步骤面板里看不见；②「灌溉参数面板没有内容」——同根因；③「左栏下滚时四步标题栏要固定」。重构：第②步定名「灌溉参数」并整合流量来源选择 + 末端压头/未测高差 + 分栏（按分区灌溉参数⇄灌溉参数卡 / 按支管末端流量⇄支管末端流量卡，mtnEstimateCard data-mtn-step 3→2），切来源不再跳步；第④步只留「水力计算（管径、水损、流量和扬程）」按钮 + 结果区；「保存支管流量并计算」算完自动跳第④步看结果；#mtnStepNav position:sticky 顶部固定；层级条「④泵选型」旧文案改「④计算结果」；指南第⑤步流程同步；v1211/v1156 断言同步）→
@@ -1774,7 +1775,7 @@
 /* [v1123-float-title] 2026-12-05 用户要求「改径重算 重排状态两个面板的标题文字跟灌溉参数面板的文字样式 大小统一」：#tlCalRecallPanel「改径结果」与 #ppStatusPanel「重排状态」的标题由 12.5px/#92400e/加粗 统一为 12px/#334155/不加粗（与 .ry-float-title「灌溉参数」标题同规格）。新增 tests/v1123_float_title.test.cjs（持版本串）；v1120/v1121 断言同步移交。 */
 /* [v1124-component-valve] 2026-12-05 用户要求「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种各样的组件，注意这个组件要进入清单统计」。实现：①组件注册表 RY_COMPONENTS（mod/inline-09.js，与 RY_VALVE 单一来源同处）——阀门组件 4 种样式（electric 电动阀=现状红⊗默认/ball 球阀/gate 闸阀/butterfly 蝶阀），ryValveCanvas/ryValveSVG 按 RY_COMPONENT_STYLE 分发，二级画布/三级简图/地图三处自动跟随；②样式选择全局持久化（localStorage runye_component_style，不进地块数据），工具栏新按钮 #ryComponentBtn（components 积木图标）→ ryComponentPanel 面板（改径结果同款外壳，样式预览点选）；③材料清单「分区电动阀」行名改为「分区+当前样式名」（autoFitRows zoneValve），数量/口径不变。新增 tests/v1124_component_valve.test.cjs（持版本串）。 */
 /* [v1147-mountain-integration] 山地规划接入后的工具栏皮肤对齐：侧栏按分区与管路特性面板，制图区按在线地图文字工具栏。同步刷新独立页、导航与接收链缓存。 */
-const VERSION = 'v1214-mtn-parks';
+const VERSION = 'v1215-mtn-dem';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -1991,6 +1992,7 @@ const CORE = [
   "terrain/terrain-ui.js",
   "terrain/terrain.css",
   "terrain/mountain-settings.js",
+  "terrain/mountain-geotiff.js",
   "core/mountain-plan-assembly.js",
   "core/mountain-plan-contract.js",
   "tl-workspace/tl-auto-edits.js",

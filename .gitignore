@@ -229,3 +229,4 @@ npm-debug.log*
 # v1213 山地页设置入口（精简版，与主页经济设置 store 互通）
 !tests/v1213_mtn_settings.test.cjs
 !tests/v1214_mtn_parks.test.cjs
+!tests/v1215_mtn_dem.test.cjs

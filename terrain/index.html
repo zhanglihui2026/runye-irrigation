@@ -327,6 +327,7 @@
       <button class="t-btn ghost" id="mtnInletMode" type="button" title="连接分区支管：点分区把它接到最近的支管口">连接分区支管</button>
       <button class="t-btn ghost" id="mtnSourceMode" type="button" title="标记水源：在图上点出水源位置">标记水源</button>
       <button class="t-btn ghost" id="mtnElevationMode" type="button" title="填写水源、阀门及中途管路节点的实测高程；中途高点须先设节点再登记">填写节点高程</button>
+      <button class="t-btn ghost" id="mtnDemSampleBtn" type="button" title="按已导入的 RTK / GeoTIFF DEM 高程数据自动填充缺失的节点高程；已有实测值不覆盖">DEM 填高程</button>
       <!-- [v1191 C 管段端点拖拽] 拖动管网节点调整端点：拖到既有节点并入 / 拖到管段中段 T 接拆分 -->
       <button class="t-btn ghost" id="mtnPipeEditMode" type="button" title="拖拽管段端点：拖动管路节点调整走向；拖到既有节点并入，拖到管段中段 T 接拆分">拖拽管段端点</button>
       <!-- [v1192 G 管件库自动局部损失] 点管段挂管件清单（弯头/三通/变径 ζ 值），校核时自动算 Σζ·v²/2g -->
@@ -440,9 +441,10 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=14e2f9cf"></script>
+<script src="terrain-ui.js?v=476d9735"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
+<script src="mountain-geotiff.js"></script>
 <script src="mountain-settings.js"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
