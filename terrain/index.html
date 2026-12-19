@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=adab3035">
+<link rel="stylesheet" href="terrain.css?v=1f7392fc">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -110,7 +110,9 @@
 <main class="t-body">
 
   <aside class="t-side">
-    <div class="t-btnrow" aria-label="第⑤步 山地">
+    <!-- [v1223] 标题行加 t-headrow：舒展排版——自带内边距脱开左缘（.t-side 自身 padding:0），
+         园区/设置钉右侧，按钮样式对齐分区与布管左栏顶部设置钮 .ry-cad-set-btn（白底+描边）。 -->
+    <div class="t-btnrow t-headrow" aria-label="第⑤步 山地">
       <strong>山地规划</strong>
       <button class="t-btn ghost" type="button" id="mtnParkBtn" title="园区管理">园区</button>
       <button class="t-btn ghost" type="button" id="mtnSettingsBtn" title="管材单价与造价设置">设置</button>

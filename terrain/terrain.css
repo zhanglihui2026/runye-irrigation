@@ -257,6 +257,25 @@ body.t-page .t-side .t-btnrow .t-btn,
 /* 左栏卡片标题(small)与分组条已经是 11/10px：按钮不许比它们更醒目 */
 body.t-page .t-side .t-btnrow .t-btn:disabled,
 #terrainSection .t-side .t-btnrow .t-btn:disabled{ opacity: .45; }
+
+/* [v1223] 山地规划标题行（.t-headrow）：用户实测「山地规划几个字距离左侧太近，要脱开一定空间；
+   园区/设置要放在右侧；两个按钮样式跟分区与布管左栏顶部的设置按钮（.ry-cad-set-btn）一样」。
+   .t-side 自身 padding:0（v1174），标题行自带 9px/10px 内边距脱开左缘；园区钮 margin-left:auto
+   吸走剩余空白把两钮钉到右侧；按钮改白底+1px #c9d8d0 描边+#33604f 字色（= .ry-cad-set-btn 口径）。
+   特异性 (0,4,2)/(0,5,1) 压过 v1162 的 body.t-page .t-side .t-btn（(0,3,2)），不新增 important 用量。 */
+body.t-page .t-side .t-headrow,
+#terrainSection .t-side .t-headrow{
+  display:flex;align-items:center;gap:8px;margin:0;padding:9px 10px;border-bottom:1px solid #e3e9e5;
+}
+body.t-page .t-side .t-headrow strong{font-size:12px;color:#1e4630;letter-spacing:.5px}
+body.t-page .t-side .t-headrow .t-btn,
+#terrainSection .t-side .t-headrow .t-btn{
+  margin-left:auto;background:#fff;border:1px solid #c9d8d0;color:#33604f;font-weight:500;
+  padding:2px 8px;min-height:0;line-height:1.5;
+}
+body.t-page .t-side .t-headrow .t-btn:hover,
+#terrainSection .t-side .t-headrow .t-btn:hover{border-color:#173e32;color:#14532d;background:#fff}
+body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
 /* [v308 2026-10-08 用户要求] 山地喷灌设计按钮行：估算/恢复默认/轮灌演示三钮一行对齐
    （窄栏 272px 时 wrap 下三钮内容总宽 ~241px 超 cardbody 可用 ~228px，轮灌演示被挤到第二行；
    实测最宽钮「▶ 轮灌演示」文本 93px，故不做三等分——改为 nowrap + 缩 gap/padding 压总需求
