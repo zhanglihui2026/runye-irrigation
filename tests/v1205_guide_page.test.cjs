@@ -15,7 +15,7 @@ test('guide page exists with full five-step content', () => {
   const g = read('操作指南.html');
   ['第①步', '第②步', '第③步', '第④步', '第⑤步'].forEach(s =>
     assert.ok(g.includes(s), '指南页应有 ' + s));
-  assert.ok(g.includes('顶栏菜单里<b>没有「③ 管线编辑」按钮</b>'), '③ 不在顶栏的说明');
+  assert.ok(g.includes('<h3>顶栏为什么没有「管线编辑」？</h3>'), 'FAQ：管线编辑不在导航栏的说明');
   assert.ok(g.includes('自动跳到第③步'), '② 生成后自动进入③');
   assert.ok(g.includes('生成施工图'), '③ 定稿动作');
   assert.ok(g.includes('href="index.html"'), '指回主工具入口');
@@ -43,7 +43,7 @@ test('nav registers guide entry, free and new-window', () => {
 test('sw CORE includes guide page and version bumped', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('"操作指南.html"'), 'CORE 收编指南页（离线可用）');
-  assert.ok(/const VERSION = 'v1209-outlet-labels';/.test(sw), 'VERSION 抬号');
+  assert.ok(/const VERSION = 'v1210-nav-plain';/.test(sw), 'VERSION 抬号');
 });
 
 test('version-hash contract covers the new page', () => {
@@ -53,6 +53,6 @@ test('version-hash contract covers the new page', () => {
 
 test('step bars explain the step-3 handoff', () => {
   const h = read('index.html');
-  assert.ok(h.includes('管线生成后自动进入第③步「管线编辑」（顶栏无③按钮，由②自动带入）'), '② 条断链文案');
-  assert.ok(h.includes('由第②步管线生成后自动进入（顶栏无③按钮）'), '③ 条来源文案');
+  assert.ok(h.includes('管线生成后自动进入第③步「管线编辑」（导航栏无此入口，由②自动带入）'), '② 条断链文案');
+  assert.ok(h.includes('由第②步管线生成后自动进入（导航栏无此入口）'), '③ 条来源文案');
 });

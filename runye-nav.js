@@ -66,11 +66,16 @@
        label 加序号 + 术语统一（旧名保留在 title/注释里），hash/id/feat 全部不动
        （v1105 起 data-ry-nav-id 锚点不受影响）；每个 section 顶部配套层级条
        （index.html .ry-step-bar / terrain 顶部条），写清「第几步 → 结果进入哪步」。 */
-    { id: 'online-map',     label: '① 在线地图',   hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
+
+    /* [v1210-nav-plain 2026-12-19 用户拍板] 导航栏取消步骤序号文字（①②③④⑤）：
+       「你看哪个设计软件是这么表达的」——专业软件导航不标步骤，步骤指引收敛到
+       使用指南页 + 页内层级条。只改显示名，hash/id/feat/pre 全部不动；v1203 的
+       序号体系保留在层级条与指南页里。 */
+    { id: 'online-map',     label: '在线地图',   hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
     /* [v250] 「二级管路」改名「地块分区」、「三级管路编辑」改名「③ 管线编辑」（hash/id 不变，仅显示名变）
        [v1203] 再改名「② 分区与布管」：与层级条/全站文案同步（旧名「② 分区与布管」保留在此注释） */
-    { id: 'zone-split',     label: '② 分区与布管', hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1, oldLabel: '分区与管路' },
-    { id: 'pipe-layout',    label: '③ 管线编辑',   hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1, oldLabel: '管路规划' },
+    { id: 'zone-split',     label: '分区与布管', hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1, oldLabel: '分区与管路' },
+    { id: 'pipe-layout',    label: '管线编辑',   hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1, oldLabel: '管路规划' },
     /* [v949 2026-11-04 用户指令]「④ 多地块」移到「② 分区与布管」之后、「智能规划」之前。
        实现方式：加 pre:1 进 pre 组。
        ★ 渲染顺序规则（本文件下面的 ITEMS.forEach）：带 pre 的项 insertBefore(marker)
@@ -82,11 +87,11 @@
          在线地图「回传地形」走 RyTerrainBridgeStore 桥后自动跳独立页。 */
     /* [v391 2026-10-12 用户指令] 多地块规划 恢复上线（v386 剥离时业务全保留，此处按原条目加回）
        [v1203] 改名「④ 多地块」（旧名「④ 多地块」保留在 oldLabel） */
-    { id: 'multi-plot',     label: '④ 多地块',     hash: 'grPipeSection',            pre: 1, feat: 'pro-others', oldLabel: '多地块规划', title: '多地块规划：成组地块，展示各块二级主管/支管 + 手动画组级总管（第④步）' },
+    { id: 'multi-plot',     label: '多地块',     hash: 'grPipeSection',            pre: 1, feat: 'pro-others', oldLabel: '多地块规划', title: '多地块规划：成组地块，展示各块二级主管/支管 + 手动画组级总管（第④步）' },
     /* [v1205-G04 2026-12-19 用户确认任务书] ⑤ 山地 移到 ④ 多地块 之后：原数组顺序
        mountain-plan 排在 multi-plot 前，顶栏实际显示 ①②③⑤④，序号与顺序不一致
        （新手第一步就卡）。只做位移：label/id/hash/href/feat/pre 全部不动。 */
-    { id: 'mountain-plan',   label: '⑤ 山地',      href: 'terrain/index.html',       pre: 1, feat: '', title: '山地规划：独立打开山地园区、分区和管路绘制工作区（第⑤步）' },
+    { id: 'mountain-plan',   label: '山地',      href: 'terrain/index.html',       pre: 1, feat: '', title: '山地规划：独立打开山地园区、分区和管路绘制工作区（第⑤步）' },
     /* [v311 2026-10-08 用户要求] 水力校核顶级导航项：主页面功能区自动读 runye_network_layout，
        展示树状拓扑、全链路水损、滴灌带多孔出流、水泵选型和 EPANET WASM 对照。 */
     { id: 'hydraulic-check-legacy', label: '水力校核', hash: 'hydraulicsSection', feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },

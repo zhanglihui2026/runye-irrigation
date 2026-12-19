@@ -271,7 +271,7 @@
     <ol style="margin:0 0 14px;padding-left:22px;font-size:13.5px">
       <li><b>① 在线地图</b>：卫星图上画地块、量亩、存地块库 → 回传。</li>
       <li><b>② 分区与布管</b>：划分区，自动生成支管、滴灌带、阀门。</li>
-      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（顶栏没有③按钮）；用「手绘主管」画主管、插节点配件，点「生成施工图」传给在线地图。</li>
+      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（导航栏无此入口）；用「手绘主管」画主管、插节点配件，点「生成施工图」传给在线地图。</li>
       <li><b>回① 画总管</b>：在在线地图用「绘制」画手绘总管；水路闭环后点「分组组合 · 轮灌演示」看各分区流量与扬程。</li>
       <li><b>④ 多地块</b>：成组汇总，统一布组级总管。</li>
       <li><b>⑤ 山地</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
@@ -405,7 +405,7 @@
   <script src="runye-announce.js?v=d5e5058a"></script>
   <!-- 顶部导航动作按钮（系统图，runye-nav.js act 项）：动作映射须先于 runye-nav.js 注册 -->
   <script src="mod/inline-05.js?v=72787182"></script>
-  <script src="runye-nav.js?v=3eca3030"></script>
+  <script src="runye-nav.js?v=168644c0"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=a130d13c"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
@@ -898,7 +898,7 @@
     <span class="ry-step-tag">第②步</span>
     <strong>分区与布管</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">接收第①步「在线地图」回传的地块，划分区、自动生成支管/滴灌带/阀门 → 管线生成后自动进入第③步「管线编辑」（顶栏无③按钮，由②自动带入）</span>
+    <span class="ry-step-flow">接收第①步「在线地图」回传的地块，划分区、自动生成支管/滴灌带/阀门 → 管线生成后自动进入第③步「管线编辑」（导航栏无此入口，由②自动带入）</span>
   </div>
   <!-- 标题栏「04 二级管路规划与施工简图 · 未测量」已按要求取消（原 .pp-title 整条删除）。
        如需恢复：从 git 历史取回该 .pp-title 整块即可（含 span.badge 04 与 span#planAreaTag）。
@@ -1404,7 +1404,7 @@
     <span class="ry-step-tag">第③步</span>
     <strong>管线编辑</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">由第②步管线生成后自动进入（顶栏无③按钮）：工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图；回在线地图画手绘总管，水路闭环后「轮灌演示」看各分区流量与扬程</span>
+    <span class="ry-step-flow">由第②步管线生成后自动进入（导航栏无此入口）：工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图；回在线地图画手绘总管，水路闭环后「轮灌演示」看各分区流量与扬程</span>
   </div>
   <!-- [v194] 按块进入三级页时的返回条：只在「从成组管路页进来」时显示。
        ★ 必须有这条：三级页按单地块口径算，用户在这一页改的是**某一块**，

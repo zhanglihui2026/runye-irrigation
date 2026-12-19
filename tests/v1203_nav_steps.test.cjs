@@ -26,12 +26,13 @@ function labelsOf(src) {
 }
 const allLabels = labelsOf(itemsSrc);
 
-test('① 导航 5 个工作流入口带序号（label 改名，hash/id 不动）', () => {
-  assert.ok(allLabels.includes('① 在线地图'), '① 在线地图');
-  assert.ok(allLabels.includes('② 分区与布管'), '② 分区与布管');
-  assert.ok(allLabels.includes('③ 管线编辑'), '③ 管线编辑');
-  assert.ok(allLabels.includes('④ 多地块'), '④ 多地块');
-  assert.ok(allLabels.includes('⑤ 山地'), '⑤ 山地');
+test('① 导航 5 个工作流入口（[v1210] 用户拍板取消序号文字：label 无序号，hash/id 不动）', () => {
+  assert.ok(allLabels.includes('在线地图'), '在线地图');
+  assert.ok(allLabels.includes('分区与布管'), '分区与布管');
+  assert.ok(allLabels.includes('管线编辑'), '管线编辑');
+  assert.ok(!allLabels.includes('① 在线地图') && !allLabels.includes('④ 多地块'), '导航 label 不得带步骤序号（v1210 用户拍板）');
+  assert.ok(allLabels.includes('多地块'), '多地块');
+  assert.ok(allLabels.includes('山地'), '山地');
   /* hash/id 锚点不动（v1105 data-ry-nav-id 契约） */
   for (const h of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection', 'grPipeSection']) {
     assert.ok(itemsSrc.includes(h), 'hash 锚点保留：' + h);
@@ -39,10 +40,10 @@ test('① 导航 5 个工作流入口带序号（label 改名，hash/id 不动�
   assert.ok(/id:\s*'mountain-plan'.*href:\s*'terrain\/index\.html'/.test(itemsSrc), '山地 href 不变');
 });
 
-test('② 序号映射旧名：oldLabel 字段保留旧显示名（溯源用）', () => {
-  assert.ok(/label:\s*'② 分区与布管'[^]*?oldLabel:\s*'分区与管路'/.test(itemsSrc), 'zone-split oldLabel');
-  assert.ok(/label:\s*'③ 管线编辑'[^]*?oldLabel:\s*'管路规划'/.test(itemsSrc), 'pipe-layout oldLabel');
-  assert.ok(/label:\s*'④ 多地块'[^]*?oldLabel:\s*'多地块规划'/.test(itemsSrc), 'multi-plot oldLabel');
+test('② oldLabel 字段保留旧显示名（溯源用；[v1210] label 已去序号，正则同步）', () => {
+  assert.ok(/label:\s*'分区与布管'[^]*?oldLabel:\s*'分区与管路'/.test(itemsSrc), 'zone-split oldLabel');
+  assert.ok(/label:\s*'管线编辑'[^]*?oldLabel:\s*'管路规划'/.test(itemsSrc), 'pipe-layout oldLabel');
+  assert.ok(/label:\s*'多地块'[^]*?oldLabel:\s*'多地块规划'/.test(itemsSrc), 'multi-plot oldLabel');
 });
 
 test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
@@ -56,8 +57,8 @@ test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
   }
   /* 层级条文案写清「结果进入哪一步」 */
   assert.ok(/第②步「分区与布管」|进入第③步「管线编辑」/.test(html), '① 条写去向');
-  assert.ok(html.includes('管线生成后自动进入第③步「管线编辑」'), '② 条写去向（含自动进入与顶栏无③说明）');
-  assert.ok(html.includes('工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图') && html.includes('自动进入（顶栏无③按钮）'), '③ 条写来源、主管绘制与闭环演示');
+  assert.ok(html.includes('管线生成后自动进入第③步「管线编辑」'), '② 条写去向（含自动进入与导航栏无此入口说明）');
+  assert.ok(html.includes('工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图') && html.includes('自动进入（导航栏无此入口）'), '③ 条写来源、主管绘制与闭环演示');
 });
 
 test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
