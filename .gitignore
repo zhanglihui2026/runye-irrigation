@@ -233,3 +233,4 @@ npm-debug.log*
 !tests/defer_scripts.test.cjs
 !tests/mountain_exclusion_area.test.cjs
 !docs/first-paint.json
+!tests/v1220_mtn_side_font.test.cjs

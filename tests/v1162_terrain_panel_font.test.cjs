@@ -41,12 +41,12 @@ test('① 左栏按钮统一 11px，且必须带 !important（否则被全局 13
 
 test('② 正文基准仍是 11px：按钮不得高于同栏文字', () => {
   /* 左栏正文的三处字号来源（改任何一处都会让「同号」不成立）。
-     [v1216 死 CSS 清理] 原 #mtnDesignCard .t-sprow 两条证据选择器随 v1211 山地简化退役，
-     改锁 v1174-font-unify 的现行活规则（body.t-page .t-side .t-sprow），语义不变。 */
-  assert.match(ruleBody('body.t-page .t-side .t-sprow label'),
+     [v1220-mtn-side-font] 字号口径已收敛进基础规则（v1174 覆盖层删除），
+     改锁基础规则本体（.t-sprow label 现在 11px 无需覆盖层）。 */
+  assert.match(ruleBody('.t-sprow label'),
     /font-size:\s*11px/, '参数行标签是 11px（按钮对齐它）');
-  assert.match(ruleBody('body.t-page .t-side .t-sprow'),
-    /font-size:\s*11px/, '参数行是 11px');
+  assert.match(ruleBody('.t-sprow input, .t-sprow select'),
+    /font-size:\s*11px\s*!important/, '参数行输入框 11px!important（顶住全局 13px）');
   assert.match(ruleBody('.t-side .t-spgroup'),
     /font-size:\s*11px/, '分组小标题是 11px');
   assert.match(ruleBody('#mtnFlowSummary'), /font-size:\s*11px/, '结果区是 11px');

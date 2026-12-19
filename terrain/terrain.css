@@ -73,9 +73,9 @@ details.t-fold > .t-cardbody { padding: 10px 12px; }
 }
 .t-spgroup:first-child { margin-top: 0; }
 .t-sprow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.t-sprow label { flex: 0 0 auto; width: 108px; font-size: 12px; color: var(--u-ink-2); }
+.t-sprow label { flex: 0 0 auto; width: 108px; font-size: 11px; color: var(--u-ink-2); }
 .t-sprow input, .t-sprow select {
-  flex: 1 1 auto; min-width: 0; font-family: inherit; font-size: 12.5px !important;
+  flex: 1 1 auto; min-width: 0; font-family: inherit; font-size: 11px !important;
   padding: 4px 6px; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs);
   background: var(--u-panel); color: var(--u-ink);
 }
@@ -84,13 +84,13 @@ details.t-fold > .t-cardbody { padding: 10px 12px; }
 .t-spresult {
   margin-top: 8px; padding: 8px 10px; border: 1px solid var(--u-accent-line);
   background: var(--u-accent-bg); border-radius: var(--radius-xs);
-  font-size: 12px; line-height: 1.9; color: var(--u-ink);
+  font-size: 11px; line-height: 1.9; color: var(--u-ink);
 }
 .t-spresult b { color: var(--g-800); }
 .t-spwarn {
   margin-top: 6px; padding: 7px 10px; border: 1px solid var(--u-warn-line);
   background: var(--u-warn-bg); border-radius: var(--radius-xs);
-  font-size: 11.5px; line-height: 1.8; color: var(--u-warn);
+  font-size: 11px; line-height: 1.8; color: var(--u-warn);
 }
 .t-spwarn:empty { display: none; }
 
@@ -227,7 +227,7 @@ body.t-page.t-col-resizing .t-stage,
 .t-btn {
   border: 1px solid var(--g-600); background: var(--g-600); color: #fff;
   padding: 7px 12px; border-radius: var(--radius-xs); cursor: pointer;
-  font-size: 13px; transition: var(--transition);
+  font-size: 11px; transition: var(--transition);
 }
 .t-btn:hover { background: var(--g-700); border-color: var(--g-700); }
 .t-btn.ghost { background: var(--u-panel); color: var(--g-700); }
@@ -267,7 +267,7 @@ body.t-page .t-side .t-btnrow .t-btn:disabled,
 /* 地块清单 */
 .t-plot {
   display: flex; align-items: center; gap: 6px; padding: 6px 7px;
-  border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); margin-bottom: 6px; font-size: 12.5px;
+  border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); margin-bottom: 6px; font-size: 11px;
   background: var(--u-panel);
 }
 .t-plot b { flex-shrink: 0; }
@@ -278,12 +278,12 @@ body.t-page .t-side .t-btnrow .t-btn:disabled,
   border: none; background: transparent; color: var(--u-err); cursor: pointer;
   font-size: 14px; padding: 2px 6px;
 }
-.t-empty { color: var(--u-ink-3); font-size: 12px; padding: 12px 4px; }
+.t-empty { color: var(--u-ink-3); font-size: 11px; padding: 12px 4px; }
 #canvasEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:2;color:var(--u-ink-3)}
 
 /* 面积卡片 */
 .t-unit { display: inline-flex; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); overflow: hidden; margin-bottom: 8px; }
-.t-unit button { border: none; background: var(--u-panel); padding: 4px 12px; cursor: pointer; font-size: 12px !important; color: var(--u-ink-2); }
+.t-unit button { border: none; background: var(--u-panel); padding: 4px 12px; cursor: pointer; font-size: 11px !important; color: var(--u-ink-2); }
 .t-unit button.on { background: var(--g-600); color: #fff; }
 .t-arearow {
   display: flex; align-items: baseline; gap: 8px;
@@ -300,17 +300,17 @@ body.t-page .t-side .t-btnrow .t-btn:disabled,
 .t-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .t-tabs button {
   border: 1px solid var(--u-line-2); background: var(--u-bg-2); border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-  padding: 6px 10px; cursor: pointer; font-size: 12px !important; color: var(--u-ink-2);
+  padding: 6px 10px; cursor: pointer; font-size: 11px !important; color: var(--u-ink-2);
 }
 .t-tabs button.on { background: var(--g-600); border-color: var(--g-600); color: #fff; }
 .t-elev {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); padding: 6px 8px; margin-bottom: 6px; font-size: 12px;
+  border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); padding: 6px 8px; margin-bottom: 6px; font-size: 11px;
 }
 .t-elev span { color: var(--u-ink-3); }
 .t-elev-dsm { border-color: var(--u-warn-line); background: var(--u-warn-bg); }
 .t-dsm-tag { color: var(--u-err); font-style: normal; font-weight: 700; font-size: 11px; }
-.t-cs { font-size: 12px; color: var(--u-ink-3); margin-top: 6px; }
+.t-cs { font-size: 11px; color: var(--u-ink-3); margin-top: 6px; }
 .t-cs b { color: var(--u-nav-active); }
 
 /* 制图区 SVG 元素 */
@@ -505,7 +505,7 @@ body.t-page .t-canvas-wrap{border:0}
 }
 .t-stepnav button{
   min-width:0;min-height:27px;padding:4px 2px;border:0;border-right:1px solid #d9e2dc;
-  background:transparent;color:#52625b;font-size:10.5px!important;line-height:1.25;
+  background:transparent;color:#52625b;font-size:11px!important;line-height:1.25;
   font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .t-stepnav button:last-child{border-right:0}
@@ -567,33 +567,25 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
    现在状态栏与目标按钮（如 #mtnInitSite「当前地块设为园区」）短暂闪光。 */
 #mtnStatus.is-flash{color:#1d7a4f;font-weight:700}
 .t-side .t-btn.is-flash{outline:2px solid #76d2a4;outline-offset:-2px;background:#e6f2ec}
-/* [v1174-font-unify] 2026-12-13 用户实测「地块/分区 灌溉参数 画管路 水力计算这些面板
-   点开之后，文字尺寸大小不一，要统一」。根因：侧栏 v1164 起确立了紧凑口径（正文 11px /
-   卡片头 small 10px），但四个步骤面板里还散着一批旧值——.t-sprow label 12px、
-   input/select 12.5px、.t-spresult 12px、.t-spwarn 11.5px、.t-plot 12.5px、
-   .t-empty/.t-elev/.t-cs/.t-tabs button/.t-unit button 12px；.t-arearow 正文与
-   #mtnZoneParamSummary/#mtnStep3Summary 没有字号规则、继承 body 13px（runye-typography
-   层口径）；嵌套折叠卡
-   （#mtnGlobalDripDefaults / #spBomCard）的 summary 不在 `body.t-page .t-side>details.t-fold>
-   summary` 的直接子选择器里，回落 13px 且外观与顶层卡头不一致。
-   统一口径：侧栏正文一律 11px、小注 10px（.t-zone-param-row label / summary small /
-   #mtnPipeSeries 等 v1164/v1156 既定 10px 保留）；.t-big 17px（面积数字）、.t-del 14px
-   （清单 × 图标字形）属数据强调与图标，不属正文，保持不动。
-   仅作用独立页 body.t-page .t-side；嵌入 #terrainSection 维持 v535 通用口径不动。 */
-body.t-page .t-side .t-sprow{font-size:11px}
-body.t-page .t-side .t-sprow label{font-size:11px}
-body.t-page .t-side .t-sprow input,
-body.t-page .t-side .t-sprow select{font-size:11px!important}
-body.t-page .t-side .t-sprow span{font-size:11px}
-body.t-page .t-side .t-spresult,
-body.t-page .t-side .t-spwarn{font-size:11px}
-body.t-page .t-side .t-plot,
-body.t-page .t-side .t-empty,
-body.t-page .t-side .t-elev,
-body.t-page .t-side .t-cs,
-body.t-page .t-side .t-arearow{font-size:11px}
-body.t-page .t-side .t-tabs button,
-body.t-page .t-side .t-unit button{font-size:11px!important}
+/* [v1220-mtn-side-font] 2026-12-19 用户实测「山地页面左侧面板的文字大小不一，请按照分区
+   与布管页面左侧工具栏的样式修改到位，注意多层覆盖嵌套的取消，一次性改到位」。
+   做法（收敛而非再叠一层）：v1174 的逐类覆盖层整体删除，字号口径直接落进基础规则——
+   .t-sprow label 12→11、.t-sprow input/select 12.5→11!important、.t-spresult 12→11、
+   .t-spwarn 11.5→11、.t-plot 12.5→11、.t-empty/.t-elev/.t-cs 12→11、
+   .t-tabs/.t-unit button 12→11!important、.t-btn 13→11、.t-stepnav button 10.5→11、
+   mp-/ms- 弹窗正文 12→11、mp-info b 12.5→11、.t-mtn-cal-head span 12→11；
+   另加左栏根规则一条兜底——容器此前继承 body 13px（runye-typography 层口径），
+   实测左栏 58 处 13px，是「大小不一」的主源。
+   保留：.t-big 17px（面积数字）、.t-del 14px（清单 × 图标字形）、summary 11px+small 10px、
+   .t-zone-param-row 10/11px、#mtnZoneParamSummary/#mtnStep3Summary 11px（无基础规则，
+   此条是补规则不是覆盖）、嵌套折叠卡 summary 11px!important（直接子选择器盖不到嵌套层）。
+   嵌入 #terrainSection 已随 v974 剥离退役，不再考虑双口径。 */
+body.t-page .t-side{font-size:11px}
+/* 左栏输入控件兜底：runye-typography 的 input{13px!important} 是全局层，
+   不在 .t-sprow/.t-zone-param-row 里的裸 input（对象编辑/扣除区/面积卡等）会被顶回 13px */
+body.t-page .t-side input,
+body.t-page .t-side select,
+body.t-page .t-side textarea{font-size:11px!important}
 /* 状态摘要行（aria-live）此前无规则、继承 body 13px，是四步面板里最大的字号断层 */
 body.t-page .t-side #mtnZoneParamSummary,
 body.t-page .t-side #mtnStep3Summary{font-size:11px;line-height:1.6}
@@ -647,7 +639,7 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-node-handle{fill:#fff;stroke:#1d7a4f;stroke-width:2;cursor:grab;pointer-events:all}
 .t-mountain-node-handle:hover{fill:#e6f2ec;stroke-width:2.6;cursor:grabbing}
 .t-mtn-cal-panel{padding:8px;margin:0 0 8px;border:1px solid #b8c9bf;background:#f8fbf9;color:#233b31}
-.t-mtn-cal-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.t-mtn-cal-head span{flex:1;color:#53675d;font-size:12px}
+.t-mtn-cal-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}.t-mtn-cal-head span{flex:1;color:#53675d;font-size:11px}
 .t-mtn-cal-body{display:flex;gap:12px;align-items:flex-start}.t-mtn-cal-preview{max-width:65%;min-width:240px}.t-mtn-cal-preview img{display:block;max-width:100%;max-height:320px;object-fit:contain;border:1px solid #9aac9f;cursor:crosshair;background:#eef2ef}.t-mtn-cal-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:400px}.t-mtn-cal-controls label{display:flex;gap:5px;align-items:center}.t-mtn-cal-controls input{width:120px}.t-mtn-cal-controls small{flex-basis:100%;color:#64776d}
 .t-mountain-basemap-image{opacity:.82;pointer-events:none}
 .t-stage{position:relative}
@@ -681,7 +673,7 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .ms-panel{background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
 .ms-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f4f7f5;border-bottom:1px solid #cfd8d2;font-size:14px;font-weight:700;color:#1e4630}
 .ms-x{border:0;background:transparent;font-size:14px;cursor:pointer;color:#52625b;padding:2px 6px}
-.ms-body{padding:12px 14px;overflow-y:auto;font-size:12px;color:#275c3b}
+.ms-body{padding:12px 14px;overflow-y:auto;font-size:11px;color:#275c3b}
 .ms-title{font-size:12.5px;font-weight:700;color:#1e4630;margin:10px 0 6px}
 .ms-title small{font-weight:500;color:#52625b;font-size:11px}
 .ms-note{font-size:11px;color:#52625b;line-height:1.5;margin:4px 0}
@@ -700,12 +692,12 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .mp-panel{background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:min(480px,92vw);max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
 .mp-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f4f7f5;border-bottom:1px solid #cfd8d2;font-size:14px;font-weight:700;color:#1e4630}
 .mp-close{border:0;background:transparent;font-size:14px;cursor:pointer;color:#52625b;padding:2px 6px}
-.mp-body{padding:10px 14px;overflow-y:auto;font-size:12px;color:#275c3b}
+.mp-body{padding:10px 14px;overflow-y:auto;font-size:11px;color:#275c3b}
 .mp-list{display:flex;flex-direction:column;gap:6px}
 .mp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #cfd8d2;border-radius:7px;padding:7px 10px;background:#fff}
 .mp-row.on{border-color:#2d604b;background:#eef5f0}
 .mp-info{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mp-info b{font-size:12.5px;color:#1e4630}
+.mp-info b{font-size:11px;color:#1e4630}
 .mp-meta{font-size:11px;color:#52625b}
 .mp-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:#2d604b;color:#fff;font-size:10px;font-weight:600;vertical-align:1px}
 .mp-acts{display:flex;gap:5px;flex:0 0 auto}

@@ -1,13 +1,13 @@
 {
   "note": "H11 !important 预算棘轮基线：*.css + *.html 出现次数（排除 .js 注释、_archive_、feature-archive、pwa/vendor 第三方）。只制止增长，不清理存量。",
   "generatedFrom": "node scripts/css-budget.cjs --write",
-  "total": 1076,
+  "total": 1077,
   "files": {
     "mod/style-01.css": 651,
     "mod/ry-panel.css": 127,
     "mod/online-map.css": 62,
     "runye-ai-plan.css": 41,
-    "terrain/terrain.css": 32,
+    "terrain/terrain.css": 33,
     "runye-typography.css": 29,
     "runye-mobile.css": 26,
     "三级系统图.html": 25,
