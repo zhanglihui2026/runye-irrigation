@@ -405,6 +405,11 @@
   <script src="runye-announce.js?v=d5e5058a"></script>
   <!-- 顶部导航动作按钮（系统图，runye-nav.js act 项）：动作映射须先于 runye-nav.js 注册 -->
   <script src="mod/inline-05.js?v=72787182"></script>
+  <!-- [v1217-l2-lazy-panels] 按需脚本注入器 + 登记表（TASK_首屏按需_20261219.md §S2，
+       收益 237.6KB raw / 77.6KB gz，任务书原列 material-table 经实测排除——见 docs/first-paint.json）。
+       必须在 runye-nav.js 之前：点击拦截要在导航渲染前挂上。回滚软开关：defer-manifest.js ENABLED=false。 -->
+  <script src="core/defer-scripts.js?v=f5bd0a2d"></script>
+  <script src="core/defer-manifest.js?v=c3dd1296"></script>
   <script src="runye-nav.js?v=168644c0"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=a130d13c"></script>
@@ -2380,10 +2385,14 @@
      注意 pipe-path-loss.js 是三级扬程校核（RyPipePathLoss.calculate）依赖，必须照常加载。 -->
 <script src="mod/inline-23.js?v=4784a9bd"></script>
 <script src="hydraulic-calc/pipe-path-loss.js?v=368f2ab1"></script>
-<script src="hydraulic-calc/hydraulic-calc.js"></script>
+<!-- [v1217-l2-lazy-panels] hydraulic-calc.js 与 filter-system.js 改按需注入
+     （core/defer-scripts.js + core/defer-manifest.js，点击拦截 + 区块可见兜底）。
+     material-table.js 必须保持静态：inline-09 首屏 render 微任务调 getMaterialPipeSpecs，
+     且 TL_PIPE_PRICE_DEF 被 verify_settings S7 源码匹配——见 docs/first-paint.json blocked。 -->
 <!-- 过滤系统页（2026-09-18 第七十二轮）：GREEN 单体版管路模型 + 选型计算，
      懒挂载（首次可见时建 DOM），与二级/三级计算双向融合。 -->
-<script src="filter-system/filter-system.js"></script>
+<!-- defer: <script src="hydraulic-calc/hydraulic-calc.js"></script> -->
+<!-- defer: <script src="filter-system/filter-system.js"></script> -->
 <script src="mod/inline-24.js?v=9b5ef5c8"></script>
 <script src="mod/inline-25.js?v=362b0ee3"></script>
 <script src="mod/inline-27.js?v=175f90fa"></script>

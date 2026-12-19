@@ -45,7 +45,9 @@ const PAGES = [
   '数字农业.html',               /* 数字农业页：同上 */
   '操作指南.html',              /* v1205 使用前必读指南页：version_sync 全量扫描会审计到，须同入契约 */
   'core/bootstrap.js',         /* 内部依赖更新后须再计算页面对入口本身的哈希 */
-  'cloud-sync.js'              /* SDK_BUNDLE_FILE 动态加载本地资源 */
+  'cloud-sync.js',             /* SDK_BUNDLE_FILE 动态加载本地资源 */
+  'core/defer-scripts.js',     /* [v1217-l2-lazy-panels] 按需注入器：页面对入口的哈希须纳入契约 */
+  'core/defer-manifest.js'     /* [v1217-l2-lazy-panels] 登记表：内部 *.src='…?v=' 由 REF_RE_DYNAMIC 管理 */
 ];
 /* html 用 src|href 属性；bootstrap.js 用 from '…' / import('…') */
 const REF_RE_HTML = /((?:src|href)=")([^"]+?\.(?:js|css))(\?v=[^"]*)(")/g;

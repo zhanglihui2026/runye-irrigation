@@ -742,10 +742,30 @@ function rypDraggable(rootEl){ /* 实现 */ }
 **新增规则禁止 `!important`。** 确需覆盖既有样式时，用更高特异性的类名链（如
 `.ry-float-card .ry-float-chip`）或 `@layer` 分层，而不是再加一层 `!important`。
 
-- 背景：存量 1,076 处（css 1,001 + html 75，v1202 实测；`style-01.css` 独占 651）
-  是历次"按住优先级"式修复的产物——调一个字号要先试错"哪个 `!important` 赢"。
+- 背景：存量 1,074 处（v1216 死 CSS 清理后实测；首版基线 1,076 = css 1,001 + html 75，
+  v1202 实测；`style-01.css` 独占 651）是历次"按住优先级"式修复的产物——调一个字号
+  要先试错"哪个 `!important` 赢"。
 - 棘轮口径：`scripts/css-budget.cjs` 统计 `*.css` + `*.html` 的出现次数（排除
   `.js` 注释、`_archive_`/`feature-archive` 归档、`pwa/vendor` 第三方），
   基线在 `style-budget.json`；任一文件超出即退 1（只制止增长，不清理存量）。
-- 现阶段（D-4）`npm run check` 里**只告警不阻断**；稳定 3 次提交后单独提交转硬门。
+- **已转硬门（H11-P5，2026-12-19）**：超基线即 `npm run check` 阻断（D-4 条件满足：
+  v1213/v1214/v1215 连续 3 次发布零争议）；突破基线须评审后 `css-budget.cjs --write`
+  抬升并在提交说明注明理由。
 - 存量清理已延后（D04），不在本规范范围内。
+
+## 14. 新模块脚本不许直接写进 index.html（v1217 · 首屏按需 L2）
+
+「画完才用」的面板级模块不得以静态 `<script>` 写进 `index.html`，必须登记进
+`core/defer-manifest.js`（与 `docs/first-paint.json` 同源），走 `core/defer-scripts.js`
+按需注入（点击拦截 + 区块可见兜底，失败 alert 降级）。
+
+- 登记前过三问判定（`docs/first-paint.json` note 原文）：①首屏内联脚本解析期是否引用
+  它的全局？②其他**首屏必需**脚本是否在加载期调用它？③它的 UI 是否首屏可见？
+  任一「是」→ 留在首屏。反面教材：material-table.js 因 ② 被实测否决
+  （inline-09 首屏 render 微任务调 getMaterialPipeSpecs + TL_PIPE_PRICE_DEF 的
+  verify_settings S7 源码契约），任务书曾判其可延后，v1217 实测推翻。
+- ready 探针必须用**模块自身**暴露的全局（RyFilterSystem / RyHydraulicCalc），
+  不许用被依赖方（如 material-formulas.js 定义的 RyMatFormula）——恒真探针会让
+  拦截器放行、模块永不加载。
+- `scripts/first-paint.cjs --check` 双向校验：deferred 不得回流静态标签、blocked
+  不得被摘；现接在 `npm run check` 为软提示，稳定后照 H11-P5 转硬门。

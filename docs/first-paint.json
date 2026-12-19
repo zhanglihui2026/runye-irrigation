@@ -1,0 +1,31 @@
+{
+  "note": "首屏必需脚本 = 渲染壳 + 导航 + 存储 + 计算内核 + 地图基座；其余一律按需。判定口径（三问全『否』才可进 deferred）：①首屏内联脚本解析期是否引用其全局？②其他首屏必需脚本是否在加载期调用它？③其 UI 是否首屏可见？——见 TASK_首屏按需_20261219.md §4",
+  "required": [
+    "core/bootstrap.js",
+    "runye-nav.js",
+    "runye-member-ui.js",
+    "runye-hydraulics-core.js",
+    "mod/inline-09.js",
+    "mod/inline-27.js",
+    "mod/inline-29.js",
+    "mod/plot-editor.js",
+    "mod/online-map.js",
+    "tl-workspace/tl-workspace.js",
+    "mod/map-flow-demo.js",
+    "pwa/vendor/leaflet.js",
+    "mod/material-table.js",
+    "mod/material-formulas.js",
+    "cloud-sync.js"
+  ],
+  "deferred": {
+    "filter-system": { "src": "filter-system/filter-system.js", "raw": 194788, "entry": "data-target=filterSystemSection", "ready": "window.RyFilterSystem" },
+    "hydraulic-calc": { "src": "hydraulic-calc/hydraulic-calc.js", "raw": 48542, "entry": "data-target=hydraulicsSection", "ready": "window.RyHydraulicCalc" }
+  },
+  "blocked": {
+    "material-table": {
+      "src": "mod/material-table.js",
+      "raw": 54815,
+      "reason": "任务书 §1.3 判定『可延后』被 v1217 实测推翻：① mod/inline-09.js:8141 ready.then(render) 首屏微任务在两脚本之间触发首屏 render，其材料段（:837）调本文件 getMaterialPipeSpecs——延后即首屏 render ReferenceError（material-table.js 头部『加载顺序铁律』原文亦如此声明）；② 全局 var TL_PIPE_PRICE_DEF 被 verify_settings.js S7 按 index.html 源码正则匹配（要求恰好出现 1 次），且 var PRICES_DEFAULT = TL_PIPE_PRICE_DEF 等多处内联脚本加载期消费——摘标签 = S7 红 + 内联脚本报错。故保持静态标签，不进 deferred。"
+    }
+  }
+}

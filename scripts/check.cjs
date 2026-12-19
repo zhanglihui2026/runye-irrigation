@@ -147,6 +147,18 @@ try {
   process.exit(1);
 }
 
+/* [v1217 · 2026-12-19] first-paint 首屏脚本账软提示（TASK_首屏按需_20261219.md §S1-3）：
+   deferred 模块不得回流静态标签、blocked 模块（material-table）不得被摘。
+   D-4 节奏：先软提示，三次无争议提交后再转硬门（照 H11-P5 的先例）。 */
+try {
+  const fp = spawnSync('node', [path.join(__dirname, 'first-paint.cjs'), '--check'], { cwd: root, encoding: 'utf8' });
+  const out = (fp.stdout || '').trim() + '\n' + (fp.stderr || '').trim();
+  for (const l of out.split('\n').filter(l => l.includes('[first-paint]'))) console.log('  ' + l.trim());
+  if (fp.status !== 0) {
+    console.log('\n⚠ first-paint 违例（deferred 回流 / blocked 被摘）。本次 check 不阻断；连续稳定后照 H11-P5 转硬门。');
+  }
+} catch (e) { /* first-paint 缺失/异常不阻断 check */ }
+
 /* [H11-P5 · 2026-12-19] !important 预算棘轮转阻断：D-4 条件已满足——v1213/v1214/v1215
    连续 3 次发布零争议、基线 1076/1076 无漂移。css-budget 退出码非 0 即阻断本次 check。
    确需突破基线时：评审后 `node scripts/css-budget.cjs --write` 抬升，提交说明注明理由。 */
