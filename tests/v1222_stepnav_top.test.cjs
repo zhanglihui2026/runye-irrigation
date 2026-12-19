@@ -30,7 +30,7 @@ assert.ok(/\.t-stepnav\{[^}]*position:sticky;top:0/.test(css), '.t-stepnav 必�
 assert.ok(css.includes('.t-side>[data-mtn-step][hidden]{display:none!important}'), 'step 块 hidden 规则不得删除');
 
 /* ④ sw.js 版本契约 */
-assert.ok(/const VERSION = 'v1225-grip-unify';/.test(sw), 'VERSION 必须抬到 v1222-stepnav-top');
+assert.ok(/const VERSION = 'v1230-sw-bump';/.test(sw), 'VERSION 必须抬到 v1222-stepnav-top');
 assert.ok(/VERSION 沿革：v1222-stepnav-top/.test(sw), 'VERSION 沿革必须含 v1222 条目');
 
 console.log('v1222_stepnav_top: 4 组断言全部通过');
