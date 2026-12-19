@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=456d5a39">
+<link rel="stylesheet" href="terrain.css?v=e62f40ac">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -25,22 +25,23 @@
   input{font-family:inherit;font-size:inherit}
   a{color:inherit;text-decoration:none}
   /* 页面骨架（仅本页）：复刻「地块分区」pp-body 版式 ——
-     三列 grid：左工具栏(var --t-side-w，可拖拽) ｜ 拖拽条 10px ｜ 右制图区 1fr；
+     [v1225] 两列 grid：左工具栏(var --t-side-w，可拖拽) ｜ 右制图区 1fr（紧贴工具栏）；
+     拖拽把手改为贴工具栏右缘的 overlay（与「分区与布管」#ryCadWGrip 同口径），不再占独立 10px 列；
      [v1176] 顶部模式条已取消，工作区高度 = 视口减主导航，左栏与制图区直接贴住导航；
      提示条改挂页面底部（fixed），不再占顶。拖拽条样式/行为见 terrain.css + terrain-ui.js */
   .t-body{
     height:calc(100vh - var(--fn-nav-h,48px)); /* [v1176] 原 -42px 模式条已取消；[v1186] 回归裸 fn-nav（-73px 品牌条随品牌条一并撤） */
     min-height:480px;box-sizing:border-box;
+    position:relative; /* [v1225] .t-grip 改 absolute overlay 的定位父级 */
     display:grid;
-    grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
+    grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr);
     column-gap:0;row-gap:0;padding:0; /* [v1177] 四周满铺：与「② 分区与布管」pp-body 同口径，栏与画布只隔拖拽线 */
   }
   /* 主程序 iframe 已提供全站主导航；嵌入时隐藏本页 fn-nav，并把工作区高度补回导航高度。 */
   html.ry-embedded-page .fn-nav{display:none!important}
   html.ry-embedded-page .t-body{height:100vh}
   .t-body>.t-side{grid-column:1;grid-row:1}
-  .t-body>.t-grip{grid-column:2;grid-row:1}
-  .t-body>.t-stage{grid-column:3;grid-row:1}
+  .t-body>.t-stage{grid-column:2;grid-row:1}
   .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
   .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
   .t-mountain-label{font-size:3px;font-weight:700;fill:#172b23;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
@@ -446,7 +447,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=ea21ebde"></script>
+<script src="terrain-ui.js?v=d8b32fe6"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>

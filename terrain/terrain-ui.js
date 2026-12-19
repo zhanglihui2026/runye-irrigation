@@ -3868,7 +3868,8 @@
   function gripClamp(px, maxPx) { return Math.max(GRIP_MIN, Math.min(GRIP_MAX, px, maxPx)); }
   function gripMax() {
     var body = root.querySelector('.t-body');
-    return Math.max(GRIP_MIN, Math.min(GRIP_MAX, (body ? body.clientWidth : 1200) - 28 - 10 - CANVAS_MIN));
+    /* [v1225] 拖拽把手改 overlay 骑缝，不再占独立 10px 列——上限只留 28px 缓冲 */
+    return Math.max(GRIP_MIN, Math.min(GRIP_MAX, (body ? body.clientWidth : 1200) - 28 - CANVAS_MIN));
   }
   function gripApply(px) {
     var body = root.querySelector('.t-body');

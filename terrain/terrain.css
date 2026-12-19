@@ -39,7 +39,7 @@ body.t-page,
   --transition:all .22s cubic-bezier(.4,0,.2,1);
   /* —— 模块局部 —— */
   --t-side-w:clamp(272px,20vw,318px);   /* 拖拽条 JS 实时改写 */
-  --t-grip-w:10px;
+  /* [v1225] --t-grip-w 已随「拖拽条独立列」一并退役：把手改贴栏右缘 overlay */
 }
 
 /* [v533] 原 v144 在此复制了一份 `*::-webkit-scrollbar*` 五行（5px / #c9d6ce / 圆角 3px）。
@@ -142,20 +142,24 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 }
 .t-side>*{flex:0 0 auto}
 
-/* 拖拽条（复刻 .pp-grip：宽屏显形；细线 2px → hover/拖动 4px 加深） */
+/* [v1225] 拖拽把手统一为「分区与布管」#ryCadWGrip 口径：贴工具栏右缘的 7px 透明热区 +
+   3px×36px 竖条（#cfdcd4，hover/拖动 #173e32 加高 60px）；把手 absolute overlay 在
+   .t-body（定位父级）上、骑在工具栏与制图区的接缝内侧——制图区紧贴工具栏，无独立间隙列。 */
 .t-grip{display:none}
 @media(min-width:1101px){
   .t-grip{
-    display:block;position:relative;align-self:stretch;min-width:0;
+    display:flex;align-items:center;justify-content:center;
+    position:absolute;top:0;bottom:0;width:7px;z-index:6;
+    left:calc(var(--t-side-w,318px) - 7px);
     cursor:col-resize;touch-action:none;
     -webkit-user-select:none;user-select:none;
   }
   .t-grip::before{
-    content:"";position:absolute;top:0;bottom:0;left:50%;
-    width:2px;margin-left:-1px;background:#dde8e1; /* [v1177] 与 pp-grip 同色 */
+    content:"";width:3px;height:36px;background:#cfdcd4;
+    transition:background .15s,height .15s;
   }
   .t-grip:hover::before,
-  .t-grip.dragging::before{background:var(--g-600);width:4px;margin-left:-2px}
+  .t-grip.dragging::before{background:#173e32;height:60px}
 }
 body.t-page.t-col-resizing,
 #terrainSection.t-col-resizing{-webkit-user-select:none;user-select:none;cursor:col-resize}
@@ -419,16 +423,16 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
 #terrainSection a{color:inherit;text-decoration:none}
 #terrainSection>.t-top,
 #terrainSection>.t-banner{flex:none}
-/* 三列骨架与独立页同构（工具栏 ｜ 拖拽条 ｜ 画布），高度改吃视口减导航与 42px 模式条 */
+/* 三列骨架与独立页同构 → [v1225] 两列：工具栏 ｜ 画布（紧贴），拖拽把手改贴栏右缘 overlay；
+   高度改吃视口减导航与 42px 模式条 */
 #terrainSection .t-body{
   height:calc(100vh - var(--fn-nav-h,48px) - 42px); /* 42px = 模式条 */
-  min-height:480px;box-sizing:border-box;display:grid;
-  grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
+  min-height:480px;box-sizing:border-box;position:relative;display:grid;
+  grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr);
   column-gap:0;row-gap:0;padding:8px 10px 8px 8px;
 }
 #terrainSection .t-body>.t-side{grid-column:1;grid-row:1}
-#terrainSection .t-body>.t-grip{grid-column:2;grid-row:1}
-#terrainSection .t-body>.t-stage{grid-column:3;grid-row:1}
+#terrainSection .t-body>.t-stage{grid-column:2;grid-row:1}
 #terrainSection.ry-embedded-page .fn-nav{display:none!important}
 #terrainSection.ry-embedded-page .t-body{height:calc(100vh - 42px)}
 /* ⚠ 顺序是承重的：本条与上一条特异性同为 (1,1,0)，靠文档序决胜 —— 高度必须由 flex:1 接管
