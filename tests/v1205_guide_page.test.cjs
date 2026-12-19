@@ -11,10 +11,11 @@ const assert = require('node:assert');
 const ROOT = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('guide page exists with full five-step content', () => {
+test('guide page describes one plot with field or mountain workflow, without a new grouping step', () => {
   const g = read('操作指南.html');
-  ['第①步', '第②步', '第③步', '第④步', '第⑤步'].forEach(s =>
+  ['第①步', '第②步', '第③步', '山地', '绘制扣除区域'].forEach(s =>
     assert.ok(g.includes(s), '指南页应有 ' + s));
+  assert.ok(!g.includes('<b>④ 多地块</b>'), '不再引导新建多地块联合规划');
   assert.ok(g.includes('<h3>顶栏为什么没有「管线编辑」？</h3>'), 'FAQ：管线编辑不在导航栏的说明');
   assert.ok(g.includes('自动跳到第③步'), '② 生成后自动进入③');
   assert.ok(g.includes('生成施工图'), '③ 定稿动作');
@@ -43,7 +44,7 @@ test('nav registers guide entry, free and new-window', () => {
 test('sw CORE includes guide page and version bumped', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('"操作指南.html"'), 'CORE 收编指南页（离线可用）');
-  assert.ok(/const VERSION = 'v1217-l2-lazy-panels';/.test(sw), 'VERSION 抬号');
+  assert.ok(/const VERSION = 'v1218-single-plot';/.test(sw), 'VERSION 抬号');
 });
 
 test('version-hash contract covers the new page', () => {

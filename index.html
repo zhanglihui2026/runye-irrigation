@@ -43,7 +43,7 @@
 <link rel="stylesheet" href="runye-case-library.css?v=7d769547">
 <script src="runye-case-library.js?v=4da18544"></script>
 <script src="runye-geo.js"></script>
-<script src="runye-map-enhance.js?v=54e0f1f3"></script>
+<script src="runye-map-enhance.js?v=1311849a"></script>
 <script src="hydraulic-calc/hydraulics-wasm.js"></script>
 <script src="hydraulic-calc/native-bridge.js"></script>
 <script src="hydraulic-calc/hc-core.js"></script>
@@ -273,7 +273,7 @@
       <li><b>② 分区与布管</b>：划分区，自动生成支管、滴灌带、阀门。</li>
       <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（导航栏无此入口）；用「手绘主管」画主管、插节点配件，点「生成施工图」传给在线地图。</li>
       <li><b>回① 画总管</b>：在在线地图用「绘制」画手绘总管；水路闭环后点「分组组合 · 轮灌演示」看各分区流量与扬程。</li>
-      <li><b>④ 多地块</b>：成组汇总，统一布组级总管。</li>
+      <li><b>单地块规划</b>：在一个大地块内划分灌溉分区，道路、池塘等在山地页绘制扣除区域。</li>
       <li><b>⑤ 山地</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
     </ol>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -410,7 +410,7 @@
        必须在 runye-nav.js 之前：点击拦截要在导航渲染前挂上。回滚软开关：defer-manifest.js ENABLED=false。 -->
   <script src="core/defer-scripts.js?v=f5bd0a2d"></script>
   <script src="core/defer-manifest.js?v=c3dd1296"></script>
-  <script src="runye-nav.js?v=168644c0"></script>
+  <script src="runye-nav.js?v=6180a013"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=a130d13c"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
@@ -756,8 +756,8 @@
              成组后可直接「回传地块绘制」把**各子地块**（而不是合并后的大块）
              传给二级管路页面；各子地块可分别布管，再用总管互连。 -->
         <div class="save-row">
-          <button class="mbtn" id="btnMerge">🔗 地块成组</button>
-          <button class="mbtn" id="btnMergeExit" hidden>✓ 完成成组</button>
+          <button class="mbtn" id="btnMerge" hidden disabled>🔗 地块成组</button>
+          <button class="mbtn" id="btnMergeExit" hidden disabled>✓ 完成成组</button>
         </div>
         <div class="hint" id="mergeHint" hidden></div>
         <div class="save-row">
@@ -2348,7 +2348,7 @@
 <!-- ===== 地图面积测量回传：消费在线地图 / 地形模块写入的交接数据（v821 起地图页唯一即本页 #onlineMapSection） ===== -->
 <!-- 山地方案接收依赖：基础地理校验、分区几何、方案契约与地块绑定，须先于 inline-16。 -->
 <script src="terrain/mountain-basemap.js?v=8acbd297"></script>
-<script src="terrain/mountain-zone-geometry.js?v=181dcad6"></script>
+<script src="terrain/mountain-zone-geometry.js?v=de8079e1"></script>
 <script src="core/mountain-plan-contract.js?v=82412416"></script>
 <script src="core/mountain-plan-assembly.js?v=78f61a88"></script>
 <script src="mod/inline-16.js?v=08b2eb54"></script>
@@ -2551,7 +2551,7 @@
 <script src="mod/trunk-panel.js?v=f577c8cf"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
 <script src="mod/map-flow-demo.js?v=b4445ede"></script>
-<script src="mod/online-map.js?v=33485687"></script>
+<script src="mod/online-map.js?v=b552372f"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
      之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->

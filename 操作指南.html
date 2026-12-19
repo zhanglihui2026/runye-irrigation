@@ -54,8 +54,8 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
     <a class="start" href="index.html">我已了解，开始使用 →</a>
   </div>
 
-  <h1>五步操作流程</h1>
-  <p class="lede">整条主线是：卫星图画地块 → 分区自动布管 → 画主管节点生成施工图 → 回地图画总管闭环看演示 → 多地块汇总与山地专项。按下面顺序做，每一步的产出自动交给下一步。</p>
+  <h1>单地块规划操作流程</h1>
+  <p class="lede">先在卫星图画一个大地块，再按地形选择大田或山地工作区：划分灌溉分区、确定流量、连接管网并计算。道路、山石、池塘等不可灌溉区域在山地页画闭合面扣除；不再新建多地块联合规划。</p>
 
   <div class="flow">
     <div class="node"><b>① 在线地图</b><span>画地块 · 量亩</span></div>
@@ -66,9 +66,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
     <div class="arrow">→</div>
     <div class="node"><b>回①画总管</b><span>闭环 · 动画演示</span></div>
     <div class="arrow">→</div>
-    <div class="node"><b>④ 多地块</b><span>组级总管</span></div>
-    <div class="arrow">→</div>
-    <div class="node"><b>⑤ 山地</b><span>独立页 · 专项设计</span></div>
+    <div class="node"><b>山地规划</b><span>不规则分区 · 扣除区域 · 管网计算</span></div>
   </div>
 
   <div class="step">
@@ -111,18 +109,10 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
   </div>
 
   <div class="step">
-    <h2><span class="tag">第④步</span>多地块</h2>
-    <ul>
-      <li>多个地块成组规划：汇总各块管线成果，统一布置<b>组级总管</b>。</li>
-      <li>单块需要细化时走 <span class="kbd">按块编辑</span> 回到第③步，改完保存返回。</li>
-    </ul>
-  </div>
-
-  <div class="step">
-    <h2><span class="tag">第⑤步</span>山地</h2>
+    <h2><span class="tag">另一条工作流</span>山地</h2>
     <ul>
       <li>山地是独立工作区（顶栏「山地」新页打开）。</li>
-      <li>流程：画地块 → 自由画多边形划分区 → 第②步「灌溉参数」填流量来源二选一（分区灌溉参数：滴带距 / 滴头距 / 滴头流量；或支管末端流量逐个填写）+ 默认末端压头、未测末端高差（留空按 0 暂估）→ 第③步连接管网（可用 <span class="kbd">拖拽管段端点</span> 调整）→ 第④步点「水力计算」出管径、水损、流量和扬程 → 出图 / 导出 DXF。</li>
+      <li>流程：画大地块 → 设为园区 → 用折线切分不规则分区；如有道路、池塘、山石，点「绘制扣除区域」沿边界画面并完成 → 第②步填滴灌三项参数计算有效面积流量，或直接填支管末端流量 → 第③步连接管网并标记水源 → 第④步点「水力计算」查看管径、水损、流量和扬程。未测压力、高程采用的假设会标明，结果用于初步预估。</li>
       <li>山地成果可回传主页接收。</li>
       <li>高程：支持导入 RTK XYZ 或无人机 GeoTIFF DEM（需投影坐标/米制，未压缩或 DEFLATE 格式）；DEM 解析后自动参与高程着色与水力高差，工具轨「DEM 填高程」可按坐标一键填充缺失的节点高程（已有实测值的节点不覆盖）。</li>
     </ul>

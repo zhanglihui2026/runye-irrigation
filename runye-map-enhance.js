@@ -131,7 +131,7 @@
       };
       state.mergeOpts = opts || {};
       state.hydraulicOn = true;
-      state.mergePick = !!(opts && opts.mergePick);
+      state.mergePick = !!(opts && opts.allowGrouping !== false && opts.mergePick);
       state.onMergeDone = (opts && typeof opts.onMergeDone === 'function') ? opts.onMergeDone : null;
       buildPanel(state, opts);
       renderPlots(state, opts);
@@ -153,6 +153,7 @@
       };
       /* 兜底入口：面板里没有「地块成组」勾选框时，宿主页仍可直接翻内部态 */
       state.mergeSetPick = function (on) {
+        if (state.mergeOpts.allowGrouping === false) on = false;
         state.mergePick = !!on;
         if (!on) { try { state.clearSelection(); } catch (e) {} }
         try { if (state.refresh) state.refresh(); } catch (e) {}
@@ -207,7 +208,7 @@
      * [v189 2026-10-03] 用户纠正：这里不是「拼接成一个大块」，而是**地块成组**（编组），
      *   各子地块的几何/轮廓/块间空隙（道路、间隔、水渠、无法利用的空地）**原样保留**。
      * 只在宿主页显式传了 opts.onMergeMode 时才出现，避免其它引用页多出死控件。 */
-    var hasMergeRow = !!(opts && typeof opts.onMergeMode === 'function');
+    var hasMergeRow = !!(opts && opts.allowGrouping !== false && typeof opts.onMergeMode === 'function');
     if (hasMergeRow) ROWS.push(['mergepick', '🔗 地块成组']);
     el.innerHTML = '<div class="rym-lp-t ry-float-head" data-ry-drag data-ry-toggle title="拖动 = 移动面板 · 双击 = 回到默认位 · 单击 = 折叠/展开">'
       + '<b class="ry-float-title">图层</b>'
@@ -280,7 +281,8 @@
         if (opts && typeof opts.onMeasure === 'function') { try { opts.onMeasure(on); } catch (e) {} }
         return;
       }
-      if (k === 'mergepick') {               // [v185] 地块成组模式：交给宿主页与本模块共同处理
+      if (k === 'mergepick') {
+        if (opts && opts.allowGrouping === false) on = false;               // [v185] 地块成组模式：交给宿主页与本模块共同处理
         state.mergePick = !!on;
         if (!on) { try { state.clearSelection(); } catch (e) {} }
         if (opts && typeof opts.onMergeMode === 'function') { try { opts.onMergeMode(on); } catch (e) {} }
@@ -471,7 +473,7 @@
   function renderMergeBar(state, ids) {
     var host = state.map.getContainer();
     var bar = state.mergeBar;
-    if (!state.mergePick || !ids || !ids.length) {
+    if (state.mergeOpts.allowGrouping === false || !state.mergePick || !ids || !ids.length) {
       if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
       state.mergeBar = null;
       return;
@@ -500,6 +502,7 @@
    *  [v189 2026-10-03] 语义：**不改几何、不消除块间空隙**。原小地块移到 mergedInto 归档区，
    *   成组地块以 polyLatLngSet（各成员环集合）为权威几何，块间的道路/间隔/水渠/空地原样保留。 */
   function doMergeSelected(state, o) {
+    if (state.mergeOpts && state.mergeOpts.allowGrouping === false) return {ok:false, reason:"grouping-retired"};
     o = o || {};
     var ids = Object.keys(state.selected || {});
     if (ids.length < 2) return { ok: false, reason: '至少选择 2 个地块' };

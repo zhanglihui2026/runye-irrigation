@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T13:33:09Z",
-  "updated_at": "2026-12-19T06:26:04Z",
+  "updated_at": "2026-12-19T11:19:54Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -17,9 +17,9 @@
     },
     ".gitignore": {
       "role": "index",
-      "sha256": "ada90053104446e7c1af3874143fd43bbf3443478e15f112eac60c50a5b98ed7",
-      "size": 7085,
-      "normalized_sha256": "ada90053104446e7c1af3874143fd43bbf3443478e15f112eac60c50a5b98ed7"
+      "sha256": "35f48a7660adaa9c828fd9ab54e8da2a69dd635ea0b366b8aae3b043dfa2649b",
+      "size": 7494,
+      "normalized_sha256": "35f48a7660adaa9c828fd9ab54e8da2a69dd635ea0b366b8aae3b043dfa2649b"
     },
     "2026-10-19.md": {
       "role": "index",
@@ -35,9 +35,9 @@
     },
     "AGENT_HANDOFF.md": {
       "role": "index",
-      "sha256": "7e6e55a50698a4027be8455c50c1012e1cf1dbb2e48ac85b56b2c1885cfa8a8b",
-      "size": 52161,
-      "normalized_sha256": "7e6e55a50698a4027be8455c50c1012e1cf1dbb2e48ac85b56b2c1885cfa8a8b"
+      "sha256": "9fc3d00446271d13c5c83a95722e33718a23ef58190aca8ca9b54e41c02a6410",
+      "size": 52141,
+      "normalized_sha256": "9fc3d00446271d13c5c83a95722e33718a23ef58190aca8ca9b54e41c02a6410"
     },
     "AI_ONLINE.md": {
       "role": "index",
@@ -119,15 +119,21 @@
     },
     "TASK_文档收口_20261219.md": {
       "role": "index",
-      "sha256": "069d6748a0097934dcd14ec42e94729c85f6975ae74db0995a90bab185e5ee54",
-      "size": 29027,
-      "normalized_sha256": "069d6748a0097934dcd14ec42e94729c85f6975ae74db0995a90bab185e5ee54"
+      "sha256": "fa55f2841f535cc3281992adeccc83fdee2ae705b43d0352bcbdd5f03a6aadc7",
+      "size": 31688,
+      "normalized_sha256": "fa55f2841f535cc3281992adeccc83fdee2ae705b43d0352bcbdd5f03a6aadc7"
+    },
+    "TASK_软件化阶段1_20261219.md": {
+      "role": "index",
+      "sha256": "6b5d244e51b311765456891333e8de99c151ec959619ae6ff7ea3cbef07cf68c",
+      "size": 38190,
+      "normalized_sha256": "6b5d244e51b311765456891333e8de99c151ec959619ae6ff7ea3cbef07cf68c"
     },
     "TASK_首屏按需_20261219.md": {
       "role": "index",
-      "sha256": "bfb1157bc61e0152612189301ab0bc10f3d4eeb39b10c5c022a4d151f71f7a0f",
-      "size": 25672,
-      "normalized_sha256": "bfb1157bc61e0152612189301ab0bc10f3d4eeb39b10c5c022a4d151f71f7a0f"
+      "sha256": "ba7b4ca7fc1ec0b86cd4dd0445e0401ae784b880f672bb370971312334b296a8",
+      "size": 29396,
+      "normalized_sha256": "ba7b4ca7fc1ec0b86cd4dd0445e0401ae784b880f672bb370971312334b296a8"
     },
     "UI界面与控制面板地图.md": {
       "role": "index",
@@ -137,9 +143,9 @@
     },
     "UI面板设计规范.md": {
       "role": "index",
-      "sha256": "799f21cd7ad3c1dd53c58e3ee66d8d675f10e87c9c9489322fb75515c422cb03",
-      "size": 39303,
-      "normalized_sha256": "799f21cd7ad3c1dd53c58e3ee66d8d675f10e87c9c9489322fb75515c422cb03"
+      "sha256": "6c3626e15be2e5c2db224938abc6d4f0664488b617ff68012bf35ab9c72fc203",
+      "size": 40778,
+      "normalized_sha256": "6c3626e15be2e5c2db224938abc6d4f0664488b617ff68012bf35ab9c72fc203"
     },
     "_archive_/_v251b_test.py": {
       "role": "observe",
@@ -190,9 +196,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "23b4e92d1d5bd6e706fc0563b19bfeb519948e145205d7e1995413b97d4b5af3",
-      "size": 151994,
-      "normalized_sha256": "23b4e92d1d5bd6e706fc0563b19bfeb519948e145205d7e1995413b97d4b5af3"
+      "sha256": "f8b03afdc82e06a0790592712a16b1b789e35d72d4908debe5ed0d787c2c19f1",
+      "size": 153967,
+      "normalized_sha256": "f8b03afdc82e06a0790592712a16b1b789e35d72d4908debe5ed0d787c2c19f1"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -334,6 +340,18 @@
       "sha256": "fd49398d32e422bc2dd5d632ef3d07eb1698fd17e1d0efd9591e8c8a0ebd7034",
       "size": 36755,
       "normalized_sha256": "fd49398d32e422bc2dd5d632ef3d07eb1698fd17e1d0efd9591e8c8a0ebd7034"
+    },
+    "core/defer-manifest.js": {
+      "role": "index",
+      "sha256": "0be9453dd7db65455e285170624094bdd765686c9fcd36a828ca44f3445a44c1",
+      "size": 3635,
+      "normalized_sha256": "0be9453dd7db65455e285170624094bdd765686c9fcd36a828ca44f3445a44c1"
+    },
+    "core/defer-scripts.js": {
+      "role": "index",
+      "sha256": "e601be5abad07e2221b94f503e62f87035550571eeed9c1074bca49c557af2d1",
+      "size": 5681,
+      "normalized_sha256": "e601be5abad07e2221b94f503e62f87035550571eeed9c1074bca49c557af2d1"
     },
     "core/drawing-design-group-adapter.js": {
       "role": "index",
@@ -577,6 +595,12 @@
       "sha256": "bff1af311ff97c6204d227fb9dba1b9da1e7232664149992654a070802fa71f3",
       "size": 17678,
       "normalized_sha256": "7198db35207b7a6f4c262f1e9d11e6bcb2139f7c46b026a8bb7769dcebad65e6"
+    },
+    "docs/first-paint.json": {
+      "role": "index",
+      "sha256": "51f9017f9674556026837a8c682f85792988ae44382260134982e424b7435f94",
+      "size": 1880,
+      "normalized_sha256": "51f9017f9674556026837a8c682f85792988ae44382260134982e424b7435f94"
     },
     "eslint.config.js": {
       "role": "index",
@@ -992,9 +1016,9 @@
     },
     "index.html": {
       "role": "index",
-      "sha256": "6e092c8a6b5b767e4db9e11d078ff8189dacebbb118fb88ff65370bffce991ed",
-      "size": 219339,
-      "normalized_sha256": "6e092c8a6b5b767e4db9e11d078ff8189dacebbb118fb88ff65370bffce991ed"
+      "sha256": "ac732a0a4284a9f4501e572d55efd7a90832fba04145264503b2a0469364d903",
+      "size": 220337,
+      "normalized_sha256": "ac732a0a4284a9f4501e572d55efd7a90832fba04145264503b2a0469364d903"
     },
     "invite.html": {
       "role": "index",
@@ -1268,9 +1292,9 @@
     },
     "mod/online-map.js": {
       "role": "index",
-      "sha256": "093efbdc85a9872760e3d88b833b2f64944bad2a2ccefc995f5b7026778b6042",
-      "size": 259635,
-      "normalized_sha256": "093efbdc85a9872760e3d88b833b2f64944bad2a2ccefc995f5b7026778b6042"
+      "sha256": "12b98a91c00496180a23be06ef8e6584a5d722778e0bdd442daad11050cd5fae",
+      "size": 259772,
+      "normalized_sha256": "12b98a91c00496180a23be06ef8e6584a5d722778e0bdd442daad11050cd5fae"
     },
     "mod/plan-calc-render.js": {
       "role": "index",
@@ -1878,6 +1902,12 @@
       "size": 85194,
       "normalized_sha256": "4deb040c8a7e7d45a9a3616ce45f218539ecba045d432cf387ceadb853394a14"
     },
+    "project-planning/审核工具/task-baseline.cjs": {
+      "role": "index",
+      "sha256": "34a752c03971f1ee7413ba679008b4573fd71ec937bfda38f2e21ba3403ab69a",
+      "size": 14800,
+      "normalized_sha256": "34a752c03971f1ee7413ba679008b4573fd71ec937bfda38f2e21ba3403ab69a"
+    },
     "project-planning/山地灌溉图_阶段0数据契约_v0.1_2026-11-04.md": {
       "role": "index",
       "sha256": "b01bcc2a981b076aad0f39be524295f5949167c3f106bacfd4be89c2a76177a8",
@@ -2285,9 +2315,9 @@
     },
     "runye-map-enhance.js": {
       "role": "index",
-      "sha256": "571dd47444ad7ddc90545aac3ade4e8d123d7c14d49324dfdc7d07d50ad8bc10",
-      "size": 85186,
-      "normalized_sha256": "571dd47444ad7ddc90545aac3ade4e8d123d7c14d49324dfdc7d07d50ad8bc10"
+      "sha256": "3267990e9ca335f101059ae2f4e256f0c3f17728e4a40b66b93404dd2bebfef8",
+      "size": 85534,
+      "normalized_sha256": "3267990e9ca335f101059ae2f4e256f0c3f17728e4a40b66b93404dd2bebfef8"
     },
     "runye-map-partition.js": {
       "role": "index",
@@ -2315,9 +2345,9 @@
     },
     "runye-mobile-map-preview.html": {
       "role": "index",
-      "sha256": "53b3a09a167bb03ac41ea64d05964f5bdd579d409acfc3543743bd79fd109a9e",
+      "sha256": "5d5a9dad2e5869990bf0f6b233806c5775f2fe4e21d912c3c2b237b50e09b32e",
       "size": 15667,
-      "normalized_sha256": "53b3a09a167bb03ac41ea64d05964f5bdd579d409acfc3543743bd79fd109a9e"
+      "normalized_sha256": "5d5a9dad2e5869990bf0f6b233806c5775f2fe4e21d912c3c2b237b50e09b32e"
     },
     "runye-mobile-map-preview.js": {
       "role": "index",
@@ -2351,9 +2381,9 @@
     },
     "runye-nav.js": {
       "role": "index",
-      "sha256": "375bc671030659f570cc4807042d5a6b8839dd432c47fecad6be87da93b87a2f",
-      "size": 31624,
-      "normalized_sha256": "375bc671030659f570cc4807042d5a6b8839dd432c47fecad6be87da93b87a2f"
+      "sha256": "2cacdd6e981946ba70120a7639747959225fb0296093cba885d4a5d3eb75bf91",
+      "size": 30425,
+      "normalized_sha256": "2cacdd6e981946ba70120a7639747959225fb0296093cba885d4a5d3eb75bf91"
     },
     "runye-terrain.css": {
       "role": "index",
@@ -2387,9 +2417,9 @@
     },
     "scripts/check.cjs": {
       "role": "index",
-      "sha256": "066815e7dacf272135ddc9a4288f537a7af9b0b5372e5ec9251c632eb8b26f9d",
-      "size": 8564,
-      "normalized_sha256": "066815e7dacf272135ddc9a4288f537a7af9b0b5372e5ec9251c632eb8b26f9d"
+      "sha256": "4d118881fce17f6587ad144b713d0d7ddb0e2ea49686380a63dcaf75fa232541",
+      "size": 9637,
+      "normalized_sha256": "4d118881fce17f6587ad144b713d0d7ddb0e2ea49686380a63dcaf75fa232541"
     },
     "scripts/check_panel_drift.cjs": {
       "role": "index",
@@ -2414,6 +2444,12 @@
       "sha256": "3813335c6b627d3e17c81edb4c43091ae1fe9ed9a3cdfa0efa74b512f6c1e00f",
       "size": 3878,
       "normalized_sha256": "3813335c6b627d3e17c81edb4c43091ae1fe9ed9a3cdfa0efa74b512f6c1e00f"
+    },
+    "scripts/first-paint.cjs": {
+      "role": "index",
+      "sha256": "29e90cdf476e2457da564491bdd58bd7a5358bdb4a3187bce74be1fe0f89d34c",
+      "size": 4288,
+      "normalized_sha256": "29e90cdf476e2457da564491bdd58bd7a5358bdb4a3187bce74be1fe0f89d34c"
     },
     "scripts/gate.cjs": {
       "role": "index",
@@ -2477,9 +2513,9 @@
     },
     "scripts/version-hash.cjs": {
       "role": "index",
-      "sha256": "a2d8d3049ea83075202d08c236296ff72799cf43d682ec60517c639110504170",
-      "size": 8101,
-      "normalized_sha256": "a2d8d3049ea83075202d08c236296ff72799cf43d682ec60517c639110504170"
+      "sha256": "8bfd5b44ce7512601b1bea83314442526e62951df45f80fd7bff8235e44dba6a",
+      "size": 8339,
+      "normalized_sha256": "8bfd5b44ce7512601b1bea83314442526e62951df45f80fd7bff8235e44dba6a"
     },
     "sql/route_c_migration_v1.sql": {
       "role": "index",
@@ -2525,15 +2561,15 @@
     },
     "sw.js": {
       "role": "index",
-      "sha256": "01d6ba3345a80f1b0757bad61bc70ac65c35836c938637ad1193a57e27bfaee1",
-      "size": 307368,
-      "normalized_sha256": "01d6ba3345a80f1b0757bad61bc70ac65c35836c938637ad1193a57e27bfaee1"
+      "sha256": "baee7f1efc152d307ee6ec144fb3a8a6a53b82958b98c1b4904c87aa45c5a9bc",
+      "size": 316466,
+      "normalized_sha256": "baee7f1efc152d307ee6ec144fb3a8a6a53b82958b98c1b4904c87aa45c5a9bc"
     },
     "terrain/index.html": {
       "role": "index",
-      "sha256": "5f86d721f97f588d8094025b5ce09a0bc0917615a0e73cf59c8deac0a4f05ed4",
-      "size": 50438,
-      "normalized_sha256": "5f86d721f97f588d8094025b5ce09a0bc0917615a0e73cf59c8deac0a4f05ed4"
+      "sha256": "bd354c4ab4720bd478ac4052e42886df25c014b9b3d3f50775c8f7474deb0cc3",
+      "size": 35402,
+      "normalized_sha256": "bd354c4ab4720bd478ac4052e42886df25c014b9b3d3f50775c8f7474deb0cc3"
     },
     "terrain/mountain-basemap.js": {
       "role": "index",
@@ -2561,15 +2597,21 @@
     },
     "terrain/mountain-flow-demand.js": {
       "role": "index",
-      "sha256": "f48c0730af83fe786c5dde0d261463dfb5189ec46e34d07f13a3defd9469392a",
-      "size": 11372,
-      "normalized_sha256": "f48c0730af83fe786c5dde0d261463dfb5189ec46e34d07f13a3defd9469392a"
+      "sha256": "556657379c59b4e97dda0ebdba75db97501037965cb1be45c087e40e6a9742cd",
+      "size": 11433,
+      "normalized_sha256": "556657379c59b4e97dda0ebdba75db97501037965cb1be45c087e40e6a9742cd"
+    },
+    "terrain/mountain-geotiff.js": {
+      "role": "index",
+      "sha256": "2315cd2e62265f9c80fc5e6b77993112a76c76875805daad327ebd6f9e532c19",
+      "size": 15230,
+      "normalized_sha256": "2315cd2e62265f9c80fc5e6b77993112a76c76875805daad327ebd6f9e532c19"
     },
     "terrain/mountain-head-loss.js": {
       "role": "index",
-      "sha256": "91b383b6b932e36beeb27d48f624af83127933efb0a9da1dc38fb7f13f18b559",
-      "size": 16542,
-      "normalized_sha256": "91b383b6b932e36beeb27d48f624af83127933efb0a9da1dc38fb7f13f18b559"
+      "sha256": "eaba25009e5f94dafb89557d7bbdea37858a3ee08db9e2d92b9a3d6cea8e0b7d",
+      "size": 18208,
+      "normalized_sha256": "eaba25009e5f94dafb89557d7bbdea37858a3ee08db9e2d92b9a3d6cea8e0b7d"
     },
     "terrain/mountain-network-draft.js": {
       "role": "index",
@@ -2579,9 +2621,9 @@
     },
     "terrain/mountain-network-flow.js": {
       "role": "index",
-      "sha256": "a33463b4eab0cdff09653eeffd75ee7467ffd9b07445db3f78650f1ef5543bf9",
-      "size": 6017,
-      "normalized_sha256": "a33463b4eab0cdff09653eeffd75ee7467ffd9b07445db3f78650f1ef5543bf9"
+      "sha256": "876c7ce58f91ee4a9aae82b95e7abfd9d29d88129eceb9400e348a355f8b092d",
+      "size": 6029,
+      "normalized_sha256": "876c7ce58f91ee4a9aae82b95e7abfd9d29d88129eceb9400e348a355f8b092d"
     },
     "terrain/mountain-network-hydraulics-api.md": {
       "role": "index",
@@ -2601,11 +2643,17 @@
       "size": 3643,
       "normalized_sha256": "eda6c493a410c4e214ee9f9d4093830e2e5d6759704f36ed25ec5e10ef03bdcd"
     },
+    "terrain/mountain-settings.js": {
+      "role": "index",
+      "sha256": "006edc138b5c15797fe9feca8829291f34804e8b4665ad4ebdbaac8cae1ade73",
+      "size": 5731,
+      "normalized_sha256": "006edc138b5c15797fe9feca8829291f34804e8b4665ad4ebdbaac8cae1ade73"
+    },
     "terrain/mountain-zone-geometry.js": {
       "role": "index",
-      "sha256": "90a8e8b6cd83922abdec7a37bd2099df374270662dab1951470aae28f9d2f7e4",
-      "size": 86379,
-      "normalized_sha256": "90a8e8b6cd83922abdec7a37bd2099df374270662dab1951470aae28f9d2f7e4"
+      "sha256": "5f2780c34a3e40f27968aa918be1589910e5a7a47b4d044ec0a109d0de0783be",
+      "size": 90367,
+      "normalized_sha256": "5f2780c34a3e40f27968aa918be1589910e5a7a47b4d044ec0a109d0de0783be"
     },
     "terrain/plugins.json": {
       "role": "index",
@@ -2615,21 +2663,21 @@
     },
     "terrain/terrain-core.js": {
       "role": "index",
-      "sha256": "cb3af777a3c4ae539f0470f1dc72ddd7d0151a1f9578d7649d755a87bd7e56ac",
-      "size": 73964,
-      "normalized_sha256": "db1aee3b15afc8c3c445ae60c6837cb6ed363c552dac53914fff9c5253ebfdbc"
+      "sha256": "2968f92e3e64135c3150432e42fcf0db60ef05c97e97dd13a19629f2dc348cd7",
+      "size": 77526,
+      "normalized_sha256": "2968f92e3e64135c3150432e42fcf0db60ef05c97e97dd13a19629f2dc348cd7"
     },
     "terrain/terrain-ui.js": {
       "role": "index",
-      "sha256": "4594e3378b9c68bc025a3fa07be7b31778c50868ea6f341a0fad6545dcbc71e9",
-      "size": 322768,
-      "normalized_sha256": "4594e3378b9c68bc025a3fa07be7b31778c50868ea6f341a0fad6545dcbc71e9"
+      "sha256": "b74c10a9d0779bfb72a6b0bdda3f89d184146ed2df45c93886e51f5771cabdf3",
+      "size": 311463,
+      "normalized_sha256": "b74c10a9d0779bfb72a6b0bdda3f89d184146ed2df45c93886e51f5771cabdf3"
     },
     "terrain/terrain.css": {
       "role": "index",
-      "sha256": "f40528441630d7ec9bde7a5f97548ec43db7043daa8c16e3aef6df8453bf918d",
-      "size": 46884,
-      "normalized_sha256": "f40528441630d7ec9bde7a5f97548ec43db7043daa8c16e3aef6df8453bf918d"
+      "sha256": "fe978aca9b5e0c82427c7590d9a5a64f5d95a393b2a25bb5693875667d5e62b2",
+      "size": 48766,
+      "normalized_sha256": "fe978aca9b5e0c82427c7590d9a5a64f5d95a393b2a25bb5693875667d5e62b2"
     },
     "tests/_sprinkler_panel_check.png": {
       "role": "observe",
@@ -3422,9 +3470,9 @@
     },
     "操作指南.html": {
       "role": "index",
-      "sha256": "31c1d995ff53b109a3a551127573554ba11b32a79c0bebe4dfbc4bf4a537e2bc",
-      "size": 8859,
-      "normalized_sha256": "31c1d995ff53b109a3a551127573554ba11b32a79c0bebe4dfbc4bf4a537e2bc"
+      "sha256": "e25f52b90f5639c1c5b698c43b2626306f7dc3cca3acbab3190de6e161f79b5e",
+      "size": 9094,
+      "normalized_sha256": "e25f52b90f5639c1c5b698c43b2626306f7dc3cca3acbab3190de6e161f79b5e"
     },
     "数字农业.html": {
       "role": "index",
@@ -3440,9 +3488,9 @@
     },
     "架构结构图.md": {
       "role": "index",
-      "sha256": "9d43ff0595e02b21489ac59020fb8a5143d7df21c4e21297b85d8a27344cf95f",
-      "size": 18393,
-      "normalized_sha256": "9d43ff0595e02b21489ac59020fb8a5143d7df21c4e21297b85d8a27344cf95f"
+      "sha256": "700a1a34b3a0e37e5aabff6a84dcd64b79cf86d384bd0e3897f6b05134c30c16",
+      "size": 19878,
+      "normalized_sha256": "700a1a34b3a0e37e5aabff6a84dcd64b79cf86d384bd0e3897f6b05134c30c16"
     },
     "清理记录_20261014.md": {
       "role": "index",
@@ -3464,15 +3512,15 @@
     },
     "管路接驳拼装.html": {
       "role": "index",
-      "sha256": "6ecde9b55bfe9e00e0867de4998b3b4aa6b7aee096626a268f09d3da318c3e88",
+      "sha256": "8758e48b0fe404ca6bd2a1ab1029f3bef9daa8ad51c0527a2bb2b9b1f5f8cffd",
       "size": 130920,
-      "normalized_sha256": "6ecde9b55bfe9e00e0867de4998b3b4aa6b7aee096626a268f09d3da318c3e88"
+      "normalized_sha256": "8758e48b0fe404ca6bd2a1ab1029f3bef9daa8ad51c0527a2bb2b9b1f5f8cffd"
     },
     "耐特菲姆滴灌带长度查询器.html": {
       "role": "index",
-      "sha256": "94180d149ffccc96cbc0c2f868e5d974d425facff39e429f845961c0bdd6648f",
+      "sha256": "746df39a012e58c8ec7622df0ba3c5e50017f98395c833b6a4ceb09df2a85e72",
       "size": 36474,
-      "normalized_sha256": "94180d149ffccc96cbc0c2f868e5d974d425facff39e429f845961c0bdd6648f"
+      "normalized_sha256": "746df39a012e58c8ec7622df0ba3c5e50017f98395c833b6a4ceb09df2a85e72"
     },
     "设备块库_实施方案.md": {
       "role": "index",

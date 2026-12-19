@@ -31,10 +31,10 @@ test('① 导航 5 个工作流入口（[v1210] 用户拍板取消序号文字�
   assert.ok(allLabels.includes('分区与布管'), '分区与布管');
   assert.ok(allLabels.includes('管线编辑'), '管线编辑');
   assert.ok(!allLabels.includes('① 在线地图') && !allLabels.includes('④ 多地块'), '导航 label 不得带步骤序号（v1210 用户拍板）');
-  assert.ok(allLabels.includes('多地块'), '多地块');
+  assert.ok(!allLabels.includes('多地块'), '多地块入口已取消，旧工程继续兼容');
   assert.ok(allLabels.includes('山地'), '山地');
   /* hash/id 锚点不动（v1105 data-ry-nav-id 契约） */
-  for (const h of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection', 'grPipeSection']) {
+  for (const h of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection']) {
     assert.ok(itemsSrc.includes(h), 'hash 锚点保留：' + h);
   }
   assert.ok(/id:\s*'mountain-plan'.*href:\s*'terrain\/index\.html'/.test(itemsSrc), '山地 href 不变');
@@ -43,7 +43,7 @@ test('① 导航 5 个工作流入口（[v1210] 用户拍板取消序号文字�
 test('② oldLabel 字段保留旧显示名（溯源用；[v1210] label 已去序号，正则同步）', () => {
   assert.ok(/label:\s*'分区与布管'[^]*?oldLabel:\s*'分区与管路'/.test(itemsSrc), 'zone-split oldLabel');
   assert.ok(/label:\s*'管线编辑'[^]*?oldLabel:\s*'管路规划'/.test(itemsSrc), 'pipe-layout oldLabel');
-  assert.ok(/label:\s*'多地块'[^]*?oldLabel:\s*'多地块规划'/.test(itemsSrc), 'multi-plot oldLabel');
+  assert.ok(!/id:\s*'multi-plot'/.test(itemsSrc), '不重新注册已退役入口');
 });
 
 test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
@@ -64,7 +64,8 @@ test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
 test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
   const t = read('terrain/index.html');
   assert.ok(t.includes('第⑤步'), '山地层级条徽章');
-  assert.ok(t.includes('① 地块 / 分区 → ② 灌溉参数 → ③ 连接管网 → ④ 计算结果'), '山地内部四步流程（[v1212] 与左栏步骤导航同步）');
+  ['地块 / 分区','灌溉参数','连接管网','计算结果'].forEach((label,i)=>assert.match(t,new RegExp('data-mtn-goto="'+(i+1)+'"[^>]*>'+label+'<'), '四步流程各有唯一可点击入口'));
+  assert.ok(!t.includes('独立工作区：①'), '删除占据额外网格行的重复长说明');
 });
 
 test('⑤ 层级条 CSS 在 style-01.css（不与 .gr-tl-bar 合并）', () => {

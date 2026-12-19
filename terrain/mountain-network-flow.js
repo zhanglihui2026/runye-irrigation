@@ -9,7 +9,7 @@
     if (!Demand || !network || !Array.isArray(network.nodes) || !Array.isArray(network.segments)
       || !Array.isArray(network.zoneInlets) || !Array.isArray(devices)) return { ok: false, error: 'network-missing' };
     /* [v1164] 逐区灌溉参数（滴灌/喷灌）与老全局 agronomy 一起下发；新参数缺席即旧行为。 */
-    var operation = draft.operation || {}, demand = operation.flowMode === 'outlets' ? Demand.calculateOutlets(draft) : Demand.calculate(draft.zones, operation.agronomy, operation.groups, operation.zoneParams);
+    var operation = draft.operation || {}, demand = operation.flowMode === 'outlets' ? Demand.calculateOutlets(draft) : Demand.calculate(draft.zones, operation.agronomy, operation.groups, operation.zoneParams, draft.site);
     if (demand.ok && operation.flowMode === 'outlets') demand = Object.assign({}, demand, {
       zoneFlows: demand.outletFlows.map(function (r) { return { zoneId: r.outletId, flowM3h: r.flowM3h }; }),
       groupFlows: demand.groupFlows.map(function (g) { return { groupId: g.groupId, zoneIds: g.outletIds, flowM3h: g.flowM3h }; })

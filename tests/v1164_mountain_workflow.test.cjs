@@ -95,7 +95,7 @@ test('⑤ 左栏四步向导 + 逐区参数控件都接上了（[v1175] 多边�
   /* 几何模块保留 splitByRing（纯计算层，几何行为锁继续守护）；UI 层不再调用。 */
   assert.match(ui, /MountainG\.splitCommit\(target\.polygon/, '折线分区必须仍走 splitCommit');
   const netFlow = read('terrain/mountain-network-flow.js');
-  assert.match(netFlow, /Demand\.calculate\(draft\.zones, operation\.agronomy, operation\.groups, operation\.zoneParams\)/, '网络流量未读逐区参数');
+  assert.match(netFlow, /Demand\.calculate\(draft\.zones, operation\.agronomy, operation\.groups, operation\.zoneParams, draft\.site\)/, '网络流量必须同时读取逐区参数与扣除区域');
   assert.match(css, /\.t-stepnav button[^{]*\{[^}]*font-size:10\.5px!important/, '步骤按钮字号必须自带 !important（全站兜底 13px）');
   assert.match(css, /\.t-zp-fields\[hidden\]\{display:none!important\}/, '灌溉方式切换必须真隐藏另一组字段');
 });

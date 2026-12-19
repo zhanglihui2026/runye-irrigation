@@ -137,7 +137,7 @@ test('④ 园区管理功能与弹窗：切换/新建/复制/改名/删除，纪
 test('⑤ 入口与版本：层级条 🏞园区按钮 + sw 抬号 v1214', () => {
   const html = read('terrain/index.html');
   assert.match(html, /id="mtnParkBtn"/, '层级条园区按钮在位');
-  assert.ok(html.includes('>🏞 园区</button>'), '按钮文案「🏞 园区」在位');
+  assert.match(html, /id="mtnParkBtn"[^>]*>园区<\/button>/, '园区文字按钮在位');
   assert.ok(html.indexOf('mtnParkBtn') < html.indexOf('id="mtnSettingsBtn"'), '园区按钮在设置按钮左侧');
   const css = read('terrain/terrain.css');
   assert.ok(css.includes('.mp-mask') && css.includes('.mp-panel') && css.includes('.mp-row'), '园区弹窗样式在位');

@@ -76,29 +76,15 @@
        [v1203] 再改名「② 分区与布管」：与层级条/全站文案同步（旧名「② 分区与布管」保留在此注释） */
     { id: 'zone-split',     label: '分区与布管', hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1, oldLabel: '分区与管路' },
     { id: 'pipe-layout',    label: '管线编辑',   hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1, oldLabel: '管路规划' },
-    /* [v949 2026-11-04 用户指令]「④ 多地块」移到「② 分区与布管」之后、「智能规划」之前。
-       实现方式：加 pre:1 进 pre 组。
-       ★ 渲染顺序规则（本文件下面的 ITEMS.forEach）：带 pre 的项 insertBefore(marker)
-         （恒排在静态项之前、组内按数组顺序），不带 pre 的项 appendChild 到末尾
-         （智能规划/水力校核/材料清单都在这一组）⇒ 想让两项站到「智能规划」前面，
-         只能进 pre 组，光调数组位置没用。
-       [v974 2026-11-05 用户指令] 地形模块已彻底剥离出主程序（原 terrainSection 整段
-         与 runye-terrain.js/css 引用删除），功能只保留独立页 terrain/index.html；
-         在线地图「回传地形」走 RyTerrainBridgeStore 桥后自动跳独立页。 */
-    /* [v391 2026-10-12 用户指令] 多地块规划 恢复上线（v386 剥离时业务全保留，此处按原条目加回）
-       [v1203] 改名「④ 多地块」（旧名「④ 多地块」保留在 oldLabel） */
-    { id: 'multi-plot',     label: '多地块',     hash: 'grPipeSection',            pre: 1, feat: 'pro-others', oldLabel: '多地块规划', title: '多地块规划：成组地块，展示各块二级主管/支管 + 手动画组级总管（第④步）' },
-    /* [v1205-G04 2026-12-19 用户确认任务书] ⑤ 山地 移到 ④ 多地块 之后：原数组顺序
-       mountain-plan 排在 multi-plot 前，顶栏实际显示 ①②③⑤④，序号与顺序不一致
-       （新手第一步就卡）。只做位移：label/id/hash/href/feat/pre 全部不动。 */
-    { id: 'mountain-plan',   label: '山地',      href: 'terrain/index.html',       pre: 1, feat: '', title: '山地规划：独立打开山地园区、分区和管路绘制工作区（第⑤步）' },
+    // 当前规划以一个大地块及内部不规则分区为单位；旧组工程仍可读取。
+    { id: 'mountain-plan',   label: '山地',      href: 'terrain/index.html',       pre: 1, feat: '', title: '山地规划：独立打开山地园区、分区和管路绘制工作区' },
     /* [v311 2026-10-08 用户要求] 水力校核顶级导航项：主页面功能区自动读 runye_network_layout，
        展示树状拓扑、全链路水损、滴灌带多孔出流、水泵选型和 EPANET WASM 对照。 */
     { id: 'hydraulic-check-legacy', label: '水力校核', hash: 'hydraulicsSection', feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },
     /* [v1205-guide-gate] 用户指令「操作流程单独做一个页面，让使用者每次都先读」：操作指南页
        独立成页（五步流程 + ③由②自动进入的说明 + 常见问题）；导航放显式入口随时回看；
        win:1 新窗口打开——指南页跳走不丢当前工作区状态；feat:'' 完全免费不参与门控。 */
-    { id: 'guide-page', label: '使用指南', href: '操作指南.html', win: 1, feat: '', title: '操作指南（使用前必读）：五步操作流程 + 常见问题；新窗口打开' },
+    { id: 'guide-page', label: '使用指南', href: '操作指南.html', win: 1, feat: '', title: '操作指南（使用前必读）：单地块操作流程 + 常见问题；新窗口打开' },
     /* [v387 2026-10-12 用户指令] 「更多」内容全部展开到顶栏（四功能剥离后「更多」只剩 6 项，
        没必要再折叠）。「更多 ▾」机制保留：面板仍承接 pipe-optim 插件的「管网优化」入口
        与将来恢复的功能项。 */

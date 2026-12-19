@@ -99,11 +99,11 @@ test('quick-estimate UI renders results without asking for formal inputs or muta
   const code=source.slice(source.indexOf('  function mountainQuickEstimate()'),source.indexOf('  function mountainPipeOptions('));
   const draft=outletDraft();draft.operation.designLimits={};
   const before=JSON.stringify(draft), box={attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
-  const c={state:{mountain:draft},mountainInspect:null,$:()=>box,mountainInputNumber:()=>null,MountainHL:Loss,esc:String,mountainStatus(){}};
+  const c={state:{mountain:draft},mountainInspect:null,mountainPendingInputs:{},$:id=>id==='mtnEstimateSummary'?box:null,mountainInputNumber:()=>null,MountainHL:Loss,esc:String,mountainStatus(){}};
   vm.runInNewContext(code+';mountainQuickEstimate();',c);
   assert.match(box.innerHTML,/计算结果 · 初步预估（非正式水力校核）/);
-  assert.match(box.innerHTML,/最大同时供水流量 30.00/);
-  assert.match(box.innerHTML,/最大需求扬程/);assert.match(box.innerHTML,/外径 Ø/);
+  assert.match(box.innerHTML,/水泵所需流量（最大同时供水） 30.00/);
+  assert.match(box.innerHTML,/水泵所需扬程/);assert.match(box.innerHTML,/外径 Ø/);
   assert.equal(JSON.stringify(draft),before);
   c.mountainInputNumber=()=>NaN;vm.runInNewContext('mountainQuickEstimate();',c);
   assert.match(box.textContent,/有效数字/);
@@ -308,7 +308,7 @@ test('step navigation preserves unsaved zone inputs but a changed plot rebuilds 
   assert.equal(box.innerHTML,'USER-UNSAVED-INPUT');
   draft.boundPlotId='B';vm.runInContext('mountainGotoStep(2);',ctx);
   assert.notEqual(box.innerHTML,'USER-UNSAVED-INPUT');
-  assert.match(box.innerHTML,/data-zp-flow value="2"/);
+  assert.match(box.innerHTML,/data-zp-flow value=""/); // inherit the current global default rather than freezing it
 });
 
 test('splitting a pipe preserves fitting totals and requires placement review in both editors', () => {
@@ -770,27 +770,24 @@ test('unchecking confirmation and flat mode cannot preserve assumed engineering 
   assert.equal(read.designLimits.zoneElevationMById.z, 120);
 });
 
-test('zone form reads actual sprinkler quantity and individual pressure without requiring spacing', () => {
-  const vm = require('node:vm');
-  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
-  const code = source.slice(source.indexOf('  function mountainZoneParamsFromUI()'), source.indexOf('  function mountainSyncGroupInput()'));
-  const fields = { '[data-zp-mode]': 'sprinkler', '[data-zp-pressure]': '25', '[data-zp-count]': '7',
-    '[data-zp-spacing]': '', '[data-zp-headflow]': '0.3', '[data-zp-layout]': 'square' };
-  const row = { getAttribute: () => 'a', querySelector: selector => ({ value: fields[selector] || '' }) };
-  const controls = { mtnTapeSpacing: { value: '' }, mtnEmitterSpacing: { value: '' }, mtnEmitterFlow: { value: '' },
-    mtnZoneParamList: { querySelectorAll: () => [row] } };
-  const context = { $: id => controls[id], MountainF: Demand,
-    state: { mountain: { zones: [{ id: 'a', polygon: { outer: [[0,0],[10,0],[10,10],[0,10]], holes: [] } }], operation: { groups: [] } } } };
-  vm.runInNewContext(code, context);
-  const read = () => vm.runInNewContext('mountainZoneParamsFromUI()', context);
-  let result = read();
-  assert.equal(result.ok, true);
-  assert.equal(result.zoneParams.a.headCount, 7);
-  assert.equal(result.zoneParams.a.requiredInletPressureM, 25);
-  fields['[data-zp-count]'] = '1.5';
-  assert.equal(read().ok, false);
-  fields['[data-zp-count]'] = '7'; fields['[data-zp-pressure]'] = '-1';
-  assert.equal(read().ok, false);
+test('drip-only form replaces retired sprinkler settings only after explicit save and rejects partial overrides', () => {
+  const vm=require('node:vm');
+  const source=require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainZoneParamsFromUI()'),source.indexOf('  function mountainSyncGroupInput()'));
+  const fields={'[data-zp-tape]':'','[data-zp-emitter]':'','[data-zp-flow]':''};
+  const row={getAttribute:()=> 'a',querySelector:q=>({value:fields[q]||''})};
+  const draft={zones:[{id:'a',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{groups:[],zoneParams:{a:{mode:'sprinkler',headCount:7,headFlowM3h:.3}}}};
+  const before=JSON.stringify(draft);
+  const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'.5'},mtnEmitterFlow:{value:'2'},mtnZoneParamList:{querySelectorAll:()=>[row]}};
+  const ctx={$:id=>controls[id],state:{mountain:draft},MountainF:Demand};
+  vm.createContext(ctx);vm.runInContext(code,ctx);
+  let read=ctx.mountainZoneParamsFromUI();assert.equal(read.ok,true);assert.equal(read.flow.zoneFlows[0].mode,'drip');
+  assert.equal(read.flow.zoneFlows[0].flowM3h,.4);assert.deepEqual(JSON.parse(JSON.stringify(read.zoneParams)),{});
+  assert.equal(JSON.stringify(draft),before,'read alone must not erase legacy project data');
+  fields['[data-zp-tape]']='2';assert.equal(ctx.mountainZoneParamsFromUI().ok,false);
+  fields['[data-zp-emitter]']='.5';fields['[data-zp-flow]']='4';
+  read=ctx.mountainZoneParamsFromUI();assert.equal(read.ok,true);assert.equal(read.zoneParams.a.mode,'drip');
+  assert.equal(read.flow.zoneFlows[0].flowM3h,.4);
 });
 
 test('100 mu cut into 60 and 32 automatically leaves an editable 8 mu zone', () => {
@@ -835,7 +832,7 @@ test('parameter panel refreshes after geometry changes and restores saved zone s
   const code = source.slice(source.indexOf('  function mountainZoneParamDefaults('), source.indexOf('  function mountainZoneParamsFromUI('));
   const box = { innerHTML: '' };
   const draft = { zones: [{ id: 'a', name: 'A', polygon: { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] } }],
-    operation: { zoneParams: { a: { mode: 'sprinkler', spacingM: 10, headFlowM3h: 0.2 } } } };
+    operation: { zoneParams: { a: { mode: 'drip', tapeSpacingM: 1, emitterSpacingM: .5, emitterFlowLh: 2 } } } };
   const context = { state: { mountain: draft }, mountainZoneParamsSig: '', $: () => box, esc: String,
     MountainG: require('../terrain/mountain-zone-geometry.js') };
   vm.runInNewContext(code + '\nmountainRenderZoneParams(false);', context);
@@ -843,9 +840,9 @@ test('parameter panel refreshes after geometry changes and restores saved zone s
   draft.zones[0].polygon.outer = [[0,0],[50,0],[50,100],[0,100]];
   vm.runInNewContext('mountainRenderZoneParams(false);', context);
   assert.match(box.innerHTML, /7.50 亩/);
-  draft.operation.zoneParams.a.headFlowM3h = 0.4;
+  draft.operation.zoneParams.a.emitterFlowLh = 4;
   vm.runInNewContext('mountainRenderZoneParams(false);', context);
-  assert.match(box.innerHTML, /data-zp-headflow value="0.4"/);
+  assert.match(box.innerHTML, /data-zp-flow value="4"/);
   box.innerHTML = 'unsaved input';
   vm.runInNewContext('mountainRenderZoneParams(false);', context);
   assert.equal(box.innerHTML, 'unsaved input', 'selection-only refresh preserves unsubmitted inputs');
@@ -1067,34 +1064,20 @@ test('double click accepts small screen jitter but fast distinct vertices remain
   assert.equal(point([108, 0], 115, 11, 1000), false);
   assert.equal(d.points.length, 4);
 });
-test('batch parameters preserve per-zone quantities and skip locked targets without saving the draft', () => {
-  const keys = ['mode','tape','emitter','flow','spacing','headflow','layout','pressure','count','group'];
-  function row(id, checked, values) {
-    const fields = Object.fromEntries(keys.map(k => [k, { value: values[k] || '', validity: { badInput: false } }]));
-    fields.batch = { checked }; fields.drip = {}; fields.sprinkler = {};
-    return { fields, getAttribute: () => id, querySelector: s => fields[s.slice(9, -1)],
-      querySelectorAll: () => Object.values(fields).filter(f => f.validity) };
+test('batch copies only drip overrides, skips locked zones and preserves groups without saving', () => {
+  function row(id,checked,values) {
+    const fields=Object.fromEntries(['tape','emitter','flow','group'].map(k=>[k,{value:values[k]||'',validity:{badInput:false}}]));
+    fields.batch={checked};return {fields,getAttribute:()=>id,querySelector:q=>fields[q.slice(9,-1)],querySelectorAll:()=>Object.values(fields).filter(f=>f.validity)};
   }
-  const a = row('a', false, { mode:'sprinkler', headflow:'0.35', pressure:'25', spacing:'8', count:'30', group:'g1' });
-  const b = row('b', true, { mode:'drip', count:'12', group:'g2' });
-  const c = row('c', true, { mode:'drip', count:'9', group:'g3' });
-  const draft = { revision: 7, selectedZoneId:'a', zones:[{id:'a'},{id:'b'},{id:'c',locked:true}] };
-  const before = JSON.stringify(draft);
-  const context = { state:{mountain:draft}, root:{querySelectorAll:()=>[a,b,c]}, mountainPendingInputs:{},
-    mountainStatus(){}, mountainHydraulicSummaryRefresh(){} };
-  vm.createContext(context);
-  vm.runInContext(section('mountainBatchZoneParams()', 'mountainConnectionState('), context);
-  context.mountainBatchZoneParams();
-  assert.equal(b.fields.mode.value, 'sprinkler');
-  assert.equal(b.fields.headflow.value, '0.35');
-  assert.equal(b.fields.count.value, '12'); assert.equal(b.fields.group.value, 'g2');
-  assert.equal(c.fields.mode.value, 'drip');
-  assert.equal(JSON.stringify(draft), before);
-  assert.equal(context.mountainPendingInputs.zones, true);
-  a.fields.headflow.validity.badInput = true;
-  a.fields.pressure.value = '30'; context.mountainBatchZoneParams();
-  assert.equal(b.fields.pressure.value, '25');
+  const a=row('a',false,{tape:'1',emitter:'.25',flow:'.8',group:'g1'}),b=row('b',true,{flow:'2',group:'g2'}),c=row('c',true,{flow:'3',group:'g3'});
+  const draft={revision:7,selectedZoneId:'a',zones:[{id:'a'},{id:'b'},{id:'c',locked:true}]},before=JSON.stringify(draft);
+  const ctx={state:{mountain:draft},root:{querySelectorAll:()=>[a,b,c]},mountainPendingInputs:{},mountainStatus(){},mountainHydraulicSummaryRefresh(){}};
+  vm.createContext(ctx);vm.runInContext(section('mountainBatchZoneParams()', 'mountainConnectionState('),ctx);
+  ctx.mountainBatchZoneParams();assert.equal(b.fields.flow.value,'.8');assert.equal(b.fields.tape.value,'1');assert.equal(b.fields.emitter.value,'.25');
+  assert.equal(b.fields.group.value,'g2');assert.equal(c.fields.flow.value,'3');assert.equal(JSON.stringify(draft),before);assert.equal(ctx.mountainPendingInputs.zones,true);
+  a.fields.flow.validity.badInput=true;a.fields.flow.value='bad';ctx.mountainBatchZoneParams();assert.equal(b.fields.flow.value,'.8');
 });
+
 test('visible outlet table saves all branch flows atomically, switches mode, and rejects empty or stale rows', () => {
   function fixture() {
     const draft=outletDraft();draft.network.outletDemands=[];draft.devices=draft.devices.filter(d=>d.kind==='reservoir');

@@ -14,7 +14,7 @@ function t(name, cond) {
 
 /* ① [v1211 接手山地简化批次] 喷灌独立估算与布置叠加已整体退役（agent 批次拍板「Legacy standalone
    sprinkler workflow is retired from this page」）：spOverlay 与 sprinklerLayout 叠加绘制撤出山地页。
-   防回潮：三者不得回流；分区参数表内的逐区「喷灌」方式仍保留（那是分区口径，不是独立喷灌设计）。 */
+   防回潮：旧喷灌入口不再出现在分区参数表，只保留滴灌。 */
 const idx = fs.readFileSync(path.join(R, 'terrain/index.html'), 'utf8');
 t('spOverlay 输入框已退役（不得回流）', !idx.includes('id="spOverlay"'));
 t('spLegend 图例已退役（不得回流）', !idx.includes('id="spLegend"'));
@@ -26,9 +26,10 @@ t('sprinklerLayout 叠加绘制已随退役删除（防止复活）',
 t('mountainRenderZoneParams 行内加面积徽标 t-zp-area',
   /data-zp-zone[\s\S]{0,400}t-zp-area/.test(ui) || /t-zp-area/.test(ui) && /areaMu/.test(ui));
 t('面积与地图标注同源：MountainG.areaM2(z.polygon)',
-  ui.includes('MountainG.areaM2(z.polygon)') && /areaMu\s*=\s*\(typeof MountainG !== 'undefined'/.test(ui));
+  ui.includes('var area = MountainG && MountainG.irrigationArea(z.polygon, state.mountain.site)'));
 t('面积按亩显示（/666.67 + toFixed）',
-  /areaMu != null && isFinite\(areaMu\) \? '<span class="t-zp-area">' \+ areaMu\.toFixed\(2\) \+ ' 亩/.test(ui));
+  ui.includes("(area / 666.67).toFixed(2) + ' 亩</span>'"));
+t('逐区喷灌模式与重复压力输入已取消', !ui.includes('data-zp-mode') && !ui.includes('data-zp-headflow') && !ui.includes('data-zp-pressure'));
 
 /* ③ 第②步提示文案对齐主线口径（[v1212] 提示改为滴灌参数保存口径） */
 t('第②步提示：填滴灌参数并保存计算分区流量',

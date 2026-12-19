@@ -3636,7 +3636,7 @@
   // [map-enhance] 把地块库叠加到卫星图（隔离模块，失败不影响测量主流程）
   var rymHandle=null;
   /* [NEW MODULE: 地形模块 v286f] onSendDesign/onSendTerrain：地块弹窗「回传」按钮 → 页面局部回传函数（跳对应页）。 */
-  try{ if(window.RunyeMapEnhance) rymHandle=window.RunyeMapEnhance.attach(map, {onMeasure:setMeasureOn, toDisplay:toDisplay, autoFit:!lsGet(K_VIEW,null), onMergeMode:onMergeModeChange, mergePick:false, onMergeDone:function(){ renderMyPlots(); },
+  try{ if(window.RunyeMapEnhance) rymHandle=window.RunyeMapEnhance.attach(map, {onMeasure:setMeasureOn, toDisplay:toDisplay, autoFit:!lsGet(K_VIEW,null), allowGrouping:false, onMergeMode:onMergeModeChange, mergePick:false, onMergeDone:function(){ renderMyPlots(); },
     onSendDesign:function(p){ sendPlotToDesign(p, document.getElementById('btnCopy')); },
     onSendTerrain:function(p){ sendPlotToTerrain(p, document.getElementById('btnCopyTerrain')); },
     /* [NEW MODULE: 地块删除 v352] 弹窗删除地块后刷新「我的地块」列表 */
@@ -3662,6 +3662,7 @@
     }
   }
   function setMergeMode(on){
+    if(on) { tip("请规划一个大地块，在山地规划中划分分区及扣除不可灌溉区域"); return; }
     on=!!on;
     mergeMode=on;
     if(rymHandle){

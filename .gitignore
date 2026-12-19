@@ -231,4 +231,5 @@ npm-debug.log*
 !tests/v1214_mtn_parks.test.cjs
 !tests/v1215_mtn_dem.test.cjs
 !tests/defer_scripts.test.cjs
+!tests/mountain_exclusion_area.test.cjs
 !docs/first-paint.json

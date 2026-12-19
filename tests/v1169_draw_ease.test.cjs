@@ -17,7 +17,7 @@ const css = fs.readFileSync(path.join(R, 'terrain/terrain.css'), 'utf8');
 /* [v1175 契约演进] 「画多边形分区」整条功能取消，Esc 监听条件不再含 mountainPolygon。 */
 t('keydown 监听 Escape 且调用 mountainCancelDrawing（不含已取消的 polygon）',
   /if \(e\.key === 'Escape' && \(mountainCut \|\| mountainRoad \|\| mountainPipe \|\| mountainVertexDrag \|\| mountainPipeNodeDrag\)\)/.test(ui)
-  && !/mountainPolygon/.test(ui));
+    && !/var mountainPolygon|function mountainFinishPolygon\(/.test(ui));
 
 /* ② Backspace/Delete 撤销上一点，撤空自动取消（[v1185] 与逐点管路共用 drawing 撤点链路） */
 t('Backspace 撤点：pop + 撤空取消', /e\.key === 'Backspace' \|\| e\.key === 'Delete'/.test(ui)

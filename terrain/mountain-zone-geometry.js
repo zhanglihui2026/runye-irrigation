@@ -1820,6 +1820,87 @@
     return result(errors, warnings, { assignedAreaM2: assigned, unassignedAreaM2: metrics.unassignedAreaM2, metrics: metrics });
   }
 
+  /* 净灌溉面积是派生量，保留分区身份及原始边界。竖向扫描在所有顶点和
+     边交点处分带；每带内各边为线性函数，因此两内点的均值积分是精确的。
+     扣除面先求区间并集，重叠道路/池塘只扣一次，横穿园区也可形成多个剩余面。
+     不依赖像素采样，不把绘图中心线擅自解释为有宽度的道路。 */
+  function irrigationArea(polygon, site) {
+    var base = normalizePolygon(polygon), boundary = site && normalizePolygon(site.boundary);
+    if (!base.ok || (boundary && !boundary.ok)) return NaN;
+    var masks = [], features = site && site.features || [];
+    for (var f = 0; f < features.length; f++) {
+      var feature = features[f];
+      if (!feature || feature.excludeFromIrrigation !== true) continue;
+      var geometry = feature.geometry;
+      if (!geometry || geometry.type !== 'polygon') return NaN;
+      var normalized = normalizePolygon(geometry);
+      if (!normalized.ok) return NaN;
+      masks.push(normalized.polygon);
+    }
+    if (!boundary && !masks.length) return base.areaM2;
+    var polys = [base.polygon];
+    if (boundary) polys.push(boundary.polygon);
+    polys = polys.concat(masks);
+    var segments = [], xs = [], origin = base.polygon.outer[0];
+    // 平移后计算，避免工程坐标（千万米）上的面积相消。
+    polys = polys.map(function (p) {
+      return [p.outer].concat(p.holes || []).map(function (ring) {
+        return ring.map(function (v) { return [v[0] - origin[0], v[1] - origin[1]]; });
+      });
+    });
+    polys.forEach(function (rings) { rings.forEach(function (ring) {
+      ring.forEach(function (p, i) { xs.push(p[0]); segments.push([p, ring[(i + 1) % ring.length]]); });
+    }); });
+    // 有界复杂度，拒绝而不是退回毛面积。
+    if (segments.length > 2000) return NaN;
+    for (var i = 0; i < segments.length; i++) for (var j = i + 1; j < segments.length; j++) {
+      var a = segments[i][0], b = segments[i][1], c = segments[j][0], d = segments[j][1];
+      var ux = b[0]-a[0], uy = b[1]-a[1], vx = d[0]-c[0], vy = d[1]-c[1];
+      var det = ux*vy-uy*vx;
+      if (!det) continue; // 共线端点的 x 已纳入分带。
+      var t = ((c[0]-a[0])*vy-(c[1]-a[1])*vx)/det;
+      var u = ((c[0]-a[0])*uy-(c[1]-a[1])*ux)/det;
+      if (t > 0 && t < 1 && u > 0 && u < 1) xs.push(a[0]+t*ux);
+    }
+    xs.sort(function (a,b) { return a-b; });
+    function spans(rings, x) {
+      var ys = [];
+      rings.forEach(function (ring) { ring.forEach(function (p, k) {
+        var q = ring[(k+1)%ring.length];
+        if ((p[0] <= x && x < q[0]) || (q[0] <= x && x < p[0]))
+          ys.push(p[1]+(x-p[0])*(q[1]-p[1])/(q[0]-p[0]));
+      }); });
+      ys.sort(function (a,b) { return a-b; });
+      var pairs = []; for (var k=0;k+1<ys.length;k+=2) pairs.push([ys[k],ys[k+1]]);
+      return pairs;
+    }
+    function height(x) {
+      var allowed = spans(polys[0],x);
+      if (boundary) {
+        var inside = spans(polys[1],x), clipped = [];
+        allowed.forEach(function (p) { inside.forEach(function (q) {
+          var lo=Math.max(p[0],q[0]), hi=Math.min(p[1],q[1]); if (hi>lo) clipped.push([lo,hi]);
+        }); }); allowed = clipped;
+      }
+      polys.slice(boundary ? 2 : 1).forEach(function (rings) {
+        spans(rings,x).forEach(function (cut) {
+          var kept=[];
+          allowed.forEach(function (p) {
+            if (cut[1]<=p[0] || cut[0]>=p[1]) kept.push(p);
+            else { if(cut[0]>p[0]) kept.push([p[0],cut[0]]); if(cut[1]<p[1]) kept.push([cut[1],p[1]]); }
+          }); allowed=kept;
+        });
+      });
+      return allowed.reduce(function (sum,p) { return sum+p[1]-p[0]; },0);
+    }
+    var area=0;
+    for (var k=1;k<xs.length;k++) {
+      var width=xs[k]-xs[k-1]; if(width<=0) continue;
+      area += width*(height(xs[k-1]+width/4)+height(xs[k-1]+width*3/4))/2;
+    }
+    return Math.max(0,Math.min(base.areaM2,area));
+  }
+
   /* ── 导出 ──────────────────────────────────────────────────────────── */
 
   return {
@@ -1832,6 +1913,7 @@
     validateRing: validateRing,
     normalizePolygon: normalizePolygon,
     areaM2: areaM2,
+    irrigationArea: irrigationArea,
     pointInPolygon: pointInPolygon,
     labelPoint: labelPoint,
     ringSelfIntersect: ringSelfIntersect,

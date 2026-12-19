@@ -107,14 +107,14 @@
        {mode:'drip', tapeSpacingM, emitterSpacingM, emitterFlowLh}
        {mode:'sprinkler', spacingM, headFlowM3h, layout:'square'|'tri'}
      老草稿没有 zoneParams ⇒ 完全退回原来的全局 agronomy（滴灌）口径，行为逐字节不变。 */
-  function calculate(zones, agronomy, groups, zoneParams) {
+  function calculate(zones, agronomy, groups, zoneParams, site) {
     if (!Geometry || typeof Geometry.areaM2 !== 'function') return { ok: false, error: 'geometry-unavailable' };
     if (!Array.isArray(zones) || !zones.length) return { ok: false, error: 'zones-missing' };
     agronomy = agronomy || {};
     var globalDripReady = positive(agronomy.tapeSpacingM) && positive(agronomy.emitterSpacingM) && positive(agronomy.emitterFlowLh);
     var byZone = Object.create(null), zoneFlows = [];
     for (var i = 0; i < zones.length; i++) {
-      var zone = zones[i], area = zone && Geometry.areaM2(zone.polygon);
+      var zone = zones[i], area = zone && (site ? Geometry.irrigationArea(zone.polygon, site) : Geometry.areaM2(zone.polygon));
       if (!zone || typeof zone.id !== 'string' || !zone.id || byZone[zone.id] || !positive(area))
         return { ok: false, error: 'invalid-zone' };
       var zp = zoneParams && typeof zoneParams === 'object' ? zoneParams[zone.id] : null;

@@ -126,16 +126,16 @@
     options = options || {};
     if (!original || !original.site || !original.site.boundary || !Array.isArray(original.site.boundary.outer) || original.site.boundary.outer.length < 3)
       return { ok: false, error: 'site-required' };
-    /* [v1211 接手山地简化批次] 两种流量来源共用同一估算：outlets（按支管末端流量）原样；
-       zones（按分区滴灌参数）在副本上把分区流量/轮灌组转成临时末端需求后走同一管线，绝不写回原草稿。 */
-    var flowMode = original.operation && original.operation.flowMode;
+    /* 两种流量来源共用 Flow / Sizing / Loss；保留工况身份，不转换或重复汇流。 */
+    var flowMode = original.operation && original.operation.flowMode || 'zones';
     if (flowMode !== 'outlets' && flowMode !== 'zones') return { ok: false, error: 'outlet-mode-required' };
     if (!Flow || !Sizing || !Core || !Fittings) return { ok: false, error: 'hydraulic-engine-unavailable' };
     var draft = JSON.parse(JSON.stringify(original)), assumptions = [];
+    draft.operation = draft.operation || {};
     var net = draft.network;
     if (!net || !Array.isArray(net.nodes) || !Array.isArray(net.segments))
       return { ok: false, error: 'outlet-flow-required' };
-    var limits = Object.assign({}, original.operation.designLimits || {});
+    var limits = Object.assign({}, original.operation && original.operation.designLimits || {});
     var defaults = { targetVelocityMps: 1.5, maxVelocityMps: 2, sdr: Core.SDR_DEFAULT, hazenC: Core.C_DEFAULT };
     for (var key in defaults) {
       if (limits[key] == null) limits[key] = defaults[key];
@@ -146,34 +146,26 @@
     var pressure = options.outletPressureHeadM == null ? 0 : options.outletPressureHeadM;
     var rise = options.unmeasuredElevationRiseM == null ? 0 : options.unmeasuredElevationRiseM;
     if (!Number.isFinite(pressure) || pressure < 0 || !Number.isFinite(rise)) return { ok: false, error: 'invalid-estimate-pressure-or-rise' };
+    var missingPressure = 0, ungrouped = 0;
     if (flowMode === 'zones') {
-      if (!Demand || typeof Demand.calculate !== 'function') return { ok: false, error: 'hydraulic-engine-unavailable' };
+      var params = draft.operation.zoneParams || {};
+      if ((draft.zones || []).some(function (z) { return params[z.id] && params[z.id].mode === 'sprinkler'; }))
+        return { ok: false, error: 'drip-parameters-required' };
+      var demand = Demand && Demand.calculate(draft.zones, draft.operation.agronomy, draft.operation.groups, params, draft.site);
+      if (!demand || !demand.ok) return demand || { ok: false, error: 'hydraulic-engine-unavailable' };
+      /* 两种需求直接复用 Flow.calculate，保留原工况 ID，避免第二次分组。 */
       if (!Array.isArray(net.zoneInlets) || !net.zoneInlets.length) return { ok: false, error: 'inlets-missing' };
-      var demand = Demand.calculate(draft.zones || [], draft.operation.agronomy, draft.operation.groups, draft.operation.zoneParams);
-      if (!demand.ok) return { ok: false, error: demand.error, zoneId: demand.zoneId, mode: demand.mode };
-      var inletByZone = Object.create(null);
-      net.zoneInlets.forEach(function (inlet) { if (inlet && typeof inlet.zoneId === 'string') inletByZone[inlet.zoneId] = inlet; });
-      /* 分组语义保持：已命名轮灌组沿用原组号；未分组分区保持单区独行（single:zoneId 语义），
-         绝不把未分区归并成「同时运行」。分区所需压头未单设 → 默认按 X m 并如实计入假设。 */
-      var groupByZone = Object.create(null);
-      demand.groupFlows.forEach(function (g) { (g.zoneIds || []).forEach(function (zid) { if (!groupByZone[zid]) groupByZone[zid] = g.groupId; }); });
-      /* 分区所需压头：分区已单设（zoneParams.requiredInletPressureM）优先；未单设按默认值（下方统一计入假设）。 */
-      var zoneParams = draft.operation.zoneParams || {};
-      net.outletDemands = demand.zoneFlows.map(function (z) {
-        var inlet = inletByZone[z.zoneId] || {};
-        var zp = zoneParams[z.zoneId] || {};
-        var zPressure = typeof zp.requiredInletPressureM === 'number' && isFinite(zp.requiredInletPressureM) && zp.requiredInletPressureM >= 0 ? zp.requiredInletPressureM : null;
-        return { id: z.zoneId, segmentId: inlet.segmentId, valveDeviceId: inlet.valveDeviceId,
-          flowM3h: z.flowM3h, requiredInletPressureM: zPressure === null ? pressure : zPressure, confirmed: true,
-          groupId: groupByZone[z.zoneId] || ('single:' + z.zoneId), pressureAssumedForEstimate: zPressure === null };
+      draft.operation.zoneParams = Object.assign({}, params);
+      (draft.zones || []).forEach(function (z) {
+        var p = Object.assign({}, params[z.id] || draft.operation.agronomy);
+        if (p.requiredInletPressureM == null) { p.requiredInletPressureM = pressure; missingPressure++; }
+        draft.operation.zoneParams[z.id] = p;
       });
-      draft.operation.flowMode = 'outlets';
       assumptions.push('按分区滴灌参数估算流量；分区所需压头已单设的优先，未单设按默认值');
     }
-    if (!Array.isArray(net.outletDemands) || !net.outletDemands.length)
+    if (flowMode === 'outlets' && (!Array.isArray(net.outletDemands) || !net.outletDemands.length))
       return { ok: false, error: 'outlet-flow-required' };
-    var missingPressure = 0, ungrouped = 0;
-    net.outletDemands.forEach(function (d) {
+    if (flowMode === 'outlets') net.outletDemands.forEach(function (d) {
       if (d.pressureAssumedForEstimate || d.requiredInletPressureM == null) { d.requiredInletPressureM = pressure; missingPressure++; }
       if (!d.groupId) { d.groupId = '__preliminary_unassigned__'; ungrouped++; }
     });
@@ -186,7 +178,7 @@
     var source = net.nodes.find(function (n) { return n.id === flow.sourceNodeId; });
     var sourceKnown = source && Number.isFinite(source.elevationM) && !source.elevationNeedsReview;
     var sourceZ = sourceKnown ? source.elevationM : 0, missingHeight = 0;
-    var outletNodes = net.outletDemands.map(function (d) {
+    var outletNodes = (flowMode === 'outlets' ? net.outletDemands : net.zoneInlets).map(function (d) {
       var valve = (draft.devices || []).find(function (v) { return v.id === d.valveDeviceId; });
       return valve && valve.nodeId;
     });

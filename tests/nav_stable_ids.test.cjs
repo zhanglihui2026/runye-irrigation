@@ -15,7 +15,7 @@ const indexText = read('index.html');
 
 test('v1105 导航：老导航清单必须有稳定 ID', () => {
   ['ai-plan-legacy', 'file', 'online-map', 'zone-split', 'pipe-layout',
-    'multi-plot', 'hydraulic-check-legacy', 'material-list-legacy',
+    'hydraulic-check-legacy', 'material-list-legacy',
     'filter-system-legacy', 'sys-view-legacy', 'driptape-query']
     .forEach((id) => assert.match(navText, new RegExp("id:\\s*'" + id + "'"), '缺少稳定导航 ID：' + id));
 });

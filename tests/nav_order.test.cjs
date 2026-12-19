@@ -54,9 +54,7 @@ const rendered = items.filter(i => !i.routeOnly)
 
 test('① 多地块规划带 pre:1；地形模块不再上顶栏（v974 剥离为独立页）', () => {
   const g = items.find(i => i.label === '多地块');  /* [v1210] 导航 label 取消序号文字 */
-  assert.ok(g, 'ITEMS 里必须有多地块规划');
-  assert.equal(g.pre, true, '多地块规划必须 pre:1 —— 渲染规则里 pre 组才排得进前段');
-  assert.equal(g.hash, 'grPipeSection');
+  assert.equal(g, undefined, '单地块分区规划替代新建多地块规划入口');
   /* [v974] 地形模块彻底剥离为独立页（terrain/index.html），入口收进「文件」菜单；
      顶栏不再有地形 tab —— 若这里红了，说明有人把地形 tab 加回来了。 */
   const t = items.find(i => i.label === '地形模块');
@@ -69,8 +67,8 @@ test('② 渲染后：分区与管路 → 多地块规划（智能规划已于 v
   const iS = rendered.indexOf('智能规划');
   /* [v1132 口径移交] 智能规划入口摘除（用户指令「从主程序剥离，功能保留」），
      顶栏不再出现；恢复须按 runye-nav.js 注释里的两步方法（导航条目+plugins.json）。 */
-  assert.ok(iP >= 0 && iG >= 0, '两个入口都要在顶栏出现：' + rendered.join(' / '));
-  assert.ok(iG > iP, '多地块要在分区与布管之后');
+  assert.ok(iP >= 0);
+  assert.equal(iG, -1, '多地块入口已经取消；旧工程兼容不依赖顶栏入口');
   assert.equal(iS, -1, '智能规划不许出现在顶栏（v1132 已剥离；要恢复走 runye-nav.js 注释流程）');
 });
 

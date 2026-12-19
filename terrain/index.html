@@ -78,7 +78,7 @@
     <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:auto;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
   </div>
 </nav>
-<script src="../runye-nav.js?v=168644c0"></script>
+<script src="../runye-nav.js?v=6180a013"></script>
 <script>
   /* [v1184] 导航栏版本号：主页同款逻辑（从主资源版本串读取，发布时随主串自动同步）。
      山地页不引 mod/style-01.css ⇒ ref 走 runye-nav.js 的 ?v=（六文件主串之一，同抬）。
@@ -109,22 +109,12 @@
 
 <main class="t-body">
 
-  <!-- [v1203-nav-steps] 层级条：常驻流程指引（方案A）。山地页不引 mod/style-01.css，
-       样式内联（与主页 .ry-step-bar 同规格）；山地内部四步（①分区②流量③汇聚④泵选型）
-       是本页自己的流程，与全站第⑤步编号不冲突。 -->
-  <div aria-label="第⑤步 山地" style="display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:6px 10px;border:1px solid rgba(46,125,79,.35);background:rgba(46,125,79,.08);font-size:12px;color:#275c3b;border-radius:6px">
-    <span style="font-weight:700;padding:2px 7px;background:#2E7D4F;color:#fff;font-size:10.5px;white-space:nowrap;border-radius:3px">第⑤步</span>
-    <strong style="font-size:12.5px;color:#1e4630;white-space:nowrap">山地</strong>
-    <span style="color:rgba(46,125,79,.5)">·</span>
-    <span style="color:#3c6e52">独立工作区：① 地块 / 分区 → ② 灌溉参数 → ③ 连接管网 → ④ 计算结果（平地灌区请回第②步「分区与布管」）</span>
-    <!-- [v1214-task#35] 园区管理入口（独立模式显示；plot 绑定模式由 terrain-ui 隐藏） -->
-    <button type="button" id="mtnParkBtn" title="园区管理 · 切换 / 新建 / 复制 / 删除园区（独立模式）" style="margin-left:auto;flex:0 0 auto;padding:3px 10px;border:1px solid rgba(46,125,79,.45);border-radius:6px;background:#fff;color:#275c3b;font-size:12px;font-weight:600;cursor:pointer">🏞 园区</button>
-    <!-- [v1213-task#34] 山地页设置入口（精简版：管材单价/造价假设，与主页设置共用同一 store） -->
-    <button type="button" id="mtnSettingsBtn" title="山地设置 · 管材单价 / 造价假设（与主页设置互通）" style="flex:0 0 auto;padding:3px 10px;border:1px solid rgba(46,125,79,.45);border-radius:6px;background:#fff;color:#275c3b;font-size:12px;font-weight:600;cursor:pointer">⚙️ 设置</button>
-  </div>
-
-  <!-- 左：工具栏（[v287] 现有内容包进 <details> 默认全部折叠；底部新增山地喷灌设计参数区） -->
   <aside class="t-side">
+    <div class="t-btnrow" aria-label="第⑤步 山地">
+      <strong>山地规划</strong>
+      <button class="t-btn ghost" type="button" id="mtnParkBtn" title="园区管理">园区</button>
+      <button class="t-btn ghost" type="button" id="mtnSettingsBtn" title="管材单价与造价设置">设置</button>
+    </div>
     <!-- [v1174c] 用户要求取消「⚙ 工具栏」栏头及其绿色底条，DOM 已移除。 -->
     <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
          高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
@@ -285,6 +275,16 @@
       </div>
     </details>
 
+    <details class="t-card t-fold" id="mtnExclusionCard" data-mtn-step="1" open>
+      <summary>有效灌溉面积 <small>扣除道路 · 山石 · 池塘</small></summary>
+      <div class="t-cardbody">
+        <div id="mtnAreaSummary" role="status">先建立园区</div>
+        <button class="t-btn ghost" id="mtnExcludeMode" type="button">绘制扣除区域</button>
+        <div class="t-hintbox">沿不可灌溉区域的边界逐点画闭合面，点“完成绘制”或按 Enter 保存。道路中心线只作参考，不扣面积；手填支管流量不随面积改变。</div>
+        <div id="mtnExclusionList"></div>
+      </div>
+    </details>
+
     <!-- [v1212] 第④步＝水力计算：输入（末端压头/高差）已在第②步灌溉参数面板，本卡只放计算按钮与结果。 -->
     <details class="t-card t-fold" id="mtnCalculationCard" data-mtn-step="4" open>
       <summary>水力计算 <small>两种流量来源，共用同一计算</small></summary>
@@ -411,14 +411,14 @@
 <script src="../hydraulic-calc/design-core.js?v=79457e3e"></script>
 <script src="terrain-core.js?v=a3331ea3"></script>
 <script src="mountain-basemap.js?v=8acbd297"></script>
-<script src="mountain-zone-geometry.js?v=181dcad6"></script>
+<script src="mountain-zone-geometry.js?v=de8079e1"></script>
 <script src="mountain-network-draft.js?v=a5cb7b29"></script>
-<script src="mountain-flow-demand.js?v=0872503e"></script>
-<script src="mountain-network-flow.js?v=53085689"></script>
+<script src="mountain-flow-demand.js?v=cbe0e834"></script>
+<script src="mountain-network-flow.js?v=826e7f45"></script>
 <script src="mountain-pipe-sizing.js?v=66f1355b"></script>
 <!-- [v1192 G] 管件库：段上管件清单解析与 Σζ·v²/2g 自动局部损失 -->
 <script src="mountain-fittings.js?v=e18c058b"></script>
-<script src="mountain-head-loss.js?v=bffe9983"></script>
+<script src="mountain-head-loss.js?v=2bee48da"></script>
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
@@ -441,7 +441,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=476d9735"></script>
+<script src="terrain-ui.js?v=1949e415"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>

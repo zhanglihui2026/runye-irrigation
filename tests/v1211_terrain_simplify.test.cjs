@@ -62,7 +62,7 @@ test('① zones 模式估算：分区滴灌参数 → 流量/管径/扬程，一
   assert.ok(r.requiredHeadM > 0);
   assert.ok(r.sizing.pipePicks.filter(p => p.status !== 'no-demand').every(p => p.outerDiameterMm > 0));
   /* 分组语义：两条工况路径都挂在同一命名组下 */
-  assert.ok(r.paths.length === 2 && r.paths.every(p => p.groupId === 'group:g1'), JSON.stringify(r.paths.map(p => p.groupId)));
+  assert.ok(r.paths.length === 2 && r.paths.every(p => p.groupId === 'g1'), JSON.stringify(r.paths.map(p => p.groupId)));
   /* 假设如实：按分区滴灌参数估算 + 未确认压力/高程 */
   assert.ok(r.assumptions.some(s => s.includes('按分区滴灌参数估算流量')), JSON.stringify(r.assumptions));
   assert.ok(r.assumptions.some(s => s.includes('未确认压力')));
@@ -79,7 +79,7 @@ test('①-b zones 未分组：单区独行语义保持（不并成同时运行�
   assert.equal(r.ok, true, JSON.stringify(r));
   /* 每区各 4 m³/h 独立工况 → 设计流量 4，不是 8 */
   assert.equal(r.designFlowM3h, 4);
-  assert.ok(r.paths.length === 2 && r.paths.every(p => /^group:single:z\d$/.test(p.groupId)), JSON.stringify(r.paths.map(p => p.groupId)));
+  assert.ok(r.paths.length === 2 && r.paths.every(p => /^single:z\d$/.test(p.groupId)), JSON.stringify(r.paths.map(p => p.groupId)));
 });
 
 test('② 分区所需压头：zoneParams 已设值不冒充假设，未设走默认并计入假设', () => {
@@ -92,7 +92,7 @@ test('② 分区所需压头：zoneParams 已设值不冒充假设，未设走�
   const pressureAssumed = r.assumptions.filter(s => s.includes('未确认压力'));
   assert.ok(pressureAssumed.length === 1 && pressureAssumed[0].includes('1个'), JSON.stringify(r.assumptions));
   assert.ok(r.assumptions.some(s => s.includes('未单设')), 'zones 转换须声明「未单设按默认」口径');
-  assert.ok(r.paths.length === 2 && r.paths.every(p => p.groupId === 'group:g1'));
+  assert.ok(r.paths.length === 2 && r.paths.every(p => p.groupId === 'g1'));
 });
 
 test('②-b zones 缺参数：错误如实透传（不猜不编）', () => {
@@ -165,11 +165,36 @@ test('③ 前端接线：统一计算按钮绑定 + 步骤改名 + 流量来源�
    "'inlets-missing':'请先在第③步为分区接入管网（分区入口）'"].forEach(s => assert.ok(ui.includes(s), '缺错误映射 ' + s));
 });
 
-test('③-b estimate 模块支撑：factory 引入 Demand + zones 转换块在位', () => {
+test('③-b estimate 模块支撑：需求校验与原生工况身份在位', () => {
   const loss = read('terrain/mountain-head-loss.js');
   assert.match(loss, /require\('\.\/mountain-flow-demand\.js'\)/, 'factory 须引入需求模块');
   assert.match(loss, /flowMode !== 'outlets' && flowMode !== 'zones'/, '模式门放行两种来源');
-  assert.match(loss, /\[v1211 接手山地简化批次\]/, 'zones 转换块带批次溯源');
+  assert.match(loss, /保留工况身份，不转换或重复汇流/, '需求不应经历第二次分组');
   assert.match(loss, /按分区滴灌参数估算流量/, '假设文案在位');
-  assert.match(loss, /pressureAssumedForEstimate: zPressure === null/, '分区已设压头不冒充假设');
+  assert.match(loss, /p.requiredInletPressureM == null/, '分区已设压头不冒充假设');
+});
+
+test('两种流量来源按同一管网得到相同选径、沿程局损与水泵工作点', () => {
+  const zone = zonesDraft({ groups: [{ id:'both', zoneIds:['z1','z2'] }] });
+  zone.operation.designLimits = {};
+  const direct = Routes.switchFlowMode(zone, 'outlets').draft;
+  for (const id of ['b1','b2']) {
+    const seg=direct.network.segments.find(s=>s.id===id);
+    Object.assign(direct,Routes.setOutletDemand(direct,id,seg.toNodeId,{flowM3h:4,requiredInletPressureM:10,groupId:'both'}).draft);
+  }
+  const a=Loss.estimate(zone,{outletPressureHeadM:10,unmeasuredElevationRiseM:5});
+  const b=Loss.estimate(direct,{outletPressureHeadM:10,unmeasuredElevationRiseM:5});
+  assert.equal(a.ok,true); assert.equal(b.ok,true);
+  assert.deepEqual(a.sizing.pipePicks,b.sizing.pipePicks);
+  assert.equal(a.designFlowM3h,b.designFlowM3h);assert.equal(a.requiredHeadM,b.requiredHeadM);
+  assert.deepEqual(a.paths.map(p=>[p.frictionLossM,p.localLossM,p.requiredHeadM]),b.paths.map(p=>[p.frictionLossM,p.localLossM,p.requiredHeadM]));
+  assert.deepEqual(a.flow,Flow.calculate(zone),'计算与图面必须保持相同工况、管段流量和分组身份');
+});
+
+test('旧喷灌方案可保留但不能在滴灌统一计算中静默使用；重复分区接入拒绝', () => {
+  const d=zonesDraft();d.operation.zoneParams.z1={mode:'sprinkler',headCount:10,headFlowM3h:1};
+  const before=JSON.stringify(d);assert.equal(Loss.estimate(d).error,'drip-parameters-required');assert.equal(JSON.stringify(d),before);
+  delete d.operation.zoneParams.z1;
+  d.network.zoneInlets.push({...d.network.zoneInlets[0]});
+  assert.equal(Loss.estimate(d).error,'invalid-inlet');
 });

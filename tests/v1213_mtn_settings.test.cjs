@@ -15,7 +15,7 @@ function read(p) { return fs.readFileSync(path.join(R, p), 'utf8'); }
 test('① 山地页设置入口：按钮 + 脚本装载 + sw CORE', () => {
   const html = read('terrain/index.html');
   assert.match(html, /id="mtnSettingsBtn"/, '层级条 ⚙️设置按钮在位');
-  assert.ok(html.includes('>⚙️ 设置</button>'), '按钮文案「⚙️ 设置」在位');
+  assert.match(html, /id="mtnSettingsBtn"[^>]*>设置<\/button>/, '设置文字按钮在位');
   assert.ok(html.indexOf('mtnSettingsBtn') < html.indexOf('id="mtnStepNav"'), '设置按钮在层级条（步骤导航之前）');
   assert.match(html, /<script src="\.\.\/core\/economic-settings-store\.js">/, '装载共享经济设置存储');
   assert.match(html, /<script src="mountain-settings\.js">/, '装载山地设置模块');
