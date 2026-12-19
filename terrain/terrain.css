@@ -539,7 +539,6 @@ body.t-page .t-side>details.t-fold>summary::after{content:'▸';transform:none;m
 body.t-page .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
 body.t-page .t-side>details.t-fold>summary small{font-size:10px!important;color:#64748b;font-weight:400}
 .t-side>details.t-fold>.t-cardbody{padding:6px 10px}
-.t-side>#mtnDesignCard>.t-cardbody{padding:0}
 .t-side .t-btncol{gap:4px}
 body.t-page .t-side .t-btncol .t-btn{
   display:block;width:100%;height:26px;min-height:26px;margin:0;padding:0 8px;
@@ -554,43 +553,10 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
   background:#dcdfdd;color:#2c2c2a;font-size:11px;font-weight:600;
 }
 .t-side .t-spgroup:first-child{margin-top:0;border-top:0}
-#mtnDesignCard .t-sprow{
-  min-height:27px;margin:0;padding:0 10px;gap:6px;
-  border-bottom:1px solid #e8ecea;color:#475569;font-size:11px;
-}
-#mtnDesignCard .t-sprow label{
-  flex:0 0 46%;width:auto;min-width:0;margin:0;padding-right:6px;
-  border-right:1px solid #e8ecea;color:#475569;font-size:11px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-#mtnDesignCard .t-sprow input{
-  flex:0 0 64px;width:64px;height:24px;min-width:0;margin-left:auto;
-  padding:1px 4px;border:1px solid transparent;background:transparent;
-  color:#1e293b;font-size:11px!important;text-align:right;outline:none;
-}
-#mtnDesignCard .t-sprow input[type=number]::-webkit-inner-spin-button,
-#mtnDesignCard .t-sprow input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-#mtnDesignCard .t-sprow input:focus{border-color:transparent;background:#eef4f1}
-#mtnDesignCard .t-sprow input:placeholder-shown{border-bottom-color:#cfd4d1;background:#f8faf9}
-#mtnDesignCard .t-sprow span{font-size:11px}
-#mtnDesignCard .t-btnrow{margin:0;padding:6px 10px}
-#mtnDesignCard .t-btnrow .t-btn{width:100%;min-height:26px;padding:3px 8px;background:#fff;color:#2c4a3d;border-color:#c5d6cc;font-size:11px}
-#mtnDesignCard .t-btnrow .t-btn:hover{background:#eef4f1}
+/* [v1216-css-dead] mtnDesignCard 死规则删除：容器已随 v1211 山地简化退役（index.html
+   无此节点），原 15 条选择器无一生效——.t-sprow 紧凑行口径由 v1174-font-unify 的
+   body.t-page .t-side .t-sprow 系列继续承担（字号 11px 口径不变，tests/v1162 ② 已改锁）。 */
 #mtnFlowSummary{padding:0 10px 6px;font-size:11px;color:#475569;line-height:1.5;overflow-wrap:anywhere}
-/* [v1156 水力校核（C）] 本卡所有 input 统一被压成 64px 右对齐（v1060 起的紧凑行口径），
-   外径系列是逗号分隔文本、勾选行是 checkbox，两者必须单独开口径，否则一串数字会被截断、
-   勾选框会被拉宽把文字推到最右（与 v298g 的 .t-sp-overlay 同一个坑）。 */
-#mtnDesignCard .t-sprow.t-sp-check label{
-  flex:1 1 auto;width:auto;min-width:0;display:flex;align-items:center;gap:6px;
-  border-right:0;overflow:visible;text-overflow:clip;white-space:normal;cursor:pointer;
-}
-#mtnDesignCard .t-sprow.t-sp-check input{
-  flex:0 0 auto;width:auto;height:auto;margin:0;padding:0;border:0;background:transparent;
-}
-#mtnDesignCard #mtnPipeSeries{
-  flex:0 0 132px;width:132px;text-align:left;font-size:10.5px !important;letter-spacing:0;
-}
-#mtnDesignCard #mtnPipeSeries::placeholder{font-size:10.5px}
 #mtnHydraulicSummary{
   padding:0 10px 8px;font-size:11px;color:#475569;line-height:1.55;
   overflow-wrap:anywhere;white-space:pre-line;
