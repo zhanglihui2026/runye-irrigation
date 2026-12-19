@@ -168,9 +168,13 @@ function splice(doc, beginMark, endMark, next) {
 
 /* [2026-12-18] HEAD 行是「快照生成时点」元信息：每次提交后必然落后一拍，
    若纳入严格比对会形成"刷快照→新提交→又过期"的死循环。
-   --check 时把两侧 HEAD 行归一化后再比（--write 仍如实刷新该行，不算漂移）。 */
-function stripHeadLine(s) {
-  return s.replace(/^\| HEAD \| `[^`]*`（[^）]*） \|$/mg, '| HEAD | · |');
+   [2026-12-19 G01] 同性质的还有「快照日期」行：跨一天快照必然"有差异"（每天必红一次），
+   但 --write 仍写真实日期（人读文档要有时间感）。--check 时把两行都归一化后再比。
+   --write 仍如实刷新这两行，不算漂移。 */
+function stripVolatile(s) {
+  return s
+    .replace(/^\| HEAD \| `[^`]*`（[^）]*） \|$/mg, '| HEAD | · |')
+    .replace(/^\| 快照日期 \| \d{4}-\d{2}-\d{2} \|$/mg, '| 快照日期 | · |');
 }
 
 function syncDocuments(targets, mode, io = fs) {
@@ -179,7 +183,7 @@ function syncDocuments(targets, mode, io = fs) {
   const prepared = targets.map(t => {
     const p = path.join(ROOT, t.file), doc = io.readFileSync(p, 'utf8');
     const out = splice(doc, t.begin, t.end, t.body);
-    return { ...t, p, doc, out, dirty: stripHeadLine(out) !== stripHeadLine(doc) };
+    return { ...t, p, doc, out, dirty: stripVolatile(out) !== stripVolatile(doc) };
   });
   for (const t of prepared) {
     if (mode === '--write' && t.out !== t.doc) io.writeFileSync(t.p, t.out, 'utf8');
@@ -190,8 +194,11 @@ function syncDocuments(targets, mode, io = fs) {
 
 function main() {
   const mode = process.argv[2] || '--check';
+  /* [2026-12-19 G01] --soft 旁路：仅「并行开发中、文档暂时来不及刷」时手工用，
+     默认（npm run check / pre-push 钩子）必须硬——钩子显式不传 --soft、不跟随环境变量。 */
+  const soft = process.argv.includes('--soft') || process.env.RY_HYGIENE_SOFT === '1';
   if (mode !== '--check' && mode !== '--write') {
-    console.error('用法: node scripts/doc-sync.cjs --check|--write');
+    console.error('用法: node scripts/doc-sync.cjs --check|--write [--soft]');
     process.exit(2);
   }
   const d = collect();
@@ -204,6 +211,10 @@ function main() {
   catch (e) { console.error('ERROR: ' + e.message); process.exit(2); }
   /* 摘要行（给 npm run check 用） */
   console.log('[doc-sync] index 本地引用 ' + d.indexLocal.length + '（带 ?v= ' + d.indexVersioned.length + '）· 插件 ' + d.plugins.length + ' · 导航 ' + d.navItems.length + ' · 测试 ' + d.testCount + ' · HEAD ' + d.head);
+  if (mode === '--check' && dirty && soft) {
+    console.log('[doc-sync] --soft 旁路生效：' + dirty + ' 份文档有差异但不阻断（记得尽快 --write）');
+    process.exit(0);
+  }
   process.exit(mode === '--write' ? 0 : (dirty ? 1 : 0));
 }
 

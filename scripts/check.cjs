@@ -127,17 +127,25 @@ if (listedSmoke.stdout.toString('utf8').split('\0').filter(Boolean).length) {
   console.log('\n== 地块拼接契约 ==\n未纳入 Git 的 tests/plot_merge.smoke.cjs，跳过。');
 }
 
-/* [H08 · 2026-12-18] 文档快照巡检：只打印不阻断（D-4 同款口径——稳定 3 次提交后再议硬门）。
-   --check 差异时 doc-sync 退出码 1，但这里不 process.exit：check 保持绿，仅提示跑 --write。 */
+/* [H08 · 2026-12-18] 文档快照巡检。
+   [2026-12-19 G01] 提硬门：doc-sync --check 差异即 process.exit(1)（HEAD 行与快照日期行
+   已由 stripVolatile 归一化，不再有"每天必红一次"的假差异；剩下的都是真漂移）。
+   旁路：手工跑 `node scripts/doc-sync.cjs --check --soft`（或 RY_HYGIENE_SOFT=1），
+   本硬门显式不带 --soft、不跟随环境变量——并发期误伤时人可临时绕行，门本身不松。 */
 try {
   const ds = spawnSync('node', [path.join(__dirname, 'doc-sync.cjs'), '--check'], { cwd: root, encoding: 'utf8' });
   const out = (ds.stdout || '').trim().split('\n').filter(l => l.includes('[doc-sync]'));
   for (const l of out) console.log('  ' + l.trim());
   if (ds.status !== 0) {
-    console.log('\n⚠ 文档快照与仓库现状有差异（AGENT_HANDOFF.md / 架构结构图.md 标记块）。');
-    console.log('    ⇒ 运行 `node scripts/doc-sync.cjs --write` 更新（不阻断本次 check）。');
+    console.log('\n❌ 文档快照与仓库现状有差异（AGENT_HANDOFF.md / 架构结构图.md 标记块）——阻断本次 check。');
+    console.log('    ⇒ 运行 `node scripts/doc-sync.cjs --write` 更新后重新提交；');
+    console.log('      并行开发期临时放行：node scripts/doc-sync.cjs --check --soft（仅手工，不改变本门）。');
+    process.exit(1);
   }
-} catch (e) { /* doc-sync 缺失/异常不阻断 check */ }
+} catch (e) {
+  console.log('⚠ doc-sync 缺失或异常（' + (e.message || e) + '）——按硬门口径阻断。');
+  process.exit(1);
+}
 
 /* [H11 · 2026-12-18] !important 预算棘轮：只打印告警不阻断（D-4：稳定 3 次提交后单独提交改阻断）。
    超基线时 css-budget 退出码 1，但这里不 process.exit：check 保持绿，仅指出超预算文件。 */

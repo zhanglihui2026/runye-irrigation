@@ -76,3 +76,28 @@ test('style budget excludes vendor assets, not first-party PWA styles', t => {
   fs.writeFileSync(path.join(root,'pwa/vendor/library.css'),'.vendor{color:red!important}');
   assert.deepEqual(scan(root),{'pwa/pwa.css':1});
 });
+
+/* [2026-12-19 G01] 日期行归一化：快照日期跨天不构成漂移（--write 仍写真实日期）；
+   HEAD 行同性质（既有口径）。两行都变化但其余逐字节一致 ⇒ --check 不脏。 */
+test('G01 snapshot date rollover is not drift', () => {
+  /* 真实 body 契约（renderHandoff/renderStruct）：首尾都带 '\n'——BEGIN 后必须换行
+     （否则首行失去行首锚，归一化失效），END 前必须换行（否则尾行与 END 粘连）。 */
+  const body = [
+    '| HEAD | `abc1234`（快照时点） |',
+    '| 快照日期 | 2026-12-18 |',
+    '| 导航项 | 9 |',
+  ].join('\n');
+  const next = [
+    '| HEAD | `def5678`（新提交） |',
+    '| 快照日期 | 2026-12-19 |',
+    '| 导航项 | 9 |',
+  ].join('\n');
+  const wrap = s => '\n' + s + '\n';
+  const doc = '# t\n\n' + BEGIN + wrap(body) + END + '\n';
+  const targets = [{ file: 'one.md', begin: BEGIN, end: END, body: wrap(next) }];
+  const io = { readFileSync: () => doc, writeFileSync: () => { throw Error('must not write'); } };
+  assert.equal(syncDocuments(targets, '--check', io), 0, 'HEAD/日期两行变化不算漂移');
+  const drifted = next.replace('| 导航项 | 9 |', '| 导航项 | 10 |');
+  const targets2 = [{ file: 'one.md', begin: BEGIN, end: END, body: wrap(drifted) }];
+  assert.equal(syncDocuments(targets2, '--check', io), 1, '内容真变化仍是漂移');
+});
