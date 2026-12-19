@@ -1245,22 +1245,28 @@
   }
   function mountainGotoStep(step, quiet) {
     mountainStep = Number(step) || 1;
-    if (mountainStep === 2 && state.mountain && state.mountain.operation && state.mountain.operation.flowMode === 'outlets') mountainStep = 3;
-    if (mountainStep === 3 && $('mtnEstimateCard')) { $('mtnEstimateCard').open = true; mountainRenderOutletFlows(false); }
+    var outletsMode = state.mountain && state.mountain.operation && state.mountain.operation.flowMode === 'outlets';
+    if (mountainStep === 2) { mountainRenderZoneParams(false); mountainRenderOutletFlows(false); }
+    if (mountainStep === 2 || mountainStep === 3) mountainStepSummary(mountainStep);
     var nav = $('mtnStepNav');
     if (nav) Array.prototype.forEach.call(nav.querySelectorAll('button[data-mtn-goto]'), function (b) {
       b.classList.toggle('on', Number(b.getAttribute('data-mtn-goto')) === mountainStep);
     });
     var cards = document.querySelectorAll('aside.t-side [data-mtn-step]');
     Array.prototype.forEach.call(cards, function (card) {
-      card.hidden = Number(card.getAttribute('data-mtn-step')) !== mountainStep;
+      var onStep = Number(card.getAttribute('data-mtn-step')) === mountainStep;
+      /* [v1212] 第②步按流量来源分栏：按分区灌溉参数显示灌溉参数卡，按支管末端流量显示末端流量卡；
+         流量来源/末端压头行（无 id 包裹层）两种来源都显示。 */
+      if (onStep && (card.id === 'mtnZoneParamsCard' || card.id === 'mtnEstimateCard'))
+        onStep = outletsMode ? card.id === 'mtnEstimateCard' : card.id === 'mtnZoneParamsCard';
+      card.hidden = !onStep;
     });
-    if (mountainStep === 2) mountainRenderZoneParams(false);
-    if (mountainStep === 3 || mountainStep === 2) mountainStepSummary(mountainStep);
     if (!quiet && mountainStep === 1) mountainStatus('第①步：在线地图回传地块 → 设为园区 → 用「折线分区」划区');
-    if (!quiet && mountainStep === 2) mountainStatus('第②步：先看各分区面积，再逐区定灌溉方式（滴灌/喷灌）并填参数；留空的滴灌区用全局默认值');
+    if (!quiet && mountainStep === 2) mountainStatus(outletsMode
+      ? '第②步：逐个填写支管末端流量并保存；末端压头、高差留空按 0 暂估'
+      : '第②步：填滴灌参数（三项默认 + 逐区可改），保存并计算分区流量');
     if (!quiet && mountainStep === 3) mountainStatus('第③步：在画布上方工具轨画总管/主管/支管，接好分区与水路');
-    if (!quiet && mountainStep === 4) mountainStatus('第④步：水路连通后做水力计算；工程校核参数在下方折叠卡里');
+    if (!quiet && mountainStep === 4) mountainStatus('第④步：点「水力计算」出管径、水损、流量和扬程；缺什么会在结果里点名');
   }
   function mountainZoneParamDefaults(zoneId) {
     var draft = state.mountain || {}, op = draft.operation || {};
@@ -2417,7 +2423,12 @@
   }
   function initMountainEditor() {
     mountainInitInteractionTools();
-    if ($('mtnQuickEstimate')) $('mtnQuickEstimate').addEventListener('click', function () { if (mountainSaveOutletFlows()) mountainQuickEstimate(); });
+    /* [v1212] 保存支管流量并计算：算完（无论成败）自动跳到第④步「计算结果」，反馈不再落在看不见的面板里。 */
+    if ($('mtnQuickEstimate')) $('mtnQuickEstimate').addEventListener('click', function () {
+      if (!mountainSaveOutletFlows()) return;
+      mountainQuickEstimate();
+      mountainGotoStep(4);
+    });
     /* [v1211 接手山地简化批次] 步骤④统一计算入口：两种流量来源（分区滴灌参数 / 支管末端流量）
        共用同一估算管线；不保存任何输入，直接按当前已保存方案计算，结果同样不写回。 */
     if ($('mtnCalculateNetwork')) $('mtnCalculateNetwork').addEventListener('click', mountainQuickEstimate);
@@ -2457,7 +2468,7 @@
           m.selectedZoneId = id;
         }
       });
-      if (savedMode !== false && mode === 'outlets') mountainGotoStep(3);
+      if (savedMode !== false) mountainGotoStep(2, true); /* [v1212] 留在第②步刷新分栏（灌溉参数卡 ⇄ 支管末端流量卡） */
     });
     if ($('mtnAddVertexMode')) $('mtnAddVertexMode').addEventListener('click', function () {
       mountainCancelDrawing(); mountainMode = mountainMode === 'add-vertex' ? 'select' : 'add-vertex';
@@ -2988,8 +2999,7 @@
         mountainCancelDrawing('已取消未完成的绘制');
         mountainMode = mountainMode === item[0] ? 'select' : item[0];
         if (mountainMode === item[0]) {
-          mountainGotoStep(3, true);
-          if ($('mtnEstimateCard') && $('mtnEstimateCard').scrollIntoView) $('mtnEstimateCard').scrollIntoView({block:'nearest'});
+          mountainGotoStep(3, true); /* [v1212] 画管路固定切到第③步；末端流量卡已移入第②步，不再滚动定位 */
         }
         ['mtnRoadMode','mtnSplitMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode','mtnPipeEditMode','mtnFittingsMode','mtnAddVertexMode'].forEach(function (id) { var b = $(id); if (b) b.classList.toggle('on', id === item[1] && mountainMode === item[0]); });
         drawCanvas();

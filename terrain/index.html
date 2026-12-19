@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=8e36293e">
+<link rel="stylesheet" href="terrain.css?v=a20f9ff8">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -116,7 +116,7 @@
     <span style="font-weight:700;padding:2px 7px;background:#2E7D4F;color:#fff;font-size:10.5px;white-space:nowrap;border-radius:3px">第⑤步</span>
     <strong style="font-size:12.5px;color:#1e4630;white-space:nowrap">山地</strong>
     <span style="color:rgba(46,125,79,.5)">·</span>
-    <span style="color:#3c6e52">独立工作区：① 分区 → ② 流量 → ③ 汇聚 → ④ 泵选型（平地灌区请回第②步「分区与布管」）</span>
+    <span style="color:#3c6e52">独立工作区：① 地块 / 分区 → ② 灌溉参数 → ③ 连接管网 → ④ 计算结果（平地灌区请回第②步「分区与布管」）</span>
   </div>
 
   <!-- 左：工具栏（[v287] 现有内容包进 <details> 默认全部折叠；底部新增山地喷灌设计参数区） -->
@@ -124,22 +124,29 @@
     <!-- [v1174c] 用户要求取消「⚙ 工具栏」栏头及其绿色底条，DOM 已移除。 -->
     <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
          高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
-    <div class="t-sprow"><label for="mtnDemandMode">流量来源</label><select id="mtnDemandMode"><option value="zones">按分区滴灌参数</option><option value="outlets">按支管末端流量（仍需地块）</option></select></div>
+    <!-- [v1212] 第②步顶部：流量来源 + 末端压头/高差（两种流量来源通用），随第②步显隐。 -->
+    <div data-mtn-step="2">
+      <div class="t-sprow"><label for="mtnDemandMode">流量来源</label><select id="mtnDemandMode"><option value="zones">按分区灌溉参数</option><option value="outlets">按支管末端流量（仍需地块）</option></select></div>
+      <div class="t-sprow"><label for="mtnEstimatePressure">默认末端压头</label><input id="mtnEstimatePressure" type="number" min="0" step="any" placeholder="未填按0"><span>m</span></div>
+      <div class="t-sprow"><label for="mtnEstimateRise">未测末端高差</label><input id="mtnEstimateRise" type="number" step="any" placeholder="未填按平地0"><span>m</span></div>
+      <div class="t-hintbox">末端压头、高差留空按 0 暂估；计算结果会列明假设。</div>
+    </div>
     <div class="t-stepnav" id="mtnStepNav" role="tablist" aria-label="山地设计步骤">
       <button type="button" data-mtn-goto="1" class="on">地块 / 分区</button>
-      <button type="button" data-mtn-goto="2">滴灌参数</button>
+      <button type="button" data-mtn-goto="2">灌溉参数</button>
       <button type="button" data-mtn-goto="3">连接管网</button>
       <button type="button" data-mtn-goto="4">计算结果</button>
     </div>
-    <details class="t-card t-fold" id="mtnEstimateCard" data-mtn-step="3" open>
-      <summary>支管末端流量 → 快速初估</summary>
+    <!-- [v1212] 支管末端流量卡移入第②步（灌溉参数）：流量来源=按支管末端流量时显示，与分区灌溉参数卡二选一。 -->
+    <details class="t-card t-fold" id="mtnEstimateCard" data-mtn-step="2" open>
+      <summary>支管末端流量 <small>按末端流量计算时逐个填写</small></summary>
       <div class="t-cardbody">
         <div class="t-hintbox">画好支管后，直接在下面填写每个末端的流量。不用点管端寻找输入框，也不用先划分区。</div>
         <div id="mtnOutletFlowList"></div>
         <div id="mtnOutletFlowStatus" role="status"></div>
         <button class="t-btn ghost" id="mtnOutletFlowReload" type="button">重新载入已保存流量</button>
-        <button class="t-btn" id="mtnQuickEstimate" type="button">保存支管流量并初估</button>
-        <div class="t-hintbox">此按钮按支管末端流量计算；未分组末端同时运行。未知压力、高差按0暂估，结果会列明假设。</div>
+        <button class="t-btn" id="mtnQuickEstimate" type="button">保存支管流量并计算</button>
+        <div class="t-hintbox">保存后自动跳到第④步「计算结果」；未分组末端同时运行。未知压力、高差按0暂估，结果会列明假设。</div>
       </div>
     </details>
     <details class="t-card t-fold" id="mtnObjectCard" open hidden>
@@ -229,9 +236,10 @@
       </div>
     </details>
 
-    <!-- [v1164] 用户口径：每个分区由用户给喷灌/滴灌参数，系统按区算流量。放到分步向导第②步。 -->
+    <!-- [v1164] 用户口径：每个分区由用户给喷灌/滴灌参数，系统按区算流量。放到分步向导第②步。
+         [v1212] 卡名「灌溉参数」；流量来源=按分区灌溉参数时显示（按末端流量时换支管末端流量卡）。 -->
     <details class="t-card t-fold" id="mtnZoneParamsCard" data-mtn-step="2" open>
-      <summary>滴灌参数 <small>按分区面积计算流量</small></summary>
+      <summary>灌溉参数 <small>按分区面积计算流量</small></summary>
       <div class="t-cardbody">
         <div class="t-sprow"><label for="mtnTapeSpacing">滴带距</label><input id="mtnTapeSpacing" type="number" min="0" step="any" placeholder="必填"><span>m</span></div>
         <div class="t-sprow"><label for="mtnEmitterSpacing">滴头距</label><input id="mtnEmitterSpacing" type="number" min="0" step="any" placeholder="必填"><span>m</span></div>
@@ -273,20 +281,16 @@
       </div>
     </details>
 
+    <!-- [v1212] 第④步＝水力计算：输入（末端压头/高差）已在第②步灌溉参数面板，本卡只放计算按钮与结果。 -->
     <details class="t-card t-fold" id="mtnCalculationCard" data-mtn-step="4" open>
-      <summary>管网计算 <small>两种流量来源，共用同一计算</small></summary>
+      <summary>水力计算 <small>两种流量来源，共用同一计算</small></summary>
       <div class="t-cardbody">
-        <details><summary>可选：末端压力与高差</summary>
-          <div class="t-sprow"><label for="mtnEstimatePressure">默认末端压头</label><input id="mtnEstimatePressure" type="number" min="0" step="any" placeholder="未填按0"><span>m</span></div>
-          <div class="t-sprow"><label for="mtnEstimateRise">未测末端高差</label><input id="mtnEstimateRise" type="number" step="any" placeholder="未填按平地0"><span>m</span></div>
-        </details>
-        <button class="t-btn" id="mtnCalculateNetwork" type="button">计算管径、水损、流量和扬程</button>
-        <div id="mtnEstimateSummary" role="status">先保存分区滴灌流量，或填写支管末端流量，再连接水源和管网进行计算。</div>
+        <button class="t-btn" id="mtnCalculateNetwork" type="button">水力计算（管径、水损、流量和扬程）</button>
+        <div id="mtnEstimateSummary" role="status">先在第②步保存灌溉参数（或支管末端流量），再在第③步连接管网，然后点上方按钮计算。</div>
       </div>
     </details>
 
-    <!-- 独立喷灌估算保留，参数不参与上方山地分区管网计算。 -->
-    
+    <!-- [v1211] 独立喷灌估算已退役（Legacy standalone sprinkler workflow is retired from this page）。 -->
   </aside>
 
   <!-- 拖拽条（复刻 .pp-grip：拖动调左栏宽度，双击恢复默认；JS 在 terrain-ui.js） -->
@@ -432,7 +436,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=ecb6bb13"></script>
+<script src="terrain-ui.js?v=e15bacce"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->

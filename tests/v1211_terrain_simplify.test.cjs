@@ -136,14 +136,24 @@ test('③ 前端接线：统一计算按钮绑定 + 步骤改名 + 流量来源�
   assert.match(ui, /if \(\$\('mtnCalculateNetwork'\)\) \$\('mtnCalculateNetwork'\)\.addEventListener\('click', mountainQuickEstimate\);/,
     '统一计算按钮绑定 mountainQuickEstimate');
   assert.match(ui, /v1211 接手山地简化批次\] 步骤④统一计算入口/, '接线注释带批次溯源');
-  /* 步骤改名（用户口径：滴灌参数 / 连接管网 / 计算结果） */
-  assert.match(html, /data-mtn-goto="2">滴灌参数</, '第②步改名滴灌参数');
+  /* [v1212 用户拍板] 步骤名「灌溉参数」；末端流量/压头/高差并入第②步灌溉参数面板 */
+  assert.match(html, /data-mtn-goto="2">灌溉参数</, '第②步改名灌溉参数');
   assert.match(html, /data-mtn-goto="3">连接管网</, '第③步改名连接管网');
   assert.match(html, /data-mtn-goto="4">计算结果</, '第④步改名计算结果');
-  assert.ok(!html.includes('data-mtn-goto="2">灌溉参数'), '旧名「灌溉参数」不得回流');
+  assert.ok(!html.includes('data-mtn-goto="2">滴灌参数'), '旧名「滴灌参数」不得回流（用户口径：灌溉参数）');
   assert.ok(!html.includes('data-mtn-goto="3">画管路'), '旧名「画管路」不得回流');
   /* 流量来源选项文案 */
-  assert.match(html, /<option value="zones">按分区滴灌参数<\/option>/, 'zones 选项文案按分区滴灌参数');
+  assert.match(html, /<option value="zones">按分区灌溉参数<\/option>/, 'zones 选项文案按分区灌溉参数');
+  /* [v1212] 末端压头/高差输入在第②步包裹层（第④步不再重复） */
+  assert.match(html, /<div data-mtn-step="2">[\s\S]{0,400}id="mtnEstimatePressure"[\s\S]{0,300}id="mtnEstimateRise"/, '压头/高差输入在第②步');
+  assert.ok(!/id="mtnCalculationCard"[\s\S]{0,400}id="mtnEstimatePressure"/.test(html), '第④步不得重复出现压头输入');
+  /* [v1212] 支管末端流量卡移入第②步；保存并计算后跳第④步看结果 */
+  assert.match(html, /id="mtnEstimateCard" data-mtn-step="2"/, '末端流量卡挂第②步');
+  assert.match(html, /id="mtnQuickEstimate" type="button">保存支管流量并计算</, '保存按钮文案更新');
+  assert.match(ui, /mountainQuickEstimate\(\);\s*\n\s*mountainGotoStep\(4\);/, '保存并计算后跳第④步看结果');
+  assert.match(ui, /outletsMode \? card\.id === 'mtnEstimateCard' : card\.id === 'mtnZoneParamsCard'/, '第②步按流量来源分栏显隐');
+  /* [v1212] 步骤标题栏固定（用户要求：下滚时四步标题栏不动） */
+  assert.match(read('terrain/terrain.css'), /\.t-stepnav\{[\s\S]{0,120}position:sticky;top:0;z-index:10/, '步骤标题栏 sticky');
   /* 第②步全局滴灌默认值三件套在位（id 复用，位置上移出折叠） */
   ['mtnTapeSpacing', 'mtnEmitterSpacing', 'mtnEmitterFlow'].forEach((id) =>
     assert.match(html, new RegExp('id="' + id + '"'), '缺滴灌默认输入 ' + id));

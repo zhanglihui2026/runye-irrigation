@@ -64,7 +64,7 @@ test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
 test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
   const t = read('terrain/index.html');
   assert.ok(t.includes('第⑤步'), '山地层级条徽章');
-  assert.ok(t.includes('① 分区 → ② 流量 → ③ 汇聚 → ④ 泵选型'), '山地内部四步流程');
+  assert.ok(t.includes('① 地块 / 分区 → ② 灌溉参数 → ③ 连接管网 → ④ 计算结果'), '山地内部四步流程（[v1212] 与左栏步骤导航同步）');
 });
 
 test('⑤ 层级条 CSS 在 style-01.css（不与 .gr-tl-bar 合并）', () => {

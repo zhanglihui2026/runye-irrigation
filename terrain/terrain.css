@@ -498,6 +498,8 @@ body.t-page .t-canvas-wrap{border:0}
 /* [v1164] 四步向导：一步一屏，只有当前步骤的参数卡可见；
    字号必须自带 !important，否则会被全站 button{font-size:13px!important} 顶回 13px。 */
 .t-stepnav{
+  /* [v1212] 用户要求：左栏向下滚动时，四步标题栏（地块/分区 · 灌溉参数 · 连接管网 · 计算结果）固定在顶不动。 */
+  position:sticky;top:0;z-index:10;
   display:grid;grid-template-columns:repeat(4,1fr);flex:none;gap:0;
   padding:0;background:#f4f7f5;border-bottom:1px solid #cfd8d2;
 }

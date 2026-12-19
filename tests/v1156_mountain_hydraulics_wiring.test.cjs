@@ -75,9 +75,9 @@ test('② [v1211 接手山地简化批次] C 专家输入面板退役，统一�
     assert.ok(!new RegExp('id="' + id + '"').test(html), 'C 面板已退役，控件不得回流：' + id));
   assert.ok(!html.includes('管网水力校核（C）'), 'C 面板标题不得回流');
   assert.ok(!html.includes('泵选型（扬程 → 水泵）'), '泵选型面板已随 v1211 退役，不得回流');
-  /* 统一计算入口：两种流量来源共用同一估算管线 */
+  /* 统一计算入口：两种流量来源共用同一估算管线（[v1212] 按钮改名「水力计算」对齐用户口径） */
   assert.match(html, /id="mtnCalculateNetwork"/, '统一计算按钮在位');
-  assert.match(html, /计算管径、水损、流量和扬程/, '按钮文案在位');
+  assert.match(html, /水力计算（管径、水损、流量和扬程）/, '按钮文案在位');
   assert.match(html, /id="mtnCalculationCard" data-mtn-step="4"/, '计算卡挂在第④步');
   assert.match(html, /id="mtnEstimateSummary"/, '计算结果区在位');
   /* C 模块脚本仍装载（能力保留，只是没有 UI 入口） */

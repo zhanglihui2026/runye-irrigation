@@ -300,7 +300,8 @@ test('step navigation preserves unsaved zone inputs but a changed plot rebuilds 
   const code=source.slice(source.indexOf('  function mountainGotoStep('),source.indexOf('  function mountainZoneParamsFromUI('));
   const box={innerHTML:''},draft={boundPlotId:'A',zones:[{id:'z',name:'Z',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{agronomy:{emitterFlowLh:2}}};
   const ctx={state:{mountain:draft},mountainStep:1,mountainZoneParamsSig:'',$:id=>id==='mtnZoneParamList'?box:null,
-    document:{querySelectorAll:()=>[]},MountainG:require('../terrain/mountain-zone-geometry.js'),esc:String,mountainStepSummary(){},mountainStatus(){}};
+    document:{querySelectorAll:()=>[]},MountainG:require('../terrain/mountain-zone-geometry.js'),esc:String,mountainStepSummary(){},mountainStatus(){},
+    mountainRenderOutletFlows(){}}; /* [v1212] 第②步同时刷新末端流量列表 */
   vm.createContext(ctx);vm.runInContext(code+';mountainGotoStep(2);',ctx);
   box.innerHTML='USER-UNSAVED-INPUT';
   vm.runInContext('mountainGotoStep(3);mountainGotoStep(2);',ctx);

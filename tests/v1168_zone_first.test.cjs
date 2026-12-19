@@ -30,9 +30,9 @@ t('面积与地图标注同源：MountainG.areaM2(z.polygon)',
 t('面积按亩显示（/666.67 + toFixed）',
   /areaMu != null && isFinite\(areaMu\) \? '<span class="t-zp-area">' \+ areaMu\.toFixed\(2\) \+ ' 亩/.test(ui));
 
-/* ③ 第②步提示文案对齐主线口径 */
-t('第②步提示：先看分区面积，再定灌溉方式',
-  ui.includes("第②步：先看各分区面积，再逐区定灌溉方式（滴灌/喷灌）并填参数"));
+/* ③ 第②步提示文案对齐主线口径（[v1212] 提示改为滴灌参数保存口径） */
+t('第②步提示：填滴灌参数并保存计算分区流量',
+  ui.includes("第②步：填滴灌参数（三项默认 + 逐区可改），保存并计算分区流量"));
 
 /* ④ 面积徽标样式 */
 const css = fs.readFileSync(path.join(R, 'terrain/terrain.css'), 'utf8');
