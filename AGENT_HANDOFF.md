@@ -1,8 +1,9 @@
 # 润野灌溉 · 接手须知（Agent Handoff）
 
 > **给接手本项目的 AI agent / 开发者**：先读这一页，再动代码。
-> 最后更新：**2026-10-16** ｜ 当前阶段：**数据资产化主链路收口进行中**（v382 已移除旧握手；2026-10-16 数字农业工作台源码进一步移入 `feature-archive/数字农业工作台/`，当前运行入口已断开；下一步 **Step 0 `core/land-store.js` 加壳 + 坐标口径标记**）；插件化阶段五已完成 4 项壳迁移（pipe-optim / hydraulics / pipe-assemble / ai-plan，余滴灌带查询/会员体系，详见「▶ 当前任务」末尾的插件迁移参考）；**会员云调用被平台拦截，架构路线待用户拍板**
-> ⚠ 缓存版本号已由我抬到 **`v382-da-decouple`**（sw.js VERSION + index.html `?v=` 后缀）。此前 v380/v381 两轮别的会话改缓存号的问题已了结。接手动这两个文件前先 `git diff` 看有没有未提交的并行改动。
+> **本文件 2026-10-16 的人工叙述已作废。** 当前事实只看下方 `AUTO-SNAPSHOT` 块
+> （由 `node scripts/doc-sync.cjs --write` 生成）；历史沿革见
+> `project-planning/handoff-archive/v513-v1106_2026-10至11.md`。
 > 相关文档：`README.md`（站点结构）｜`CLOUDBASE_SETUP.md`（云开发配置）｜`AI_ONLINE.md`（AI 在线模块）｜`发布与更新说明.md`
 > 插件化：`插件化与数据资产化实施方案.md`（§10 是阶段一交付记录，**§12 是当前主线：架构梳理 + 数据链路 + 六步计划**）｜`PLUGIN_DEV.md`（插件开发说明）｜闸门 `_gate_plugins.cjs` / `_smoke_plugins.cjs`
 > 数据链路：`地块主链路架构规划.md`（多 Agent 分工版）｜`RYPLOT_SCHEMA.md`（ryPlot 现状基线 v1）
