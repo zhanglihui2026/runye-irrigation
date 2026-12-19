@@ -118,18 +118,21 @@
     <!-- [v1174c] 用户要求取消「⚙ 工具栏」栏头及其绿色底条，DOM 已移除。 -->
     <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
          高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
+    <!-- [v1222] 用户实测「四个板面切换的时候比较乱，标题栏应该始终位于顶部、紧挨山地规划/园区/设置标题」：
+         第②步的流量来源/末端压头/高差块原先插在步骤标题栏上方，把标题栏顶下去；现移到标题栏之后，
+         作为第②步面板首卡（显隐逻辑 aside.t-side [data-mtn-step] 通用，移动 DOM 零逻辑改动）。 -->
+    <div class="t-stepnav" id="mtnStepNav" role="tablist" aria-label="山地设计步骤">
+      <button type="button" data-mtn-goto="1" class="on">地块 / 分区</button>
+      <button type="button" data-mtn-goto="2">灌溉参数</button>
+      <button type="button" data-mtn-goto="3">连接管网</button>
+      <button type="button" data-mtn-goto="4">计算结果</button>
+    </div>
     <!-- [v1212] 第②步顶部：流量来源 + 末端压头/高差（两种流量来源通用），随第②步显隐。 -->
     <div data-mtn-step="2">
       <div class="t-sprow"><label for="mtnDemandMode">流量来源</label><select id="mtnDemandMode"><option value="zones">按分区灌溉参数</option><option value="outlets">按支管末端流量（仍需地块）</option></select></div>
       <div class="t-sprow"><label for="mtnEstimatePressure">默认末端压头</label><input id="mtnEstimatePressure" type="number" min="0" step="any" placeholder="未填按0"><span>m</span></div>
       <div class="t-sprow"><label for="mtnEstimateRise">未测末端高差</label><input id="mtnEstimateRise" type="number" step="any" placeholder="未填按平地0"><span>m</span></div>
       <div class="t-hintbox">末端压头、高差留空按 0 暂估；计算结果会列明假设。</div>
-    </div>
-    <div class="t-stepnav" id="mtnStepNav" role="tablist" aria-label="山地设计步骤">
-      <button type="button" data-mtn-goto="1" class="on">地块 / 分区</button>
-      <button type="button" data-mtn-goto="2">灌溉参数</button>
-      <button type="button" data-mtn-goto="3">连接管网</button>
-      <button type="button" data-mtn-goto="4">计算结果</button>
     </div>
     <!-- [v1212] 支管末端流量卡移入第②步（灌溉参数）：流量来源=按支管末端流量时显示，与分区灌溉参数卡二选一。 -->
     <details class="t-card t-fold" id="mtnEstimateCard" data-mtn-step="2" open>
