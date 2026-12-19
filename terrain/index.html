@@ -131,15 +131,6 @@
       <button type="button" data-mtn-goto="3">画管路</button>
       <button type="button" data-mtn-goto="4">水力计算</button>
     </div>
-    <details class="t-card t-fold" id="mtnObjectCard" open hidden>
-      <summary>所选对象 <small id="mtnObjectTitle"></small></summary>
-      <div class="t-cardbody"><div id="mtnObjectSummary"></div><div id="mtnObjectFields"></div>
-        <div id="mtnObjectZoneSlot"></div>
-        <div class="t-btnrow"><button class="t-btn ghost" type="button" id="mtnObjectSave">保存对象参数</button><button class="t-btn ghost" type="button" id="mtnObjectCancel">取消修改</button></div>
-        <div id="mtnObjectFeedback" role="status"></div>
-      </div>
-    </details>
-    <details class="t-card t-fold" id="mtnIssueCard" open hidden><summary>待完善事项 <small>点击定位</small></summary><div class="t-cardbody" id="mtnIssueList"></div></details>
     <details class="t-card t-fold" data-mtn-step="1">
       <summary>地块边界 <small>多子多边形 · 梯田分层预留</small></summary>
       <div class="t-cardbody">
@@ -220,8 +211,6 @@
       <summary>分区灌溉参数 <small>每区滴灌 / 喷灌</small></summary>
       <div class="t-cardbody">
         <div id="mtnZoneParamList"></div>
-        <div class="t-btnrow"><button class="t-btn ghost" id="mtnBatchAll" type="button">全选／取消</button><button class="t-btn ghost" id="mtnBatchApply" type="button">将所选分区参数应用到勾选区</button></div>
-        <div class="t-hintbox">批量应用不复制实际喷头数量和轮灌组；修改后点击“保存并计算分区流量”。</div>
         <details class="t-card t-fold" id="mtnGlobalDripDefaults" style="margin-top:6px">
           <summary>全局滴灌默认值 <small>逐区留空时用</small></summary>
           <div class="t-cardbody">
@@ -396,9 +385,6 @@
        工具轨 .t-mountain-tools 直接贴页面顶部导航栏；地块面积与高程显示开关
        挪进画布内左上角浮层（对齐「② 分区与布管」页的浮层布局），顶部更紧凑。 -->
   <section class="t-stage">
-    <div id="mtnDrawActions" class="t-draw-actions" hidden role="group" aria-label="当前绘制操作">
-      <span id="mtnDrawHint" role="status"></span><button id="mtnDrawFinish" type="button">完成</button><button id="mtnDrawBack" type="button">撤销上一点</button><button id="mtnDrawCancel" type="button">取消</button>
-    </div>
     <div class="t-mountain-tools" role="toolbar" aria-label="山地分区规划工具">
       <!-- [v1185] 工具轨图标化（用户：用图标表示，更紧凑，做法跟「② 分区与布管」页面一样）：
            按钮由 mod/ry-icons.js 挂 18px 线性 SVG（32×32 图标钮、font-size:0 隐藏文字），
@@ -529,7 +515,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=42e56a19"></script>
+<script src="terrain-ui.js?v=fb12d8f5"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->
