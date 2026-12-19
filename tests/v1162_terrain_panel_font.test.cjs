@@ -50,11 +50,14 @@ test('② 正文基准仍是 11px：按钮不得高于同栏文字', () => {
   assert.match(ruleBody('#mtnFlowSummary'), /font-size:\s*11px/, '结果区是 11px');
 });
 
-test('③ 被点名的五个按钮确实在左栏且吃这条规则（不是写在别处）', () => {
-  ['mtnFlowApply', 'mtnGroupApply', 'mtnSizeApply', 'mtnHeadApply', 'mtnHydraulicVerify']
+test('③ [v1211 接手山地简化批次] 左栏按钮名单更新：退役四钮不得回流，现存按钮吃同一条字号规则', () => {
+  /* v1211 退役：mtnFlowApply/mtnSizeApply/mtnHeadApply/mtnHydraulicVerify（专家面板撤下） */
+  ['mtnFlowApply', 'mtnSizeApply', 'mtnHeadApply', 'mtnHydraulicVerify', 'mtnPumpBtn']
+    .forEach((id) => assert.ok(!page.includes('id="' + id + '"'), '退役按钮不得回流：' + id));
+  /* 现存按钮必须落在 .t-side 里（字号规则按 .t-side 作用域） */
+  ['mtnGroupApply', 'mtnBatchApply', 'mtnZoneParamApply', 'mtnQuickEstimate', 'mtnCalculateNetwork']
     .forEach((id) => {
       assert.ok(page.includes('id="' + id + '"'), '按钮不在页面上：' + id);
-      /* 必须落在 .t-side 里（规则是按 .t-side 作用域的） */
       const sideAt = page.indexOf('<aside class="t-side">');
       const endAt = page.indexOf('</aside>', sideAt);
       const idx = page.indexOf('id="' + id + '"');

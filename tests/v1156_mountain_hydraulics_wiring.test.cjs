@@ -64,19 +64,24 @@ test('① 装载：C 在共享水力核心之后、山地 UI 之前，且进 Ser
   assert.ok(sw.includes('"terrain/mountain-network-hydraulics.js"'), '未进 sw.js CORE 预缓存（离线会 404）');
 });
 
-test('② 参数卡：C 的输入齐、有校核按钮与结果区，且不预填 0', () => {
+test('② [v1211 接手山地简化批次] C 专家输入面板退役，统一计算入口在位（防回潮）', () => {
   const html = read('terrain/index.html');
-  const ids = ['mtnPlantDensity', 'mtnEmittersPerPlant', 'mtnAgronomyConfirm', 'mtnPipeSeries',
-    'mtnSdr', 'mtnHazenC', 'mtnMaxVelocity', 'mtnSafetyFactor', 'mtnSourceElevation', 'mtnSegmentLocalLoss',
-    'mtnHydraulicVerify', 'mtnHydraulicSummary'];
-  ids.forEach((id) => assert.match(html, new RegExp('id="' + id + '"'), '缺控件 ' + id));
-  /* 0 在 C 里是「该段确无局部损失」的工程声明，不能拿它当空值默认 */
-  const block = html.slice(html.indexOf('管网水力校核（C）'), html.indexOf('id="mtnHydraulicSummary"'));
-  assert.doesNotMatch(block, /value="0"/, '不得把 0 写成默认值（会把「没填」洗成「确无」）');
-  assert.match(block, /placeholder="0"/, '逐段局部损失应以 placeholder 提示 0 的含义');
-  assert.match(html, /id="mtnAgronomyConfirm" type="checkbox"/, '种植与滴头参数须人工勾选核实');
-  assert.match(read('terrain/terrain.css'), /#mtnHydraulicSummary\{[\s\S]*?white-space:pre-line/,
-    '结果区需要 pre-line 才能按行展示');
+  /* 用户口径「参数一大堆，混到一起，乱」：C 的 12 项专家输入面板从山地页撤下；
+     严格校核能力仍完整保留在 mountain-network-hydraulics.js 模块与 terrain-ui.js 处理器
+     （处理器带 if($(id)) 守卫，DOM 回流即可整体复活），本断言守住退役不回潮。 */
+  ['mtnHydraulicVerify', 'mtnHydraulicSummary', 'mtnPlantDensity', 'mtnEmittersPerPlant',
+    'mtnAgronomyConfirm', 'mtnPipeSeries', 'mtnSdr', 'mtnHazenC', 'mtnMaxVelocity', 'mtnSafetyFactor',
+    'mtnSourceElevation', 'mtnSegmentLocalLoss'].forEach((id) =>
+    assert.ok(!new RegExp('id="' + id + '"').test(html), 'C 面板已退役，控件不得回流：' + id));
+  assert.ok(!html.includes('管网水力校核（C）'), 'C 面板标题不得回流');
+  assert.ok(!html.includes('泵选型（扬程 → 水泵）'), '泵选型面板已随 v1211 退役，不得回流');
+  /* 统一计算入口：两种流量来源共用同一估算管线 */
+  assert.match(html, /id="mtnCalculateNetwork"/, '统一计算按钮在位');
+  assert.match(html, /计算管径、水损、流量和扬程/, '按钮文案在位');
+  assert.match(html, /id="mtnCalculationCard" data-mtn-step="4"/, '计算卡挂在第④步');
+  assert.match(html, /id="mtnEstimateSummary"/, '计算结果区在位');
+  /* C 模块脚本仍装载（能力保留，只是没有 UI 入口） */
+  assert.ok(html.indexOf('<script src="mountain-network-hydraulics.js?v=') > 0, 'C 模块仍装载（能力保留）');
 });
 
 test('③ 装配口径：空=未填、高程只取节点实测、逐段展开、confirmed 只由勾选', () => {

@@ -643,44 +643,6 @@
         });
       });
     }
-    /* 喷灌布置叠加（v289）：勾选时按山地喷灌当前参数直接绘制
-       分区（喷头按轮灌组着色）/ 管道布置（干管+支管）/ 喷头 / 喷射范围圆 */
-    var spCount = 0, spGroups = 0;
-    if ($('spOverlay') && $('spOverlay').checked) {
-      var lay = D.sprinklerLayout(polys, spRead());
-      if (lay.ok) {
-        /* 分区范围多边形自 v296 起不再绘制：分区完全由喷头辐射圆着色呈现（core 仍输出 zonePolys 备用） */
-        lay.heads.forEach(function (h) {  /* 喷射范围：按轮灌组着色（v295 分区改用辐射范围区分） */
-          var cc = SP_COLORS[(h.g - 1) % SP_COLORS.length];
-          out.push('<circle class="t-sp-circle" data-g="' + h.g + '" fill="' + cc + '" stroke="' + cc + '" cx="' + h.x.toFixed(1) + '" cy="' + (flip - h.y).toFixed(1) + '" r="' + lay.range_m.toFixed(1) + '"/>');
-        });
-        lay.laterals.forEach(function (l) {  /* 支管（沿行） */
-          var latPts = l.pts.map(function (pt) { return pt.x.toFixed(1) + ',' + (flip - pt.y).toFixed(1); }).join(' ');
-          out.push('<polyline class="t-sp-lateral" points="' + latPts + '"/>');
-          /* 水流走向叠加线（v298c）：data-gs = 该行包含的轮灌组集合（行内可跨组），
-             演示态下激活组命中该行时点亮流动虚线（干管→支管→喷头的水到达叙事） */
-          var gs = {};
-          lay.heads.forEach(function (h) { if (Math.abs(h.y - l.pts[0].y) < 0.01) gs[h.g] = 1; });
-          out.push('<polyline class="t-sp-latflow" data-gs="' + Object.keys(gs).join(',') + '" points="' + latPts + '"/>');
-        });
-        var mainPts = lay.mainline.pts.map(function (pt) { return pt.x.toFixed(1) + ',' + (flip - pt.y).toFixed(1); }).join(' ');
-        out.push('<polyline class="t-sp-main" points="' + mainPts + '"/>');  /* 干管 */
-        out.push('<polyline class="t-sp-mainflow" points="' + mainPts + '"/>');  /* 干管水流叠加线（v298c）：演示态常流 */
-        lay.heads.forEach(function (h, i) {  /* 喷头：颜色 = 轮灌组 */
-          var hx = h.x.toFixed(1), hy = (flip - h.y).toFixed(1);
-          out.push('<circle class="t-sp-head" data-g="' + h.g + '" fill="' + SP_COLORS[(h.g - 1) % SP_COLORS.length] +
-            '" cx="' + hx + '" cy="' + hy + '" r="' + (vh * 0.005).toFixed(2) +
-            '"><title>' + esc('第 ' + h.g + ' 轮灌组 · 喷头 ' + (i + 1) + ' · R=' + lay.range_m + 'm') + '</title></circle>');
-          /* v384 P1 立管符号（任务书 §3.3）：每个喷头上方竖短线 + 顶圆点，数量 = heads.length */
-          var rLen = vh * 0.012, rW = Math.max(0.6, vh * 0.002), rDot = Math.max(1, vh * 0.003);
-          out.push('<line class="t-sp-riser" x1="' + hx + '" y1="' + hy + '" x2="' + hx + '" y2="' + (flip - h.y - rLen).toFixed(1) +
-            '" stroke="#475569" stroke-width="' + rW.toFixed(2) + '"/>');
-          out.push('<circle class="t-sp-risertop" cx="' + hx + '" cy="' + (flip - h.y - rLen).toFixed(1) + '" r="' + rDot.toFixed(2) + '" fill="#475569"/>');
-        });
-        spCount = lay.heads.length; spGroups = lay.groupCount;
-        buildSpLegend(lay); /* 图例随布置结果刷新管径/流量 */
-      }
-    }
     /* 山地规划分区是独立草稿层；当前只接受真实坐标地块作为几何底稿，
        frame/basemap 未校准时仍保持 draft，绝不将坐标或工程资格伪装成已校准。 */
     var mtnZones = state.mountain && Array.isArray(state.mountain.zones) ? state.mountain.zones : [];
@@ -923,8 +885,6 @@
         out.push('<circle class="t-mountain-snap-target" cx="' + swp[0].toFixed(2) + '" cy="' + (mountainFlip - swp[1]).toFixed(2) + '" r="' + (pipeR * 2.2).toFixed(2) + '"/>');
       }
     }
-    var spLg = $('spLegend'); if (spLg) spLg.hidden = !spCount; /* 图例随叠加层显隐 */
-    if (spDemoTimer) applySpDemo(); /* 动画进行中重绘后恢复当前组高亮 */
     /* [v410] 高程图例（着色/等高线开启且点足够时显示） */
     var lgE = $('elevLegend');
     if (lgE) {
@@ -1545,20 +1505,26 @@
   }
   function mountainQuickEstimate() {
     var box = $('mtnEstimateSummary'); if (!box) return;
-    if (mountainInspect && mountainInspect.dirty) { box.textContent = '先保存支管末端流量，再进行初估'; return; }
+    var zonesMode = state.mountain && state.mountain.operation && state.mountain.operation.flowMode !== 'outlets';
+    if (mountainInspect && mountainInspect.dirty) { box.textContent = zonesMode ? '先保存分区滴灌参数，再进行计算' : '先保存支管末端流量，再进行初估'; return; }
     var pressure = mountainInputNumber('mtnEstimatePressure'), rise = mountainInputNumber('mtnEstimateRise');
-    if (Number.isNaN(pressure) || Number.isNaN(rise) || pressure !== null && pressure < 0) { box.textContent = '初估未执行：压头须为非负数，高差须为有效数字'; return; }
+    if (Number.isNaN(pressure) || Number.isNaN(rise) || pressure !== null && pressure < 0) { box.textContent = '计算未执行：压头须为非负数，高差须为有效数字'; return; }
     var result = MountainHL && MountainHL.estimate(state.mountain, { outletPressureHeadM: pressure, unmeasuredElevationRiseM: rise });
     if (!result || !result.ok) {
-      var errors = { 'site-required':'请先建立真实地块园区', 'outlet-mode-required':'先将流量来源切换为“按支管末端流量”',
+      var errors = { 'site-required':'请先建立真实地块园区', 'outlet-mode-required':'流量来源未就绪，请检查第②步设置',
         'outlet-flow-required':'请填写支管末端流量', 'branch-flow-missing':'还有支管末端未填写流量，请逐个补齐', 'network-disconnected':'管路未全部连通水源', 'source-required':'请标记唯一水源',
-        'supply-path-invalid':'请检查总管、主管、支管的供水顺序', 'source-missing':'请先标记水源' };
-      box.textContent = '初估未完成：' + (errors[result && result.error] || result && result.error || '计算模块未就绪');
+        'supply-path-invalid':'请检查总管、主管、支管的供水顺序', 'source-missing':'请先标记水源',
+        'inlets-missing':'请先在第③步为分区接入管网（分区入口）', 'zones-missing':'请先在第①步划定分区',
+        'design-inputs-missing':'请先在第②步填写滴灌参数（滴带距、滴头距、滴头流量）', 'zone-params-missing':'还有分区的滴灌参数未填全，请到第②步逐区补齐',
+        'invalid-zone':'分区几何无效，请回第①步检查分区', 'invalid-flow':'分区流量计算结果无效，请检查分区参数',
+        'invalid-group':'轮灌组设置无效，请检查分组', 'invalid-group-zone':'轮灌组包含了无效分区，请检查分组',
+        'sprinkler-count-needs-review':'有分区喷头数量待复核，请先到第②步确认', 'geometry-unavailable':'几何模块未就绪，请刷新页面' };
+      box.textContent = '计算未完成：' + (errors[result && result.error] || result && result.error || '计算模块未就绪');
       box.removeAttribute('data-estimate-plan'); return;
     }
     box.setAttribute('data-estimate-plan', JSON.stringify([state.mountain.projectId, state.mountain.boundPlotId, state.mountain.revision]));
     var names = { trunk:'总管', main:'主管', branch:'支管' };
-    var html = '<b>初步预估 · 非正式水力校核</b><br>最大同时供水流量 ' + result.designFlowM3h.toFixed(2)
+    var html = '<b>计算结果 · 初步预估（非正式水力校核）</b><br>最大同时供水流量 ' + result.designFlowM3h.toFixed(2)
       + ' m³/h · 最大需求扬程 ' + result.requiredHeadM.toFixed(2) + ' m（未扣已有供水压头）';
     result.sizing.pipePicks.forEach(function (p) {
       var seg = state.mountain.network.segments.find(function (s) { return s.id === p.segmentId; });
@@ -1569,7 +1535,7 @@
     html += '<br>选径参数：目标流速 ' + result.defaults.targetVelocityMps + '、最大流速 ' + result.defaults.maxVelocityMps + ' m/s；SDR ' + result.defaults.sdr + '；Hazen C ' + result.defaults.hazenC;
     html += '<br>本次假设：' + result.assumptions.map(esc).join('；');
     box.innerHTML = html;
-    mountainStatus('快速初估完成；没有改写高程、管径或正式校核状态');
+    mountainStatus(zonesMode ? '计算完成（按分区滴灌参数）；没有改写高程、管径或正式校核状态' : '计算完成（按支管末端流量）；没有改写高程、管径或正式校核状态');
   }
   function mountainPipeOptions(draft) {
     var limits = draft && draft.operation && draft.operation.designLimits || {};
@@ -2452,6 +2418,9 @@
   function initMountainEditor() {
     mountainInitInteractionTools();
     if ($('mtnQuickEstimate')) $('mtnQuickEstimate').addEventListener('click', function () { if (mountainSaveOutletFlows()) mountainQuickEstimate(); });
+    /* [v1211 接手山地简化批次] 步骤④统一计算入口：两种流量来源（分区滴灌参数 / 支管末端流量）
+       共用同一估算管线；不保存任何输入，直接按当前已保存方案计算，结果同样不写回。 */
+    if ($('mtnCalculateNetwork')) $('mtnCalculateNetwork').addEventListener('click', mountainQuickEstimate);
     if ($('mtnOutletFlowReload')) $('mtnOutletFlowReload').addEventListener('click', function () { mountainRenderOutletFlows(true); });
     if ($('mtnOutletFlowList')) {
       $('mtnOutletFlowList').addEventListener('input', function () {
@@ -3899,414 +3868,6 @@
     if (s.warn.length) banner('warn', '手动地块已导入，但：' + esc(s.warn.join('；')));
   }
 
-  /* ---------------- 山地喷灌设计 · 参数区（v287） ----------------
-     表单持久化独立 key；「估算」与地块汇总面积联动；
-     输入变更后若已有结果则自动重算。 */
-
-  var SP_KEY = 'runye_terrain_sprinkler_v1';
-  var SP_BRIDGE_KEY = 'runyeSprinklerResult';   /* v384 任务书 P0：喷灌成果数据桥（plugins/sprinkler 消费） */
-  var SP_COLORS = ['#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#be185d', '#4d7c0f']; /* 轮灌组着色 */
-  var SP_DEFAULTS = { crop: '', etc: 4.5, eta: 0.7, soil: 'loam', slope: 8,
-                      range: 8.5, flow: 0.35, pressure: 250, ratedFlow: '', ratedPressure: '', sourceFlow: '', layout: 'square', k: 1.1, heads: 255,
-                      spacing: 12, riserOd: 25, riserH: 3, zoneMin: 50, zoneMax: 60, macroMin: 200, macroMax: 250, tankV: '', boostQ: '', boostH: '', boostSplit: '',
-                      trenchD: 0.5, twMain: 0.5, twSub: 0.4, twLat: 0.3, filterOn: true, filterN: 1, fertOn: true, fertN: 1 };
-
-  function spRead() {
-    var sm = parseFloat($('spSpacing').value);
-    return {
-      crop: ($('spCrop').value || '').trim(),
-      etc: parseFloat($('spEtc').value), eta: parseFloat($('spEta').value),
-      soil: $('spSoil').value, slope: parseFloat($('spSlope').value),
-      range_m: parseFloat($('spRange').value), flow_m3h: parseFloat($('spFlow').value),
-      pressure_kpa: parseFloat($('spPressure').value), layout: $('spLayout').value,
-      rated_flow_m3h: parseFloat($('spRatedFlow').value), rated_pressure_kpa: parseFloat($('spRatedPressure').value),
-      source_flow_m3h: parseFloat($('spSourceFlow').value),
-      spacing_k: parseFloat($('spK').value), heads_per_shift: parseInt($('spHeads').value, 10),
-      spacing_m: (isFinite(sm) && sm > 0) ? sm : null,   /* 留空 = 用间距系数 k（core 内 Number(null)=0 → factor 模式） */
-      zone_min_mu: parseFloat($('spZoneMin').value), zone_max_mu: parseFloat($('spZoneMax').value),
-      macro_min_mu: parseFloat($('spMacroMin').value), macro_max_mu: parseFloat($('spMacroMax').value),
-      riser_od_mm: parseFloat($('spRiserOd').value) || 25,
-      riser_height_m: parseFloat($('spRiserH').value) || 3,
-      tank_v: parseFloat($('spTankV').value) || null,
-      boost_q: parseFloat($('spBoostQ').value) || null,
-      boost_h: parseFloat($('spBoostH').value) || null,
-      boost_split: parseFloat($('spBoostSplit').value) || null,
-      trench_depth_m: parseFloat($('spTrenchD').value) || 0.5,
-      trench_w_main_m: parseFloat($('spTwMain').value) || 0.5,
-      trench_w_sub_m: parseFloat($('spTwSub').value) || 0.4,
-      trench_w_lat_m: parseFloat($('spTwLat').value) || 0.3,
-      filter_on: $('spFilterOn').checked,
-      filter_n: parseInt($('spFilterN').value, 10) || 1,
-      fert_on: $('spFertOn').checked,
-      fert_n: parseInt($('spFertN').value, 10) || 1
-    };
-  }
-  function spFill(v) {
-    $('spCrop').value = v.crop || '';
-    $('spEtc').value = v.etc; $('spEta').value = v.eta; $('spSoil').value = v.soil;
-    $('spSlope').value = v.slope; $('spRange').value = v.range_m; $('spFlow').value = v.flow_m3h;
-    $('spPressure').value = v.pressure_kpa; $('spLayout').value = v.layout;
-    $('spRatedFlow').value = v.rated_flow_m3h || v.ratedFlow || '';
-    $('spRatedPressure').value = v.rated_pressure_kpa || v.ratedPressure || '';
-    $('spSourceFlow').value = v.source_flow_m3h || v.sourceFlow || '';
-    $('spK').value = v.spacing_k; $('spHeads').value = v.heads_per_shift;
-    $('spSpacing').value = (v.spacing_m != null && isFinite(v.spacing_m) && v.spacing_m > 0) ? v.spacing_m : '';
-    $('spZoneMin').value = v.zone_min_mu || v.zoneMin || 50; $('spZoneMax').value = v.zone_max_mu || v.zoneMax || 60;
-    $('spMacroMin').value = v.macro_min_mu || v.macroMin || 200; $('spMacroMax').value = v.macro_max_mu || v.macroMax || 250;
-    $('spRiserOd').value = v.riser_od_mm || v.riserOd || 25;
-    $('spRiserH').value = v.riser_height_m || v.riserH || 3;
-    $('spTankV').value = (v.tank_v != null && isFinite(v.tank_v)) ? v.tank_v : (v.tankV || '');
-    $('spBoostQ').value = (v.boost_q != null && isFinite(v.boost_q)) ? v.boost_q : (v.boostQ || '');
-    $('spBoostH').value = (v.boost_h != null && isFinite(v.boost_h)) ? v.boost_h : (v.boostH || '');
-    $('spBoostSplit').value = (v.boost_split != null && isFinite(v.boost_split)) ? v.boost_split : (v.boostSplit || '');
-    $('spTrenchD').value = (v.trench_depth_m != null && isFinite(v.trench_depth_m)) ? v.trench_depth_m : (v.trenchD || 0.5);
-    $('spTwMain').value = (v.trench_w_main_m != null && isFinite(v.trench_w_main_m)) ? v.trench_w_main_m : (v.twMain || 0.5);
-    $('spTwSub').value = (v.trench_w_sub_m != null && isFinite(v.trench_w_sub_m)) ? v.trench_w_sub_m : (v.twSub || 0.4);
-    $('spTwLat').value = (v.trench_w_lat_m != null && isFinite(v.trench_w_lat_m)) ? v.trench_w_lat_m : (v.twLat || 0.3);
-    $('spFilterOn').checked = v.filter_on !== false && v.filterOn !== false;
-    $('spFilterN').value = v.filter_n || v.filterN || 1;
-    $('spFertOn').checked = v.fert_on !== false && v.fertOn !== false;
-    $('spFertN').value = v.fert_n || v.fertN || 1;
-  }
-  function spSave() { try { localStorage.setItem(SP_KEY, JSON.stringify(spRead())); } catch (e) {} }
-  function spBridgeWarning(message) {
-    var box = $('spWarn');
-    if (!box) return;
-    var line = document.createElement('div');
-    line.textContent = message;
-    box.appendChild(line);
-    box.hidden = false;
-  }
-  function spClearBridgeSnapshot() {
-    var bridge = window.RySprinklerBridgeStore;
-    return !!(bridge && typeof bridge.removeSnapshot === 'function' && bridge.removeSnapshot(SP_BRIDGE_KEY));
-  }
-
-  function calcSprinkler() {
-    var area = D.plotsTotalAreaM2(state.plots);
-    var input = spRead();
-    spSave();
-    var res = D.sprinklerEstimate(input, area);
-    var box = $('spResult'), warnBox = $('spWarn');
-    if (!res.ok) {
-      box.hidden = true;
-      warnBox.hidden = false; warnBox.className = 't-spwarn';
-      warnBox.textContent = res.error;
-      /* 输入已无效时清掉旧 BOM 与共享快照，避免下游插件继续展示上一轮的过期方案。 */
-      var staleBom = $('spBomCard'); if (staleBom) staleBom.hidden = true;
-      if (!spClearBridgeSnapshot())
-        spBridgeWarning('喷灌成果插件中的旧方案未能清除，请不要把它当作本次结果。');
-      return;
-    }
-    var rows = [
-      '喷头间距 <b>' + res.spacing.toFixed(1) + ' m</b> × 行距 ' + res.rowSpacing.toFixed(1) + ' m（' + (res.layout === 'tri' ? '正三角形' : '正方形') + (res.spacingMode === 'fixed' ? ' · 直接填间距' : '') + '）',
-      '单喷头控制面积 <b>' + Math.round(res.headArea) + ' ㎡</b>',
-      '总灌溉面积 <b>' + fmtArea(area) + '</b> → 需喷头约 <b>' + res.headCount + '</b> 个',
-      '轮灌组数 <b>' + res.shiftCount + '</b> 组（每组 ' + res.headsPerShift + ' 个同时工作）',
-      '系统流量 <b>' + res.systemFlow.toFixed(1) + ' m³/h</b>',
-      '组合喷灌强度 <b>' + res.precipRate.toFixed(1) + ' mm/h</b>（' + D.soilLabel(res.soil) + '允许 ' + res.precipAllow + '）' + (res.precipOk ? ' ✓' : ' ✗')
-    ];
-    var projectPlan = D.sprinklerProjectPlan(input, area / 666.67, null);
-    if (projectPlan && projectPlan.ok) {
-      rows.push('地理灌溉小区建议 <b>' + projectPlan.zones.recommended + '</b> 个，平均 ' + projectPlan.zones.average_mu + ' 亩/区' + (projectPlan.zones.feasible ? '（符合 50–60 亩）' : '（总面积无法整分到目标范围，请调整边界）'));
-      rows.push('200–250 亩大灌溉区：' + (projectPlan.macrozones.feasible ? projectPlan.macrozones.min + (projectPlan.macrozones.max > projectPlan.macrozones.min ? '–' + projectPlan.macrozones.max : '') + ' 个' : '当前总面积无法按该范围划分'));
-      rows.push('<b>任务书固定管径：</b>主管 PE DN160 · 干管 PE DN110 · 小区支管 PE DN50（规格记录，不等于水力校核通过）');
-      rows.push('配套要求：380V 三相四线 · PE 热熔 · 每个地理小区独立阀 · 板框过滤 · 溶肥容器/中转池 · 二次加压');
-    }
-    if (res.sourceFlow != null) rows.push('水源流量校核 <b>' + res.sourceFlow.toFixed(1) + ' m³/h</b> → ' + (res.sourceFlowOk ? '满足当前轮灌组 ✓' : '不足 ✗'));
-    if (res.expectedFlow != null) rows.push('喷嘴曲线换算流量 <b>' + res.expectedFlow.toFixed(2) + ' m³/h</b> → ' + (res.nozzleOk ? '与输入一致 ✓' : '偏差过大 ✗'));
-    if (res.dailyHours != null) rows.push('满足日耗水 ' + input.etc + ' mm/d 需日喷洒约 <b>' + res.dailyHours.toFixed(1) + ' 小时</b>（η=' + input.eta + '）');
-    box.innerHTML = rows.join('<br>');
-    box.hidden = false;
-    warnBox.hidden = res.warn.length === 0;
-    warnBox.className = 't-spwarn';
-    warnBox.innerHTML = res.warn.map(esc).join('<br>');
-    /* v298e：参数生效后重绘制图区——分区（辐射圆着色）/管道/喷头/图例管径
-       全部按新参数重建（drawCanvas 内部 spRead() 实时读参数）。
-       无效参数（res.ok=false）已在上方 return，画布保留旧布置只报警告。 */
-    drawCanvas();
-
-    /* v384 任务书 P0：布置 → BOM → 写数据桥 localStorage['runyeSprinklerResult']。
-       与地图回传同款套路：写前 removeItem 再 set，确保每次是全新快照。
-       桥接失败不阻断估算展示（估算结果已在上面渲染完成）。 */
-    var bridgeWarning = '';
-    try {
-      var lay = D.sprinklerLayout(state.plots, input);
-      if (lay && lay.ok) {
-        var plan = D.sprinklerProjectPlan(input, area / 666.67, lay);
-        /* P1：蓄水池/二次加压填了参数就随 BOM 落桥（core 内 tankVolumeEstimate/boostModel 口径） */
-        var tankOpt = null, boostOpt = null;
-        if (input.tank_v > 0) tankOpt = { volume_m3: input.tank_v, note: '蓄水池（手填/按参数估算）' };
-        if (input.boost_h > 0 && input.boost_split > 0 && input.boost_split < input.boost_h) {
-          var bq = input.boost_q > 0 ? input.boost_q : (res.headsPerShift * input.flow_m3h);
-          boostOpt = D.boostModel({ q_m3h: bq, total_head_m: input.boost_h, split_at_m: input.boost_split });
-        }
-        var bom = D.sprinklerBom(lay, {
-          flow_m3h: input.flow_m3h, riser_od_mm: input.riser_od_mm, riser_height_m: input.riser_height_m, project: plan,
-          tank: tankOpt, boost: boostOpt,
-          trench_depth_m: input.trench_depth_m, trench_w_main_m: input.trench_w_main_m,
-          trench_w_sub_m: input.trench_w_sub_m, trench_w_lat_m: input.trench_w_lat_m,
-          filter: { enabled: input.filter_on, sets: input.filter_n },
-          fert: { enabled: input.fert_on, sets: input.fert_n }
-        });
-        if (bom && bom.ok && plan && plan.ok) {
-          bom.project = plan;
-          bom.pipes.specified = plan.specifiedNetwork;
-        }
-        if (bom && bom.ok) {
-          renderSpBom(bom);
-          var names = state.plots.map(function (p) { return p.name || ''; }).filter(Boolean);
-          var payload = {
-            version: 1, ts: Date.now(),
-            plotRef: {
-              id: state.plots.map(function (p) { return p.id; }).join(','),
-              name: names.join('、') || ('共 ' + state.plots.length + ' 块地块'),
-              mu: Math.round(area / 666.67 * 100) / 100,
-              sqm: Math.round(area * 100) / 100
-            },
-            bom: bom, layout: lay
-          };
-          var bridge = window.RySprinklerBridgeStore;
-          if (!bridge || typeof bridge.writeSnapshot !== 'function' || !bridge.writeSnapshot(payload, SP_BRIDGE_KEY))
-            bridgeWarning = '本页估算已更新，但喷灌成果插件未同步；插件可能仍显示上次保存的方案。';
-        } else {
-          var staleBom = $('spBomCard'); if (staleBom) staleBom.hidden = true;
-          if (!spClearBridgeSnapshot()) bridgeWarning = '本次未生成有效材料清单，且喷灌成果插件中的旧方案未能清除。';
-        }
-      } else {
-        var bomCard = $('spBomCard'); if (bomCard) bomCard.hidden = true;
-        if (!spClearBridgeSnapshot()) bridgeWarning = '本次未生成有效布置，且喷灌成果插件中的旧方案未能清除。';
-      }
-    } catch (e) {
-      bridgeWarning = '本页估算结果已显示，但喷灌成果未能同步到插件；插件可能仍显示上次保存的方案。';
-    }
-    if (bridgeWarning) spBridgeWarning(bridgeWarning);
-  }
-
-  /* v384 任务书 P0：喷灌材料清单（BOM）纯展示，样式沿用估算结果区 */
-  function renderSpBom(bom) {
-    var card = $('spBomCard'), box = $('spBom');
-    if (!card || !box || !bom || !bom.ok) return;
-    var rows = [];
-    rows.push('喷头 <b>' + bom.heads.count + '</b> 个' +
-      (bom.heads.flowLh ? ' × ' + bom.heads.flowLh + ' L/h' : '') +
-      ' · R=' + bom.heads.radius_m + ' m · 间距 ' + bom.heads.spacing_m + ' m');
-    rows.push('镀锌立管 <b>' + bom.risers.count + '</b> 根 · Φ' + bom.risers.od_mm + ' mm × ' + bom.risers.height_m + ' m');
-    rows.push('布置图估算干管 Φ' + (bom.pipes.mainline.dn_mm || '—') + ' × <b>' + bom.pipes.mainline.len_m + '</b> m');
-    rows.push('布置图估算支管 Φ' + (bom.pipes.laterals.dn_mm || '—') + ' × <b>' + bom.pipes.laterals.len_m + '</b> m');
-    if (bom.project) {
-      rows.push('<b>任务书指定规格（非水力校核结果）</b>：主管 PE DN160 · 干管 PE DN110 · 小区支管 PE DN50；以上布置线长度仅为示意量，不含全场主管路由。');
-      rows.push('380V 三相四线 · PE 热熔连接 · 每个地理灌溉小区设独立总阀（沿道路定位需现场管线图）');
-      rows.push('地理小区 <b>' + bom.project.zones.recommended + '</b> 个，平均 ' + bom.project.zones.average_mu + ' 亩/区' + (bom.project.zones.feasible ? '' : '（未落入 50–60 亩范围）'));
-      rows.push('200–250 亩大灌溉区：' + (bom.project.macrozones.feasible ? bom.project.macrozones.min + (bom.project.macrozones.max > bom.project.macrozones.min ? '–' + bom.project.macrozones.max : '') + ' 个' : '当前面积无法满足范围'));
-      rows.push('<b>待补资料/校核：</b>' + bom.project.notes.map(esc).join('<br>'));
-    }
-    rows.push('轮灌运行批次 <b>' + bom.shifts.groupCount + '</b> 组（每组 ' + bom.shifts.headsPerShift + ' 个同时工作）；地理小区总阀约 <b>' + (bom.valves.count == null ? '待按小区确定' : bom.valves.count + ' 个') + '</b>');
-    if (bom.tank) rows.push('蓄水池 <b>' + bom.tank.volume_m3 + '</b> m³（' + esc(bom.tank.note || '') + '）');
-    if (bom.boost) rows.push('二次加压：一段泵 <b>' + bom.boost.stage1.power_kw + '</b> kW + 二段泵 <b>' + bom.boost.stage2.power_kw + '</b> kW');
-    if (bom.trench) rows.push('沟槽土方 <b>' + bom.trench.volume_m3 + '</b> m³（深 ' + bom.trench.depth_m + ' m · 干管宽 ' + bom.trench.widths.sub_m + ' / 支管宽 ' + bom.trench.widths.lat_m + ' m）');
-    if (bom.filter) rows.push('板框过滤器 <b>' + bom.filter.sets + '</b> 套（' + esc(bom.filter.note || '') + '）');
-    if (bom.fert) rows.push('溶肥容器 + 肥液中转池 <b>' + bom.fert.sets + '</b> 套');
-    box.innerHTML = rows.join('<br>');
-    card.hidden = false;
-  }
-
-  /* v384 P1：蓄水池按参数估算回填（V = 亩×667×ETc×days/1000/η，days 默认 2 供水中断缓冲） */
-  function calcTank() {
-    var area = D.plotsTotalAreaM2(state.plots);
-    if (!(area > 0)) { banner('warn', '蓄水池估算需要先导入地块（按当前地块亩数计算）'); return; }
-    var r = D.tankVolumeEstimate({
-      area_mu: area / 666.67,
-      etc_mm: parseFloat($('spEtc').value),
-      eta: parseFloat($('spEta').value)
-    });
-    if (!r.ok) { banner('warn', esc(r.error)); return; }
-    $('spTankV').value = r.volume_m3;
-    spSave();
-    banner('ok', '蓄水池建议 <b>' + r.volume_m3 + ' m³</b>（' + esc(r.formula) + '）——建议值，可按日轮灌制度调整');
-  }
-
-  /* v384 P1：两段泵选型展示（P=2.725×Q×H/η/1000，与主页 pump.power 同口径，不另写公式） */
-  function calcBoost() {
-    var box = $('spBoostResult');
-    var th = parseFloat($('spBoostH').value), sp = parseFloat($('spBoostSplit').value);
-    var q = parseFloat($('spBoostQ').value);
-    if (!(q > 0)) {
-      var fl = parseFloat($('spFlow').value), n = parseInt($('spHeads').value, 10);
-      if (fl > 0 && n > 0) q = fl * n;   /* 泵流量留空 → 默认轮灌组流量（与估算同参） */
-    }
-    if (!(q > 0) || !(th > 0) || !(sp > 0) || sp >= th) {
-      box.hidden = false;
-      box.textContent = '请填「泵总扬程」与「二级起点扬程」（起点须小于总扬程）；泵流量留空则按轮灌组流量。';
-      return;
-    }
-    var r = D.boostModel({ q_m3h: q, total_head_m: th, split_at_m: sp });
-    if (!r.ok) { box.hidden = false; box.textContent = r.error; return; }
-    box.hidden = false;
-    box.innerHTML =
-      '系统流量 <b>' + r.flow.toFixed(1) + ' m³/h</b> · η=' + r.eta + '<br>' +
-      '一段泵（主加压 ' + r.stage1.head + ' m）：<b>' + r.stage1.power_kw + ' kW</b> → 电机 ' + (r.stage1.motor_kw != null ? r.stage1.motor_kw + ' kW' : '超标准序列') + '<br>' +
-      '二段泵（二次加压 ' + r.stage2.head + ' m）：<b>' + r.stage2.power_kw + ' kW</b> → 电机 ' + (r.stage2.motor_kw != null ? r.stage2.motor_kw + ' kW' : '超标准序列') + '<br>' +
-      esc(r.note);
-    spSave();
-  }
-
-  /* 轮灌演示（v290）：分组依次点亮——当前组满亮、其余压暗；再点停止并清空高亮。
-     v298c 水流叙事：演示态 #tCanvas.t-demo-on 下干管水流线常流；
-     激活组所在行的支管水流线点亮（水沿干管→支管到达）；喷头弹出、
-     喷射圆从喷头扩散弹出并叠加涟漪波纹（水洒开）。 */
-  var spDemoTimer = null, spDemoStep = 0;
-  function applySpDemo() {
-    var svg = $('tCanvas');
-    svg.classList.add('t-demo-on');
-    svg.querySelectorAll('.t-sp-ripple').forEach(function (el) { el.remove(); });  /* 上一组涟漪清理（不依赖 animationend） */
-    svg.querySelectorAll('[data-g]').forEach(function (el) {
-      var on = +el.getAttribute('data-g') === spDemoStep;
-      el.classList.toggle('t-sp-active', on);
-      el.classList.toggle('t-sp-dim', !on);
-    });
-    svg.querySelectorAll('.t-sp-latflow').forEach(function (el) {
-      var gs = ',' + (el.getAttribute('data-gs') || '') + ',';
-      el.classList.toggle('t-sp-flow-on', gs.indexOf(',' + spDemoStep + ',') >= 0);
-    });
-    /* 涟漪波纹：激活组每个喷头一个扩散环（组色描边，扩散淡出） */
-    var cc = SP_COLORS[(spDemoStep - 1) % SP_COLORS.length];
-    svg.querySelectorAll('.t-sp-circle[data-g="' + spDemoStep + '"]').forEach(function (c) {
-      var rp = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      rp.setAttribute('class', 't-sp-ripple');
-      rp.setAttribute('cx', c.getAttribute('cx'));
-      rp.setAttribute('cy', c.getAttribute('cy'));
-      rp.setAttribute('r', c.getAttribute('r'));
-      rp.setAttribute('stroke', cc);
-      rp.addEventListener('animationend', function () { if (rp.parentNode) rp.parentNode.removeChild(rp); });
-      svg.appendChild(rp);
-    });
-  }
-  function stopSpDemo() {
-    if (spDemoTimer) { clearInterval(spDemoTimer); spDemoTimer = null; }
-    var btn = $('spDemo'); if (btn) btn.textContent = '\u25B6 \u8f6e\u704c\u6f14\u793a';
-    var svg = $('tCanvas');
-    svg.classList.remove('t-demo-on');
-    svg.querySelectorAll('.t-sp-active, .t-sp-dim').forEach(function (el) {
-      el.classList.remove('t-sp-active'); el.classList.remove('t-sp-dim');
-    });
-    svg.querySelectorAll('.t-sp-latflow.t-sp-flow-on').forEach(function (el) { el.classList.remove('t-sp-flow-on'); });
-    svg.querySelectorAll('.t-sp-ripple').forEach(function (el) { el.remove(); });
-  }
-  function spDemoTick() {
-    var gs = {};  /* 分区多边形已隐藏，组数按画布上 data-g 去重统计 */
-    $('tCanvas').querySelectorAll('[data-g]').forEach(function (el) { gs[el.getAttribute('data-g')] = 1; });
-    var total = Object.keys(gs).length;
-    if (!total) { stopSpDemo(); return; }
-    spDemoStep = spDemoStep % total + 1;
-    applySpDemo();
-  }
-
-  /* 图例拖动（v291）：按住图例可在制图区内任意拖动，位置持久化；
-     首次拖动把「底部居中」换成自由 left/top，指针捕获保证拖出元素也不丢事件 */
-  function initLegendDrag() {
-    var lg = $('spLegend'), wrap = $('canvasWrap');
-    if (!lg || !wrap) return;
-    var drag = null;
-    function freePosition() {
-      var lr = lg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-      lg.style.left = (lr.left - wr.left) + 'px';
-      lg.style.top = (lr.top - wr.top) + 'px';
-      lg.style.right = 'auto'; lg.style.bottom = 'auto'; lg.style.transform = 'none';
-    }
-    lg.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      freePosition();
-      var lr = lg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-      drag = { dx: e.clientX - lr.left, dy: e.clientY - lr.top, w: lr.width, h: lr.height };
-      lg.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    lg.addEventListener('pointermove', function (e) {
-      if (!drag) return;
-      var wr = wrap.getBoundingClientRect();
-      var x = Math.max(4, Math.min(e.clientX - wr.left - drag.dx, wr.width - drag.w - 4));
-      var y = Math.max(4, Math.min(e.clientY - wr.top - drag.dy, wr.height - drag.h - 4));
-      lg.style.left = x + 'px'; lg.style.top = y + 'px';
-    });
-    lg.addEventListener('pointerup', function () {
-      if (!drag) return;
-      drag = null;
-      try { localStorage.setItem('runye_terrain_legend_pos', JSON.stringify({ left: lg.style.left, top: lg.style.top })); } catch (e) {}
-    });
-    /* 恢复上次拖动位置 */
-    try {
-      var pos = JSON.parse(localStorage.getItem('runye_terrain_legend_pos') || 'null');
-      if (pos && pos.left && pos.top) {
-        lg.style.left = pos.left; lg.style.top = pos.top;
-        lg.style.right = 'auto'; lg.style.bottom = 'auto'; lg.style.transform = 'none';
-      }
-    } catch (e) {}
-  }
-
-  /* 图例（v289b）：内容由 SP_COLORS 单一来源生成，避免与画布配色两处维护 */
-  function buildSpLegend(lay) {
-    var lg = $('spLegend');
-    if (!lg) return;
-    var dots = SP_COLORS.map(function (c, i) {
-      return '<span class="tl-dot" style="background:' + c + '">' + (i + 1) + '</span>';
-    }).join('');
-    /* 管径（v293）：有喷头流量参数时显示 Φ 与流量；无则退回纯线型说明 */
-    var mainTxt = '干管', latTxt = '支管';
-    if (lay && lay.ok && lay.mainDN && lay.latDN) {
-      mainTxt = '布置图初估干管 Φ' + lay.mainDN.dn + '（' + lay.mainFlow.toFixed(1) + ' m³/h）';
-      latTxt = '布置图初估支管 Φ' + lay.latDN.dn + '（' + lay.latFlow.toFixed(1) + ' m³/h）';
-    }
-    /* v384 P2：勾选启用才进图例（与 BOM 计入口径一致，不造假数） */
-    var extras = '';
-    if ($('spFilterOn') && $('spFilterOn').checked) {
-      extras += '<span class="tl-item"><span class="tl-swatch" style="background:#94a3b8"></span>板框过滤器 ×' + (parseInt($('spFilterN').value, 10) || 1) + '</span>';
-    }
-    if ($('spFertOn') && $('spFertOn').checked) {
-      extras += '<span class="tl-item"><span class="tl-swatch" style="background:#a16207"></span>溶肥容器+中转池 ×' + (parseInt($('spFertN').value, 10) || 1) + '</span>';
-    }
-    lg.innerHTML =
-      '<span class="tl-item"><span class="tl-swatch tl-plot"></span>地块边界</span>' +
-      '<span class="tl-item"><span class="tl-swatch tl-main"></span>' + mainTxt + '</span>' +
-      '<span class="tl-item"><span class="tl-swatch tl-lat"></span>' + latTxt + '</span>' +
-      '<span class="tl-item"><span class="tl-swatch" style="background:#475569"></span>立管 Φ' + spRead().riser_od_mm + '×' + spRead().riser_height_m + 'm</span>' +
-      extras +
-      '<span class="tl-item"><span class="tl-swatch tl-range"></span>喷射范围（半径 R）</span>' +
-      '<span class="tl-item">喷头颜色 = 轮灌组' + dots + '<em>（第 9 组起颜色循环）</em></span>';
-  }
-
-  function bindSprinkler() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(SP_KEY) || 'null');
-      if (saved && typeof saved === 'object') spFill(Object.assign({}, SP_DEFAULTS, saved));
-    } catch (e) { /* 损坏用默认 */ }
-    $('spCalc').addEventListener('click', calcSprinkler);
-    $('spTankCalc').addEventListener('click', calcTank);   /* v384 P1 蓄水池估算 */
-    $('spBoostCalc').addEventListener('click', calcBoost); /* v384 P1 两段泵 */
-    $('spReset').addEventListener('click', function () { spFill(SP_DEFAULTS); spSave(); calcSprinkler(); });
-    $('spOverlay').addEventListener('change', drawCanvas); /* 切换喷灌布置叠加层 */
-    buildSpLegend();
-    initLegendDrag();
-    $('spDemo').addEventListener('click', function () {
-      if (spDemoTimer) { stopSpDemo(); return; }
-      spDemoStep = 0;
-      spDemoTick();
-      spDemoTimer = setInterval(spDemoTick, 2200);
-      $('spDemo').textContent = '\u23F8 \u505c\u6b62\u6f14\u793a';
-    }); /* 轮灌演示动画 */
-    /* v298e：参数改动即时生效——change（下拉/步进/失焦）立即重算；
-       打字过程用 input 事件 + 350ms 防抖（合并中间态）。
-       不再要求先点过「估算」：图上已按参数画布置，参数一改就必须重算分区与管径。
-       无效输入（如清空再打字）由 calcSprinkler 报警告并保留旧布置。 */
-    var spInputTimer = null;
-    function spAutoCalc() { clearTimeout(spInputTimer); spInputTimer = setTimeout(calcSprinkler, 350); }
-    ['spCrop', 'spEtc', 'spEta', 'spSoil', 'spSlope', 'spRange', 'spFlow', 'spPressure', 'spLayout', 'spK', 'spSpacing', 'spHeads', 'spZoneMin', 'spZoneMax', 'spMacroMin', 'spMacroMax']
-      .forEach(function (id) {
-        $(id).addEventListener('change', function () { clearTimeout(spInputTimer); calcSprinkler(); });
-        $(id).addEventListener('input', spAutoCalc);
-      });
-  }
-
   /* ---------------- 接住在线地图「回传地形模块」 ----------------
      契约（map-measure sendPlotToTerrain 写入）：runye_terrain_incoming =
      buildPlotPayload 的结构 —— { name, poly:[{lat,lng}], subPlots:[{name,polyLatLng,sqm}], sqm, mu }。
@@ -4481,7 +4042,7 @@
   function initTerrainUI() {
     bind();
     initGrip();
-    bindSprinkler();
+    // Legacy standalone sprinkler workflow is retired from this page.
     setUnit(areaUnit); /* 同步单位按钮初始态（含持久化偏好恢复） */
     var dedupRemoved = dedupePlots(); /* 清理历史重复导入副本（v292b） */
     persistAndRender();

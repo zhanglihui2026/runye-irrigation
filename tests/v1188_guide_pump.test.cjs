@@ -37,11 +37,14 @@ test('③-c 第③步卡引导文案按汇聚树顺序', () => {
   assert.ok(html.includes('画完看下方<b>汇聚检查</b>，逐条修红'), '检查引导');
 });
 
-test('④-a 泵选型 UI 三件套在位', () => {
-  assert.ok(html.includes('id="mtnPumpEff"'), '泵组总效率输入');
-  assert.ok(html.includes('id="mtnPumpBtn"'), '选泵按钮');
-  assert.ok(html.includes('id="mtnPumpSummary"'), '选泵结果行');
-  assert.ok(html.includes('泵选型（扬程 → 水泵）'), '分组标题');
+test('④-a [v1211 接手山地简化批次] 泵选型 UI 三件套已随专家面板退役（防回潮）', () => {
+  /* v1188 泵选型面板属于 C 专家面板；v1211 面板整体撤下。
+     选泵逻辑（mountainPumpSelect / mountainSavePumpSettings）与绑定守卫仍在 ui（④-b/④-c），
+     将来需要时 DOM 回流即可整体复活；估算扬程仍由第④步统一计算给出。 */
+  assert.ok(!html.includes('id="mtnPumpEff"'), '泵组总效率输入已退役，不得回流');
+  assert.ok(!html.includes('id="mtnPumpBtn"'), '选泵按钮已退役，不得回流');
+  assert.ok(!html.includes('id="mtnPumpSummary"'), '选泵结果行已退役，不得回流');
+  assert.ok(!html.includes('泵选型（扬程 → 水泵）'), '分组标题不得回流');
 });
 
 test('④-b 选泵逻辑：控制组口径 + 主页同式 + 电机档 + 如实兜底', () => {

@@ -54,6 +54,7 @@
 /* [v1109-focus-core-cleanup] 2026-12-02 用户逐项确认：取消「参数标定」「喷灌成果」两个非核心入口，从 plugins.json 移除 calib 与 sprinkler（与未发布的参数标定改动合并为本版一次发布）；源码保留，加回清单即可恢复。 */
 /* [v1110-more-always-expanded] 2026-12-02 用户指令：顶部「更多」不再折叠 —— 去掉「更多 ▾」触发钮与全部收起逻辑（buildMore 不再设 hidden、closeAll/placeLast 退役为空壳），.fn-more-panel 改为 position:static 横排常驻，过滤系统/系统图/等高线解析/滴灌带查询 4 项直接铺在顶栏。★ 保留 .fn-more / .fn-more-panel 类名与 getMorePanel 接口：ai-plan/hydraulics 以 .fn-more 为 before 锚点、filter-system/sys-view/contour-dxf 以 .fn-more-panel 为 container，删了会丢入口或双份；源码保留，日后加回触发钮即可恢复折叠。 */
 /* [v1111-toolbar-icons] 2026-12-03 用户截图反馈「怎么连个图标都没有」：定位到分区与管路顶部工具栏「📋 改径结果」(#tlCalRecallBtn) —— 未登记 RyIcons.BY_ID/BY_LABEL，仅被 inline-18 旧字形兜底设为 ↔/🔧，而 v815 起 CSS 已删除 content:attr(data-ry-icon) 字形通道、按钮 font-size:0 ⇒ 只剩空白方块。修复：mod/ry-icons.js 新增 clipboard 线性 SVG（24×24 网格 / currentColor，与 sheet 施工图图标区分）+ BY_ID tlCalRecallBtn:'clipboard'；index.html 按钮去 emoji、补 aria-label。新增 tests/v1111_toolbar_icons.test.cjs 3 条回归锁；本地/线上 DOM 探针确认 20 个可见按钮全部有 SVG、无 pageerror。 */
+/* VERSION 沿革：v1211-terrain-simplify（接手并行会话 terrain-wip-round3 半成品并收尾——山地页大幅简化：②滴灌参数（全局默认三项+逐区微调）、③连接管网、④统一计算卡「计算管径、水损、流量和扬程」；退役 C 专家水力校核面板/泵选型面板/平地模式复选框/喷灌独立估算与布置叠加（模块与处理器保留，DOM 回流即复活）；新接线 MountainHL.estimate 支持 zones 模式（副本上把分区滴灌参数转成临时末端需求，分组语义保持：已命名组同工况、未分组单区独行；分区已设压头优先），#mtnCalculateNetwork 绑定 mountainQuickEstimate；步骤改名「滴灌参数/连接管网/计算结果」、流量来源文案「按分区滴灌参数」；5 个测试文件退役断言改防回潮 + 新增 tests/v1211_terrain_simplify 7 条；指南第⑤步流程同步）→
 /* VERSION 沿革：v1210-nav-plain（用户拍板「导航栏取消圈1/2/4/5 序号文字，纯显示层改动，功能与锚点不动」——专业设计软件导航不标步骤，步骤指引收敛到使用指南页 + 页内层级条；runye-nav 5 个 label 去序号、v1203/nav_order 断言同步+防回潮；指南页 FAQ 与「顶栏⑤山地」引用、index 闸门与②③层级条「顶栏无③按钮」→「导航栏无此入口」措辞同步）→
 /* VERSION 沿革：v1209-outlet-labels（并行会话山地管网图末端标注：每个末端节点旁标注「标签 + 流量 m³/h（未填则提示流量待填）」——mountainOutletRows 读数与末端流量模式同源；标注字号/描边随画布缩放自适应（宿主 getBoundingClientRect 反推 unit，写 --mtn-label-size/--mtn-label-stroke CSS 变量）；terrain-ui +103 行、测试 +33（全量 1197/0））→
 /* VERSION 沿革：v1208-head-estimate（并行会话山地快速规划估算：RyMountainHeadLoss 新增 estimate(plan)——在深拷贝副本上做「末端流量模式→管径选型 Sizing→管件损失 Fittings→逐段水损」的规划级估算，绝不写回原方案、不制造工程证据（缺 site 边界/非末端模式/引擎缺依赖均如实报 error）；mountain-head-loss 依赖扩为 hc-core+draft+flow+pipe-sizing+fittings 五件；terrain-ui 接线 +41 行、测试 +86 行（全量 1196/0））→
@@ -1770,7 +1771,7 @@
 /* [v1123-float-title] 2026-12-05 用户要求「改径重算 重排状态两个面板的标题文字跟灌溉参数面板的文字样式 大小统一」：#tlCalRecallPanel「改径结果」与 #ppStatusPanel「重排状态」的标题由 12.5px/#92400e/加粗 统一为 12px/#334155/不加粗（与 .ry-float-title「灌溉参数」标题同规格）。新增 tests/v1123_float_title.test.cjs（持版本串）；v1120/v1121 断言同步移交。 */
 /* [v1124-component-valve] 2026-12-05 用户要求「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种各样的组件，注意这个组件要进入清单统计」。实现：①组件注册表 RY_COMPONENTS（mod/inline-09.js，与 RY_VALVE 单一来源同处）——阀门组件 4 种样式（electric 电动阀=现状红⊗默认/ball 球阀/gate 闸阀/butterfly 蝶阀），ryValveCanvas/ryValveSVG 按 RY_COMPONENT_STYLE 分发，二级画布/三级简图/地图三处自动跟随；②样式选择全局持久化（localStorage runye_component_style，不进地块数据），工具栏新按钮 #ryComponentBtn（components 积木图标）→ ryComponentPanel 面板（改径结果同款外壳，样式预览点选）；③材料清单「分区电动阀」行名改为「分区+当前样式名」（autoFitRows zoneValve），数量/口径不变。新增 tests/v1124_component_valve.test.cjs（持版本串）。 */
 /* [v1147-mountain-integration] 山地规划接入后的工具栏皮肤对齐：侧栏按分区与管路特性面板，制图区按在线地图文字工具栏。同步刷新独立页、导航与接收链缓存。 */
-const VERSION = 'v1210-nav-plain';
+const VERSION = 'v1211-terrain-simplify';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

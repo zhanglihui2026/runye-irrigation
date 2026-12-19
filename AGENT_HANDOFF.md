@@ -14,13 +14,13 @@
 | 项 | 值 |
 |---|---|
 | 快照日期 | 2026-12-19 |
-| HEAD | `aaa1f1e`（master） |
+| HEAD | `06c3779`（master） |
 | index.html 外链 | 126 条（本地 123 + CDN 3） |
 | index.html 带 ?v= | 107 条 |
 | 全站页面 | 15 个 html，本地引用 194 条 / 带 ?v= 175 条 |
 | 插件（plugins.json） | 8 个：archive、bom、case-lib、hydraulics、filter-system、material-list、sys-view、contour-dxf |
 | 导航项（runye-nav ITEMS） | 9 个：智能规划、在线地图、分区与布管、管线编辑、多地块、山地、水力校核、使用指南、材料清单 |
-| 测试文件 | 226 个 *.test.cjs（最近改：doc_sync.test.cjs@2026-12-19、mountain_draw_to_head_chain.test.cjs@2026-12-19、nav_order.test.cjs@2026-12-19、v1169_draw_ease.test.cjs@2026-12-19、v1170_cut_hint.test.cjs@2026-12-19） |
+| 测试文件 | 227 个 *.test.cjs（最近改：doc_sync.test.cjs@2026-12-19、mountain_draw_to_head_chain.test.cjs@2026-12-19、nav_order.test.cjs@2026-12-19、v1156_mountain_hydraulics_wiring.test.cjs@2026-12-19、v1162_terrain_panel_font.test.cjs@2026-12-19） |
 | 存储键（core/storage-keys.js） | persistent 36 / bridge 17 / session 8 / slots 5 |
 | 门禁命令 | `npm run lint` → `npm run check` → `npm test`（scripts: lint、lint:fix、globals、check、test） |
 <!-- AUTO-SNAPSHOT:END -->

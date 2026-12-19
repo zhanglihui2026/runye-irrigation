@@ -222,3 +222,6 @@ npm-debug.log*
 
 # v1100 扬程上限双向反推（加大 + 缩小省钱，2.0 m/s 封顶）
 !tests/head_cap_bidirectional.test.cjs
+
+# v1211 接手山地简化批次收尾（estimate 双流量来源 + 统一计算接线回归）
+!tests/v1211_terrain_simplify.test.cjs

@@ -101,7 +101,7 @@ test('quick-estimate UI renders results without asking for formal inputs or muta
   const before=JSON.stringify(draft), box={attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
   const c={state:{mountain:draft},mountainInspect:null,$:()=>box,mountainInputNumber:()=>null,MountainHL:Loss,esc:String,mountainStatus(){}};
   vm.runInNewContext(code+';mountainQuickEstimate();',c);
-  assert.match(box.innerHTML,/初步预估 · 非正式水力校核/);
+  assert.match(box.innerHTML,/计算结果 · 初步预估（非正式水力校核）/);
   assert.match(box.innerHTML,/最大同时供水流量 30.00/);
   assert.match(box.innerHTML,/最大需求扬程/);assert.match(box.innerHTML,/外径 Ø/);
   assert.equal(JSON.stringify(draft),before);

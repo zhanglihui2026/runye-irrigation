@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* v1168-zone-first：主线口径「初始只是地块，先画曲线分区出面积，再按面积定灌溉方式」。
-   ① 喷灌布置叠加（spOverlay）默认不勾选——地块一进来不再自动铺满喷头/支管/干管；
+   ① 喷灌布置叠加（spOverlay）已随 v1211 山地简化整体退役（防回潮断言）；
    ② 第②步分区参数表每区行显示面积（t-zp-area，MountainG.areaM2 同源）；
    ③ 第②步提示文案对齐主线；④ 面积徽标样式。 */
 'use strict';
@@ -12,16 +12,15 @@ function t(name, cond) {
   else { fail++; console.log('FAIL - ' + name); }
 }
 
-/* ① spOverlay 默认不勾选 */
+/* ① [v1211 接手山地简化批次] 喷灌独立估算与布置叠加已整体退役（agent 批次拍板「Legacy standalone
+   sprinkler workflow is retired from this page」）：spOverlay 与 sprinklerLayout 叠加绘制撤出山地页。
+   防回潮：三者不得回流；分区参数表内的逐区「喷灌」方式仍保留（那是分区口径，不是独立喷灌设计）。 */
 const idx = fs.readFileSync(path.join(R, 'terrain/index.html'), 'utf8');
-const mSp = idx.match(/<input type="checkbox" id="spOverlay"[^>]*>/);
-t('spOverlay 输入框存在', !!mSp);
-t('spOverlay 无默认 checked（初始不自动布置喷淋）', !!mSp && !/checked/.test(mSp[0]));
-
-/* 喷灌布置叠加的绘制入口仍在（功能保留，只是默认关）：勾选时才走 sprinklerLayout */
+t('spOverlay 输入框已退役（不得回流）', !idx.includes('id="spOverlay"'));
+t('spLegend 图例已退役（不得回流）', !idx.includes('id="spLegend"'));
 const ui = fs.readFileSync(path.join(R, 'terrain/terrain-ui.js'), 'utf8');
-t('sprinklerLayout 叠加绘制仍由 spOverlay.checked 门控（功能未退役）',
-  /if \(\$\('spOverlay'\) && \$\('spOverlay'\)\.checked\) \{/.test(ui) && ui.includes('D.sprinklerLayout(polys, spRead())'));
+t('sprinklerLayout 叠加绘制已随退役删除（防止复活）',
+  !/if \(\$\('spOverlay'\) && \$\('spOverlay'\)\.checked\) \{/.test(ui) && !ui.includes('D.sprinklerLayout(polys, spRead())'));
 
 /* ② 第②步参数表每区行显示面积 */
 t('mountainRenderZoneParams 行内加面积徽标 t-zp-area',
