@@ -667,6 +667,13 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-outlet-flow-row button{font:inherit;cursor:pointer;border:0;background:transparent;color:#1c6b4f;text-decoration:underline}
 #mtnOutletFlowStatus{font-size:11px;line-height:1.5;margin:6px 10px;color:#52625b}
 
+/* —— [v1221] 初估结果列表化：文字+列表替代内部 ID 长串；定位按钮样式与支管列表一致 —— */
+#mtnEstimateSummary .t-est-head{font-weight:700;color:#173e32;margin:6px 0 2px}
+#mtnEstimateSummary ul.t-est-list{margin:0;padding-left:16px}
+#mtnEstimateSummary ul.t-est-list li{margin:3px 0;line-height:1.55}
+#mtnEstimateSummary ul.t-est-list b{color:#173e32}
+#mtnEstimateSummary ul.t-est-list button{font:inherit;cursor:pointer;border:0;background:transparent;color:#1c6b4f;text-decoration:underline;padding:0}
+
 /* —— [v1213-task#34] 山地设置弹窗（精简版：管材单价/造价假设，与主页 store 互通） —— */
 .ms-mask{position:fixed;inset:0;background:rgba(15,35,25,.45);z-index:9999;display:flex;align-items:center;justify-content:center}
 .ms-mask[hidden]{display:none}

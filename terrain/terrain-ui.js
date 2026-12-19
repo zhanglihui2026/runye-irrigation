@@ -1555,17 +1555,31 @@
       box.removeAttribute('data-estimate-plan'); return;
     }
     box.setAttribute('data-estimate-plan', JSON.stringify([state.mountain.projectId, state.mountain.boundPlotId, state.mountain.revision]));
+    /* [v1221 初估结果列表化] 内部段 ID（pipe-xxx）与工况 ID（group:…/outlet-…）对用户无意义：
+       改「文字+列表」——每类管段顺序编号（总管1/主管1/支管1），行尾「图上定位」按钮
+       （data-est-locate → mountainFocusObject('pipe', …)）；原始 ID 只进定位按钮，不进正文。 */
     var names = { trunk:'总管', main:'主管', branch:'支管' };
     var html = '<b>计算结果 · 初步预估（非正式水力校核）</b><br>水泵所需流量（最大同时供水） ' + result.designFlowM3h.toFixed(2)
       + ' m³/h · 水泵所需扬程 ' + result.requiredHeadM.toFixed(2) + ' m（未扣已有供水压头）';
-    result.sizing.pipePicks.forEach(function (p) {
+    var kindSeq = {};
+    var pipeItems = result.sizing.pipePicks.map(function (p) {
       var seg = state.mountain.network.segments.find(function (s) { return s.id === p.segmentId; });
-      html += '<br>' + esc(names[seg.kind] || seg.kind) + ' ' + esc(p.segmentId) + (p.status === 'no-demand' ? '：无需求，未选管径'
-        : '：Q ' + p.peakFlowM3h.toFixed(2) + ' m³/h · 外径 Ø' + p.outerDiameterMm + ' mm · 流速 ' + p.velocityMps.toFixed(2) + ' m/s');
+      var kind = names[seg && seg.kind] || (seg && seg.kind) || '管段';
+      kindSeq[kind] = (kindSeq[kind] || 0) + 1;
+      var detail = p.status === 'no-demand' ? '无需求，未选管径'
+        : 'Q ' + p.peakFlowM3h.toFixed(2) + ' m³/h · 外径 Ø' + p.outerDiameterMm + ' mm · 流速 ' + p.velocityMps.toFixed(2) + ' m/s';
+      var locate = seg ? ' <button type="button" class="t-est-locate" data-est-locate="' + esc(p.segmentId) + '">图上定位</button>' : '';
+      return '<li><b>' + esc(kind) + kindSeq[kind] + '</b>：' + detail + locate + '</li>';
     });
-    result.paths.forEach(function (p) { html += '<br>工况 ' + esc(p.groupId) + ' / ' + esc(p.zoneId) + '：沿程损失 ' + p.frictionLossM.toFixed(2) + ' m · 管件损失 ' + p.localLossM.toFixed(2) + ' m · 需求扬程 ' + p.requiredHeadM.toFixed(2) + ' m'; });
-    html += '<br>选径参数：目标流速 ' + result.defaults.targetVelocityMps + '、最大流速 ' + result.defaults.maxVelocityMps + ' m/s；SDR ' + result.defaults.sdr + '；Hazen C ' + result.defaults.hazenC;
-    html += '<br>本次假设：' + result.assumptions.map(esc).join('；');
+    html += '<div class="t-est-head">管径初估</div><ul class="t-est-list">' + pipeItems.join('') + '</ul>';
+    var workItems = result.paths.map(function (p, i) {
+      var g = String(p.groupId || '');
+      var groupLabel = g.indexOf('group:') === 0 ? '轮灌组「' + esc(g.slice(6)) + '」' : g.indexOf('single:') === 0 ? '未分组末端单独运行' : esc(g);
+      return '<li><b>工况' + (i + 1) + '</b> ' + groupLabel + '：沿程损失 ' + p.frictionLossM.toFixed(2) + ' m · 管件损失 ' + p.localLossM.toFixed(2) + ' m · 需求扬程 ' + p.requiredHeadM.toFixed(2) + ' m</li>';
+    });
+    html += '<div class="t-est-head">工况水损（每条线路，取最大需求扬程定为水泵扬程）</div><ul class="t-est-list">' + workItems.join('') + '</ul>';
+    html += '<div class="t-est-head">选径参数</div>目标流速 ' + result.defaults.targetVelocityMps + '、最大流速 ' + result.defaults.maxVelocityMps + ' m/s；SDR ' + result.defaults.sdr + '；Hazen C ' + result.defaults.hazenC;
+    html += '<div class="t-est-head">本次假设</div>' + result.assumptions.map(esc).join('；');
     box.innerHTML = html;
     mountainStatus(zonesMode ? '计算完成（按分区滴灌参数）；没有改写高程、管径或正式校核状态' : '计算完成（按支管末端流量）；没有改写高程、管径或正式校核状态');
   }
@@ -2537,6 +2551,11 @@
         if (button) mountainFocusObject('node', button.getAttribute('data-outlet-locate'));
       });
     }
+    /* [v1221] 初估结果行「图上定位」：data-est-locate 存管段 ID，正文不出现 pipe-xxx */
+    if ($('mtnEstimateSummary')) $('mtnEstimateSummary').addEventListener('click', function (e) {
+      var button = e.target.closest && e.target.closest('[data-est-locate]');
+      if (button) mountainFocusObject('pipe', button.getAttribute('data-est-locate'));
+    });
     ['mtnEstimatePressure', 'mtnEstimateRise'].forEach(function (id) { var input = $(id); if (input) input.addEventListener('input',function () {
       var box = $('mtnEstimateSummary'); if (box) { box.textContent = '初估假设已修改，请重新计算'; box.removeAttribute('data-estimate-plan'); }
     }); });
