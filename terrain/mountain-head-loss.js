@@ -1,8 +1,8 @@
 /* Drawn-route friction and explicit pressure-head comparison; final hydraulic verification remains separate. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../hydraulic-calc/hc-core.js'), require('./mountain-network-draft.js'));
-  else root.RyMountainHeadLoss = factory(root.RyHcCore, root.RyMountainNetworkDraft);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Core, Routes) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../hydraulic-calc/hc-core.js'), require('./mountain-network-draft.js'), require('./mountain-network-flow.js'), require('./mountain-pipe-sizing.js'), require('./mountain-fittings.js'));
+  else root.RyMountainHeadLoss = factory(root.RyHcCore, root.RyMountainNetworkDraft, root.RyMountainNetworkFlow, root.RyMountainPipeSizing, root.RyMountainFittings);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Core, Routes, Flow, Sizing, Fittings) {
   'use strict';
   function calculate(draft, flow, sizing) {
     if (!Core || typeof Core.hazen !== 'function') return { ok: false, error: 'hydraulic-engine-unavailable' };
@@ -121,5 +121,88 @@
     return { ok: true, paths: paths, worst: worst, allPathsSufficient: paths.every(function (path) { return path.sufficient; }),
       localLossSource: 'user-allowance', headVerified: false };
   }
-  return Object.freeze({ calculate: calculate, withElevation: withElevation, checkSupply: checkSupply });
+  /* Quick planning estimate: work only on a copy, never manufacture engineering evidence. */
+  function estimate(original, options) {
+    options = options || {};
+    if (!original || !original.site || !original.site.boundary || !Array.isArray(original.site.boundary.outer) || original.site.boundary.outer.length < 3)
+      return { ok: false, error: 'site-required' };
+    if (!original.operation || original.operation.flowMode !== 'outlets') return { ok: false, error: 'outlet-mode-required' };
+    if (!Flow || !Sizing || !Core || !Fittings) return { ok: false, error: 'hydraulic-engine-unavailable' };
+    var draft = JSON.parse(JSON.stringify(original)), assumptions = [];
+    var net = draft.network;
+    if (!net || !Array.isArray(net.nodes) || !Array.isArray(net.segments) || !Array.isArray(net.outletDemands) || !net.outletDemands.length)
+      return { ok: false, error: 'outlet-flow-required' };
+    var limits = Object.assign({}, original.operation.designLimits || {});
+    var defaults = { targetVelocityMps: 1.5, maxVelocityMps: 2, sdr: Core.SDR_DEFAULT, hazenC: Core.C_DEFAULT };
+    for (var key in defaults) {
+      if (limits[key] == null) limits[key] = defaults[key];
+      if (!Number.isFinite(limits[key]) || limits[key] <= 0 || key === 'sdr' && limits[key] <= 2)
+        return { ok: false, error: 'invalid-estimate-' + key };
+    }
+    if (limits.pipeSeriesMm == null) limits.pipeSeriesMm = Core.PE_OD_SERIES.slice();
+    var pressure = options.outletPressureHeadM == null ? 0 : options.outletPressureHeadM;
+    var rise = options.unmeasuredElevationRiseM == null ? 0 : options.unmeasuredElevationRiseM;
+    if (!Number.isFinite(pressure) || pressure < 0 || !Number.isFinite(rise)) return { ok: false, error: 'invalid-estimate-pressure-or-rise' };
+    var missingPressure = 0, ungrouped = 0;
+    net.outletDemands.forEach(function (d) {
+      if (d.pressureAssumedForEstimate || d.requiredInletPressureM == null) { d.requiredInletPressureM = pressure; missingPressure++; }
+      if (!d.groupId) { d.groupId = '__preliminary_unassigned__'; ungrouped++; }
+    });
+    if (missingPressure) assumptions.push(missingPressure + '个末端未确认压力，暂按' + pressure + ' m');
+    if (ungrouped) assumptions.push('未指定轮灌组的' + ungrouped + '个末端同时运行；已命名组分别轮灌');
+    draft.operation.designLimits = limits;
+    var flow = Flow.calculate(draft);
+    if (!flow.ok) return { ok: false, error: flow.error };
+    if (flow.supplyPathIssues && flow.supplyPathIssues.length) return { ok: false, error: 'supply-path-invalid', issues: flow.supplyPathIssues };
+    var source = net.nodes.find(function (n) { return n.id === flow.sourceNodeId; });
+    var sourceKnown = source && Number.isFinite(source.elevationM) && !source.elevationNeedsReview;
+    var sourceZ = sourceKnown ? source.elevationM : 0, missingHeight = 0;
+    var outletNodes = net.outletDemands.map(function (d) {
+      var valve = (draft.devices || []).find(function (v) { return v.id === d.valveDeviceId; });
+      return valve && valve.nodeId;
+    });
+    var unfilledBranch = net.segments.some(function (s) {
+      return s.kind === 'branch' && [s.fromNodeId, s.toNodeId].some(function (id) {
+        return id !== flow.sourceNodeId && outletNodes.indexOf(id) < 0 && net.segments.filter(function (edge) { return edge.fromNodeId === id || edge.toNodeId === id; }).length === 1;
+      });
+    });
+    if (unfilledBranch) return { ok: false, error: 'branch-flow-missing' };
+    net.nodes.forEach(function (n) {
+      if (!Number.isFinite(n.elevationM) || n.elevationNeedsReview) {
+        missingHeight++;
+        n.elevationM = sourceZ + (outletNodes.indexOf(n.id) >= 0 ? rise : 0);
+        n.elevationNeedsReview = false;
+      }
+    });
+    if (!sourceKnown) assumptions.push('水源未确认高程，以0 m为相对基准；已有节点高程须与该基准一致');
+    if (missingHeight) assumptions.push(missingHeight + '个节点高程未确认：未测末端相对水源按' + rise + ' m，其余按水源高程；未测中途高点未计');
+    var sizing = Sizing.calculate(flow, limits.targetVelocityMps, { network: net, designLimits: limits });
+    if (!sizing.ok) return { ok: false, error: sizing.error };
+    var loss = calculate(draft, flow, sizing);
+    if (!loss.ok) return loss;
+    var elevated = withElevation(draft, loss);
+    if (!elevated.ok) return elevated;
+    var picks = Object.create(null);
+    sizing.pipePicks.forEach(function (p) { picks[p.segmentId] = p; });
+    var paths = [];
+    for (var i = 0; i < elevated.paths.length; i++) {
+      var path = elevated.paths[i], group = flow.groupResults.find(function (g) { return g.groupId === path.groupId; }), local = 0;
+      for (var j = 0; j < path.segmentIds.length; j++) {
+        var id = path.segmentIds[j], segment = net.segments.find(function (s) { return s.id === id; });
+        var fitted = Fittings.localLossM(segment.fittings || [], Core.velocity(group.segmentFlowsM3h[id], picks[id].innerDiameterMm));
+        if (!fitted.ok) return fitted;
+        local += fitted.lossM;
+      }
+      var supply = checkSupply({ ok: true, paths: [path] }, { sourcePressureHeadM: 0, outletPressureHeadM: pressure, localLossAllowanceM: local });
+      if (!supply.ok) return supply;
+      paths.push(Object.assign({}, supply.paths[0], { localLossM: local, requiredHeadM: Math.max(0, supply.paths[0].requiredSourcePressureHeadM) }));
+    }
+    var worst = paths.reduce(function (best, p) { return !best || p.requiredHeadM > best.requiredHeadM ? p : best; }, null);
+    if (!worst) return { ok: false, error: 'outlet-flow-required' };
+    assumptions.push('按绘制米制路由计算；未知坡段管长、未录管件和过滤器损失未补算；未含扬程安全余量');
+    return { ok: true, status: 'preliminary-estimate', headVerified: false, designFlowM3h: flow.designFlowM3h,
+      requiredHeadM: worst.requiredHeadM, flow: flow, sizing: sizing, paths: paths, worst: worst, assumptions: assumptions,
+      defaults: limits };
+  }
+  return Object.freeze({ calculate: calculate, withElevation: withElevation, checkSupply: checkSupply, estimate: estimate });
 });

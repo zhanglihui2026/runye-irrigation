@@ -40,6 +40,92 @@ function outletDraft() {
   return draft;
 }
 
+test('quick estimate needs only a plot, connected routes, source and terminal flows, without engineering calibration', () => {
+  const draft = outletDraft();
+  draft.operation.designLimits = {};
+  draft.frame.engineeringEligible = false;
+  draft.basemap = {kind:'none',calibration:{status:'uncalibrated'}};
+  draft.network.outletDemands.forEach(d => { d.groupId=''; d.pressureAssumedForEstimate=true; d.requiredInletPressureM=0; });
+  const before=JSON.stringify(draft);
+  const r=Loss.estimate(draft);
+  assert.equal(r.ok,true,JSON.stringify(r));
+  assert.equal(r.status,'preliminary-estimate'); assert.equal(r.headVerified,false);
+  assert.equal(r.designFlowM3h,30);
+  assert.equal(r.flow.segmentFlows.find(s=>s.segmentId==='t').peakFlowM3h,30);
+  assert(r.requiredHeadM>0); assert(r.sizing.pipePicks.filter(p=>p.status!=='no-demand').every(p=>p.outerDiameterMm>0));
+  assert(r.assumptions.some(s=>s.includes('同时运行')));
+  assert(r.assumptions.some(s=>s.includes('高程未确认')));
+  assert.equal(JSON.stringify(draft),before,'defaults never become measured or saved evidence');
+  const raised=Loss.estimate(draft,{outletPressureHeadM:20,unmeasuredElevationRiseM:10});
+  assert.equal(raised.ok,true);
+  assert(raised.requiredHeadM>r.requiredHeadM+29.9);
+  assert.equal(JSON.stringify(draft),before);
+});
+test('quick estimate respects explicit rotation groups and measured elevations and includes entered fittings', () => {
+  let draft=outletDraft(); draft.operation.designLimits={};
+  draft.network.outletDemands[0].groupId='A';draft.network.outletDemands[1].groupId='B';
+  draft.network.nodes.forEach(n=>{n.elevationM=n.id==='t-start'?100:110;});
+  const r=Loss.estimate(draft); assert.equal(r.ok,true,JSON.stringify(r));
+  assert.equal(r.designFlowM3h,18); assert(r.paths.every(p=>p.elevationRiseM===10));
+  draft.network.segments.find(s=>s.id==='t').fittings=[{kind:'elbow90',count:10}];
+  const fitted=Loss.estimate(draft);assert.equal(fitted.ok,true);
+  assert(fitted.paths.every(p=>p.localLossM>0));assert(fitted.requiredHeadM>r.requiredHeadM);
+});
+test('quick estimate rejects missing plots, disconnected pipes, unfilled branch flows and invalid overrides', () => {
+  const draft=outletDraft();draft.operation.designLimits={};
+  assert.equal(Loss.estimate({...draft,site:null}).error,'site-required');
+  const missing=JSON.parse(JSON.stringify(draft));missing.network.outletDemands.pop();
+  assert.equal(Loss.estimate(missing).error,'branch-flow-missing');
+  const disconnected=Routes.addRoute(draft.network,'branch',[[10,30],[15,35]],{id:'island',snapToleranceM:.01});
+  assert.equal(Loss.estimate({...draft,network:disconnected.network}).error,'network-disconnected');
+  assert.equal(Loss.estimate(draft,{outletPressureHeadM:-1}).ok,false);
+  draft.operation.designLimits.sdr=NaN;assert.equal(Loss.estimate(draft).ok,false);
+});
+test('unconfirmed terminal pressure survives reload and cannot pass formal hydraulics', () => {
+  const draft=outletDraft(), seg=draft.network.segments.find(s=>s.id==='b1');
+  const changed=Routes.setOutletDemand(draft,'b1',seg.toNodeId,{flowM3h:12,requiredInletPressureM:0,groupId:'together',pressureAssumedForEstimate:true});
+  assert.equal(changed.ok,true);
+  const reloaded=JSON.parse(JSON.stringify(changed.draft));
+  const H=require('../terrain/mountain-network-hydraulics.js');
+  const r=H.analyze(Assembly.mountainPlanFromDraft(reloaded,'plot-outlet'));
+  assert(r.missingInputs.some(k=>k.endsWith('.pressure-confirmation')));
+  assert.notEqual(r.status,'hydraulics-verified');
+  const confirmed=Routes.setOutletDemand(reloaded,'b1',seg.toNodeId,{flowM3h:12,requiredInletPressureM:20,groupId:'together'});
+  assert.equal(confirmed.draft.network.outletDemands.find(d=>d.segmentId==='b1').pressureAssumedForEstimate,undefined);
+});
+test('quick-estimate UI renders results without asking for formal inputs or mutating the plan', () => {
+  const vm=require('node:vm'), fs=require('node:fs');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainQuickEstimate()'),source.indexOf('  function mountainPipeOptions('));
+  const draft=outletDraft();draft.operation.designLimits={};
+  const before=JSON.stringify(draft), box={attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];}};
+  const c={state:{mountain:draft},mountainInspect:null,$:()=>box,mountainInputNumber:()=>null,MountainHL:Loss,esc:String,mountainStatus(){}};
+  vm.runInNewContext(code+';mountainQuickEstimate();',c);
+  assert.match(box.innerHTML,/初步预估 · 非正式水力校核/);
+  assert.match(box.innerHTML,/最大同时供水流量 30.00/);
+  assert.match(box.innerHTML,/最大需求扬程/);assert.match(box.innerHTML,/外径 Ø/);
+  assert.equal(JSON.stringify(draft),before);
+  c.mountainInputNumber=()=>NaN;vm.runInNewContext('mountainQuickEstimate();',c);
+  assert.match(box.textContent,/有效数字/);
+});
+test('terminal editor accepts flow alone and marks omitted pressure as an estimate assumption', () => {
+  const vm=require('node:vm'),fs=require('node:fs');
+  const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
+  const code=source.slice(source.indexOf('  function mountainSaveInspectedObject()'),source.indexOf('  function mountainBatchZoneParams()'));
+  const draft=outletDraft(),nodeId=draft.network.segments.find(s=>s.id==='b1').toNodeId;
+  const values={flow:'15',pressure:'',elevation:'',group:''};
+  const inputs=Object.entries(values).map(([k,v])=>({value:v,type:k==='group'?'text':'number',validity:{badInput:false},getAttribute:()=>k}));
+  let saved=0;
+  const c={state:{mountain:draft},mountainInspect:{kind:'node',id:nodeId,segmentId:'b1',revision:draft.revision,plotId:draft.boundPlotId},
+    $:()=>({querySelectorAll:()=>inputs}),MountainN:Routes,mountainClone:o=>JSON.parse(JSON.stringify(o)),
+    mountainPendingInputs:{},mountainStatus(message){throw Error(message);},mountainInspectObject(){},mountainHydraulicSummaryRefresh(){},
+    mountainSaveMutation(label,fn){saved++;fn(draft);return true;}};
+  vm.runInNewContext(code+';mountainSaveInspectedObject();',c);
+  assert.equal(saved,1);
+  const item=draft.network.outletDemands.find(d=>d.segmentId==='b1');
+  assert.equal(item.flowM3h,15);assert.equal(item.requiredInletPressureM,0);assert.equal(item.pressureAssumedForEstimate,true);
+});
+
 test('repeated T splits preserve original slope length and retain interpolation provenance', () => {
   const draft=outletDraft();
   draft.network=Routes.setNodeElevation(draft,'t-start',0).network;

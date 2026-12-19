@@ -21,7 +21,7 @@ t('keydown 监听 Escape 且调用 mountainCancelDrawing（不含已取消的 po
 
 /* ② Backspace/Delete 撤销上一点，撤空自动取消（[v1185] 与逐点管路共用 drawing 撤点链路） */
 t('Backspace 撤点：pop + 撤空取消', /e\.key === 'Backspace' \|\| e\.key === 'Delete'/.test(ui)
-  && /var drawing = mountainCut \|\| mountainPipe;/.test(ui) && /drawing\.points\.pop\(\)/.test(ui)
+  && /var drawing = mountainCut \|\| mountainPipe \|\| mountainRoad;/.test(ui) && /drawing\.points\.pop\(\)/.test(ui)
   && /已撤完全部点，折线分区取消/.test(ui) && /已撤完全部点，管路绘制取消/.test(ui));
 
 /* ③ 实时面积预览 + 出界警示（渲染层） */

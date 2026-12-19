@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T13:33:09Z",
-  "updated_at": "2026-12-19T05:27:23Z",
+  "updated_at": "2026-12-19T05:57:31Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -35,9 +35,9 @@
     },
     "AGENT_HANDOFF.md": {
       "role": "index",
-      "sha256": "fb11ef82f891a3b6b0afb7e4d925e648941fb720b4a7cd07c50e3eb67433ccfd",
-      "size": 52158,
-      "normalized_sha256": "fb11ef82f891a3b6b0afb7e4d925e648941fb720b4a7cd07c50e3eb67433ccfd"
+      "sha256": "220988fa9867a10af0139274edb73d8780471aff8057ccf8540ab5dc367e4c86",
+      "size": 52161,
+      "normalized_sha256": "220988fa9867a10af0139274edb73d8780471aff8057ccf8540ab5dc367e4c86"
     },
     "AI_ONLINE.md": {
       "role": "index",
@@ -190,9 +190,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "429b6aa129c5f9d03bf4b8ba9d03e854ec022b128b10c624812b7d2721655dbc",
-      "size": 151770,
-      "normalized_sha256": "429b6aa129c5f9d03bf4b8ba9d03e854ec022b128b10c624812b7d2721655dbc"
+      "sha256": "394e818564bafa2e0706437a378ba27b0b7250fe565e3db8b44c3f09cdb65ee7",
+      "size": 151939,
+      "normalized_sha256": "394e818564bafa2e0706437a378ba27b0b7250fe565e3db8b44c3f09cdb65ee7"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -2525,15 +2525,15 @@
     },
     "sw.js": {
       "role": "index",
-      "sha256": "b1c7566d7455fa503dddbb56f435377dc498eddfd4b414471cc5383ca11f5bb9",
-      "size": 306153,
-      "normalized_sha256": "b1c7566d7455fa503dddbb56f435377dc498eddfd4b414471cc5383ca11f5bb9"
+      "sha256": "b2f311b489fa36b8539aaa81dfa99e49f92822ba1a6b737ddd275cd79d7fb240",
+      "size": 306848,
+      "normalized_sha256": "b2f311b489fa36b8539aaa81dfa99e49f92822ba1a6b737ddd275cd79d7fb240"
     },
     "terrain/index.html": {
       "role": "index",
-      "sha256": "cc06a20a6ddf9741dcddcfec128d43aa2164683137299765b066ce1e8bf512be",
-      "size": 48963,
-      "normalized_sha256": "cc06a20a6ddf9741dcddcfec128d43aa2164683137299765b066ce1e8bf512be"
+      "sha256": "15639f0aa304fa0644dfd4969ec2b1fdfb81653a8b33b2c69e71f9f830c179e8",
+      "size": 50097,
+      "normalized_sha256": "15639f0aa304fa0644dfd4969ec2b1fdfb81653a8b33b2c69e71f9f830c179e8"
     },
     "terrain/mountain-basemap.js": {
       "role": "index",
@@ -2567,15 +2567,15 @@
     },
     "terrain/mountain-head-loss.js": {
       "role": "index",
-      "sha256": "1e3e5d5702164bc1f20b65850e20f5c54b5e50a54c5fc98895fd7305e4e44d5e",
-      "size": 10268,
-      "normalized_sha256": "1e3e5d5702164bc1f20b65850e20f5c54b5e50a54c5fc98895fd7305e4e44d5e"
+      "sha256": "91b383b6b932e36beeb27d48f624af83127933efb0a9da1dc38fb7f13f18b559",
+      "size": 16542,
+      "normalized_sha256": "91b383b6b932e36beeb27d48f624af83127933efb0a9da1dc38fb7f13f18b559"
     },
     "terrain/mountain-network-draft.js": {
       "role": "index",
-      "sha256": "0a8c3c14e08ee8768c0376bcadfdc5ee646144c7d13e885897079b774c383d5c",
-      "size": 34154,
-      "normalized_sha256": "0a8c3c14e08ee8768c0376bcadfdc5ee646144c7d13e885897079b774c383d5c"
+      "sha256": "8186e10cbe3d78e0d68bd75da63f4b54b83a0163edcc58646ba18cae535910b3",
+      "size": 34244,
+      "normalized_sha256": "8186e10cbe3d78e0d68bd75da63f4b54b83a0163edcc58646ba18cae535910b3"
     },
     "terrain/mountain-network-flow.js": {
       "role": "index",
@@ -2591,9 +2591,9 @@
     },
     "terrain/mountain-network-hydraulics.js": {
       "role": "index",
-      "sha256": "df41042f63abdedc959b36ac7f153c8c2706f5a2cc38dcae193694c15623585b",
-      "size": 32209,
-      "normalized_sha256": "df41042f63abdedc959b36ac7f153c8c2706f5a2cc38dcae193694c15623585b"
+      "sha256": "4637eb3a01ceb77ff6fe4643b37535053c31ec88d54aa290ceb0196a822c7803",
+      "size": 32411,
+      "normalized_sha256": "4637eb3a01ceb77ff6fe4643b37535053c31ec88d54aa290ceb0196a822c7803"
     },
     "terrain/mountain-pipe-sizing.js": {
       "role": "index",
@@ -2621,9 +2621,9 @@
     },
     "terrain/terrain-ui.js": {
       "role": "index",
-      "sha256": "80525ca274d2ae6df8ab288ebac4dbd6f326e79cdf69e3208bbe11217e111c3c",
-      "size": 310554,
-      "normalized_sha256": "80525ca274d2ae6df8ab288ebac4dbd6f326e79cdf69e3208bbe11217e111c3c"
+      "sha256": "dc54eb0a37f6065bf1e0fdaae1dfc2b9cfab7c279f2b49c5ae70b58ad3b5732b",
+      "size": 314712,
+      "normalized_sha256": "dc54eb0a37f6065bf1e0fdaae1dfc2b9cfab7c279f2b49c5ae70b58ad3b5732b"
     },
     "terrain/terrain.css": {
       "role": "index",

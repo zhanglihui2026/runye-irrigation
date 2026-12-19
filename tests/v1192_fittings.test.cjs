@@ -52,14 +52,15 @@ test('④ toInput 与 parseCounts 互逆', () => {
   assert.deepEqual(back.fittings, fittings);
 });
 
-test('⑤ UI：管件清单模式按钮/注册/弹窗录入/拒收提示', () => {
+test('⑤ UI：管件清单模式按钮/注册/侧栏数量录入/拒收提示', () => {
   assert.match(html, /id="mtnFittingsMode"[^>]*title="管件清单/);
   assert.match(html, /mountain-fittings\.js\?v=[^"\s]+/);
   assert.match(ui, /var MountainFT = window\.RyMountainFittings;/);
   assert.match(ui, /mountainMode === 'fittings' \? 'select' : 'fittings'/);
-  assert.match(ui, /MountainFT\.parseCounts\(enteredText\)/);
-  assert.match(ui, /MountainFT\.toInput\(fittingsSeg\.fittings\)/);
-  assert.match(ui, /未知管件（可选：90°弯头\/45°弯头\/三通直通\/三通分支\/变径\/闸阀）/);
+  assert.match(html, /id="mtnObjectFields"/);
+  assert.match(ui, /MountainFT\.parseCounts\(MountainFT\.LIBRARY\.map/);
+  assert.match(ui, /管件数量须为0～999的整数/);
+  assert.match(ui, /fittings:parsed\.fittings,fittingsNeedsReview:false/);
   assert.ok(ui.includes("'mtnPipeEditMode','mtnFittingsMode'"), '模式清单含 mtnFittingsMode');
 });
 

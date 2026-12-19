@@ -246,6 +246,9 @@
     if (validTopology) result.status = 'network-valid';
     var agr = op.agronomy || {}, lim = op.designLimits || {};
     if (!outletMode && agr.confirmed !== true) missing('operation.agronomy.confirmed');
+    if (outletMode) list(plan.network.outletDemands).forEach(function (d) {
+      if (d.pressureAssumedForEstimate === true) missing('network.outletDemands.' + d.id + '.pressure-confirmation');
+    });
     // Share step 2's area/emitter calculation. Density-only legacy plans keep
     // their original contract when no spacing or per-zone inputs are present.
     var useZoneDemand = outletMode || op.zoneParams != null || ['tapeSpacingM', 'emitterSpacingM', 'emitterFlowLh'].some(function (key) {

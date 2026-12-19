@@ -106,6 +106,7 @@
     var item = { id: existing ? existing.id : 'outlet-' + nodeId, segmentId: segmentId,
       valveDeviceId: valveId, flowM3h: data.flowM3h, requiredInletPressureM: data.requiredInletPressureM,
       groupId: data.groupId.trim(), confirmed: true };
+    if (data.pressureAssumedForEstimate === true) item.pressureAssumedForEstimate = true;
     return { ok: true, draft: Object.assign({}, draft, {
       operation: Object.assign({}, draft.operation || {}, { flowMode: 'outlets' }),
       devices: existing ? draft.devices.slice() : draft.devices.concat([{ id: valveId, kind: 'valve', nodeId: nodeId }]),

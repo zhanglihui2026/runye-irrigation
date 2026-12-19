@@ -42,7 +42,7 @@ test('③ 画线预览：move 更新 mountainPipe.snap；渲染绿磁吸圈；�
 });
 
 test('④ 管网节点常显：白圈节点 + 阀门/水源绿底节点（有管段才画）', () => {
-  assert.ok(/class="t-mountain-net-node' \+ \(isDevice \? ' t-mountain-net-node-device' : ''\)/.test(ui), '节点渲染在位');
+  assert.ok(ui.includes('data-mtn-graph-node="') && ui.includes('t-mountain-net-node-device'), '节点带可选择身份，设备节点渲染保留');
   assert.ok(css.includes('.t-mountain-net-node{'), '节点样式在位');
   assert.ok(css.includes('.t-mountain-net-node-device{'), '设备节点样式在位');
   /* 渲染顺序：节点圆点在接驳/水源/高程手柄之前（手柄盖在节点上） */
@@ -52,7 +52,7 @@ test('④ 管网节点常显：白圈节点 + 阀门/水源绿底节点（有管
 });
 
 test('⑤ 进模式提示告知吸附行为（用户可发现性）', () => {
-  assert.ok(ui.includes('端点靠近既有管路/节点会自动吸附连接成节点（绿圈提示）'), '提示文案在位');
+  assert.ok(ui.includes('端点靠近既有管路/节点会自动吸附连接（绿圈提示）'), '提示文案在位');
 });
 
 test('⑥ 工具栏按钮演进（v1191 C 批注补端点拖拽：新增 mtnPipeEditMode；画管入口原样）', () => {

@@ -1459,6 +1459,34 @@
     series.sort(function (a, b) { return a - b; });
     return { series: series };
   }
+  function mountainQuickEstimate() {
+    var box = $('mtnEstimateSummary'); if (!box) return;
+    if (mountainInspect && mountainInspect.dirty) { box.textContent = '先保存支管末端流量，再进行初估'; return; }
+    var pressure = mountainInputNumber('mtnEstimatePressure'), rise = mountainInputNumber('mtnEstimateRise');
+    if (Number.isNaN(pressure) || Number.isNaN(rise) || pressure !== null && pressure < 0) { box.textContent = '初估未执行：压头须为非负数，高差须为有效数字'; return; }
+    var result = MountainHL && MountainHL.estimate(state.mountain, { outletPressureHeadM: pressure, unmeasuredElevationRiseM: rise });
+    if (!result || !result.ok) {
+      var errors = { 'site-required':'请先建立真实地块园区', 'outlet-mode-required':'先将流量来源切换为“按支管末端流量”',
+        'outlet-flow-required':'请填写支管末端流量', 'branch-flow-missing':'还有支管末端未填写流量，请逐个补齐', 'network-disconnected':'管路未全部连通水源', 'source-required':'请标记唯一水源',
+        'supply-path-invalid':'请检查总管、主管、支管的供水顺序', 'source-missing':'请先标记水源' };
+      box.textContent = '初估未完成：' + (errors[result && result.error] || result && result.error || '计算模块未就绪');
+      box.removeAttribute('data-estimate-plan'); return;
+    }
+    box.setAttribute('data-estimate-plan', JSON.stringify([state.mountain.projectId, state.mountain.boundPlotId, state.mountain.revision]));
+    var names = { trunk:'总管', main:'主管', branch:'支管' };
+    var html = '<b>初步预估 · 非正式水力校核</b><br>最大同时供水流量 ' + result.designFlowM3h.toFixed(2)
+      + ' m³/h · 最大需求扬程 ' + result.requiredHeadM.toFixed(2) + ' m（未扣已有供水压头）';
+    result.sizing.pipePicks.forEach(function (p) {
+      var seg = state.mountain.network.segments.find(function (s) { return s.id === p.segmentId; });
+      html += '<br>' + esc(names[seg.kind] || seg.kind) + ' ' + esc(p.segmentId) + (p.status === 'no-demand' ? '：无需求，未选管径'
+        : '：Q ' + p.peakFlowM3h.toFixed(2) + ' m³/h · 外径 Ø' + p.outerDiameterMm + ' mm · 流速 ' + p.velocityMps.toFixed(2) + ' m/s');
+    });
+    result.paths.forEach(function (p) { html += '<br>工况 ' + esc(p.groupId) + ' / ' + esc(p.zoneId) + '：沿程损失 ' + p.frictionLossM.toFixed(2) + ' m · 管件损失 ' + p.localLossM.toFixed(2) + ' m · 需求扬程 ' + p.requiredHeadM.toFixed(2) + ' m'; });
+    html += '<br>选径参数：目标流速 ' + result.defaults.targetVelocityMps + '、最大流速 ' + result.defaults.maxVelocityMps + ' m/s；SDR ' + result.defaults.sdr + '；Hazen C ' + result.defaults.hazenC;
+    html += '<br>本次假设：' + result.assumptions.map(esc).join('；');
+    box.innerHTML = html;
+    mountainStatus('快速初估完成；没有改写高程、管径或正式校核状态');
+  }
   function mountainPipeOptions(draft) {
     var limits = draft && draft.operation && draft.operation.designLimits || {};
     return { network: draft && draft.network, designLimits: Object.assign({}, limits, {
@@ -2182,7 +2210,8 @@
       var direct=draft.operation && draft.operation.flowMode==='outlets';
       if (direct && segmentId) {
         var demand=(draft.network.outletDemands || []).find(function(d){var device=draft.devices.find(function(v){return v.id===d.valveDeviceId;});return device && device.nodeId===id;});
-        html+=field('末端流量(m³/h)','flow',demand && demand.flowM3h)+field('所需压头(m)','pressure',demand && demand.requiredInletPressureM)+field('轮灌组','group',demand && demand.groupId,'text');
+        html+=field('末端流量(m³/h)','flow',demand && demand.flowM3h)+field('所需压头(m，可留空初估)','pressure',demand && !demand.pressureAssumedForEstimate ? demand.requiredInletPressureM : null)+field('轮灌组','group',demand && demand.groupId,'text');
+        html+='<div class="t-hintbox">快速初估只需填写流量；压力留空按初估默认值，不视为已确认的实际压力。未分组末端初估时同时运行。</div>';
       }
       fields.innerHTML=html;
     }
@@ -2213,7 +2242,7 @@
         if(!elevated.ok) {mountainStatus('高程未保存：'+elevated.error);return;} updated.network=elevated.network;
       }
       if(inspected.segmentId && state.mountain.operation.flowMode==='outlets') {
-        var supplied=MountainN.setOutletDemand(updated,inspected.segmentId,inspected.id,{flowM3h:values.flow,requiredInletPressureM:values.pressure,groupId:values.group});
+        var supplied=MountainN.setOutletDemand(updated,inspected.segmentId,inspected.id,{flowM3h:values.flow,requiredInletPressureM:values.pressure===null?0:values.pressure,groupId:values.group,pressureAssumedForEstimate:values.pressure===null});
         if(!supplied.ok){mountainStatus('末端需求未保存：'+supplied.error);return;}updated=supplied.draft;
       } else if(values.elevation===null) {mountainStatus('请填写实测高程，留空不会清除原证据');return;}
     }
@@ -2300,6 +2329,10 @@
   }
   function mountainRefreshEditorUI() {
     mountainDrawActionsRefresh();
+    var estimateBox = $('mtnEstimateSummary');
+    if (estimateBox && estimateBox.getAttribute('data-estimate-plan') && estimateBox.getAttribute('data-estimate-plan') !== JSON.stringify([state.mountain.projectId,state.mountain.boundPlotId,state.mountain.revision])) {
+      estimateBox.textContent = '方案已修改，初估结果已过期，请重新点击“一键初估”'; estimateBox.removeAttribute('data-estimate-plan');
+    }
     if(!$('mtnObjectCard'))return;
     if(mountainInspect && mountainInspect.plotId!==state.mountain.boundPlotId){mountainInspect=null;$('mtnObjectCard').hidden=true;}
     if(mountainInspect && !mountainInspect.dirty && (mountainInspect.revision!==state.mountain.revision || mountainInspect.kind==='zone' && !$('mtnObjectZoneSlot').firstElementChild)) {
@@ -2333,6 +2366,10 @@
   }
   function initMountainEditor() {
     mountainInitInteractionTools();
+    if ($('mtnQuickEstimate')) $('mtnQuickEstimate').addEventListener('click', mountainQuickEstimate);
+    ['mtnEstimatePressure', 'mtnEstimateRise'].forEach(function (id) { var input = $(id); if (input) input.addEventListener('input',function () {
+      var box = $('mtnEstimateSummary'); if (box) { box.textContent = '初估假设已修改，请重新计算'; box.removeAttribute('data-estimate-plan'); }
+    }); });
     if (root.addEventListener) { root.addEventListener('input', mountainTrackPendingInputs); root.addEventListener('change', mountainTrackPendingInputs); }
     mountainRestoreImage();
     mountainSyncFlowInputs();

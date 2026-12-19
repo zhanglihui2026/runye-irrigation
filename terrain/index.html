@@ -274,6 +274,16 @@
       </div>
     </details>
 
+    <details class="t-card t-fold" id="mtnEstimateCard" data-mtn-step="3" open>
+      <summary>管网快速初估 <small>只需水源和支管末端流量</small></summary>
+      <div class="t-cardbody">
+        <div class="t-hintbox">选择“按支管末端流量”，画通管路、标记水源，点击支管末端填写流量即可。无需分区、底图配准或完整水力资料。未分组末端按同时运行估算。</div>
+        <div class="t-sprow"><label for="mtnEstimatePressure">未设末端压头</label><input id="mtnEstimatePressure" type="number" min="0" step="0.1" placeholder="初估按0"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnEstimateRise">未测末端高差</label><input id="mtnEstimateRise" type="number" step="0.1" placeholder="初估按平地0"><span>m</span></div>
+        <button class="t-btn" id="mtnQuickEstimate" type="button">一键初估管径、流量和扬程</button>
+        <div id="mtnEstimateSummary" role="status">初估待计算；未填管材参数时采用界面结果中列出的默认值，不作为正式水力校核。</div>
+      </div>
+    </details>
     <details class="t-card t-fold" id="mtnDesignCard" data-mtn-step="4" open>
       <summary>山地分区与管网参数 <small>按实际分区计算</small></summary>
       <div class="t-cardbody">
@@ -506,17 +516,17 @@
 <script src="terrain-core.js?v=d035b6f8"></script>
 <script src="mountain-basemap.js?v=8acbd297"></script>
 <script src="mountain-zone-geometry.js?v=181dcad6"></script>
-<script src="mountain-network-draft.js?v=b347bb24"></script>
+<script src="mountain-network-draft.js?v=a5cb7b29"></script>
 <script src="mountain-flow-demand.js?v=0872503e"></script>
 <script src="mountain-network-flow.js?v=53085689"></script>
 <script src="mountain-pipe-sizing.js?v=66f1355b"></script>
 <!-- [v1192 G] 管件库：段上管件清单解析与 Σζ·v²/2g 自动局部损失 -->
 <script src="mountain-fittings.js?v=e18c058b"></script>
-<script src="mountain-head-loss.js?v=54d7340b"></script>
+<script src="mountain-head-loss.js?v=7715b769"></script>
 <!-- [v1156 管网水力校核（工作包 C）] 纯计算模块，无 DOM、无存储：必须排在 hc-core / design-core
      之后（复用 RyHcCore.hazen / RyDesignCore.pipes，不复制第二套公式），并被 sw.js CORE 收编，
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
-<script src="mountain-network-hydraulics.js?v=71d9dad6"></script>
+<script src="mountain-network-hydraulics.js?v=2fd373d5"></script>
 <script src="../core/mountain-plan-contract.js?v=82412416"></script>
 <script src="../core/mountain-plan-assembly.js?v=78f61a88"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
@@ -535,7 +545,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=e076422b"></script>
+<script src="terrain-ui.js?v=ce64658a"></script>
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->

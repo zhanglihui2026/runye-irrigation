@@ -22,7 +22,7 @@ t('旧 pointerup 末端 mountainFinishCut 提交分支已移除（逐点抬起�
   !/else mountainFinishCut\(\);/.test(ui));
 
 t('新逐点语义已就位（Enter 提交、pointermove 逐点提示）——由 v1171 接管',
-  ui.includes("if (mountainCut) { e.preventDefault(); mountainFinishCut(); return; }") &&
+  ui.includes("if (mountainCut) { e.preventDefault(); mountainFinishCut(!!mountainCutPreview); return; }") &&
   ui.includes('折线分区：\' + mountainCut.points.length + \' 点'));
 
 /* 语法门 */
