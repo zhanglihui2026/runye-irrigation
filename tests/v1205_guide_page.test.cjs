@@ -44,7 +44,7 @@ test('nav registers guide entry, free and new-window', () => {
 test('sw CORE includes guide page and version bumped', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('"操作指南.html"'), 'CORE 收编指南页（离线可用）');
-  assert.ok(/const VERSION = 'v1218-single-plot';/.test(sw), 'VERSION 抬号');
+  assert.ok(/const VERSION = 'v1219-guide-nav';/.test(sw), 'VERSION 抬号');
 });
 
 test('version-hash contract covers the new page', () => {
@@ -54,6 +54,6 @@ test('version-hash contract covers the new page', () => {
 
 test('step bars explain the step-3 handoff', () => {
   const h = read('index.html');
-  assert.ok(h.includes('管线生成后自动进入第③步「管线编辑」（导航栏无此入口，由②自动带入）'), '② 条断链文案');
+  /* [v1219] ①② 顶部提示条按用户指令取消，② 条断链文案随之移除（防回流锁在 v1203 ③） */
   assert.ok(h.includes('由第②步管线生成后自动进入（导航栏无此入口）'), '③ 条来源文案');
 });

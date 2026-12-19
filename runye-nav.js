@@ -84,7 +84,10 @@
     /* [v1205-guide-gate] 用户指令「操作流程单独做一个页面，让使用者每次都先读」：操作指南页
        独立成页（五步流程 + ③由②自动进入的说明 + 常见问题）；导航放显式入口随时回看；
        win:1 新窗口打开——指南页跳走不丢当前工作区状态；feat:'' 完全免费不参与门控。 */
-    { id: 'guide-page', label: '使用指南', href: '操作指南.html', win: 1, feat: '', title: '操作指南（使用前必读）：单地块操作流程 + 常见问题；新窗口打开' },
+    /* [v1219-guide-nav] 用户指令：「使用指南」放「案例推荐」（插件 case-lib）之后——
+       加 tail:1 退出常规渲染流，在 mount() 末尾（第三方项归位之后）追加，
+       保证它永远排在静态项与插件项之后、登录按钮之前。 */
+    { id: 'guide-page', label: '使用指南', href: '操作指南.html', win: 1, feat: '', tail: 1, title: '操作指南（使用前必读）：单地块操作流程 + 常见问题；新窗口打开' },
     /* [v387 2026-10-12 用户指令] 「更多」内容全部展开到顶栏（四功能剥离后「更多」只剩 6 项，
        没必要再折叠）。「更多 ▾」机制保留：面板仍承接 pipe-optim 插件的「管网优化」入口
        与将来恢复的功能项。 */
@@ -327,7 +330,7 @@
     });
     var marker = el.firstElementChild;
     ITEMS.forEach(function (it) {
-      if (it.routeOnly) return;
+      if (it.routeOnly || it.tail) return;
       var a = makeItem(it, base, root);
       if (it.pre && marker) el.insertBefore(a, marker);
       else el.appendChild(a);
@@ -357,6 +360,12 @@
         if (third[t].parentNode === el) el.insertBefore(third[t], more);
       }
     } catch (e3) { }
+    /* [v1219-guide-nav] tail 项最后追加：「使用指南」排在静态项、第三方插件项
+       （案例推荐等）与「更多」展开组之后（登录/云同步按钮在独立容器，不受影响）。 */
+    ITEMS.forEach(function (it) {
+      if (!it.tail) return;
+      el.appendChild(makeItem(it, base, root));
+    });
   }
   /* 权益就绪 / 等级变化 → 重新渲染导航（锁定态或同步等待态随之更新）。
      首次同步期间受限入口显示等待并拦截动作；缺少权益层的旧页面仍兼容原有放行行为。 */

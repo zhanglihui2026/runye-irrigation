@@ -278,7 +278,8 @@
     </ol>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button id="guideGateStart" type="button" style="background:#166534;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-weight:800;font-size:14px;cursor:pointer">我已了解，开始使用 →</button>
-      <a href="操作指南.html" target="_blank" rel="noopener" style="color:#185FA5;font-weight:700;font-size:13px">查看完整图文指南（新窗口）</a>
+      <!-- [v1219-guide-nav] 用户指令：完整指南入口做显眼——从 13px 文字链接升级为次级大按钮 -->
+      <a href="操作指南.html" target="_blank" rel="noopener" style="background:#e8f3ec;color:#166534;border:1.5px solid #166534;border-radius:9px;padding:10px 18px;font-weight:800;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">📖 查看完整图文指南（新窗口）</a>
     </div>
   </div>
 </div>
@@ -402,7 +403,10 @@
   <script src="runye-entitle.js?v=76a10983"></script>
   <script src="runye-member-ui.js?v=1f527515"></script>
   <!-- [v605-announce-modal] 首页公告弹窗（每次访问展示）：删掉本行即卸载，样式随脚本注入 #ryAnnCss -->
-  <script src="runye-announce.js?v=d5e5058a"></script>
+  <!-- [v1219-guide-nav] 公告弹窗（runye-announce.js）按用户指令取消：弹窗太多打扰使用。
+       模块文件保留可随时恢复：把「runye-announce.js?v=d5e5058a」的 script 标签加回本位置即可。
+       ⚠ 本注释不得含 script 标签的开头字面量——ci_check_static 不剥 HTML 注释，
+       会把注释里的标签当成页面引用（④）或内联脚本（①）判红。 -->
   <!-- 顶部导航动作按钮（系统图，runye-nav.js act 项）：动作映射须先于 runye-nav.js 注册 -->
   <script src="mod/inline-05.js?v=72787182"></script>
   <!-- [v1217-l2-lazy-panels] 按需脚本注入器 + 登记表（TASK_首屏按需_20261219.md §S2，
@@ -410,7 +414,7 @@
        必须在 runye-nav.js 之前：点击拦截要在导航渲染前挂上。回滚软开关：defer-manifest.js ENABLED=false。 -->
   <script src="core/defer-scripts.js?v=f5bd0a2d"></script>
   <script src="core/defer-manifest.js?v=c3dd1296"></script>
-  <script src="runye-nav.js?v=6180a013"></script>
+  <script src="runye-nav.js?v=916ed7d8"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=a130d13c"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
@@ -683,13 +687,8 @@
 
 <!-- ===== 二级管路 · 管路规划与施工简图 ===== -->
 <section id="onlineMapSection" class="ry-sec ry-active" aria-label="在线地图">
-  <!-- [v1203-nav-steps] 层级条：常驻流程指引（方案A），序号与导航 label 同步 -->
-  <div class="ry-step-bar" aria-label="第①步 在线地图">
-    <span class="ry-step-tag">第①步</span>
-    <strong>在线地图</strong>
-    <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">在卫星图上画地块、量亩、管地块库 → 回传地块后进入第②步「分区与布管」</span>
-  </div>
+  <!-- [v1219-guide-nav] 顶部流程指引条（原第①步层级条）按用户指令整条取消：提示文字太吵。
+       如需恢复：从 git 历史 v1218 的 689-696 行取回该块（v1203 ③ 有防回流锁）。 -->
   <div id="onlineMapApp">
 <div class="main">
     <!-- 左侧工具栏：原绿色顶部操作条（搜索/定位/底图/画框四键）+ 右侧浮动「测量结果」面板
@@ -898,13 +897,8 @@
   </div>
 </section>
 <section id="pipePlanSection" class="ry-sec" data-ry-view="edit">
-  <!-- [v1203-nav-steps] 层级条：常驻流程指引（方案A），序号与导航 label 同步 -->
-  <div class="ry-step-bar" aria-label="第②步 分区与布管">
-    <span class="ry-step-tag">第②步</span>
-    <strong>分区与布管</strong>
-    <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">接收第①步「在线地图」回传的地块，划分区、自动生成支管/滴灌带/阀门 → 管线生成后自动进入第③步「管线编辑」（导航栏无此入口，由②自动带入）</span>
-  </div>
+  <!-- [v1219-guide-nav] 顶部流程指引条（原第②步层级条）按用户指令整条取消。
+       如需恢复：从 git 历史 v1218 的 904-912 行取回该块（v1203 ③ 有防回流锁）。 -->
   <!-- 标题栏「04 二级管路规划与施工简图 · 未测量」已按要求取消（原 .pp-title 整条删除）。
        如需恢复：从 git 历史取回该 .pp-title 整块即可（含 span.badge 04 与 span#planAreaTag）。
        安全性：JS 对 #planAreaTag 的两处引用（updatePlan 与计算完成的赋值）均带 if(tag) 空值守卫，

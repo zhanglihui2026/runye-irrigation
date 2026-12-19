@@ -46,18 +46,24 @@ test('② oldLabel 字段保留旧显示名（溯源用；[v1210] label 已去�
   assert.ok(!/id:\s*'multi-plot'/.test(itemsSrc), '不重新注册已退役入口');
 });
 
-test('③ 四个主页 section 都有常驻层级条（.ry-step-bar）', () => {
+test('③ 层级条新口径（[v1219] 用户指令：①② 顶部提示条取消，③④ 保留）', () => {
   const html = read('index.html');
-  for (const id of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection', 'grPipeSection']) {
+  /* ①② 用户指令取消整条 .ry-step-bar（绿底提示条太吵），防回流 */
+  for (const id of ['onlineMapSection', 'pipePlanSection']) {
     const at = html.indexOf('id="' + id + '"');
     assert.ok(at > 0, 'section 存在：' + id);
     const seg = html.slice(at, at + 1600);
-    assert.ok(seg.includes('ry-step-bar'), id + ' 顶部应有层级条');
+    assert.ok(!seg.includes('ry-step-bar'), id + ' 顶部提示条已按用户指令取消，不得回流');
+  }
+  /* ③④ 层级条保留 */
+  for (const id of ['tlPipePlanSection', 'grPipeSection']) {
+    const at = html.indexOf('id="' + id + '"');
+    assert.ok(at > 0, 'section 存在：' + id);
+    const seg = html.slice(at, at + 1600);
+    assert.ok(seg.includes('ry-step-bar'), id + ' 顶部层级条保留');
     assert.ok(seg.includes('ry-step-tag'), id + ' 层级条应有步骤徽章');
   }
-  /* 层级条文案写清「结果进入哪一步」 */
-  assert.ok(/第②步「分区与布管」|进入第③步「管线编辑」/.test(html), '① 条写去向');
-  assert.ok(html.includes('管线生成后自动进入第③步「管线编辑」'), '② 条写去向（含自动进入与导航栏无此入口说明）');
+  /* ③④ 条文案仍写清来源与去向 */
   assert.ok(html.includes('工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图') && html.includes('自动进入（导航栏无此入口）'), '③ 条写来源、主管绘制与闭环演示');
 });
 
