@@ -12,7 +12,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=5627e9c4">
+<link rel="stylesheet" href="terrain.css?v=0af7ba10">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -117,8 +117,10 @@
     <strong style="font-size:12.5px;color:#1e4630;white-space:nowrap">山地</strong>
     <span style="color:rgba(46,125,79,.5)">·</span>
     <span style="color:#3c6e52">独立工作区：① 地块 / 分区 → ② 灌溉参数 → ③ 连接管网 → ④ 计算结果（平地灌区请回第②步「分区与布管」）</span>
+    <!-- [v1214-task#35] 园区管理入口（独立模式显示；plot 绑定模式由 terrain-ui 隐藏） -->
+    <button type="button" id="mtnParkBtn" title="园区管理 · 切换 / 新建 / 复制 / 删除园区（独立模式）" style="margin-left:auto;flex:0 0 auto;padding:3px 10px;border:1px solid rgba(46,125,79,.45);border-radius:6px;background:#fff;color:#275c3b;font-size:12px;font-weight:600;cursor:pointer">🏞 园区</button>
     <!-- [v1213-task#34] 山地页设置入口（精简版：管材单价/造价假设，与主页设置共用同一 store） -->
-    <button type="button" id="mtnSettingsBtn" title="山地设置 · 管材单价 / 造价假设（与主页设置互通）" style="margin-left:auto;flex:0 0 auto;padding:3px 10px;border:1px solid rgba(46,125,79,.45);border-radius:6px;background:#fff;color:#275c3b;font-size:12px;font-weight:600;cursor:pointer">⚙️ 设置</button>
+    <button type="button" id="mtnSettingsBtn" title="山地设置 · 管材单价 / 造价假设（与主页设置互通）" style="flex:0 0 auto;padding:3px 10px;border:1px solid rgba(46,125,79,.45);border-radius:6px;background:#fff;color:#275c3b;font-size:12px;font-weight:600;cursor:pointer">⚙️ 设置</button>
   </div>
 
   <!-- 左：工具栏（[v287] 现有内容包进 <details> 默认全部折叠；底部新增山地喷灌设计参数区） -->
@@ -406,7 +408,7 @@
 <script src="../core/measured-area-bridge-store.js?v=28a8b33c"></script>
 <script src="../hydraulic-calc/hc-core.js?v=8402fb2e"></script>
 <script src="../hydraulic-calc/design-core.js?v=79457e3e"></script>
-<script src="terrain-core.js?v=d035b6f8"></script>
+<script src="terrain-core.js?v=a3331ea3"></script>
 <script src="mountain-basemap.js?v=8acbd297"></script>
 <script src="mountain-zone-geometry.js?v=181dcad6"></script>
 <script src="mountain-network-draft.js?v=a5cb7b29"></script>
@@ -438,7 +440,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=e15bacce"></script>
+<script src="terrain-ui.js?v=14e2f9cf"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-settings.js"></script>

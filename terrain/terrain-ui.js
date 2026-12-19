@@ -33,7 +33,12 @@
 
   var state = D.loadState();
   var activeMountainPlotId = window.currentPlotId || null;
-  state.mountain = D.loadMountainDraft(activeMountainPlotId);
+  /* [v1214] 独立模式按活动园区加载草稿；plot 绑定模式照旧。stub 无新 API 时回退 null ⇒ 'unbound'。 */
+  function mountainActiveParkIdSafe() {
+    try { return typeof D.getActiveParkId === 'function' ? D.getActiveParkId() : null; }
+    catch (e) { return null; }
+  }
+  state.mountain = D.loadMountainDraft(activeMountainPlotId || mountainActiveParkIdSafe());
   if (window.__runyeCurrentMountainPlan) {
     state.mountain = mountainDraftFromPlan(window.__runyeCurrentMountainPlan);
     state.mountain.boundPlotId = window.__runyeCurrentMountainPlan.plotId || activeMountainPlotId || null;
@@ -1906,7 +1911,7 @@
       return true;
     }
     var saved;
-    try { saved = D.saveMountainDraft(null, state.mountain, before.revision); }
+    try { saved = D.saveMountainDraft(mountainActiveParkIdSafe(), state.mountain, before.revision); }
     catch (err) { return rollback('本地草稿副本保存失败：' + (err && err.message || '存储接口异常')); }
     if (!saved || !saved.ok) {
       return rollback('本地草稿副本保存失败：' + (saved && saved.error || '存储接口不可用'));
@@ -3836,6 +3841,9 @@
     $('elevContours').addEventListener('change', drawCanvas);
     initCanvasNav();
     if ($('mtnInitSite') && MountainG) initMountainEditor();
+    /* [v1214] 园区管理入口（独立模式）；plot 绑定模式下 loadMountainPlan/initTerrainUI 会隐藏按钮 */
+    var parkBtn = $('mtnParkBtn');
+    if (parkBtn) parkBtn.addEventListener('click', mountainParkDialog);
     $('btnClear').addEventListener('click', function () {
       if (!state.plots.length && !state.elevations.length) return;
       if (confirm('清空全部地块与高程登记记录？（不可恢复）')) { state.plots = []; state.elevations = []; persistAndRender(); }
@@ -4064,6 +4072,7 @@
     if (window.currentPlotId || Object.prototype.hasOwnProperty.call(window, '__runyeCurrentMountainPlan')) {
       loadMountainPlan(window.__runyeCurrentMountainPlan || null, window.currentPlotId || null);
     }
+    mountainParkBtnSync(); /* [v1214] 独立启动也要同步园区按钮显隐 */
     if (dedupRemoved > 0 && !incomingBannerShown) {
       banner('ok', '✓ 已自动清理 <b>' + dedupRemoved + '</b> 个重复导入的地块副本（同名同面积的在线地图地块只保留一个），总面积已修正。');
     }
@@ -4079,7 +4088,7 @@
       state.mountain = mountainDraftFromPlan(plan);
       state.mountain.boundPlotId = plan.plotId;
     } else {
-      state.mountain = D.loadMountainDraft(activeMountainPlotId);
+      state.mountain = D.loadMountainDraft(activeMountainPlotId || mountainActiveParkIdSafe());
       if (activeMountainPlotId && !state.mountain.boundPlotId) state.mountain.boundPlotId = activeMountainPlotId;
     }
     mountainUndo = []; mountainRedo = []; mountainCut = null; mountainRoad = null; mountainPipe = null; mountainMergeFirstId = null; mountainVertexDrag = null; mountainMidInsert = null; mountainPipeNodeDrag = null; mountainDrawingPointerId = null; mountainMode = 'select'; mountainSplitTargetPicked = false;
@@ -4093,7 +4102,126 @@
       mountainStatus(activeMountainPlotId ? '已载入地块 ' + activeMountainPlotId + ' 的山地草稿' : '当前没有选中的地块');
       drawCanvas();
     }
+    mountainParkBtnSync(); /* [v1214] plot 绑定模式隐藏园区按钮 */
     return state.mountain;
+  }
+
+  /* ---------------- [v1214] 多园区（独立模式）：列表 / 切换 / 改名 / 新建 / 复制 / 删除。
+     plot 绑定模式不受影响（按钮隐藏）；遗留 'unbound' 草稿作为「默认园区」向后兼容。 ---------------- */
+  function mountainParkBtnSync() {
+    var btn = $('mtnParkBtn');
+    if (btn) btn.style.display = activeMountainPlotId ? 'none' : '';
+  }
+  function mountainGenParkId() {
+    try {
+      var c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+      if (c && typeof c.randomUUID === 'function') return 'park-' + c.randomUUID();
+    } catch (e) { /* 回退 */ }
+    return 'park-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+  function mountainSaveNewPark(parkId, draft, name) {
+    draft.revision = 1;
+    if (name) draft.parkName = name;
+    var saved = D.saveMountainDraft(parkId, draft, 0);
+    if (!saved || !saved.ok) return saved || { ok: false, error: '存储接口不可用' };
+    return { ok: true, parkId: parkId };
+  }
+  function mountainCreatePark(name) {
+    var clean = String(name || '').trim().slice(0, 40) || '未命名园区';
+    var parkId = mountainGenParkId();
+    var saved = mountainSaveNewPark(parkId, D.createMountainDraft(), clean);
+    if (!saved.ok) { mountainStatus('新建园区失败：' + (saved.error || '存储异常')); return null; }
+    D.setActiveParkId(parkId);
+    loadMountainPlan(null, null);
+    mountainStatus('已新建园区「' + clean + '」');
+    return parkId;
+  }
+  function mountainDuplicatePark() {
+    var src = mountainClone(state.mountain);
+    if (!src) { mountainStatus('当前没有可复制的园区草稿'); return null; }
+    src.boundPlotId = null;
+    var clean = ((src && src.parkName) || '当前园区') + ' 副本';
+    var parkId = mountainGenParkId();
+    var saved = mountainSaveNewPark(parkId, src, clean);
+    if (!saved.ok) { mountainStatus('复制园区失败：' + (saved.error || '存储异常')); return null; }
+    D.setActiveParkId(parkId);
+    loadMountainPlan(null, null);
+    mountainStatus('已复制为「' + clean + '」并切换');
+    return parkId;
+  }
+  function mountainSwitchPark(parkId) {
+    var saved = D.setActiveParkId(parkId);
+    if (!saved || !saved.ok) { mountainStatus('园区切换失败：' + (saved && saved.error || '存储异常')); return false; }
+    loadMountainPlan(null, null);
+    var cur = null;
+    if (typeof D.listMountainDrafts === 'function') D.listMountainDrafts().forEach(function (p) { if (p.parkId === String(parkId)) cur = p; });
+    mountainStatus('已切换到园区「' + (cur && cur.parkName || String(parkId)) + '」');
+    return true;
+  }
+  function mountainParkDialog() {
+    if (activeMountainPlotId) return; /* plot 绑定模式不提供园区切换 */
+    if (document.querySelector('.mp-mask')) return;
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      var d = new Date(iso);
+      return isNaN(d.getTime()) ? '—' : (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function rowHtml(p, activeId) {
+      var isActive = p.parkId === activeId;
+      return '<div class="mp-row' + (isActive ? ' on' : '') + '">' +
+        '<div class="mp-info"><b>' + esc(p.parkName) + '</b>' + (isActive ? '<span class="mp-tag">当前</span>' : '') +
+        '<span class="mp-meta">分区 ' + p.zoneCount + ' · 修订 ' + p.revision + ' · ' + fmtTime(p.updatedAt) + '</span></div>' +
+        '<div class="mp-acts">' +
+        (isActive ? '' : '<button type="button" data-mp-act="switch" data-mp-id="' + esc(p.parkId) + '">切换</button>') +
+        '<button type="button" data-mp-act="rename" data-mp-id="' + esc(p.parkId) + '" data-mp-name="' + esc(p.parkName) + '">改名</button>' +
+        (p.parkId === 'unbound' ? '' : '<button type="button" data-mp-act="remove" data-mp-id="' + esc(p.parkId) + '" data-mp-name="' + esc(p.parkName) + '">删除</button>') +
+        '</div></div>';
+    }
+    var mask = document.createElement('div');
+    mask.className = 'mp-mask';
+    mask.innerHTML =
+      '<div class="mp-panel" role="dialog" aria-label="园区管理">' +
+      '<div class="mp-head"><b>🏞 园区</b><button type="button" class="mp-close" data-mp-act="close">✕</button></div>' +
+      '<div class="mp-body"><div class="mp-list"></div>' +
+      '<div class="mp-foot">' +
+      '<button type="button" class="mp-btn" data-mp-act="create">＋ 新建空白园区</button>' +
+      '<button type="button" class="mp-btn" data-mp-act="dup">复制当前园区</button>' +
+      '</div></div></div>';
+    document.body.appendChild(mask);
+    function render() {
+      var activeId = mountainActiveParkIdSafe() || 'unbound';
+      var list = (typeof D.listMountainDrafts === 'function' ? D.listMountainDrafts() : [])
+        .filter(function (p) { return !p.boundPlotId; }); /* 地块草稿归地块库管，不进园区列表 */
+      var body = mask.querySelector('.mp-list');
+      body.innerHTML = list.length ? list.map(function (p) { return rowHtml(p, activeId); }).join('')
+        : '<div class="mp-empty">还没有园区，点下方「新建空白园区」开始。</div>';
+    }
+    render();
+    mask.addEventListener('click', function (ev) {
+      if (ev.target === mask) { mask.remove(); return; }
+      var btn = ev.target.closest('[data-mp-act]');
+      if (!btn) return;
+      var act = btn.dataset.mpAct, id = btn.dataset.mpId, name = btn.dataset.mpName;
+      if (act === 'close') { mask.remove(); return; }
+      if (act === 'switch') { if (mountainSwitchPark(id)) mask.remove(); else render(); return; }
+      if (act === 'create') { var nid = prompt('新园区名称（留空＝未命名园区）：', ''); if (nid === null) return; if (mountainCreatePark(nid)) mask.remove(); else render(); return; }
+      if (act === 'dup') { if (mountainDuplicatePark()) mask.remove(); else render(); return; }
+      if (act === 'rename') {
+        var nn = prompt('改名园区：', name || ''); if (nn === null) return;
+        var r = D.renameMountainDraftPark(id, nn);
+        if (!r || !r.ok) mountainStatus('改名失败：' + (r && r.error || '存储异常'));
+        render(); return;
+      }
+      if (act === 'remove') {
+        if (!confirm('删除园区「' + (name || id) + '」及其全部草稿内容？（不可恢复）')) return;
+        var rd = D.removeMountainDraftPark(id);
+        if (!rd || !rd.ok) { mountainStatus('删除失败：' + (rd && rd.error || '存储异常')); render(); return; }
+        if ((mountainActiveParkIdSafe() || 'unbound') === id) { D.setActiveParkId('unbound'); loadMountainPlan(null, null); }
+        mountainStatus('园区「' + (name || id) + '」已删除');
+        render(); return;
+      }
+    });
   }
   /* [v512 安全] 改为经门控启动；hash 变化时也先复查权益（防止绕开门控直达区块） */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', terrainGateSync, { once: true });

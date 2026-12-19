@@ -1205,8 +1205,78 @@
     if (Number(expectedRevision) !== actual) return { ok: false, error: 'revision-conflict', expected: expectedRevision, actual: actual };
     var next = normalizeMountainDraft(draft);
     if (next.revision !== actual + 1) return { ok: false, error: 'invalid-next-revision', expected: actual + 1, actual: next.revision };
+    next.parkUpdatedAt = new Date().toISOString(); /* [v1214] 园区列表排序用 */
     try { localStorage.setItem(key, JSON.stringify(next)); return { ok: true, revision: next.revision }; }
     catch (eSave) { return { ok: false, error: eSave && eSave.message || String(eSave) }; }
+  }
+
+  /* ---------------- [v1214] 多园区：独立山地草稿按 activeParkId 寻址。
+     'unbound' 是遗留独立草稿键，向后兼容；plot 绑定路径不受影响。 ---------------- */
+  function listMountainDrafts() {
+    var prefix = STORAGE_KEY + ':mountain:';
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (typeof k !== 'string' || k.indexOf(prefix) !== 0) continue;
+        var parkId = decodeURIComponent(k.slice(prefix.length));
+        var d = null;
+        try { d = JSON.parse(localStorage.getItem(k) || 'null'); } catch (eP) { d = null; }
+        if (!d || typeof d !== 'object' || Array.isArray(d)) continue;
+        out.push({
+          parkId: parkId,
+          parkName: typeof d.parkName === 'string' && d.parkName ? d.parkName : (parkId === 'unbound' ? '默认园区' : '未命名园区'),
+          projectId: typeof d.projectId === 'string' ? d.projectId : '',
+          revision: Number.isSafeInteger(d.revision) ? d.revision : 0,
+          zoneCount: Array.isArray(d.zones) ? d.zones.length : 0,
+          boundPlotId: typeof d.boundPlotId === 'string' && d.boundPlotId ? d.boundPlotId : null,
+          updatedAt: typeof d.parkUpdatedAt === 'string' && d.parkUpdatedAt ? d.parkUpdatedAt
+            : (typeof d.updatedAt === 'string' && d.updatedAt ? d.updatedAt : null)
+        });
+      }
+    } catch (e) { return out; }
+    out.sort(function (a, b) {
+      if (a.updatedAt && b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : (a.updatedAt > b.updatedAt ? -1 : 0);
+      if (a.updatedAt) return -1;
+      if (b.updatedAt) return 1;
+      return 0;
+    });
+    return out;
+  }
+  var ACTIVE_PARK_KEY = STORAGE_KEY + ':activePark';
+  function getActiveParkId() {
+    try {
+      var v = localStorage.getItem(ACTIVE_PARK_KEY);
+      if (typeof v === 'string' && v) return v;
+    } catch (e) { /* fall through */ }
+    return 'unbound';
+  }
+  function setActiveParkId(id) {
+    try {
+      var v = String(id || 'unbound');
+      localStorage.setItem(ACTIVE_PARK_KEY, v);
+      return { ok: true, parkId: v };
+    } catch (e) { return { ok: false, error: e && e.message || String(e) }; }
+  }
+  function renameMountainDraftPark(parkId, name) {
+    var clean = String(name || '').trim().slice(0, 40);
+    if (!clean) return { ok: false, error: 'name-required' };
+    try {
+      var key = mountainDraftKey(parkId);
+      var raw = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'park-not-found' };
+      raw.parkName = clean;
+      raw.parkUpdatedAt = new Date().toISOString();
+      localStorage.setItem(key, JSON.stringify(raw));
+      return { ok: true, parkName: clean };
+    } catch (e) { return { ok: false, error: e && e.message || String(e) }; }
+  }
+  function removeMountainDraftPark(parkId) {
+    var pid = String(parkId || '');
+    if (!pid) return { ok: false, error: 'park-id-required' };
+    if (pid === 'unbound') return { ok: false, error: 'unbound-protected' };
+    try { localStorage.removeItem(mountainDraftKey(pid)); return { ok: true }; }
+    catch (e) { return { ok: false, error: e && e.message || String(e) }; }
   }
 
   /* ---------------- [v410] 高程可视化纯函数：坡度 / 高程场 / 等高线 ----------------
@@ -1359,6 +1429,11 @@
     createMountainDraft: function () { return normalizeMountainDraft(null); },
     replaceMountainSite: replaceMountainSite,
     loadMountainDraft: loadMountainDraft,
-    saveMountainDraft: saveMountainDraft
+    saveMountainDraft: saveMountainDraft,
+    listMountainDrafts: listMountainDrafts,
+    getActiveParkId: getActiveParkId,
+    setActiveParkId: setActiveParkId,
+    renameMountainDraftPark: renameMountainDraftPark,
+    removeMountainDraftPark: removeMountainDraftPark
   };
 });
