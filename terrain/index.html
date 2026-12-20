@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1235-mtn-pipe-menu"/>
+<meta name="ry-app-version" content="v1236-remove-step3-focus"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -263,7 +263,8 @@
              下方状态框每次画完自动检查：悬空段（未连通到水源）/ 跳级接入 / 级联颠倒 / 分区未接支管，
              逐条点名，画一条看一眼，水力计算前就修好拓扑。 -->
         <div class="t-hintbox">按汇聚树顺序画：<b>总管</b>（从水源出发）→ <b>主管</b>（接入总管）→ <b>支管</b>（接入主管）→「连接分区支管」（每条支管接一个分区）→「标记水源」（总管起点）。画完看下方<b>汇聚检查</b>，逐条修红。</div>
-        <div class="t-btnrow"><button class="t-btn ghost" id="mtnStep3Focus" type="button">定位到绘图工具轨</button></div>
+        <!-- [v1236] 「定位到绘图工具轨」按钮取消（用户：没什么实际用处）：工具轨常驻页面顶部，
+             2026-12-19 v1228 已取消滚动配合场景，滚动定位 + 闪光样式（.is-flash）随之失去意义。 -->
         <div class="t-btnrow"><button class="t-btn ghost" id="mtnGoHydraulics" type="button">进入水力计算</button></div><div id="mtnStep3Summary" aria-live="polite">水路状态待检查</div>
       </div>
     </details>
@@ -463,7 +464,7 @@
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=003220a1"></script>
+<script src="terrain-ui.js?v=d775c4f2"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>

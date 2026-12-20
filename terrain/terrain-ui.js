@@ -2638,13 +2638,8 @@
       mountainStepSummary(2);
       mountainStatus('分区流量已按逐区参数重算：设计流量 ' + read.flow.designFlowM3h.toFixed(2) + ' m³/h');
     });
-    if ($('mtnStep3Focus')) $('mtnStep3Focus').addEventListener('click', function () {
-      var tools = document.querySelector('.t-mountain-tools');
-      if (!tools) { mountainStatus('未找到绘图工具轨'); return; }
-      if (tools.scrollIntoView) tools.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      tools.classList.add('is-flash');
-      setTimeout(function () { tools.classList.remove('is-flash'); }, 1600);
-    });
+    /* [v1236] 「定位到绘图工具轨」按钮（#mtnStep3Focus）已随 HTML 取消（用户：没什么实际用处）：
+       工具轨常驻顶部、无滚动配合场景，scrollIntoView + .is-flash 闪光接线一并删除。 */
     mountainGotoStep(1, true);
     if ($('mtnSizeApply')) $('mtnSizeApply').addEventListener('click', function () {
       var inputs = mountainHydraulicsInputsFromUI();

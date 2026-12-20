@@ -104,6 +104,9 @@ tests/*
 # v1235 山地工具轨：扣除区域迁入 + 画管下拉回归
 !tests/v1235_mtn_pipe_menu.test.cjs
 
+# v1236 移除「定位到绘图工具轨」按钮回归
+!tests/v1236_remove_step3_focus.test.cjs
+
 # 手动高程与压力校核回归
 !tests/terrain.test.cjs
 !tests/runye_hydraulics_topology.test.cjs

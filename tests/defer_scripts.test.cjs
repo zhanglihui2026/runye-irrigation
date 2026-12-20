@@ -97,7 +97,7 @@ test('④ sw.js CORE：三件老契约不删 + 注入器两件追加；VERSION �
     .forEach((f) => assert.ok(sw.includes('"' + f + '"'), 'CORE 离线契约不许删：' + f));
   ['core/defer-scripts.js', 'core/defer-manifest.js']
     .forEach((f) => assert.ok(sw.includes('"' + f + '"'), '注入器两件必须在 CORE：' + f));
-  assert.ok(/const VERSION = 'v1235-mtn-pipe-menu';/.test(sw), 'VERSION 抬号');
+  assert.ok(/const VERSION = 'v1236-remove-step3-focus';/.test(sw), 'VERSION 抬号');
 });
 
 test('⑤ isSlow()：2g/3g/slow-2g 为 true；4g/无 connection 为 false', () => {
