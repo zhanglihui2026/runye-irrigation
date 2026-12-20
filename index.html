@@ -26,6 +26,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>润野灌溉设计优化版｜滴灌管径与水泵选型</title>
 <meta name="description" content="输入地块、滴灌带与水源参数，快速计算灌溉分区、主管支管管径和水泵工作点。"/>
+<!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
+     本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
+     （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
+<meta name="ry-app-version" content="v1234-nav-ver-meta"/>
 <link rel="stylesheet" href="mod/style-01.css?v=7e2ed708">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -354,38 +358,32 @@
            order:1000 紧随设置（设置 order:999 + margin-left:auto 钉在最右）⇒ 视觉上在设置右侧；
            mount() 只清 [data-ry-navitem]，本静态项不受权益重渲染影响；内联样式沿用 #fnSettings
            的既有做法，避免改 runye-nav.css 后其独立 ?v= 未抬导致老用户拿不到新样式。
-           ★ 版本号不写死：由下方脚本从主资源版本串读取，发布时随 14 处主串自动同步。 -->
+           ★ 版本号不写死：由下方脚本从本页 meta（ry-app-version）读取，
+             发布时 version-hash --write 自动与 sw.js VERSION 同步。 -->
       <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:8px;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
     </div>
   </nav>
   <script>
-  /* [v1031→H09·2026-12-18] 导航栏版本号：改为 fetch sw.js 解析 VERSION（发布标识）。
-     H09 起资源串 ?v= 是内容哈希（不再与 VERSION 绑定），从样式表串读会显示哈希——
-     所以数据源换成 sw.js 的 `const VERSION = '...'`：零维护不变（VERSION 本来就人工抬），
-     fetch 失败（file:// / 离线首帧）退回样式表哈希串短显。读不到则隐藏，不留空胶囊。 */
+  /* [v1031→H09→v1234] 导航栏版本号数据源沿革：
+     v1031 fetch sw.js 解析 VERSION → H09 哈希化后 fetch 失败退回哈希短显（两套标准的祸根，
+     本地 file:// 显示成无意义的「v7」被用户质疑）→ v1234 一套标准：唯一数据源 = sw.js VERSION，
+     发布时 version-hash --write 自动同步进本页 meta，线上线下都读 meta，改一处全跟着变；
+     meta 缺失 ⇒ 隐藏，绝不显示哈希假版本。 */
   (function () {
     try {
       var el = document.getElementById('ryNavVersion');
       if (!el) return;
-      function render(full) {
-        if (!full) { el.style.display = 'none'; return; }
-        var n = /^v?(\d+)/.exec(full);
-        el.textContent = 'v' + (n ? n[1] : full);
-        el.setAttribute('data-ry-version-full', full);
-        el.title = '当前线上版本 ' + full + '（与 sw.js VERSION 一致）';
-      }
-      if (location.protocol === 'http:' || location.protocol === 'https:') {
-        fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
-          var m = /const\s+VERSION\s*=\s*'([^']+)'/.exec(t || '');
-          if (m) render(m[1]);
-        }).catch(function () { });
-        return;
-      }
-      var ref = document.querySelector('link[href^="mod/style-01.css"]') ||
-                document.querySelector('script[src^="runye-nav.js"]');
-      var u = ref ? (ref.getAttribute('href') || ref.getAttribute('src') || '') : '';
-      var m = /[?&]v=([^"'<>\s]+)/.exec(u);
-      render(m ? m[1] : '');
+      /* [v1234] 一套标准：唯一数据源 = sw.js 的 VERSION（发布时 version-hash --write
+         自动同步进本页 meta）。本地 file:// 与线上读同一处，改一处全跟着变。
+         原「线上 fetch sw.js / 本地取哈希前缀」两条降级路径整体废除——哈希前缀
+         显示成无意义的「v7」就是两套标准的恶果。meta 缺失 ⇒ 隐藏，绝不显示假版本。 */
+      var meta = document.querySelector('meta[name="ry-app-version"]');
+      var mv = meta ? (meta.getAttribute('content') || '').trim() : '';
+      if (!mv) { el.style.display = 'none'; return; }
+      var n = /^v?(\d+)/.exec(mv);
+      el.textContent = 'v' + (n ? n[1] : mv);
+      el.setAttribute('data-ry-version-full', mv);
+      el.title = '当前发布版本 ' + mv + '（与 sw.js VERSION 一致）';
     } catch (e) { }
   })();
   </script>

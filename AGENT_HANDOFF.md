@@ -5,7 +5,7 @@
 > （由 `node scripts/doc-sync.cjs --write` 生成）；历史沿革见
 > `project-planning/handoff-archive/v513-v1106_2026-10至11.md`。
 > 相关文档：`README.md`（站点结构）｜`CLOUDBASE_SETUP.md`（云开发配置）｜`AI_ONLINE.md`（AI 在线模块）｜`发布与更新说明.md`
-> 插件化：`插件化与数据资产化实施方案.md`（§10 是阶段一交付记录，**§12 是当前主线：架构梳理 + 数据链路 + 六步计划**）｜`PLUGIN_DEV.md`（插件开发说明）｜闸门 `_gate_plugins.cjs` / `_smoke_plugins.cjs`
+> **当前任务与变更规则：** [专业软件总任务书](TASK_软件化阶段1_20261219.md)。插件化及数据链路六步计划属于历史依据，不按旧表自动开工；插件接口查 `PLUGIN_DEV.md`，实现和验收均以现行源码核对。
 > 数据链路：`地块主链路架构规划.md`（多 Agent 分工版）｜`RYPLOT_SCHEMA.md`（ryPlot 现状基线 v1）
 
 ## 当前架构快照（生成式，`node scripts/doc-sync.cjs --write` 维护）
@@ -14,13 +14,13 @@
 | 项 | 值 |
 |---|---|
 | 快照日期 | 2026-12-19 |
-| HEAD | `5ac80aa`（master） |
+| HEAD | `ba0d127`（master） |
 | index.html 外链 | 127 条（本地 124 + CDN 3） |
 | index.html 带 ?v= | 108 条 |
 | 全站页面 | 15 个 html，本地引用 198 条 / 带 ?v= 176 条 |
 | 插件（plugins.json） | 8 个：archive、bom、case-lib、hydraulics、filter-system、material-list、sys-view、contour-dxf |
 | 导航项（runye-nav ITEMS） | 8 个：智能规划、在线地图、分区与布管、管线编辑、山地、水力校核、使用指南、材料清单 |
-| 测试文件 | 239 个 *.test.cjs（最近改：announce_simple.test.cjs@2026-12-19、defer_scripts.test.cjs@2026-12-19、doc_sync.test.cjs@2026-12-19、mountain_draw_to_head_chain.test.cjs@2026-12-19、mountain_exclusion_area.test.cjs@2026-12-19） |
+| 测试文件 | 240 个 *.test.cjs（最近改：announce_simple.test.cjs@2026-12-19、defer_scripts.test.cjs@2026-12-19、doc_sync.test.cjs@2026-12-19、mountain_draw_to_head_chain.test.cjs@2026-12-19、mountain_exclusion_area.test.cjs@2026-12-19） |
 | 存储键（core/storage-keys.js） | persistent 36 / bridge 17 / session 8 / slots 5 |
 | 门禁命令 | `npm run lint` → `npm run check` → `npm test`（scripts: lint、lint:fix、globals、check、test） |
 <!-- AUTO-SNAPSHOT:END -->
@@ -31,21 +31,27 @@
 
 ---
 
-## ▶ 当前任务（v382 起，接手 agent 从这里开工）
+## ▶ 当前任务入口（优先于下方历史叙述）
 
-**主线（用户已拍板，见方案文档 §12）**：数据资产化主链路收口，六步计划，**每步跑五道门全绿才算完成；未经用户明确说「发布」，任何一步都不部署**。
+先读[总任务书](TASK_软件化阶段1_20261219.md)：当前先做好大田与山地的单地块设计、绘图和统一计算，以及工程文件、恢复、历史与数据依据。山地只保留滴灌或直接支管流量两种需求来源；出图、安装包和复杂扩展后置，不恢复会员或多地块联合规划。已有 redo 和保存机制先核查覆盖及失败行为，不按旧清单从零重做。
+
+现行详细任务已合并为[01 地块分区与绘图](project-planning/当前任务/01_地块分区与绘图.md)、[02 流量管网与水力计算](project-planning/当前任务/02_流量管网与水力计算.md)、[03 工程保存与可靠性](project-planning/当前任务/03_工程保存与可靠性.md)。只在总任务书维护进度，按职责选一份详细任务；原山地专项已改为分流入口，旧六步、阶段和代理任务不再并行派发。
+
+手绘总管、轮灌动画、二三级合并及其他小任务的原稿、故障记录和验收资产，统一从[专题资料索引](project-planning/专题资料索引.md)查阅。索引只导航，不构成第四份任务表。
+
+## 原六步计划（v382 历史快照，不是当前施工安排）
 
 | 步 | 内容 | 闸门配套 | 状态 |
 |---|---|---|---|
 | -1 | 移除灌溉侧数字农业导航和旧握手 | C40/I40 | ✅ **v382-da-decouple 已完成**；工作台运行源码于 2026-10-16 另行归档并移除活动入口 |
-| 0 | `core/land-store.js` 加壳（物理存储仍走 `runye_plot_library`，**零迁移**）+ `geometry.orientation` 坐标口径标记 + 存量修复脚本 | C41 口径标记必填 / C42 rev 冲突拒绝 | **← 下一步开工** |
+| 0 | 原拟 land-store 加壳及坐标口径标记 | 原 C41/C42 | 历史提案，不再据此开工 |
 | 1 | 收口剩下 5 个写入方 → 全走 land-store | C43 单一口径 | 待 |
 | 2 | `RyMapPartition` 提为共享 ES Module，干掉隐藏 iframe | C44 分区不依赖主页加载 | 待 |
 | 3 | 派生层只读 land；`runye_network_layout` **一步到位**收进 `land.network`，三读方（map-enhance / runye-hydraulics.html / runye-ai-chat-test.html）同轮改 | C45 network 按 land_id 分域 | 待 |
 | 4 | 拆巨石文件：inline-09.js(6002行) / inline-11.js(4029行) / index.html(2911行) | 既有闸门全量回归 | 待 |
 | 5 | 文档收尾 | — | 待 |
 
-**Step 0 开工前必读**（都是上一轮规划期挖出来的，别重新踩）：
+**原 Step 0 调查线索**（当时观察，不直接认定为现行缺陷）：
 - 双坐标口径（P0）：`measuredPolygon`（图面，y 取反）vs `__runyeMapFramePoly`（地图，y 不取反），**无元数据标记**，现状靠 `ryOrientPlotPoly()` 几何判据（容差 0.5m）猜 —— 猜错不报错。用户已拍板「Step 0 就加标记 + 修存量」。
 - `runye_plot_library` 曾有 6 方写入（Step -1 后 5 方，见方案文档 §12.0.1 表）；`runye_network_layout` 是单例键、多地块互覆盖（Step 3 一步到位收进 `land.network`，不留双写过渡期 —— 用户拍板）。
 - land-store 目标态：L1 主链路生产层 / L2 派生消费层 / L0 Land 数据层；`land_id` 主键 + `rev` 乐观锁；`geometry/partitions/network/derived` 分区。现状数据契约基线在 `RYPLOT_SCHEMA.md`。
@@ -55,7 +61,7 @@
 
 ---
 
-### 附：插件化阶段五参考（壳迁移模板与纪律，仍然有效）
+### 附：插件化阶段五历史参考（接口与检查须核对现行实现）
 
 **已迁移**：管路拼装（v378，`plugins/pipe-assemble/`，折叠面板内入口样板）、**AI 规划（v381，`plugins/ai-plan/`，★独立窗口入口样板）**、水力校核（壳迁移 v377 + 真改造 v379：成为水力计算内核宿主）。**剩余**：滴灌带查询（`feat:''` 免费、无门控，最简单）→ 会员体系（卡在 §0 云函数拦截，待用户拍板架构路线，**不要自己动手改架构**）。
 
@@ -71,7 +77,7 @@
 
 **⛔ 壳迁移必须连会员门控一起搬**（v378 补的洞，别再漏）：老项若有 `feat`（如 `pro-others` / `hydraulic-check` = L2），插件必须把 `gate`/`onLocked` 传给 `registerNav`，且 `gate()` 要沿用 `runye-nav.js` 的**三态 fail-open**（权益层未加载 / `ready()===false` → 放行；拿到真相才严格判）。只搬入口不搬门控 = 老入口锁着、插件入口敞着，**付费功能对全员开放**。
 
-**必守流程**（每一轮都要，六步计划同样适用）：
+**原批次流程记录**（不作为当前自动开工、会员恢复或固定测试数要求）：
 1. 迁移 = 壳（manifest.config 驱动，业务零改动，标签只认 `ctx.manifest.ui.nav.label`，禁在 main.js 写死 label）；
 2. 闸门 `_gate_plugins.cjs` 加契约 + **注入变异证明它拦得住**；`_smoke_plugins.cjs` 加真页面检查（跨导航断言必须在 Node 侧编排，`page.evaluate` 活不过导航）；
 3. `verify_nav_compact.js` 的 `WANT_ITEMS`/`WANT_PLUGINS` 期望同步（当前 **16 老项 + 9 插件项**，迁一个改一个；`MORE_WANT` 面板 11 项**顺序**不变也要复验）；`sw.js` 改了 CORE 白名单文件（含 `core/*.js` 全部、`runye-nav.js`）必升 `VERSION`，**新增插件还要把它的 manifest/main 登记进 CORE 列表**（否则 PWA 离线态取不到）。
@@ -418,7 +424,7 @@
 
 ---
 
-## 8. 一句话交接
+## 8. 历史交接摘录（非当前任务）
 
 > 会员代码写完了，云端函数也部署了，卡在**平台不给匿名调云函数**这道闸上 —— 已经查到底，改不了。
 > 正解是**让用户用手机号登录**，这一步还没实测过。
@@ -426,12 +432,12 @@
 > 迁移架构、AI 接口开放度、白名单这几件事，**等用户拍板，别自己动手**。
 >
 > **2026-10-11 深夜补注（v378）**：插件化已推进到阶段五第 2 项（水力校核 + 管路拼装壳迁移完成，35 契约+31 变异、真页面冒烟 26 项全绿）。
-> 当前主线 = §6 剩余老模块迁移（滴灌带查询 → AI 规划 → 会员体系），从「▶ 当前任务」一节开工。
-> ⚠ 壳迁移务必连**会员门控**一起搬（v378 补的洞：只搬入口会让 L2 付费功能对全员开放）。
+> 当时主线为剩余模块迁移；该排序已被新任务取代，不再派发。
+> 原会员门控迁移要求现已撤销；保留记录不代表恢复付费限制，服务端真实身份与数据权限另外核验。
 > 云函数拦截问题依旧挂起（见 §0），等用户拍板架构路线。
 
 > **2026-10-12 补注（v382，主线已切换）**：插件化阶段五已完成 4 项（+ ai-plan v381：38 契约+39 变异、冒烟 29 项全绿）。
-> **当前主线 = 数据资产化主链路收口（方案文档 §12 六步计划）**：Step -1 数字农业完全剥离已交付（41 契约+40 变异全绿，含 C40/I40 与一个值得记住的假绿教训），**下一步 = Step 0 land-store 加壳**，从「▶ 当前任务」一节开工。
+> **当时主线为数据链路六步计划**，原下一步拟做 land-store 加壳；此记录只供追溯，当前缺口按现行模型和总任务书复核。
 > ⚠ 三条已向用户同步的剥离影响（花生工具手工填面积、工作台握手消失、页面目录保留无入口）**是拍板代价不是缺陷，勿"修复"**。
 
 ---

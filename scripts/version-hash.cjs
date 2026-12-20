@@ -58,6 +58,36 @@ function sha8(absPath) {
   return crypto.createHash('sha1').update(fs.readFileSync(absPath)).digest('hex').slice(0, 8);
 }
 
+/* [v1234] 导航角标 meta（ry-app-version）必须与 sw.js VERSION 一致：
+   页面胶囊据此显示真版本号（本地 file:// 下 fetch sw.js 被浏览器拦截，
+   原哈希降级路径显示成无意义的「v7」「v916」，被用户当成版本号质疑）。
+   write=true 时就地同步；write=false 返回不一致页面清单（供 --check 拦截）。 */
+const META_RE = /(<meta name="ry-app-version" content=")([^"]*)(")/;
+
+function readSwVersion() {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const m = /const\s+VERSION\s*=\s*'([^']+)'/.exec(sw);
+  return m ? m[1] : '';
+}
+
+function syncMeta(write) {
+  const ver = readSwVersion();
+  if (!ver) return [];
+  const changed = [];
+  for (const page of PAGES) {
+    if (!page.endsWith('.html')) continue;
+    const abs = path.join(ROOT, page);
+    if (!fs.existsSync(abs)) continue;
+    const src = fs.readFileSync(abs, 'utf8');
+    const m = META_RE.exec(src);
+    if (!m || m[2] === ver) continue;
+    if (!write) { changed.push(page); continue; }
+    fs.writeFileSync(abs, src.replace(META_RE, (mm, p1, p2, p3) => p1 + ver + p3), 'utf8');
+    changed.push(page + '（meta→' + ver + '）');
+  }
+  return changed;
+}
+
 /* 收集全部引用点：{ page, rel, abs, oldV, newV }；缺目标文件的引用收集进 missing */
 function scan(root = ROOT, pages = PAGES) {
   const points = [];
@@ -111,12 +141,14 @@ function apply(points) {
 }
 
 function refresh(root = ROOT, pages = PAGES) {
+  const metaChanged = syncMeta(true);   /* [v1234] meta 版本先同步（改的是页面自身字节，不影响任何 ?v= 目标哈希） */
   const initial = scan(root, pages);
   if (initial.missing.length) throw new Error('引用目标不存在：' + initial.missing.join('；'));
   // Update loaders before hashing their bytes in parent pages. Scan again so
   // changing ui-shell -> bootstrap -> index is consistent in a single command.
   const changed = new Set(apply(initial.points.filter(p => p.page.endsWith('.js'))));
   for (const file of apply(scan(root, pages).points)) changed.add(file);
+  for (const f of metaChanged) changed.add(f);
   return [...changed];
 }
 
@@ -145,6 +177,11 @@ function main() {
   if (mode === '--check') {
     const mixed = checkLineMixing();
     if (mixed.length) console.warn('[version-hash] ⚠ 同文件 CRLF/LF 混用（哈希按字节，不影响正确性，但值得留意）：' + mixed.join('、'));
+    const metaBad = syncMeta(false);
+    if (metaBad.length) {
+      console.log('[version-hash] --check 不符：ry-app-version meta 与 sw.js VERSION 不一致的页面：' + metaBad.join('、'));
+      process.exit(1);
+    }
     const bad = points.filter(p => p.oldV !== p.newV);
     if (bad.length) {
       for (const p of bad.slice(0, 20)) console.log('[version-hash] 不符: ' + path.relative(ROOT, p.absPage) + ' → ' + p.rel + p.oldV + '（期望 ' + p.newV + '）');
@@ -179,4 +216,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { scan, refresh };
+module.exports = { scan, refresh, syncMeta };

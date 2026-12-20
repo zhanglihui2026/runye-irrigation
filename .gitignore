@@ -98,6 +98,9 @@ tests/*
 # v1233 全局一条线撤销模型回归
 !tests/v1233_undo_line.test.cjs
 
+# v1234 导航版本胶囊 meta 数据源回归
+!tests/v1234_nav_version_meta.test.cjs
+
 # 手动高程与压力校核回归
 !tests/terrain.test.cjs
 !tests/runye_hydraulics_topology.test.cjs
@@ -236,6 +239,7 @@ npm-debug.log*
 !tests/defer_scripts.test.cjs
 !tests/mountain_exclusion_area.test.cjs
 !docs/first-paint.json
+!docs/单位与精度契约.md
 !tests/v1220_mtn_side_font.test.cjs
 !tests/v1221_estimate_plain_list.test.cjs
 !tests/v1222_stepnav_top.test.cjs

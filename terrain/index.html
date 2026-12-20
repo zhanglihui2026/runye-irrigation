@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>if(window.self!==window.top)document.documentElement.classList.add('ry-embedded-page');</script>
 <title>山地规划 · 润野灌溉设计软件</title>
+<!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
+     原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
+     meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
+<meta name="ry-app-version" content="v1234-nav-ver-meta"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -81,25 +85,23 @@
 </nav>
 <script src="../runye-nav.js?v=916ed7d8"></script>
 <script>
-  /* [v1184] 导航栏版本号：主页同款逻辑（从主资源版本串读取，发布时随主串自动同步）。
-     山地页不引 mod/style-01.css ⇒ ref 走 runye-nav.js 的 ?v=（六文件主串之一，同抬）。
-     本脚本必须在 runye-nav.js 引用之后（ref 要能查到该标签）。
-     ⚠ 选择器用 *=（本页脚本带 ../ 前缀），且不要把文件名与查询串写成连续字面
-       （version_sync 的 styleRefVersions 正则会误报空版本引用）。 */
+  /* [v1184→v1234] 导航栏版本号：一套标准——唯一数据源 = sw.js 的 VERSION，
+     发布时 version-hash --write 自动同步进本页 meta（ry-app-version）。
+     本地 file:// 与线上读同一处，改一处全跟着变。
+     原降级路径（从 runye-nav.js 的 ?v= 内容哈希提取开头数字，线上曾显示成无意义的
+     「v916」）整体废除：meta 缺失 ⇒ 隐藏，绝不显示哈希假版本。
+     ⚠ meta 标签在 <head>（title 后），本脚本无需再依赖 runye-nav.js 引用顺序。 */
   (function () {
     try {
       var el = document.getElementById('ryNavVersion');
       if (!el) return;
-      var ref = document.querySelector('link[href*="mod/style-01.css"]') ||
-                document.querySelector('script[src*="runye-nav.js"]');
-      var u = ref ? (ref.getAttribute('href') || ref.getAttribute('src') || '') : '';
-      var m = /[?&]v=([^"'<>\s]+)/.exec(u);
-      var full = m ? m[1] : '';
-      if (!full) { el.style.display = 'none'; return; }
-      var n = /^v?(\d+)/.exec(full);
-      el.textContent = 'v' + (n ? n[1] : full);
-      el.setAttribute('data-ry-version-full', full);
-      el.title = '当前线上版本 ' + full + '（与 sw.js VERSION 一致）';
+      var meta = document.querySelector('meta[name="ry-app-version"]');
+      var mv = meta ? (meta.getAttribute('content') || '').trim() : '';
+      if (!mv) { el.style.display = 'none'; return; }
+      var n = /^v?(\d+)/.exec(mv);
+      el.textContent = 'v' + (n ? n[1] : mv);
+      el.setAttribute('data-ry-version-full', mv);
+      el.title = '当前发布版本 ' + mv + '（与 sw.js VERSION 一致）';
     } catch (e) { }
   })();
 </script>
