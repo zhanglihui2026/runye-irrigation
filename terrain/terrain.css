@@ -111,8 +111,8 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 .t-modebtn {
   border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink-2);
   padding: 4px 12px; border-radius: var(--radius-xs); cursor: pointer;
-  /* [v1185] !important 撤销（v1179 字号架构：组件层普通声明即可）：12px 仅作
-     ry-icons 挂载失败时的文字兜底；图标态由下方 data-ry-icon 规则压成 font-size:0。 */
+  /* [v1185] !important 撤销（v1179 字号架构：组件层普通声明即可）。12px 常规文字。
+     [v1245] 模式钮不再图标化（data-ry-icon 规则已删）——文字始终可见。 */
   font-size: 12px; transition: var(--transition);
 }
 .t-modebtn.on { background: var(--g-600); border-color: var(--g-600); color: #fff; font-weight: 700; }
@@ -483,10 +483,10 @@ body.t-page .t-mountain-tools .t-btn.ghost{
   white-space:nowrap;
 }
 /* 特异性说明：兜底 ghost 规则 body.t-page .t-mountain-tools .t-btn.ghost = (0,4,1)，
-   图标钮必须加 .t-btn.ghost / .t-modebtn 前缀才能在 font-size 上赢过它（v1185 首轮实测：
-   只写 button[data-ry-icon]=(0,3,2) 会被 ghost 的 11px 压住，文字叠在图标上）。 */
-body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon],
-body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon]{
+   图标钮必须加 .t-btn.ghost 前缀才能在 font-size 上赢过它（v1185 首轮实测：
+   只写 button[data-ry-icon]=(0,3,2) 会被 ghost 的 11px 压住，文字叠在图标上）。
+   [v1245] 模式钮 data-ry-icon 分支删除（用户指令恢复「预览模式/工程模式」文字钮）。 */
+body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]{
   flex:0 0 32px;width:32px;min-width:32px;max-width:32px;
   height:32px;min-height:32px;max-height:32px;
   padding:0;margin:0;border:1px solid transparent;
@@ -502,14 +502,9 @@ body.t-page .t-mountain-tools .ry-ico{
   pointer-events:none;
 }
 /* 悬停/激活三态沿用既有墨色口径：普通 #3f4a45、悬停加深+浅灰底、激活浅绿底深绿字。
-   [v1189] 模式钮 .on 激活态补浅绿底（对齐 ghost.on 同观感）——原走 .t-modebtn.on 的
-   var(--g-600) 深灰绿实底（#4b7264），在浅色工具轨上是一大块闷色，与整排按钮的
-   浅绿激活态割裂（用户实测截图反馈"填充色偏的"）。本规则特异性 (0,4,2) 同 hover
-   平级但源序在后 ⇒ 悬停也不回深色。 */
-body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]:hover,
-body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon]:hover{color:#1f2a24;background:#eef2f6}
-body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon].on,
-body.t-page .t-mountain-tools button.t-modebtn[data-ry-icon].on{
+   [v1245] 模式钮 data-ry-icon 分支删除——文字钮激活态回归 .t-modebtn.on 深绿实底白字。 */
+body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]:hover{color:#1f2a24;background:#eef2f6}
+body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon].on{
   color:#173e32;background:#e6f2ec;border-color:transparent;
 }
 body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a24;border-color:transparent}

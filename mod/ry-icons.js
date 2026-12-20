@@ -186,8 +186,9 @@
     mtnBranchMode:'branch', mtnMainMode:'main', mtnTrunkMode:'trunk',
     mtnDeletePipeMode:'trash', mtnInletMode:'tee', mtnSourceMode:'water',
     mtnElevationMode:'elev', mtnUndo:'undo', mtnRedo:'redo',
-    mtnDrawingPreview:'print', mtnDrawingDxf:'cad',
-    modePreview:'eye', modeEng:'eng'
+    mtnDrawingPreview:'print', mtnDrawingDxf:'cad'
+    /* [v1245] modePreview 与 modeEng 两条成果模式登记删除（用户指令「预览/工程模式切换
+       还是用文字按钮更直观」）——模式钮不再被压成图标，恢复文字；eye/eng 图标定义保留（无引用无害）。 */
   };
 
   /* 无 id 的按钮（主管/支管/水源/阀门/遮蔽管线/调网格/整组…）走标签规则。

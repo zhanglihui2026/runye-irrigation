@@ -277,3 +277,4 @@ npm-debug.log*
 # v1244 折线分区两阶段视觉 + 重选分区纠错回归
 !tests/v1244_split_repick.test.cjs
 !tests/v1172_keep_zone_resplit.test.cjs
+!tests/v1185_canvas_compact.test.cjs
