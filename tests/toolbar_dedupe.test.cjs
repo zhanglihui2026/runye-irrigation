@@ -104,11 +104,21 @@ test('v824 工具栏图标不许再用 !important 写 display（根因防回归�
 });
 
 test('v824 v96 那批确实该隐藏的四个按钮仍然隐藏', () => {
-  /* 用户只取消了阀门/遮蔽两个重复项；主管/支管/横竖锁定/水源 仍按 v96 隐藏（手工画线不进水力计算） */
-  for (const mode of ['main', 'branch', 'source']) {
+  /* 用户只取消了阀门/遮蔽两个重复项；主管/支管/横竖锁定/水源 仍按 v96 隐藏（手工画线不进水力计算）
+     v1250：标水源新增可见入口（用户定稿工作流：大田页对照卫星底图落水源点），
+     data-mode="source" 允许「v96 旧隐藏按钮 + v1250 新可见入口」共 2 个；
+     旧按钮必须仍带 display:none 且不得删除（verify_ry_tool 锁其字面）。 */
+  for (const mode of ['main', 'branch']) {
     const hit = html.match(new RegExp('<button[^>]*data-mode="' + mode + '"[^>]*>', 'g')) || [];
     assert.strictEqual(hit.length, 1, mode + ' 按钮应只有 1 个');
     assert.ok(/display:\s*none/.test(hit[0]), mode + ' 按钮应仍带行内 display:none');
   }
+  const src = html.match(/<button[^>]*data-mode="source"[^>]*>/g) || [];
+  assert.strictEqual(src.length, 2, 'v1250 起标水源应有且仅有 2 个：v96 旧隐藏按钮 + v1250 新可见入口');
+  const srcHidden = src.filter((b) => /display:\s*none/.test(b));
+  const srcVisible = src.filter((b) => !/display:\s*none/.test(b));
+  assert.strictEqual(srcHidden.length, 1, 'v96 旧隐藏标水源按钮必须仍在且仍隐藏');
+  assert.strictEqual(srcVisible.length, 1, 'v1250 新可见标水源入口恰好 1 个（不得再复制出重复入口）');
+  assert.ok(/id="ppSatToggle"/.test(html), 'v1250 卫星底图开关按钮应存在');
   assert.ok(/id="ppLineOrtho"[^>]*display:\s*none/.test(html), '横竖锁定仍应隐藏');
 });

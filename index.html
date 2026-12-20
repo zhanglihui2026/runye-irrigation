@@ -29,8 +29,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1249-mtn-flow-demo"/>
-<link rel="stylesheet" href="mod/style-01.css?v=40cdee80">
+<meta name="ry-app-version" content="v1250-pp-satbase"/>
+<link rel="stylesheet" href="mod/style-01.css?v=704a80b1">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -1008,6 +1008,14 @@
             title="手绘主管：点击画布落点绘制主管折线（靠近阀门自动吸附），双击/右键收线；手绘主管参与水力计算与材料清单，并随「生成施工图」发布到在线地图">手绘主管</button>
     <button class="pp-btn" data-mode="editMain" id="ppMainEditBtn"
             title="主管编辑：进入后每条手绘主管显示顶点手柄，拖动手柄调整主管走向（靠近阀门自动吸附，松手保存）；再点一次或按 Esc 退出">主管编辑</button>
+    <!-- [v1250 工作流跟进] 大田页承接在线地图「取地块」之后的全部工作：卫星底图对照 +
+         标水源（旧 data-mode=source 机制在 plot-editor 里完整可用，v96 起入口被藏；
+         本按钮是新可见入口，旧隐藏按钮被 verify_ry_tool 锁 display:none 不动）。
+         卫星底图 = mod/pp-satbase.js：影像按当前地块 geo 基准自动对齐、跟随缩放平移。 -->
+    <button class="pp-btn-ghost" id="ppSatToggle" type="button"
+            title="卫星底图（需在线）：影像按当前地块经纬度自动对齐高德卫星图，画布平移缩放时影像跟随；配合「标水源」可对照影像精确落点">卫星底图</button>
+    <button class="pp-btn" data-mode="source"
+            title="标水源：点击画布放置水源点（可先开「卫星底图」对照影像精确定位）；Esc 或切其他工具退出">标水源</button>
     <button class="pp-btn" data-mode="adjustCut" title="拖动分区线调整分区；把一条线拖到相邻线上松手即可合并分区（分区数随之减少），误操作可用「回退」撤销">调网格</button>
     <button class="pp-btn-ghost" id="ppResetCuts" title="恢复系统默认分区线位置（撤销所有拖动与合并）">重置网格</button>
     <!-- 任务K（2026-09-26）：分区面积锁定按钮。开启后拖动/微调网格线只整体平移分区，各区面积不变；合并/重置/重新分区/旋转会先自动解锁 -->
@@ -1084,6 +1092,12 @@
     <span>长度 <strong id="ppPickLength">—</strong> m</span>
   </div>
   <div class="pp-canvas-wrap" id="ppCanvasWrap">
+    <!-- [v1250] 卫星底图垫层：影像在 canvas 之下（canvas 每帧 clearRect 透明，影像透出），
+         交互全部留给画布——标水源/画线等工具直接在影像上照常落点，零模式交接。
+         对齐 = 地块库 polyLatLng（权威 GCJ-02）当标尺，RyTrunkGeo.autoSign 实测 ±y 符号，
+         对不上拒绝显示（宁可无图，不要错位图）。状态条 #ppSatBar 短提示自动消失。 -->
+    <div id="ppSatMap" hidden aria-hidden="true"></div>
+    <div id="ppSatBar" hidden role="status"></div>
     <div class="pp-hint" id="ppHint">📋 请先到「在线地图」画框并回传地块，完成后此处自动显示地块形状</div>
     <canvas id="ppCanvas"></canvas>
     <!-- [v629 2026-10-20] 视图收起胶囊：只在「图上内容比画布大、一定有线条被切掉」时显示，
@@ -2288,7 +2302,7 @@
 <!-- ===== 实际地块规划 JS ===== -->
 <script src="mod/inline-11.js?v=dc164d9e"></script>
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
-<script src="mod/plot-editor.js?v=1912f858"></script>
+<script src="mod/plot-editor.js?v=01eff50a"></script>
 <script src="mod/inline-12.js?v=4d301822"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
@@ -2497,6 +2511,8 @@
 <script src="pwa/vendor/leaflet.js"></script>
 <script src="mod/trunk-snap.js?v=59089d79"></script>
 <script src="mod/trunk-geo.js?v=ca1b91b6"></script>
+<!-- [v1250] 大田页卫星底图（依赖 RyTrunkGeo / RyPlotLibraryStore / Leaflet，调用均惰性，加载顺序无硬约束）。 -->
+<script src="mod/pp-satbase.js"></script>
 <!-- [v945] 总管口径反推（纯函数）：由规划分区的面积/流量 + 下游主管支管管径推手绘总管外径。 -->
 <script src="mod/trunk-size.js?v=21943b57"></script>
 <script src="mod/trunk-edit.js?v=afa968fc"></script>

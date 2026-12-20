@@ -481,6 +481,14 @@
     var p=ppToCanvas(Number(x),Number(y));
     return{x:p.x,y:p.y,width:ppCanvas.width,height:ppCanvas.height};
   };
+  /* [v1250] canvas 像素 → world 米（ppMapToCanvas 的逆，含 planScaleX/Y 与 pan）：
+     卫星底图按视口角点换算经纬度用。与 ppMapToCanvas 同走 ppState.transform，零第二份换算。 */
+  window.ppCanvasToWorld=function(x,y){
+    if(!isFinite(Number(x))||!isFinite(Number(y)))return null;
+    if(!ppState.transform)ppUpdateTransform();
+    var p=ppToMeters(Number(x),Number(y));
+    return{x:p.x,y:p.y};
+  };
   window.ppSetView=function(view){
     if(!view||!isFinite(Number(view.zoom))||!isFinite(Number(view.panX))||!isFinite(Number(view.panY)))return false;
     ppState.zoom=Math.max(0.1,Math.min(10,Number(view.zoom)));
@@ -2867,8 +2875,12 @@
   function ppRender(){
     ppCtx.clearRect(0,0,ppCanvas.width,ppCanvas.height);
     // Soft gray background for the pipe planning canvas.
-    ppCtx.fillStyle='#dfe4e2';
-    ppCtx.fillRect(0,0,ppCanvas.width,ppCanvas.height);
+    // [v1250] 卫星底图开启时不填底色：canvas 保持透明，让 #ppSatMap 影像垫层透出
+    // （sync 对不上 geo 基准会隐藏影像层并垫 #e2e8f0，画布不会露黑）。
+    if(!(window.RyPpSatbase && typeof window.RyPpSatbase.isOn==='function' && window.RyPpSatbase.isOn())){
+      ppCtx.fillStyle='#dfe4e2';
+      ppCtx.fillRect(0,0,ppCanvas.width,ppCanvas.height);
+    }
 
     if(!ppState.polyPts.length){
       // Empty state: just show hint text
@@ -3421,7 +3433,7 @@
     toggle:function(){ return this.isOpen()?this.close():this.open(); }
   };
   var ppRenderBase=ppRender;
-  ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} };
+  ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} /* [v1250] 卫星底图跟随：画布任何重绘（缩放/平移/重分区）后影像同步 */ try{if(window.RyPpSatbase)window.RyPpSatbase.sync();}catch(eSat){} };
   window.ppRender=ppRender;
 
   var ppSpacePressed=false;
