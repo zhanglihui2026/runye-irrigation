@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1243-split-finish"/>
+<meta name="ry-app-version" content="v1244-split-repick"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -16,7 +16,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=47a96f46">
+<link rel="stylesheet" href="terrain.css?v=83157354">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -388,6 +388,7 @@
       <span id="mtnDrawHint" role="status"></span>
       <button id="mtnDrawFinish" type="button">完成绘制</button>
       <button id="mtnDrawEdit" type="button" hidden>继续画线</button>
+      <button id="mtnDrawRepick" type="button" hidden>重选分区</button>
       <button id="mtnDrawBack" type="button">撤销上一点</button>
       <button id="mtnDrawCancel" type="button">取消绘制</button>
     </div>
@@ -478,7 +479,7 @@
 <script>window.__ryTerrainPage=true;</script>
 <script src="../mod/inline-32.js?v=1647a065"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=ca325a65"></script>
+<script src="terrain-ui.js?v=d9ed21a5"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>

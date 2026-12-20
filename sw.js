@@ -1798,7 +1798,8 @@
 /* VERSION 沿革：v1241-terrain-nav-file（用户指令两处：①「多地形规划页点顶部导航文件按钮会跳到在线地图，大田规划页没这问题」——根因：terrain 页未加载 mod/inline-32.js（RyFileMenu），点击走 v402 退化逻辑跳主页=在线地图。修法：terrain/index.html 装载 ../mod/inline-32.js（面板 body 直挂动态创建，样式出自 runye-nav.css 本页已加载），并加页面标记 __ryTerrainPage 让菜单内 4 个地形导入动作本地直触文件选择器（fileSHP/fileBoundaryCSV/fileElevCSV/filePRJ），不再 window.open 新开页；其余动作缺模块时按既有口径 toast 降级。②「多地形规划导航栏左侧紧贴边框，其他页面都有一点距离，不在一套标准内」——根因：主页 .fn-inner 工具模式 padding:0 12px（style-01.css），整幅页同口径，terrain 页无内距规则。修法：terrain.css 补 .fn-nav .fn-inner{max-width:none;margin:0;padding:0 12px}。改 CORE 内 terrain/index.html、terrain.css、mod/inline-32.js，按规矩抬 VERSION。新增 tests/v1241_terrain_nav_file.test.cjs。）→ */
 /* VERSION 沿革：v1242-consistency-reliability（统一存储成功、原子撤销、恢复几何与校准证据、净面积及交接高程判据；旧工程数据不清除。） */
 /* VERSION 沿革：v1243-split-finish（折线分区始终显示结束栏，双击容差与管路一致；预览后明确确认，保存失败保留折线，成功退出绘制。另修复 drawCanvas 状态行 spCount/spGroups 残留引用——v1211 删变量漏删引用，每次重绘抛 ReferenceError 杀死绘制交互的后续反馈与结束路径；及同一分区重复切分时新块名称与既有分区重名——后缀自动顺延；切分失败提示按几何判据细分——未到边界/未穿过分区/自交/切成多块/窄条各自给出针对性操作指引。） */
-const VERSION = 'v1243-split-finish';
+/* VERSION 沿革：v1244-split-repick（折线分区两阶段视觉：未选目标 hover 高亮、选定后其余分区淡化；结束栏新增「重选分区」一键纠正选错目标，清折线回到选目标态；提示文案点明“这一下只选目标不落点”。） */
+const VERSION = 'v1244-split-repick';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

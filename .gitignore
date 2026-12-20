@@ -273,3 +273,7 @@ npm-debug.log*
 # v1242/v1243 一致性可靠性 + 折线分区结束交互回归（另一 agent 半成品接手收尾）
 !tests/audit_consistency_reliability.test.cjs
 !tests/mountain_split_finish.test.cjs
+
+# v1244 折线分区两阶段视觉 + 重选分区纠错回归
+!tests/v1244_split_repick.test.cjs
+!tests/v1172_keep_zone_resplit.test.cjs

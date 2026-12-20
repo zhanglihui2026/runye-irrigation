@@ -2339,6 +2339,16 @@
     var drawing = mountainCut || mountainPipe || mountainRoad;
     var pipeMode = mountainMode === 'trunk' || mountainMode === 'main' || mountainMode === 'branch';
     var splitMode = mountainMode === 'split';
+    /* [v1244] 折线分区两阶段视觉：picking＝还没选目标（hover 高亮提示“点谁选谁”）；
+       drawing＝目标已锁定（其余分区淡化，点击都是落点）。退出绘制模式后两者都会移除。 */
+    var canvas = $('tCanvas');
+    if (canvas && canvas.classList && canvas.classList.toggle) {
+      var picking = splitMode && !mountainSplitTargetPicked && !mountainCut;
+      canvas.classList.toggle('mtn-picking', picking);
+      canvas.classList.toggle('mtn-drawing', splitMode && !picking);
+    }
+    var repick = $('mtnDrawRepick');
+    if (repick) repick.hidden = !(splitMode && (mountainSplitTargetPicked || mountainCut) && !mountainCutPreview);
     bar.hidden = !drawing && !pipeMode && mountainMode !== 'road' && mountainMode !== 'exclude' && !splitMode;
     if (bar.hidden) return;
     $('mtnDrawFinish').textContent = mountainCutPreview ? '确认分区并结束' : splitMode ? '结束画线并预览' : '完成绘制';
@@ -2347,8 +2357,8 @@
     var editButton = $('mtnDrawEdit');
     if (editButton) editButton.hidden = !mountainCutPreview;
     if (splitMode && !drawing) {
-      $('mtnDrawHint').textContent = mountainSplitTargetPicked ? '② 画切分线：从分区边界或外侧起笔，逐点穿过分区，到另一侧边界或外侧结束；至少落两个点后点右侧“结束画线并预览”'
-        : '① 先点击要切分的分区（只选目标，不落点）；画好后用右侧按钮结束，Esc 随时退出';
+      $('mtnDrawHint').textContent = mountainSplitTargetPicked ? '② 画切分线：从分区边界或外侧起笔，逐点穿过分区，到另一侧边界或外侧结束；至少落两个点后点右侧“结束画线并预览”（选错分区可点“重选分区”）'
+        : '① 先点击要切分的分区（这一下只选目标、不落点；点错可点右侧“重选分区”）；画好后用右侧按钮结束，Esc 随时退出';
       return;
     }
     if (!drawing) { $('mtnDrawHint').textContent = '点击画布设置起点，再逐点画线；点击“完成绘制”保存，Esc 取消'; return; }
@@ -2567,6 +2577,13 @@
     });
     if ($('mtnDrawBack')) $('mtnDrawBack').addEventListener('click',function(){var d=mountainCut||mountainPipe||mountainRoad;if(!d)return;d.points.pop();d.pendingDbl=false;d.lastClick=null;mountainCutPreview=null;if(!d.points.length)mountainCancelDrawing();else drawCanvas();});
     if ($('mtnDrawCancel')) $('mtnDrawCancel').addEventListener('click',mountainCancelDrawingTool);
+    if ($('mtnDrawRepick')) $('mtnDrawRepick').addEventListener('click',function () {
+      /* [v1244] 目标选错了：清掉当前折线回到「选目标」状态，不必取消整个模式重来。 */
+      mountainCut = null; mountainCutPreview = null; mountainSplitTargetPicked = false;
+      mountainDrawingPointerId = null;
+      drawCanvas();
+      mountainStatus('已清空当前折线；请重新点击要切分的分区（这一下只选目标、不落点）');
+    });
     if(!$('mtnObjectCard')) return;
     $('mtnObjectFields').addEventListener('input',function(){if(mountainInspect)mountainInspect.dirty=true;});
     $('mtnObjectSave').addEventListener('click',mountainSaveInspectedObject);
@@ -3558,7 +3575,7 @@
         state.mountain.selectedZoneId = pickId;
         mountainSplitTargetPicked = true;
         mountainSyncGroupInput(); drawCanvas();
-        mountainStatus('已选「' + (pickZone.name || pickId) + '」；现在逐点画线，两端到边界或外侧，再点“结束画线并预览”（或双击末点 / Enter）');
+        mountainStatus('已选「' + (pickZone.name || pickId) + '」；现在逐点画线，两端到边界或外侧，再点“结束画线并预览”（或双击末点 / Enter）；选错分区可点“重选分区”');
         e.preventDefault(); e.stopPropagation(); return;
       }
       if (!mountainCut) {

@@ -724,6 +724,13 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-draw-actions #mtnDrawFinish{background:#245d47;color:#fff;border-color:#245d47;font-weight:600;min-height:32px}
 .t-draw-actions #mtnDrawFinish:not(:disabled):hover{background:#194532}
 .t-draw-actions #mtnDrawEdit[hidden]{display:none}
+/* [v1244] 折线分区两阶段视觉 + 重选分区按钮：picking 阶段 hover 高亮提示“点谁选谁”，
+   drawing 阶段非目标分区淡化、目标保持原样。 */
+.t-draw-actions #mtnDrawRepick[hidden]{display:none}
+#tCanvas.mtn-picking polygon[data-mtn-zone]{cursor:pointer}
+#tCanvas.mtn-picking polygon[data-mtn-zone]:hover{stroke-width:3}
+#tCanvas.mtn-drawing polygon[data-mtn-zone]{opacity:.35}
+#tCanvas.mtn-drawing polygon[data-mtn-zone].selected{opacity:1}
 .t-issue-link{display:block;width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere}
 .t-issue-link:hover,.t-draw-actions button:hover{background:#e6f2ec}
 .t-mountain-net-node.t-mountain-free-end{fill:#fff7df;stroke:#b97912;pointer-events:all;cursor:pointer}

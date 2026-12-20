@@ -11,7 +11,7 @@ function section(first, next) {
 }
 function fixture() {
   const values = new Map(), nodes = {};
-  ['mtnDrawActions','mtnDrawHint','mtnDrawFinish','mtnDrawEdit','mtnDrawBack','mtnDrawCancel','mtnSplitMode'].forEach(id => {
+  ['mtnDrawActions','mtnDrawHint','mtnDrawFinish','mtnDrawEdit','mtnDrawRepick','mtnDrawBack','mtnDrawCancel','mtnSplitMode'].forEach(id => {
     nodes[id] = { hidden:true, classList:{ remove() {} }, addEventListener(type, fn) { this[type] = fn; } };
   });
   const c = { console, $:id => nodes[id], localStorage:{getItem:k=>values.get(k)||null,setItem(k,v){if(c.failSave)throw Error('quota');values.set(k,v);}},
@@ -87,4 +87,34 @@ test('quota failure on confirmation preserves original zones and editable previe
   assert.equal(c.state.mountain.zones.length,1); assert.equal(c.state.mountain.revision,1); assert.equal(c.mountainMode,'split');
   assert(c.mountainCutPreview); assert.equal(c.mountainCut.points.length,2); assert.match(c.messages.at(-1),/保存失败/);
   c.failSave = false; nodes.mtnDrawFinish.click(); assert.equal(c.D.loadMountainDraft('unbound').zones.length,2); assert.equal(c.mountainMode,'select');
+});
+test('repick button clears a wrong target selection and returns to the picking stage', () => {
+  const f = fixture(),{c,nodes} = f;
+  nodes.tCanvas = { classList:{ _s:new Set(), toggle(n,on){ if(on)this._s.add(n); else this._s.delete(n); }, contains(n){return this._s.has(n);} } };
+  f.click([50,50],[150,150],0,'a');            /* 选目标 */
+  assert.equal(c.mountainSplitTargetPicked,true);
+  assert.equal(nodes.tCanvas.classList.contains('mtn-picking'),false);
+  assert.equal(nodes.tCanvas.classList.contains('mtn-drawing'),true);
+  assert.equal(nodes.mtnDrawRepick.hidden,false);
+  f.click([50,-10],[150,250],1000);            /* 落一点（画线中） */
+  assert.equal(c.mountainCut.points.length,1);
+  nodes.mtnDrawRepick.click();                 /* 一键纠正 */
+  assert.equal(c.mountainCut,null); assert.equal(c.mountainCutPreview,null);
+  assert.equal(c.mountainSplitTargetPicked,false);
+  assert.equal(nodes.tCanvas.classList.contains('mtn-picking'),true);
+  assert.equal(nodes.tCanvas.classList.contains('mtn-drawing'),false);
+  assert.equal(nodes.mtnDrawRepick.hidden,true);
+  assert.match(c.messages.at(-1),/重新点击要切分的分区/);
+  /* 纠正后仍可完整走通切分 */
+  draw(f); nodes.mtnDrawFinish.click(); nodes.mtnDrawFinish.click();
+  assert.equal(c.D.loadMountainDraft('unbound').zones.length,2); assert.equal(c.mountainMode,'select');
+});
+test('picking stage hover affordance class is removed after exiting split mode', () => {
+  const f = fixture(),{c,nodes} = f;
+  nodes.tCanvas = { classList:{ _s:new Set(), toggle(n,on){ if(on)this._s.add(n); else this._s.delete(n); }, contains(n){return this._s.has(n);} } };
+  c.mountainDrawActionsRefresh();
+  assert.equal(nodes.tCanvas.classList.contains('mtn-picking'),true);
+  c.mountainExitDrawingMode();
+  assert.equal(nodes.tCanvas.classList.contains('mtn-picking'),false);
+  assert.equal(nodes.tCanvas.classList.contains('mtn-drawing'),false);
 });
