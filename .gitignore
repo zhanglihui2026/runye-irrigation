@@ -264,3 +264,6 @@ npm-debug.log*
 
 # v1240 多地形规划扣除区域按钮移到工具轨最左侧回归
 !tests/v1240_mtn_exclude_first.test.cjs
+
+# v1241 多地形规划页文件菜单接入+导航左侧留边回归
+!tests/v1241_terrain_nav_file.test.cjs

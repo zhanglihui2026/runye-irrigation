@@ -1,4 +1,4 @@
-/* v1240-mtn-exclude-first：多地形规划页顶部工具栏「扣除区域」按钮移到最左侧（用户指令）。
+/* v1241-terrain-nav-file：多地形规划页顶部工具栏「扣除区域」按钮移到最左侧（用户指令）。
    仅移动 DOM 位置：#mtnExcludeMode 从园区分组尾部（共享边吸附之后）移到第一位
    （工具轨最左、绘制道路之前），id/title 不变 ⇒ terrain-ui.js 接线零改动。
    防回流：按钮必须仍是全页唯一按钮形态；必须是园区分组首钮；不得回流分组尾部。 */
@@ -30,7 +30,7 @@ assert.ok(/<button class="t-btn ghost" id="mtnExcludeMode" type="button" title="
 assert.ok(idxExclude < page.indexOf('id="mtnPipeMenuBtn"'), '扣除区域仍在画管按钮之前');
 
 /* ⑤ 版本契约 */
-assert.ok(/const VERSION = 'v1240-mtn-exclude-first';/.test(sw), 'VERSION 必须抬到 v1240-mtn-exclude-first');
-assert.ok(/VERSION 沿革：v1240-mtn-exclude-first/.test(sw), 'VERSION 沿革必须含 v1240 条目');
+assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1240 条目');
 
 console.log('v1240_mtn_exclude_first: all assertions passed');

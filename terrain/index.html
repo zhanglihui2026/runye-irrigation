@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1240-mtn-exclude-first"/>
+<meta name="ry-app-version" content="v1241-terrain-nav-file"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -16,7 +16,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=04f5ce76">
+<link rel="stylesheet" href="terrain.css?v=459e1733">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -469,6 +469,13 @@
 <!-- [v1187] 登录 / 云同步入口：主页同款三件套（cloud-sync + member-ui；SDK 已改按需，
      [v1202-lazy] 静态 bundle 标签删除，登录面板打开或云动作触发时自动拉起）。 -->
 <script src="../runye-member-ui.js?v=1f527515"></script>
+<!-- [v1241 2026-12-20 用户指令] 「文件 ▾」统一菜单接入本页：此前本页未加载 inline-32，
+     点击导航「文件」走退化逻辑跳主页（= 在线地图），用户实测点一下就串页。
+     ① 页面标记 __ryTerrainPage（菜单内 4 个地形导入动作据此本地触发文件选择器，
+        不再 window.open 新开页）；② 装载 ../mod/inline-32.js（面板 body 直挂动态创建，
+        样式出自 runye-nav.css 本页已加载；其余动作按既有口径缺模块时 toast 降级）。 -->
+<script>window.__ryTerrainPage=true;</script>
+<script src="../mod/inline-32.js?v=1647a065"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
 <script src="terrain-ui.js?v=d775c4f2"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->

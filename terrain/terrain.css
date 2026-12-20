@@ -434,6 +434,11 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
 #terrainSection .t-body>.t-side{grid-column:1;grid-row:1}
 #terrainSection .t-body>.t-stage{grid-column:2;grid-row:1}
 #terrainSection.ry-embedded-page .fn-nav{display:none!important}
+/* [v1241 2026-12-20 用户指令] 导航栏左侧留边（一套标准）：主页（含大田规划）的导航容器
+   .fn-inner 在工具模式有 padding:0 12px（mod/style-01.css），整幅排布页（如地图测量页）
+   同口径；本页此前无任何内距规则 ⇒ 导航首项紧贴左边缘，切换页面时观感不一致。
+   补齐同一标准：容器整幅排布 + 左右各 12px 内距。 */
+.fn-nav .fn-inner{max-width:none;margin:0;padding:0 12px}
 #terrainSection.ry-embedded-page .t-body{height:calc(100vh - 42px)}
 /* ⚠ 顺序是承重的：本条与上一条特异性同为 (1,1,0)，靠文档序决胜 —— 高度必须由 flex:1 接管
    （容器是 flex column，内容再高也不许撑破视口）。**必须写在上面的 height:calc 之后**，

@@ -1,4 +1,4 @@
-/* v1240-mtn-exclude-first：导航版本胶囊数据源修复——本地 file:// 下显示真版本号。
+/* v1241-terrain-nav-file：导航版本胶囊数据源修复——本地 file:// 下显示真版本号。
    用户实测：本地看分区与布管页角标显示「v7」、山地页显示「v916」，质疑「本地版本号跟线上不一样」。
    根因：胶囊在 file:// 下 fetch('sw.js') 被浏览器拦截，降级路径从 style-01.css?v=7e2ed708 /
    runye-nav.js?v=916ed7d8 提取开头数字（内容哈希前缀，无意义）；山地页连线上也是哈希短显。
@@ -38,7 +38,7 @@ assert.ok(vh.includes('syncMeta(false)'), '--check 必须校验 meta 与 VERSION
 assert.ok(vh.includes('module.exports = { scan, refresh, syncMeta }'), 'syncMeta 必须导出（测试/工具可复用）');
 
 /* ④ 版本契约 */
-assert.ok(/const VERSION = 'v1240-mtn-exclude-first';/.test(sw), 'VERSION 必须抬到 v1240-mtn-exclude-first');
-assert.ok(/VERSION 沿革：v1240-mtn-exclude-first/.test(sw), 'VERSION 沿革必须含 v1234 条目');
+assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1234 条目');
 
 console.log('v1234_nav_version_meta: 4 组断言全部通过');
