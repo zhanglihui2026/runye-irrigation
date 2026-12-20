@@ -107,6 +107,9 @@ tests/*
 # v1236 移除「定位到绘图工具轨」按钮回归
 !tests/v1236_remove_step3_focus.test.cjs
 
+# v1237 状态提示迁入制图区右下角回归
+!tests/v1237_mtn_status_corner.test.cjs
+
 # 手动高程与压力校核回归
 !tests/terrain.test.cjs
 !tests/runye_hydraulics_topology.test.cjs

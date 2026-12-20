@@ -621,7 +621,15 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
   padding:0 10px 8px;font-size:11px;color:#475569;line-height:1.55;
   overflow-wrap:anywhere;white-space:pre-line;
 }
-#mtnStatus{flex:none;margin-left:12px;font-size:11px;color:#52675d}
+/* [v1237] 状态提示迁出工具轨 → 制图区右下角浮层（用户：不要放在顶部工具栏内，
+   原工具轨被长提示撑宽）。同 .t-canvas-meta 浮层口径：白底胶囊压在画布上，
+   不再参与工具轨 flex 布局；mountainStatus() 写入与 .is-flash 闪光零改动。 */
+#mtnStatus{
+  position:absolute;right:10px;bottom:10px;z-index:5;
+  max-width:min(62%,560px);font-size:11px;color:#52675d;line-height:1.5;
+  background:rgba(255,255,255,.94);border:1px solid var(--u-line);
+  padding:3px 9px;pointer-events:none;overflow-wrap:anywhere;
+}
 /* [v1166] 拦截提示醒目化：v1164「画多边形分区」被报「一点反应都没有」——
    没建园区/没选分区时按钮不进模式，唯一反馈就是这行 11px 小字。
    现在状态栏与目标按钮（如 #mtnInitSite「当前地块设为园区」）短暂闪光。 */

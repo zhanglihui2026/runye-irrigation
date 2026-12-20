@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1236-remove-step3-focus"/>
+<meta name="ry-app-version" content="v1237-mtn-status-corner"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -16,7 +16,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=d455314e">
+<link rel="stylesheet" href="terrain.css?v=04f5ce76">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -372,7 +372,8 @@
       <button class="t-modebtn on" id="modePreview" title="成果不用于工程放样与水力计算">预览模式</button>
       <button class="t-modebtn" id="modeEng" title="成果用于工程：无高程数据时将给出风险提示">工程模式</button>
       </div>
-      <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
+      <!-- [v1237] 状态提示 #mtnStatus 已迁出工具轨 → 制图区右下角浮层（用户：不要放在顶部工具栏内），
+           结构见下方 .t-canvas-wrap 内；工具轨不再被长提示文字撑宽。 -->
     </div>
     <!-- [v1235] 「画管 ▾」下拉菜单本体：fixed 定位（同「分区与布管」#tlWsFitMenuList 口径）；
          菜单项就是原来的三个模式钮（id 未变，terrain-ui.js 接线原样生效）。 -->
@@ -400,6 +401,9 @@
     <div class="t-canvas-wrap" id="canvasWrap">
       <!-- [v1185] 画布内左上角信息浮层：地块面积/地块数（canvasMeta id 不变，terrain-ui.js 零改动）
            + 高程显示开关（仅 RTK 数据时显示，hidden 切换逻辑不变） -->
+      <!-- [v1237] 状态提示浮层（制图区右下角）：#mtnStatus 从工具轨迁入，id/role 不变 ⇒
+           terrain-ui.js 的 mountainStatus() 写入与 .is-flash 闪光零改动。 -->
+      <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
       <div class="t-canvas-meta" id="canvasMetaBox">
         <span id="canvasMeta">暂无地块数据</span>
         <span id="elevTools" hidden>

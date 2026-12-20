@@ -1024,7 +1024,12 @@ test('page ships finish/back/cancel controls outside the icon-only toolbar', () 
   for (const id of ['mtnDrawActions', 'mtnDrawFinish', 'mtnDrawBack', 'mtnDrawCancel']) {
     assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
   }
-  assert(html.indexOf('id="mtnDrawActions"') > html.indexOf('id="mtnStatus"'));
+  /* [v1237] mtnStatus 已迁出工具轨 → 制图区右下角浮层（.t-canvas-wrap 内）。
+     原断言「status 在 drawActions 之前」只是「drawActions 不在图标工具轨内」的代理，
+     改为直接断言结构：drawActions 在工具轨之后（平级兄弟），status 在画布容器内。 */
+  assert(html.indexOf('id="mtnDrawActions"') > html.indexOf('class="t-mountain-tools"'));
+  assert(html.indexOf('id="mtnStatus"') > html.indexOf('id="canvasWrap"'));
+  assert(!/class="t-mountain-tools"[^>]*>[\s\S]{0,900}?id="mtnStatus"/.test(html), 'mtnStatus 不得回到工具轨内');
 });
 test('finish controls work without the optional object inspector, in all three pipe modes', () => {
   const { nodes, context: c } = controls();
