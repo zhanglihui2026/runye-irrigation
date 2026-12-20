@@ -39,7 +39,7 @@ ok('inline-09 不再生成「布管方向」提示组（#tlAxisHintGroup 停画�
 
 ok('v1053 红色警示保留（tlAxisHintStaleGroup + 不同代文案 + 覆盖层通路）', () => {
   assert.ok(i09.includes("parts.push('<g id=\"tlAxisHintStaleGroup\""), 'v1053 红色警示被误删');
-  assert.ok(i09.includes('二级管线与当前分区不同代'), 'v1053 警示文案缺失');
+  assert.ok(i09.includes('管线与当前分区不同代'), 'v1053 警示文案缺失');
   assert.ok(i24.includes("var hint=String(window.__tlWsAxisHint||'');"), 'inline-24 覆盖层通路被破坏');
 });
 

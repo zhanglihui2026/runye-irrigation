@@ -5792,7 +5792,7 @@ function tlAutoGenerate(options) {
      typeof window.ppCurrentCutSignature==='function'){
     var publishPipeSig=window.ppCurrentCutSignature();
     if(publishPipeSig&&ppShare.genCutSig!==publishPipeSig)
-      throw new Error('二级管线与当前分区或布管算法不同代；请先在「② 分区与布管」更新管路，再生成施工图');
+      throw new Error('管线与当前分区或布管算法不同代；请先在「② 分区与布管」更新管路，再生成施工图');
   }
   /* [v1053 2026-11-13 数据唯一性] 复用二级管线前先校验代际：ppState 里的管线是
      「生成施工图」时的存档几何，滴灌带/分区标签却是本函数按当前分区切割现算的——
@@ -6496,7 +6496,7 @@ function tlAutoGenerate(options) {
   var _tlAxisHintText = '';
   try {
     if (window.__tlPipesReusedStale) {
-      var _txStale = '⚠ 二级管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「② 分区与布管」页点「生成施工图」重新生成后再回传';
+      var _txStale = '⚠ 管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「② 分区与布管」页点「生成施工图」重新生成后再回传';
       _tlAxisHintText = _txStale;
       parts.push('<g id="tlAxisHintStaleGroup"><text x="40" y="' + (iy + 38) + '" font-size="9.5" font-weight="700" fill="#b91c1c">' + _txStale + '</text></g>');
     }

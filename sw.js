@@ -1801,7 +1801,8 @@
 /* VERSION 沿革：v1244-split-repick（折线分区两阶段视觉：未选目标 hover 高亮、选定后其余分区淡化；结束栏新增「重选分区」一键纠正选错目标，清折线回到选目标态；提示文案点明“这一下只选目标不落点”。） */
 /* VERSION 沿革：v1245-mode-text-btn（用户指令「预览/工程模式切换还是用文字按钮更直观」：ry-icons BY_ID 删除 modePreview:'eye'/modeEng:'eng' 登记，两钮恢复文字；terrain.css 删模式钮 data-ry-icon 图标分支，激活态回归 .t-modebtn.on 深绿实底白字；v1185 ②a 测试同步 + 禁图标化回流断言。） */
 /* VERSION 沿革：v1246-irrig-params-title（用户指令：左栏面板标题「二级 · 地块与灌溉参数」→「灌溉参数」——现在没有二级/三级之分了；设置对话框内同名 h4 与说明文案同步（inline-28），不再提“二级工具栏”。） */
-const VERSION = 'v1246-irrig-params-title';
+/* VERSION 沿革：v1247-erji-text-cleanup（用户指令「其他页的标题也扫一遍，有没有带二级的」：全局清理用户可见的「二级」口径——角度浮层「回二级继续规划」→「返回继续规划」、生成施工图 title、三级管线理论查询「与二级联动」→「与灌溉参数联动」及同步按钮 title、代际校验报错/toast 去「二级」（v1053/v1117 断言同步）；移动端原型页「二级规划/三级规划」标签 →「分区规划/管线规划」；二级系统图.html（入口已删）title/h1/图框 →「供水首部系统图」。保留：terrain「二级加压」（泵系统概念）、过滤器型号「砂石+叠片二级」（产品名）。） */
+const VERSION = 'v1247-erji-text-cleanup';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

@@ -29,7 +29,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1246-irrig-params-title"/>
+<meta name="ry-app-version" content="v1247-erji-text-cleanup"/>
 <link rel="stylesheet" href="mod/style-01.css?v=40cdee80">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -884,7 +884,7 @@
           <div class="map-angle-row">
             <div class="map-angle-value"><input aria-label="地图分区角度" type="number" min="-180" max="180" step="1" value="0"><span>°</span></div>
           </div>
-          <div class="save-row"><button class="ry-float-chip is-primary" data-angle-apply>应用并重新划分</button><button class="ry-float-chip" data-angle-send>回二级继续规划</button></div>
+          <div class="save-row"><button class="ry-float-chip is-primary" data-angle-apply>应用并重新划分</button><button class="ry-float-chip" data-angle-send>返回继续规划</button></div>
           <p class="hint" role="status">只调整分区方向，地块边界不动。正角度从东向北旋转。</p>
         </section>
       </div>
@@ -1675,7 +1675,7 @@
          管线自动生成），三级画完总管等所有信息后点本按钮 —— 强制刷新三级简图（与当前
          分区同代）+ 同步最新成果到在线地图 + 跳在线地图查看。绑定见 inline-09.js
          tlGenerateDiagramToMap()。 -->
-    <button class="tl-ws-btn" id="tlGenerateDiagram" type="button" style="background:#185FA5;color:#fff;font-weight:600;border-color:#0C447C" title="二级分区完成后管线自动生成；在三级画完总管等所有信息后点此定稿：刷新施工简图并同步最新成果到在线地图">生成施工图</button>
+    <button class="tl-ws-btn" id="tlGenerateDiagram" type="button" style="background:#185FA5;color:#fff;font-weight:600;border-color:#0C447C" title="分区完成后管线自动生成；画完总管等所有信息后点此定稿：刷新施工简图并同步最新成果到在线地图">生成施工图</button>
     <button class="tl-ws-btn" id="tlWsMultiBtn" type="button" aria-pressed="false" onclick="tlMultiToggle()" title="多选：开启后点管身逐段加选管道（同类型），点尺寸线逐条加选标注；再点已选对象取消该段；点空白清空管道选择；Ctrl/⌘ + 点管身可直接加选（无需开启）">多选</button>
     <!-- v162（2026-09-29 用户要求「三级管线页面增加 管道遮蔽/隐藏功能，被遮蔽的管道不计入
          材料清单」）：点一下进入遮蔽模式 —— 之后点管身即切换该管「遮蔽/取消遮蔽」（不进入拖动）；
@@ -2174,8 +2174,8 @@
         <div class="panel-heading">
           <div><span class="step">01</span><h2>输入设计参数</h2></div>
           <div class="tl-link-controls">
-            <label class="tl-link-chk" title="与二级系统联动：二级计算后自动带入单区参数"><input type="checkbox" id="tlLinkChk" checked onchange="window.__tlLinkEnabled=this.checked"> 与二级联动</label>
-            <button class="text-button" onclick="tlForceSyncFromPlan()" title="强制从二级系统重新读取单区参数（会覆盖你在三级页手动改过的值）">↻ 同步</button>
+            <label class="tl-link-chk" title="与灌溉参数联动：参数计算后自动带入单区参数"><input type="checkbox" id="tlLinkChk" checked onchange="window.__tlLinkEnabled=this.checked"> 与灌溉参数联动</label>
+            <button class="text-button" onclick="tlForceSyncFromPlan()" title="强制从灌溉参数重新读取单区参数（会覆盖你手动改过的值）">↻ 同步</button>
             <button class="text-button" onclick="resetThreeLevelDefaults()">恢复示例</button>
           </div>
         </div>
@@ -2278,7 +2278,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=21cc0eb4"></script>
+<script src="mod/inline-09.js?v=8dd122f4"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=4a92abdd"></script>
 

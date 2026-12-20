@@ -48,7 +48,7 @@ test('[v981②] inline-33 打脏/清脏/强制同步三件套', () => {
 
 test('[v981②] 「↻ 同步」按钮走 tlForceSyncFromPlan 并说明会覆盖手改值', () => {
   assert.ok(html.includes('onclick="tlForceSyncFromPlan()"'), '按钮必须改走强制同步入口');
-  assert.ok(html.includes('会覆盖你在三级页手动改过的值'), '按钮提示必须写明覆盖语义');
+  assert.ok(html.includes('会覆盖你手动改过的值'), '按钮提示必须写明覆盖语义');
   assert.ok(!html.includes('onclick="syncThreeLevelFromPlan();renderThreeLevel()'),
     '旧的三连 onclick 必须移除');
 });
