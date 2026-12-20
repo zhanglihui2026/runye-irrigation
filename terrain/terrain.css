@@ -196,7 +196,22 @@ body.t-page.t-col-resizing .t-stage,
   background:var(--u-canvas);border:1px solid var(--u-line);border-radius:0;
   overflow:hidden;
 }
-#tCanvas{display:block;width:100%;height:100%;cursor:grab}
+/* [v1248] 卫星底图垫层分层：#mtnSatMap(z0 影像) < #tCanvas(z1 矢量叠绘) < 浮层(z5) < 取水源条(z6)。
+   垫层默认 pointer-events:none——「零工具」底图，滚轮/拖拽全部穿透给画布；
+   取水源模式临时交还事件（.mtn-satpick-on），同时压掉 SVG 全部命中（.mtn-satpick）。 */
+#mtnSatMap{position:absolute;z-index:0;pointer-events:none;background:var(--u-canvas)}
+#mtnSatMap.mtn-satpick-on{pointer-events:auto;cursor:crosshair}
+#tCanvas{display:block;position:relative;z-index:1;width:100%;height:100%;cursor:grab}
+#tCanvas.mtn-satpick,#tCanvas.mtn-satpick *{pointer-events:none}
+/* [v1248] 图上取水源操作条（确认才写方案；删除标记仅已有绿针时出现） */
+.mtn-satbar{position:absolute;left:10px;bottom:44px;z-index:6;display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.96);border:1px solid var(--u-line);padding:5px 10px;font-size:12px;color:var(--u-ink)}
+.mtn-satbar[hidden]{display:none}
+.mtn-sat-pin{background:none;border:none}
+.mtn-sat-pin svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+/* [v1248] 方案内水源标记（画布绿针常显） */
+.t-mtn-srcpin{fill:#0e9f6e;fill-opacity:.45;stroke:#0b6e4f;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:all}
+.t-mtn-srcpin-label{font-size:var(--mtn-label-size,12px);font-weight:700;fill:#0b6e4f;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none;text-anchor:middle}
 .t-canvas-wrap.t-panning #tCanvas{cursor:grabbing}
 .t-canvas-wrap.t-panning{user-select:none}
 

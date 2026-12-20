@@ -607,6 +607,13 @@
         B.maxX = Math.max(B.maxX, world[0]); B.maxY = Math.max(B.maxY, world[1]);
       });
     });
+    /* [v1248] 卫星图水源标记也进入全览视野 */
+    var mtnSrcPinB = state.mountain && state.mountain.sourcePin && Array.isArray(state.mountain.sourcePin.point)
+      ? mountainWorldPoint(state.mountain.sourcePin.point) : null;
+    if (mtnSrcPinB) {
+      B.minX = Math.min(B.minX, mtnSrcPinB[0]); B.minY = Math.min(B.minY, mtnSrcPinB[1]);
+      B.maxX = Math.max(B.maxX, mtnSrcPinB[0]); B.maxY = Math.max(B.maxY, mtnSrcPinB[1]);
+    }
     var w = B.maxX - B.minX, h = B.maxY - B.minY;
     if (!(w > 0)) w = Math.max(1, h * 0.01);
     if (!(h > 0)) h = Math.max(1, w * 0.01);
@@ -823,6 +830,14 @@
         }
       }
     }
+    /* [v1248] 卫星图水源标记（绿针常显）：「图上取水源」的落点，画总管从这里起笔 */
+    var mtnSrcPin = state.mountain && state.mountain.sourcePin;
+    if (mtnSrcPin && Array.isArray(mtnSrcPin.point)) {
+      var pinW = mountainWorldPoint(mtnSrcPin.point);
+      var pinR = Math.max(4, (canvasView ? canvasView.w : 100) * 0.012);
+      out.push('<circle class="t-mtn-srcpin" cx="' + Number(pinW[0]).toFixed(2) + '" cy="' + (mountainFlip - Number(pinW[1])).toFixed(2) + '" r="' + pinR.toFixed(2) + '"><title>水源位置（卫星图标记）· 画总管从这里起笔</title></circle>');
+      out.push('<text class="t-mtn-srcpin-label" x="' + Number(pinW[0]).toFixed(2) + '" y="' + (mountainFlip - Number(pinW[1]) - pinR * 1.4).toFixed(2) + '">水源</text>');
+    }
     if (mountainMode === 'inlet') {
       /* [v1181] 手柄 title 带上当前待接分区名，鼠标悬停即知接的是谁 */
       var inletSelected = mtnZones.find(function (z) { return z.id === state.mountain.selectedZoneId; });
@@ -993,6 +1008,8 @@
         svg.style.setProperty('--mtn-label-stroke', (2 * unit) + 'px');
       }
     }
+    /* [v1248] 卫星底图跟随：画布任何视图变化（缩放/平移/复位/重绘 fit）都同步影像层 */
+    if (mtnSat.on) mountainSatSync();
   }
 
   function canvasZoomAt(svgPt, factor) {
@@ -1004,6 +1021,231 @@
     canvasView.w = w; canvasView.h = h;
     canvasApplyView();
   }
+
+  /* ---------------- [v1248] 卫星底图（高德影像垫层，按地块 geo 自动对齐） ----------------
+     用户工作流（2026-12-20 拍板）：在线地图只负责取地块，取完之后所有工作都在本页完成。
+     本节把在线影像「垫」进画布：
+     · 对齐口径 = 在线地图回传地块自带的投影原点（plot._cs = local-wgs84@lat,lng，
+       terrain-core.lonlatToLocalMeters 等距圆柱投影）。在线地图的高德瓦片与回传经纬度
+       同处一个 GCJ-02 网格 ⇒ 影像上地块边界天然贴合，零人工配准。
+     · 垫层是「零工具」底图：默认 pointer-events:none，滚轮/拖拽全部穿透给 SVG 画布；
+       画布平移缩放（canvasApplyView）时影像按 viewBox 实时跟随——用 getScreenCTM 把
+       viewBox 角点换算到像素再贴位（含 preserveAspectRatio 留白），任何视口都像素级对齐。
+     · 「图上取水源」临时把事件让给影像层：点选位置（可拖动微调）→ 确认后写入
+       state.mountain.sourcePin（方案源坐标，与管网节点同一空间，经 mountainLocalPoint
+       换算，配准过底图的方案也不跑偏）；画布常显绿针标记，画总管从这里起笔即可
+       形成水路闭环的第一节。 */
+  var mtnSat = { map: null, on: false, picking: false, marker: null, pickLL: null };
+
+  function mountainSatGeoBase() {
+    var plot = mountainPlotForIdentity(state.mountain.boundPlotId || activeMountainPlotId);
+    if (!plot) {
+      /* 无绑定地块时退而取「带经纬度原点的最大地块」——独立打开页面也能对齐。 */
+      var best = null, bestArea = -1;
+      (state.plots || []).forEach(function (p) {
+        if (!p || typeof p._cs !== 'string' || p._cs.indexOf('local-wgs84@') !== 0) return;
+        var area = D.polygonAreaM2(p.poly);
+        if (area > bestArea) { best = p; bestArea = area; }
+      });
+      plot = best;
+    }
+    if (!plot || typeof plot._cs !== 'string') return null;
+    var m = /^local-wgs84@(-?[\d.]+),(-?[\d.]+)$/.exec(plot._cs);
+    if (!m) return null;
+    var lat = Number(m[1]), lng = Number(m[2]);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    /* 与 terrain-core.lonlatToLocalMeters 完全同参：等距圆柱投影，kx 用原点纬度。 */
+    return { lat: lat, lng: lng,
+      kx: Math.PI / 180 * 6378137 * Math.cos(lat * Math.PI / 180),
+      ky: Math.PI / 180 * 6378137 };
+  }
+  function mountainSatLocalToLL(x, y) {
+    var geo = mountainSatGeoBase();
+    if (!geo || !isFinite(x) || !isFinite(y)) return null;
+    return { lat: geo.lat + y / geo.ky, lng: geo.lng + x / geo.kx };
+  }
+  function mountainSatLLToLocal(lat, lng) {
+    var geo = mountainSatGeoBase();
+    if (!geo || !isFinite(lat) || !isFinite(lng)) return null;
+    return { x: (lng - geo.lng) * geo.kx, y: (lat - geo.lat) * geo.ky };
+  }
+
+  function mountainSatEnsure() {
+    if (mtnSat.map || !window.L) return mtnSat.map;
+    var wrap = $('canvasWrap');
+    if (!wrap) return null;
+    var div = document.createElement('div');
+    div.id = 'mtnSatMap';
+    div.style.display = 'none';
+    wrap.insertBefore(div, wrap.firstChild);
+    mtnSat.map = L.map(div, {
+      zoomControl: false, attributionControl: false,
+      dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
+      boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: 0
+    });
+    /* 高德卫星瓦片（免 Key 直连，与在线地图同一数据源、同一 GCJ-02 网格）。 */
+    L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {
+      subdomains: ['1', '2', '3', '4'], maxZoom: 18, minZoom: 3
+    }).addTo(mtnSat.map);
+    mtnSat.map.on('click', function (e) {
+      if (mtnSat.picking) mountainSatPlaceMarker(e.latlng);
+    });
+    return mtnSat.map;
+  }
+
+  function mountainSatSync() {
+    if (!mtnSat.on || !mtnSat.map) return;
+    var svgEl = $('tCanvas'), wrap = $('canvasWrap');
+    var div = mtnSat.map.getContainer();
+    if (!svgEl || !wrap || svgEl.hasAttribute('hidden') || !canvasView || !mountainSatGeoBase()) {
+      div.style.display = 'none';
+      return;
+    }
+    var ctm = svgEl.getScreenCTM && svgEl.getScreenCTM();
+    var rect = wrap.getBoundingClientRect();
+    if (!ctm || !rect.width || !rect.height) return;
+    var p1 = svgEl.createSVGPoint(); p1.x = canvasView.x; p1.y = canvasView.y;
+    var p2 = svgEl.createSVGPoint(); p2.x = canvasView.x + canvasView.w; p2.y = canvasView.y + canvasView.h;
+    var c1 = p1.matrixTransform(ctm), c2 = p2.matrixTransform(ctm);
+    var left = Math.min(c1.x, c2.x) - rect.left, top = Math.min(c1.y, c2.y) - rect.top;
+    var wpx = Math.abs(c2.x - c1.x), hpx = Math.abs(c2.y - c1.y);
+    if (wpx < 8 || hpx < 8) { div.style.display = 'none'; return; }
+    div.style.left = left.toFixed(1) + 'px';
+    div.style.top = top.toFixed(1) + 'px';
+    div.style.width = wpx.toFixed(1) + 'px';
+    div.style.height = hpx.toFixed(1) + 'px';
+    div.style.display = '';
+    mtnSat.map.invalidateSize({ animate: false });
+    /* viewBox（SVG y 向下）→ 世界米（北为上）→ 经纬度；比例 = 米/像素 → Web Mercator 层级 */
+    var north = mountainSatLocalToLL(0, mountainFlip - canvasView.y);
+    var south = mountainSatLocalToLL(0, mountainFlip - (canvasView.y + canvasView.h));
+    var west = mountainSatLocalToLL(canvasView.x, 0);
+    var east = mountainSatLocalToLL(canvasView.x + canvasView.w, 0);
+    if (!north || !south || !west || !east) return;
+    var centerLat = (north.lat + south.lat) / 2, centerLng = (west.lng + east.lng) / 2;
+    var mpp = canvasView.w / wpx;
+    var zoom = Math.log2(156543.03392 * Math.cos(centerLat * Math.PI / 180) / mpp);
+    mtnSat.map.setView([centerLat, centerLng], Math.max(3, Math.min(18, zoom)), { animate: false });
+  }
+
+  function mountainSatToggle() {
+    var button = $('mtnSatToggle');
+    if (mtnSat.on) {
+      mtnSat.on = false;
+      mountainSatPickCancel();
+      if (mtnSat.map) mtnSat.map.getContainer().style.display = 'none';
+      if (button) button.classList.remove('on');
+      mountainStatus('已关闭卫星底图');
+      return;
+    }
+    if (!window.L) { mountainStatus('Leaflet 地图库未加载，卫星底图不可用'); return; }
+    if (!mountainSatGeoBase()) {
+      mountainStatus('当前地块没有经纬度投影原点（需要「在线地图 → 回传地形模块」导入的地块），卫星底图无法自动对齐');
+      return;
+    }
+    if (!mountainSatEnsure()) { mountainStatus('卫星底图初始化失败'); return; }
+    mtnSat.on = true;
+    if (button) button.classList.add('on');
+    mountainSatSync();
+    mountainStatus('卫星底图已开启：影像按地块经纬度自动对齐（在线高德影像）；「图上取水源」可在图上点选水源位置');
+  }
+
+  function mountainSatPickGuard() {
+    if (!mtnSat.on || !mtnSat.map) { mountainStatus('请先开启「卫星底图」，再从图上取水源'); return false; }
+    if (!mountainSatGeoBase()) { mountainStatus('当前地块没有经纬度投影原点，无法与卫星图对齐'); return false; }
+    if (!state.mountain.site) { mountainStatus('请先点「当前地块设为园区」建立园区，再标记水源位置'); return false; }
+    if (mountainCut || mountainPipe || mountainRoad || mountainVertexDrag || mountainMidInsert || mountainPipeNodeDrag) {
+      mountainStatus('请先结束或取消当前绘制，再从图上取水源'); return false;
+    }
+    return true;
+  }
+  function mountainSatPlaceMarker(ll) {
+    if (!mtnSat.map || !ll || !isFinite(ll.lat) || !isFinite(ll.lng)) return;
+    mtnSat.pickLL = { lat: ll.lat, lng: ll.lng };
+    if (!mtnSat.marker) {
+      mtnSat.marker = L.marker([ll.lat, ll.lng], {
+        draggable: true, keyboard: false,
+        icon: L.divIcon({ className: 'mtn-sat-pin', iconSize: [26, 32], iconAnchor: [13, 30],
+          html: '<svg viewBox="0 0 26 32" width="26" height="32"><path d="M13 1C7 1 2.5 5.6 2.5 11.4 2.5 19.6 13 30 13 30s10.5-10.4 10.5-18.6C23.5 5.6 19 1 13 1z" fill="#0e9f6e" stroke="#0b6e4e" stroke-width="1.2"/><circle cx="13" cy="11.4" r="4.2" fill="#fff"/></svg>' })
+      }).addTo(mtnSat.map);
+      mtnSat.marker.on('drag dragend', function () {
+        var p = mtnSat.marker.getLatLng();
+        mtnSat.pickLL = { lat: p.lat, lng: p.lng };
+      });
+    } else {
+      mtnSat.marker.setLatLng([ll.lat, ll.lng]);
+    }
+    var removeButton = $('mtnSatRemove');
+    if (removeButton) removeButton.hidden = false;
+  }
+  function mountainSatPickEnter() {
+    if (mtnSat.picking) { mountainSatPickCancel(); return; }
+    if (!mountainSatPickGuard()) return;
+    mountainCancelDrawing('已取消未完成的绘制');
+    mountainMode = 'select';
+    ['mtnExcludeMode', 'mtnRoadMode', 'mtnSplitMode', 'mtnMergeMode', 'mtnBranchMode', 'mtnMainMode', 'mtnTrunkMode',
+      'mtnDeletePipeMode', 'mtnInletMode', 'mtnSourceMode', 'mtnElevationMode', 'mtnPipeEditMode', 'mtnFittingsMode', 'mtnAddVertexMode'].forEach(function (id) {
+      var b = $(id); if (b) b.classList.remove('on');
+    });
+    mtnSat.picking = true;
+    mtnSat.pickLL = null;
+    $('tCanvas').classList.add('mtn-satpick');
+    mtnSat.map.getContainer().classList.add('mtn-satpick-on');
+    var pin = state.mountain.sourcePin;
+    if (pin && Array.isArray(pin.point)) {
+      var w = mountainWorldPoint(pin.point);
+      var ll = mountainSatLocalToLL(w[0], w[1]);
+      if (ll) mountainSatPlaceMarker(ll);
+    }
+    var bar = $('mtnSatBar');
+    if (bar) bar.hidden = false;
+    drawCanvas();
+    mountainStatus('在卫星图上点击水源位置（绿色标记可拖动微调），然后点「确认落图」；Esc 取消');
+  }
+  function mountainSatPickExit() {
+    mtnSat.picking = false;
+    $('tCanvas').classList.remove('mtn-satpick');
+    if (mtnSat.map) mtnSat.map.getContainer().classList.remove('mtn-satpick-on');
+    var bar = $('mtnSatBar');
+    if (bar) bar.hidden = true;
+    drawCanvas();
+  }
+  function mountainSatPickCancel(message) {
+    if (!mtnSat.picking) return;
+    mountainSatPickExit();
+    mountainStatus(message || '已取消图上取水源；方案未改动');
+  }
+  function mountainSatPickConfirm() {
+    if (!mtnSat.picking) return;
+    if (!mtnSat.pickLL) { mountainStatus('请先在卫星图上点击水源位置'); return; }
+    var world = mountainSatLLToLocal(mtnSat.pickLL.lat, mtnSat.pickLL.lng);
+    if (!world) { mountainStatus('水源标记未保存：地块经纬度原点缺失'); return; }
+    var source = mountainLocalPoint([world.x, world.y]);
+    if (!Array.isArray(source) || !isFinite(source[0]) || !isFinite(source[1])) {
+      mountainStatus('水源标记未保存：坐标换算失败'); return;
+    }
+    var ok = mountainSaveMutation('已从卫星图标记水源位置', function (m) {
+      m.sourcePin = { point: [Math.round(source[0] * 100) / 100, Math.round(source[1] * 100) / 100], from: 'satellite-map' };
+    });
+    if (ok) {
+      mountainSatPickExit();
+      mountainStatus('水源位置已标记（画布绿针常显）：画总管从这里起笔即可；再次点「图上取水源」可微调或删除');
+    }
+  }
+  function mountainSatPinRemove() {
+    if (!mtnSat.picking) return;
+    if (!state.mountain.sourcePin) { mountainSatPickCancel(); return; }
+    var ok = mountainSaveMutation('已删除卫星图水源标记', function (m) { delete m.sourcePin; });
+    if (ok) {
+      if (mtnSat.marker && mtnSat.map) { mtnSat.map.removeLayer(mtnSat.marker); mtnSat.marker = null; }
+      mtnSat.pickLL = null;
+      var removeButton = $('mtnSatRemove');
+      if (removeButton) removeButton.hidden = true;
+      mountainSatPickExit();
+      mountainStatus('水源标记已删除');
+    }
+  }
+  window.addEventListener('resize', function () { if (mtnSat.on) mountainSatSync(); });
 
   function mountainClone(value) { return JSON.parse(JSON.stringify(value)); }
   function mountainAssetDb() {
@@ -2967,6 +3209,12 @@
       $('mtnCalPreview').src = mountainImageUrl; $('mtnCalPanel').hidden = false;
     });
     $('mtnCalClose').addEventListener('click', function () { $('mtnCalPanel').hidden = true; });
+    /* [v1248] 卫星底图 + 图上取水源 */
+    if ($('mtnSatToggle')) $('mtnSatToggle').addEventListener('click', mountainSatToggle);
+    if ($('mtnSatPick')) $('mtnSatPick').addEventListener('click', mountainSatPickEnter);
+    if ($('mtnSatConfirm')) $('mtnSatConfirm').addEventListener('click', mountainSatPickConfirm);
+    if ($('mtnSatCancel')) $('mtnSatCancel').addEventListener('click', function () { mountainSatPickCancel(); });
+    if ($('mtnSatRemove')) $('mtnSatRemove').addEventListener('click', mountainSatPinRemove);
     $('mtnCalPreview').addEventListener('click', function (event) {
       var rect = event.currentTarget.getBoundingClientRect();
       mountainImagePoint = { x: (event.clientX - rect.left) / rect.width * mountainImageSize.width,
@@ -3747,6 +3995,7 @@
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       /* [v1169] Esc 取消任何绘制中的状态（此前完全没有键盘取消途径，画错只能乱画一气）。 */
+      if (e.key === 'Escape' && mtnSat.picking) { e.preventDefault(); mountainSatPickCancel(); return; }
       if (e.key === 'Escape' && mountainMode === 'add-vertex') {
         e.preventDefault(); mountainCancelDrawing(); mountainMode = 'select';
         if ($('mtnAddVertexMode')) $('mtnAddVertexMode').classList.remove('on');

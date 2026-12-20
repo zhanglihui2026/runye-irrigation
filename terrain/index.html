@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1245-mode-text-btn"/>
+<meta name="ry-app-version" content="v1248-satbase-source"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -16,7 +16,10 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=9f1f4890">
+<!-- [v1248] 卫星底图垫层：与主页同一份本地 Leaflet（sw.js 已缓存），样式须先于 terrain.css 无所谓，
+     但必须在画布 CSS 之后不冲突；这里按主页口径直接引入无 ?v= 版本参数。 -->
+<link rel="stylesheet" href="../pwa/vendor/leaflet.css">
+<link rel="stylesheet" href="terrain.css?v=54bff5c1">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -278,6 +281,10 @@
         <button class="t-btn ghost" id="mtnBasemapPick" type="button">上传底图</button>
         <input id="mtnBasemapFile" type="file" accept="image/*" hidden>
         <button class="t-btn ghost" id="mtnBasemapCalibrate" type="button" disabled>配准底图</button>
+        <!-- [v1248] 卫星底图：按地块 geo 自动对齐的在线影像垫层（免人工配准，替代来回切在线地图看周边）；
+             图上取水源：在影像上点选水源位置（可拖动微调），确认后标记进方案，画总管从这里起笔。 -->
+        <button class="t-btn ghost" id="mtnSatToggle" type="button" title="卫星底图（需在线）：影像按地块经纬度自动对齐高德卫星图，画布平移缩放时影像跟随；需要在线地图回传的地块">卫星底图</button>
+        <button class="t-btn ghost" id="mtnSatPick" type="button" title="图上取水源：开启卫星底图后在影像上点选水源位置，可拖动微调，确认后标记进方案（画布绿针常显）">图上取水源</button>
       </div>
     </details>
 
@@ -417,6 +424,13 @@
         </span>
       </div>
       <svg id="tCanvas" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" hidden></svg>
+      <!-- [v1248] 图上取水源操作条：z-index 6 压在画布与浮层之上；确认才写方案，Esc/取消不写。 -->
+      <div class="mtn-satbar" id="mtnSatBar" hidden role="group" aria-label="图上取水源">
+        <span>点击影像放置水源标记 · 拖动微调</span>
+        <button class="t-btn" id="mtnSatConfirm" type="button">确认落图</button>
+        <button class="t-btn ghost" id="mtnSatRemove" type="button" hidden>删除标记</button>
+        <button class="t-btn ghost" id="mtnSatCancel" type="button">取消</button>
+      </div>
       <!-- 地形页只展示真实坐标；设计方向由分区网格控制。 -->
       <div class="t-canvas-nav" id="tCanvasNav">
         <button id="zoomIn" title="放大">＋</button>
@@ -478,8 +492,10 @@
         样式出自 runye-nav.css 本页已加载；其余动作按既有口径缺模块时 toast 降级）。 -->
 <script>window.__ryTerrainPage=true;</script>
 <script src="../mod/inline-32.js?v=1647a065"></script>
+<!-- [v1248] 卫星底图垫层依赖：本地 Leaflet（与主页同一份，sw.js 已缓存），须在 terrain-ui.js 之前就绪。 -->
+<script src="../pwa/vendor/leaflet.js"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=d9ed21a5"></script>
+<script src="terrain-ui.js?v=525f6310"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>
