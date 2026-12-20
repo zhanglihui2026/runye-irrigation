@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1248-satbase-source"/>
+<meta name="ry-app-version" content="v1249-mtn-flow-demo"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -19,7 +19,7 @@
 <!-- [v1248] 卫星底图垫层：与主页同一份本地 Leaflet（sw.js 已缓存），样式须先于 terrain.css 无所谓，
      但必须在画布 CSS 之后不冲突；这里按主页口径直接引入无 ?v= 版本参数。 -->
 <link rel="stylesheet" href="../pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="terrain.css?v=54bff5c1">
+<link rel="stylesheet" href="terrain.css?v=d0149df6">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -376,6 +376,12 @@
       <button class="t-btn ghost" id="mtnDrawingDxf" type="button"
         title="导出 DXF（AC1018，$INSUNITS=6 米，模型坐标按方案坐标系转成东/北 XY）：分区/管段/设备/文字分层可编辑；不嵌正射影像">导出 DXF</button>
       </div>
+      <!-- [v1249] 轮灌演示：规划页内按当前管网 + 轮灌组直接演示水流，动画卡片与在线地图同款，
+           不再回传在线地图演示。前置是水路闭环（水力计算通过），否则按钮给出缺项提示。 -->
+      <div class="t-mountain-group" role="group" aria-label="轮灌演示">
+      <button class="t-btn ghost" id="mtnFlowDemoBtn" type="button"
+        title="轮灌演示：按当前管网和轮灌组在规划页演示水流（圆点切组、▶ 轮播、■ 退出）；水路未闭环时提示缺项">轮灌演示</button>
+      </div>
       <!-- [v1176] 预览/工程模式切换从顶部模式条迁入工具轨右端（模式条整行取消）。 -->
       <div class="t-mountain-group t-mtn-modegroup" role="group" aria-label="成果模式">
       <button class="t-modebtn on" id="modePreview" title="成果不用于工程放样与水力计算">预览模式</button>
@@ -424,6 +430,13 @@
         </span>
       </div>
       <svg id="tCanvas" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" hidden></svg>
+      <!-- [v1249] 轮灌演示条：圆点分组 + ▶轮播 + ■退出，与在线地图 #mapDemoChips 同款视觉；
+           z-index 6 压在画布上；浮卡显示本组流量/扬程/逐段外径。 -->
+      <div class="mtn-flowbar" id="mtnFlowBar" hidden role="group" aria-label="轮灌演示">
+        <span class="mtn-flowbar-label">轮灌演示</span>
+        <span id="mtnFlowChips" class="mtn-flow-chips"></span>
+      </div>
+      <div class="mtn-flow-card" id="mtnFlowCard" hidden></div>
       <!-- [v1248] 图上取水源操作条：z-index 6 压在画布与浮层之上；确认才写方案，Esc/取消不写。 -->
       <div class="mtn-satbar" id="mtnSatBar" hidden role="group" aria-label="图上取水源">
         <span>点击影像放置水源标记 · 拖动微调</span>
@@ -460,6 +473,7 @@
 <script src="mountain-network-draft.js?v=a5cb7b29"></script>
 <script src="mountain-flow-demand.js?v=cbe0e834"></script>
 <script src="mountain-network-flow.js?v=826e7f45"></script>
+<script src="mountain-flow-demo.js"></script>
 <script src="mountain-pipe-sizing.js?v=66f1355b"></script>
 <!-- [v1192 G] 管件库：段上管件清单解析与 Σζ·v²/2g 自动局部损失 -->
 <script src="mountain-fittings.js?v=e18c058b"></script>
@@ -495,7 +509,7 @@
 <!-- [v1248] 卫星底图垫层依赖：本地 Leaflet（与主页同一份，sw.js 已缓存），须在 terrain-ui.js 之前就绪。 -->
 <script src="../pwa/vendor/leaflet.js"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=525f6310"></script>
+<script src="terrain-ui.js?v=2cd3553a"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>

@@ -50,6 +50,8 @@
   var MountainN = window.RyMountainNetworkDraft;
   var MountainF = window.RyMountainFlowDemand;
   var MountainNF = window.RyMountainNetworkFlow;
+  /* [v1249] 轮灌演示：拓扑图按组分流 + 动画浮卡（在线地图同款视觉，规划页零切换） */
+  var MountainFlowDemo = window.RyMountainFlowDemo;
   var MountainPS = window.RyMountainPipeSizing;
   /* [v1192 G] 管件库：段上管件清单解析与 Σζ·v²/2g 自动局部损失 */
   var MountainFT = window.RyMountainFittings;
@@ -975,6 +977,12 @@
     }
     canvasApplyView();
     svg.innerHTML = out.join('');
+    /* [v1249] 演示图层在 svg.innerHTML 覆盖后重建（动画层是 DOM 追加，不写进 out）；
+       同时按当前活动组给分区上/淡化类，视觉语言与在线地图一致。 */
+    /* [v1249] 演示开启时：按活动组给分区上/淡化类 + 重建动画层（都在 innerHTML 覆盖之后）
+       refresh 内部再调 renderLayer：演示开启时方案变了就重建分组/校验闭环；未开启则仅清残留层 */
+    if (MountainFlowDemo && MountainFlowDemo.isActive && MountainFlowDemo.isActive()) mountainApplyDemoZoneClasses();
+    if (MountainFlowDemo && typeof MountainFlowDemo.refresh === 'function') MountainFlowDemo.refresh();
     if (typeof mountainRefreshEditorUI === 'function') mountainRefreshEditorUI();
     svg.removeAttribute('hidden');
     emptyBox.style.display = 'none';
@@ -1318,6 +1326,20 @@
       mountainStatus('底图图片读取失败：' + error.message);
     });
   }
+  /* [v1249] 按演示活动组给分区上「本组高亮 / 其余淡化」类。与 v1244 绘制态两阶段视觉同语言，
+     不改 SVG 生成逻辑，只在重绘后干预类名，退出演示时全部清干净。 */
+  function mountainApplyDemoZoneClasses() {
+    var svg = $('tCanvas');
+    if (!svg) return;
+    var activeZones = MountainFlowDemo && MountainFlowDemo.activeZones ? MountainFlowDemo.activeZones() : null;
+    svg.querySelectorAll('polygon[data-mtn-zone]').forEach(function (el) {
+      el.classList.remove('t-mtn-flow-active', 't-mtn-flow-dim');
+      if (!activeZones) return;
+      if (activeZones.indexOf(el.getAttribute('data-mtn-zone')) >= 0) el.classList.add('t-mtn-flow-active');
+      else el.classList.add('t-mtn-flow-dim');
+    });
+  }
+
   function mountainStatus(text) {
     var el = $('mtnStatus'); if (el) el.textContent = text;
   }
@@ -3210,6 +3232,22 @@
     });
     $('mtnCalClose').addEventListener('click', function () { $('mtnCalPanel').hidden = true; });
     /* [v1248] 卫星底图 + 图上取水源 */
+    /* [v1249] 轮灌演示：注入只读取数上下文，不碰持久化；drawCanvas 每次重绘后补回动画层 */
+    if (MountainFlowDemo && typeof MountainFlowDemo.init === 'function') {
+      MountainFlowDemo.init({
+        getSvg: function () { return $('tCanvas'); },
+        getDraft: function () { return state.mountain; },
+        getResults: function () { return mountainHydraulicResults(); },
+        toSvg: function (point) { var w = mountainWorldPoint(point); return [w[0], mountainFlip - w[1]]; },
+        tip: function (msg) { mountainStatus(msg); },
+        onGroupChange: function () { mountainApplyDemoZoneClasses(); }
+      });
+    }
+    if ($('mtnFlowDemoBtn')) $('mtnFlowDemoBtn').addEventListener('click', function () {
+      if (!MountainFlowDemo) { mountainStatus('演示模块未加载，请刷新页面后重试。'); return; }
+      if (MountainFlowDemo.isActive()) { MountainFlowDemo.stop(); return; }
+      MountainFlowDemo.start();
+    });
     if ($('mtnSatToggle')) $('mtnSatToggle').addEventListener('click', mountainSatToggle);
     if ($('mtnSatPick')) $('mtnSatPick').addEventListener('click', mountainSatPickEnter);
     if ($('mtnSatConfirm')) $('mtnSatConfirm').addEventListener('click', mountainSatPickConfirm);

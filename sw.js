@@ -1803,7 +1803,8 @@
 /* VERSION 沿革：v1246-irrig-params-title（用户指令：左栏面板标题「二级 · 地块与灌溉参数」→「灌溉参数」——现在没有二级/三级之分了；设置对话框内同名 h4 与说明文案同步（inline-28），不再提“二级工具栏”。） */
 /* VERSION 沿革：v1247-erji-text-cleanup（用户指令「其他页的标题也扫一遍，有没有带二级的」：全局清理用户可见的「二级」口径——角度浮层「回二级继续规划」→「返回继续规划」、生成施工图 title、三级管线理论查询「与二级联动」→「与灌溉参数联动」及同步按钮 title、代际校验报错/toast 去「二级」（v1053/v1117 断言同步）；移动端原型页「二级规划/三级规划」标签 →「分区规划/管线规划」；二级系统图.html（入口已删）title/h1/图框 →「供水首部系统图」。保留：terrain「二级加压」（泵系统概念）、过滤器型号「砂石+叠片二级」（产品名）。） */
 /* VERSION 沿革：v1248-satbase-source（工作流定稿：在线地图只负责取地块，取完之后所有工作都在规划页完成。山地页新增两件事——①「卫星底图」：本地 Leaflet 垫高德卫星影像（pwa/vendor 已有，零新增依赖），按在线地图回传地块的投影原点（plot._cs local-wgs84@lat,lng，与高德瓦片同一 GCJ-02 网格）自动对齐，免人工配准；垫层零工具（pointer-events:none），画布缩放/平移经 canvasApplyView→getScreenCTM 像素级跟随，矢量叠绘（分区/管路/标注）始终压在影像上。②「图上取水源」：取水源模式把事件临时让给影像层，点选水源位置（可拖动微调）→确认后经 mountainLocalPoint 写入 state.mountain.sourcePin（与管网节点同一方案源坐标空间，配准过底图的方案不跑偏），画布绿针常显并纳入全览视野，画总管从这里起笔即可形成水路闭环第一节；支持删除标记、Esc 取消。分层 #mtnSatMap(z0)<#tCanvas(z1)<浮层(z5)<取水源条(z6)。） */
-const VERSION = 'v1248-satbase-source';
+/* VERSION 沿革：v1249-mtn-flow-demo（工作流定稿第二步：规划页内直接演示轮灌，不再回传在线地图。山地页新增 terrain/mountain-flow-demo.js——只读 state.mountain.network 拓扑图 + RyMountainNetworkFlow 的逐组段流量，不重复找路、不碰持久化；渲染与在线地图 #mapDemoChips 同款的圆点分组条（组号/▶轮播/■退出）+ 水力浮卡（本组流量/最不利扬程/逐段外径），SVG 动画层按活动组高亮管段（总管/主管/支管三级蓝）+ 蓝色虚线沿流向流动 + 端点涟漪，本组分区高亮、其余淡化（同 v1244 两阶段视觉）。水路未闭环时按 networkFlow 错误码给针对性提示；方案变化后演示自动重建或停止。动画层在 drawCanvas 的 svg.innerHTML 覆盖后由 refresh 显式补回，摒弃 MutationObserver 避免自身 appendChild 死循环。） */
+const VERSION = 'v1249-mtn-flow-demo';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -2013,6 +2014,7 @@ const CORE = [
   "terrain/mountain-network-draft.js",
   "terrain/mountain-flow-demand.js",
   "terrain/mountain-network-flow.js",
+  "terrain/mountain-flow-demo.js",
   "terrain/mountain-pipe-sizing.js",
   "terrain/mountain-head-loss.js",
   "terrain/mountain-drawing.js",

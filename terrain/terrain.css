@@ -813,3 +813,57 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .mp-foot{display:flex;gap:8px;margin-top:10px}
 .mp-btn{flex:1;padding:6px 10px;border:1px solid #cfd8d2;border-radius:6px;background:#fff;color:#275c3b;font-size:12px;cursor:pointer}
 .mp-btn:hover{background:#e9f1ec}
+
+/* ===== [v1249] 规划页轮灌演示：分组 chips 条 + 高亮/流动动画 + 水力浮卡（与在线地图同款视觉） ===== */
+.mtn-flowbar{position:absolute;left:10px;bottom:44px;z-index:6;display:flex;align-items:center;gap:8px;
+  padding:5px 9px;background:rgba(255,255,255,.96);border:1px solid #cbd5e1;border-radius:8px;
+  box-shadow:0 2px 8px rgba(15,23,42,.12);font-size:12px;color:#334155}
+.mtn-flowbar[hidden]{display:none}
+.mtn-flowbar-label{font-weight:700;color:#0f172a;white-space:nowrap}
+.mtn-flow-chips{display:inline-flex;align-items:center;gap:5px}
+.mtn-flow-chips button{cursor:pointer;font-size:12px}
+.mtn-flow-chips button.mtn-flow-dot{width:18px;height:18px;padding:0;margin:0;flex:0 0 auto;
+  border:1px solid #fff;border-radius:50%;line-height:1;font-weight:700;color:#fff;text-align:center;vertical-align:middle}
+.mtn-flow-chips button.mtn-flow-dot.selected{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--g-700,#16a34a)}
+.mtn-flow-chips button.mtn-flow-ctl{min-width:20px;height:20px;padding:0 3px;display:inline-flex;
+  align-items:center;justify-content:center;line-height:1;font-size:11px;
+  background:#fff;border:1px solid #cbd5e1;border-radius:4px;color:#1e293b}
+.mtn-flow-chips button.mtn-flow-ctl:hover{background:#f1f5f9}
+/* 分区两阶段：本组高亮，其余淡化（同 v1244 绘制态视觉语言） */
+polygon.t-mountain-zone.t-mtn-flow-active{fill-opacity:.34;stroke:#047857;stroke-width:3}
+polygon.t-mountain-zone.t-mtn-flow-dim{fill-opacity:.05;stroke-opacity:.35}
+/* 动画层：管段发光底 + 蓝色虚线沿流向流动；颜色随管型分级（总管最深） */
+.t-mtn-flow-glow{fill:none;stroke:#0ea5e9;stroke-opacity:.28;stroke-linecap:round;stroke-linejoin:round;
+  stroke-width:7;pointer-events:none;vector-effect:non-scaling-stroke}
+.t-mtn-flow-dash{fill:none;stroke:#38bdf8;stroke-linecap:round;stroke-linejoin:round;
+  pointer-events:none;vector-effect:non-scaling-stroke;stroke-dasharray:8 5;animation:tDashFlowMain .95s linear infinite}
+.t-mtn-flow-dash.t-mtn-flow-trunk{stroke:#0284c7;stroke-width:3}
+.t-mtn-flow-dash.t-mtn-flow-main{stroke:#0ea5e9;stroke-width:2.4}
+.t-mtn-flow-dash.t-mtn-flow-branch{stroke:#22d3ee;stroke-width:1.8;animation-duration:.8s}
+.t-mtn-flow-node{fill:#f59e0b;stroke:#fff;stroke-width:1.5;pointer-events:none;
+  transform-box:fill-box;transform-origin:center;animation:tRipple 1.4s ease-out infinite}
+/* 水力浮卡：贴在线地图 .map-flow-group-info 同款字段与层级 */
+.mtn-flow-card{position:absolute;left:12px;top:52px;z-index:1160;width:min(320px,calc(100% - 24px));
+  max-height:calc(100% - 130px);overflow:auto;padding:10px 12px;background:rgba(255,255,255,.97);
+  border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 4px 16px rgba(15,23,42,.16);
+  font-size:12px;color:#334155}
+.mtn-flow-card[hidden]{display:none}
+.mtn-flow-card .mfg-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mtn-flow-card .mfg-title{font-size:13px;font-weight:800;color:#0f172a}
+.mtn-flow-card .mfg-sub{font-size:11px;color:#64748b;white-space:nowrap}
+.mtn-flow-card .mfg-loss{margin-top:3px;color:#475569;font-size:11px}
+.mtn-flow-card .mfg-metrics{display:flex;gap:6px;margin-top:6px}
+.mtn-flow-card .mfg-metric{flex:1;background:#f8fafc;border:1px solid #e2e8f0;padding:4px 8px;border-radius:4px}
+.mtn-flow-card .mfg-metric span{display:block;font-size:10px;color:#64748b}
+.mtn-flow-card .mfg-metric b{font-size:13px;color:#0f172a;font-weight:800}
+.mtn-flow-card .mfg-metric b.mfg-head-val{color:#dc2626}
+.mtn-flow-card .mfg-seg{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}
+.mtn-flow-card .mfg-seg th{color:#64748b;font-weight:400;text-align:right;padding:2px 0;font-size:10px}
+.mtn-flow-card .mfg-seg th:first-child{text-align:left}
+.mtn-flow-card .mfg-seg td{border-top:1px solid #e2e8f0;padding:4px 0;text-align:right;color:#0f172a}
+.mtn-flow-card .mfg-seg td:first-child{text-align:left}
+.mtn-flow-card .mfg-seg td.od{color:#185fa5;font-weight:800}
+.mtn-flow-card .mfg-foot{margin-top:6px;font-size:10px;color:#64748b;line-height:1.5}
+@media(prefers-reduced-motion:reduce){
+  .t-mtn-flow-dash,.t-mtn-flow-node{animation:none}
+}
