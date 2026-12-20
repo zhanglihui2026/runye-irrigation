@@ -261,3 +261,6 @@ npm-debug.log*
 
 # v1239 取消多地块遗留 UI（左工具栏多地块分组 + 多地块编辑面板/抽屉标签）回归
 !tests/v1239_remove_multiplot_ui.test.cjs
+
+# v1240 多地形规划扣除区域按钮移到工具轨最左侧回归
+!tests/v1240_mtn_exclude_first.test.cjs

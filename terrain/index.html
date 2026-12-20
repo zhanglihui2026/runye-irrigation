@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1239-remove-multiplot-ui"/>
+<meta name="ry-app-version" content="v1240-mtn-exclude-first"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -320,6 +320,10 @@
            按钮由 mod/ry-icons.js 挂 18px 线性 SVG（32×32 图标钮、font-size:0 隐藏文字），
            完整语义走 title 悬停提示；图标映射在 ry-icons.js BY_ID 山地段（精确表）。 -->
       <div class="t-mountain-group" role="group" aria-label="园区与分区">
+      <!-- [v1240 2026-12-20 用户指令] 「扣除面积按钮放在顶部工具栏最左侧」：
+           #mtnExcludeMode 从园区分组尾部移到工具轨第一位（第一个分组首钮），
+           id/title 不变 ⇒ terrain-ui.js 接线（扣除模式、.on 高亮、撤销清单）零改动。 -->
+      <button class="t-btn ghost" id="mtnExcludeMode" type="button" title="绘制扣除区域：沿道路/山石/池塘边界逐点画闭合面，面积按扣除后的净面积计算">扣除区域</button>
       <button class="t-btn ghost" id="mtnRoadMode" type="button" title="绘制道路：沿底图逐点画道路中心线（折线）">绘制道路</button>
       <button class="t-btn ghost" id="mtnSplitMode" type="button" title="折线分区：逐点点击画折线，把地块切分成任意形状的分区">折线分区</button>
       <!-- [v1175] 原「画多边形分区」按钮已取消：折线分区保留，功能少而精。 -->
@@ -327,9 +331,7 @@
       <button class="t-btn ghost" id="mtnRename" type="button" title="分区命名：给选中分区改名">分区命名</button>
       <button class="t-btn ghost" id="mtnLock" type="button" title="锁定/解锁分区：锁定的分区不可被误改">锁定/解锁</button>
       <button class="t-btn ghost" id="mtnSnap" type="button" title="共享边吸附：相邻分区沿公共边贴合">共享边吸附</button>
-      <!-- [v1235] 「绘制扣除区域」从左栏「有效灌溉面积」卡迁入工具栏（用户：放左侧不显眼）；
-           id 不变 ⇒ terrain-ui.js 接线（点击进入扣除模式、.on 高亮、撤销清单）零改动。 -->
-      <button class="t-btn ghost" id="mtnExcludeMode" type="button" title="绘制扣除区域：沿道路/山石/池塘边界逐点画闭合面，面积按扣除后的净面积计算">扣除区域</button>
+      <!-- [v1235 → v1240] 「绘制扣除区域」按钮已迁至工具轨最左侧（见上方 v1240 注释），此处原位删除。 -->
       </div>
       <div class="t-mountain-group" role="group" aria-label="管路与水源">
       <!-- [v1235] 总管/主管/支管三钮收进「画管 ▾」下拉（用户：三个图标折叠起来做成一个图标下拉菜单，方式类似「分区与布管」页面的配件 ▾ 按钮）。

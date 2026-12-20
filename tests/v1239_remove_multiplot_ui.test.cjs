@@ -1,4 +1,4 @@
-/* v1239-remove-multiplot-ui：取消多地块遗留 UI（用户指令）——
+/* v1240-mtn-exclude-first：取消多地块遗留 UI（用户指令）——
    「多地块规划功能取消了，大田规划页面里的左侧工具栏关于多地块的也没用了，也一并取消」。
    ① 左工具栏「多地块」分组 #ryCadGrpGr 整组删除（v1143 取消三级分组同款口径）；
    ② 大田规划页「多地块编辑」抽屉面板 #ppPlotPanel + 右缘抽屉标签 #ppPlotDrawerTab
@@ -60,7 +60,7 @@ assert.ok(pe.includes("getElementById('ppGroupEditWrap')"), 'plot-editor 空值�
 assert.ok(/if\(!wrap\)return;/.test(pe), 'ppSyncGroupEditUI 必须保留空值守卫');
 
 /* ⑤ 版本契约 */
-assert.ok(/const VERSION = 'v1239-remove-multiplot-ui';/.test(sw), 'VERSION 必须抬到 v1239-remove-multiplot-ui');
-assert.ok(/VERSION 沿革：v1239-remove-multiplot-ui/.test(sw), 'VERSION 沿革必须含 v1239 条目');
+assert.ok(/const VERSION = 'v1240-mtn-exclude-first';/.test(sw), 'VERSION 必须抬到 v1240-mtn-exclude-first');
+assert.ok(/VERSION 沿革：v1240-mtn-exclude-first/.test(sw), 'VERSION 沿革必须含 v1239 条目');
 
 console.log('v1239_remove_multiplot_ui: all assertions passed');

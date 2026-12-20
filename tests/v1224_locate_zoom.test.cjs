@@ -30,7 +30,7 @@ assert.ok(css.includes('@keyframes t-pipe-locate-pulse'), 'CSS 缺脉冲动画')
 
 /* ④ 接线与版本契约 */
 assert.ok(/mtnEstimateSummary'\)\.addEventListener\('click'[\s\S]{0,300}data-est-locate[\s\S]{0,300}mountainLocatePipe\(/.test(ui), '初估定位按钮必须委托 mountainLocatePipe');
-assert.ok(/const VERSION = 'v1239-remove-multiplot-ui';/.test(sw), 'VERSION 必须抬到 v1224-locate-zoom');
+assert.ok(/const VERSION = 'v1240-mtn-exclude-first';/.test(sw), 'VERSION 必须抬到 v1224-locate-zoom');
 assert.ok(/VERSION 沿革：v1224-locate-zoom/.test(sw), 'VERSION 沿革必须含 v1224 条目');
 
 console.log('v1224_locate_zoom: 4 组断言全部通过');

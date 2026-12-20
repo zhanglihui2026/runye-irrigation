@@ -1,4 +1,4 @@
-/* v1239-remove-multiplot-ui：山地状态提示迁出工具轨 → 制图区右下角浮层（用户截图指令）。
+/* v1240-mtn-exclude-first：山地状态提示迁出工具轨 → 制图区右下角浮层（用户截图指令）。
    #mtnStatus id/role 不变 ⇒ mountainStatus() 写入与 .is-flash 闪光零改动；
    样式 absolute 右下角白底胶囊（同 .t-canvas-meta 浮层口径），工具轨不再被长提示撑宽。
    防回流：status 回到工具轨 / 浮层样式缺失 / is-flash 闪光规则丢失，任一即红。 */
@@ -26,7 +26,7 @@ assert.ok(/#mtnStatus\{[\s\S]{0,300}?background:rgba\(255,255,255,\.94\)/.test(c
 assert.ok(css.includes('#mtnStatus.is-flash{color:#1d7a4f;font-weight:700}'), 'is-flash 闪光规则必须保留（v1166 锁定）');
 
 /* ③ 版本契约 */
-assert.ok(/const VERSION = 'v1239-remove-multiplot-ui';/.test(sw), 'VERSION 必须抬到 v1239-remove-multiplot-ui');
-assert.ok(/VERSION 沿革：v1239-remove-multiplot-ui/.test(sw), 'VERSION 沿革必须含 v1237 条目');
+assert.ok(/const VERSION = 'v1240-mtn-exclude-first';/.test(sw), 'VERSION 必须抬到 v1240-mtn-exclude-first');
+assert.ok(/VERSION 沿革：v1240-mtn-exclude-first/.test(sw), 'VERSION 沿革必须含 v1237 条目');
 
 console.log('v1237_mtn_status_corner: 3 组断言全部通过');

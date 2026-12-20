@@ -1794,7 +1794,8 @@
 /* [v1124-component-valve] 2026-12-05 用户要求「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种各样的组件，注意这个组件要进入清单统计」。实现：①组件注册表 RY_COMPONENTS（mod/inline-09.js，与 RY_VALVE 单一来源同处）——阀门组件 4 种样式（electric 电动阀=现状红⊗默认/ball 球阀/gate 闸阀/butterfly 蝶阀），ryValveCanvas/ryValveSVG 按 RY_COMPONENT_STYLE 分发，二级画布/三级简图/地图三处自动跟随；②样式选择全局持久化（localStorage runye_component_style，不进地块数据），工具栏新按钮 #ryComponentBtn（components 积木图标）→ ryComponentPanel 面板（改径结果同款外壳，样式预览点选）；③材料清单「分区电动阀」行名改为「分区+当前样式名」（autoFitRows zoneValve），数量/口径不变。新增 tests/v1124_component_valve.test.cjs（持版本串）。 */
 /* [v1147-mountain-integration] 山地规划接入后的工具栏皮肤对齐：侧栏按分区与管路特性面板，制图区按在线地图文字工具栏。同步刷新独立页、导航与接收链缓存。 */
 /* VERSION 沿革：v1239-remove-multiplot-ui（用户指令：「多地块规划功能取消了，大田规划页面里的左侧工具栏关于多地块的也没用了，也一并取消」。① 左工具栏「多地块 · 成组总览 / 总管与材料」分组 #ryCadGrpGr 整组删除（与 v1143 取消三级分组同款口径）：ry-cad-toolbar.js HOSTS 移除 grPipeSection 条目（#grSide 常驻成组管路页左栏，§6b 非 rail 三列网格兜底版面不回退）、GRP_FOR/ALL_GRPS 清理、VPS 保留；② 大田规划页「多地块编辑」抽屉面板 #ppPlotPanel 整节点删除（成组编辑 + 地块规划清单 + #ppCreatePlotGroup）；inline-18.js 摘除面板挂载/右缘抽屉标签 #ppPlotDrawerTab 创建与同步/ppPlotPanelToggle 开关/滚轮豁免；inline-13.js 摘除 renderPlotWorkflow 与成组按钮接线；ry-icons.js 清死映射；style-01.css 摘面板/标签专属规则与 rail 归零规则。数据兼容不动：#grPipeSection 成组管路页、groupFromLibrary、__runyeGroupEdit 旧工程兼容链路全保留；plot-editor.js 面板控件引用全带空值守卫自动静默。新增 tests/v1239_remove_multiplot_ui.test.cjs；v1143_batch/plot_transfer/toolbar_single_layer 断言同步。）→ */
-const VERSION = 'v1239-remove-multiplot-ui';
+/* VERSION 沿革：v1240-mtn-exclude-first（用户指令：「多地形规划页面中，顶部工具栏扣除面积按钮放在最左侧」——terrain/index.html 工具轨园区分组内 #mtnExcludeMode 从尾部（共享边吸附之后）移到第一位（工具轨最左、绘制道路之前），id/title 不变 ⇒ terrain-ui.js 接线零改动。改 CORE 内 terrain/index.html，按规矩抬 VERSION。新增 tests/v1240_mtn_exclude_first.test.cjs。）→ */
+const VERSION = 'v1240-mtn-exclude-first';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
