@@ -1170,7 +1170,7 @@
   function saveState(state) {
     try {
       var out = {
-        plots: (state.plots || []).slice(0, 200),
+        plots: (state.plots || []).slice(),
         elevations: (state.elevations || []).map(function (r) {
           if (!r || !Array.isArray(r.point_list) || r.point_list.length <= MAX_PERSIST_POINTS) return r;
           var step = Math.ceil(r.point_list.length / MAX_PERSIST_POINTS);

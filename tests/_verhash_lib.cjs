@@ -41,4 +41,11 @@ function countHashRefs(text) {
   return (text.match(/\?v=[0-9a-f]{8}(?=["'<>\\s)]|$)/g) || []).length;
 }
 
-module.exports = { refSha8, auditPageRefs, countHashRefs, ROOT };
+function assertReleaseAtLeast(source, minimum) {
+  const assert = require('node:assert/strict');
+  const match = /const VERSION = 'v(\d+)-[a-z0-9-]+';/.exec(source);
+  assert(match, 'Service Worker 必须声明有效发布版本');
+  assert(Number(match[1]) >= minimum, `发布版本不得低于 v${minimum}`);
+}
+
+module.exports = { refSha8, auditPageRefs, countHashRefs, assertReleaseAtLeast, ROOT };

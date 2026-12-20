@@ -33,7 +33,7 @@ t('折线预览类仍在（t-mountain-cut-rubber / t-mountain-cut-pt）',
 
 /* ⑥ 模式入口提示（[v1172 口径] + [v1175] 多边形入口已取消） */
 t('折线模式提示讲明「先点目标 + 逐点点击 + 两端穿边界闭环 + Enter/双击提交」',
-  ui.includes('折线分区：先点一下要切分的分区作为目标（这一下不落点），再逐点点击；首末点可落在分区外形成交叉闭环；双击/Enter 提交，Backspace 撤点，Esc 取消'));
+  ui.includes('先点目标分区') && ui.includes('结束画线并预览') && ui.includes('两端到边界或外侧') && ui.includes('确认分区并结束'));
 t('多边形模式提示不得复活',
   !ui.includes('贴边线会自动吸附') && !ui.includes('画多边形分区：'));
 

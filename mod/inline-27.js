@@ -240,7 +240,7 @@
     });
     h += '</tbody></table>'
       + '<div style="margin-top:6px;color:#94a3b8;font-size:10.5px;line-height:1.5">'
-      + '数据取自图面改径记录；改径只影响图面标注与估算，不进材料清单与正式水力计算。</div>';
+      + '数据取自本次图面改径记录，参与当前材料统计及按图面口径的水损复算；不改原始设计口径，改径记录不随工程文件保存。</div>';
     return h;
   }
   function recallBtnCss() {

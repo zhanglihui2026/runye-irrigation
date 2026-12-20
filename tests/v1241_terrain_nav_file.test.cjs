@@ -30,7 +30,7 @@ assert.ok(style01.includes('body.ry-tool .fn-nav .fn-inner{max-width:none;margin
 assert.ok(style01.includes('.fn-nav .fn-inner{max-width:1120px;margin:0 auto;padding:0}'), '主页非工具模式 1120px 居中标准不得被改动');
 
 /* ③ 版本契约 */
-assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1241 条目');
 
 console.log('v1241_terrain_nav_file: all assertions passed');

@@ -263,10 +263,10 @@
     return state.plots.find(function (p) { return p && String(p.id) === String(plotId); }) || null;
   }
 
-  function setUnit(u) {
+  function setUnit(u, alreadySaved) {
     areaUnit = u;
     state._unit = u;
-    D.saveState(state);
+    if (!alreadySaved) D.saveState(state);
     $('unitSqm').classList.toggle('on', u === 'sqm');
     $('unitMu').classList.toggle('on', u === 'mu');
     renderPlots();
@@ -964,7 +964,7 @@
     svg.removeAttribute('hidden');
     emptyBox.style.display = 'none';
     meta.textContent = polys.length + ' 个地块 · ' + fmtArea(D.plotsTotalAreaM2(state.plots)) +
-      (dotCount ? ' · 高程点 ' + dotCount : '') + (spCount ? ' · 喷头 ' + spCount + ' · 轮灌组 ' + spGroups : '') + ' · 坐标 ' + (state._cs && state._cs.label ? state._cs.label : '未校验');
+      (dotCount ? ' · 高程点 ' + dotCount : '') + ' · 坐标 ' + (state._cs && state._cs.label ? state._cs.label : '未校验');
   }
 
   /* ---------------- 制图区视图导航（滚轮缩放 / 拖拽平移 / 复位） ----------------
@@ -2045,19 +2045,24 @@
     if (drawing.points.length < 2) { drawCanvas(); mountainStatus('折线至少需要两个点'); return; }
     var m = state.mountain, target = (m.zones || []).find(function (z) { return z.id === drawing.zoneId; });
     if (!target) { drawCanvas(); mountainStatus('目标分区已变化，请重新选择'); return; }
+    if (target.locked) { drawCanvas(); mountainStatus('此分区已锁定，请先解锁再切分；当前折线保留'); return; }
     if (target.valveId || m.network && Array.isArray(m.network.zoneInlets) && m.network.zoneInlets.some(function (inlet) { return inlet && inlet.zoneId === target.id; })) {
       drawCanvas(); mountainStatus('此分区已连接支管阀门；先删除对应支管，再调整分区边界'); return;
     }
     var result = MountainG.splitCommit(target.polygon, drawing.points.map(function (p) { return [p.x, p.y]; }));
     if (!result.ok || !Array.isArray(result.pieces) || result.pieces.length !== 2) {
-      drawCanvas(); mountainStatus('切割未提交：' + ((result.errors || []).map(function (e) { return e.code; }).join('、') || '没有形成恰好两个有效分区')); return;
+      var cutError = '无法结束分区：折线必须从一侧边界或外侧穿过分区，到另一侧边界或外侧，形成两个有效分区；请继续落点或撤销上一点。原分区未改动。';
+      drawCanvas(); mountainStatus(cutError);
+      var cutHint = typeof $ === 'function' ? $('mtnDrawHint') : null;
+      if (cutHint) cutHint.textContent = cutError;
+      return;
     }
     if (confirmPreview !== true) {
       mountainCutPreview = { revision: m.revision, zoneId: target.id, pieces: result.pieces };
-      drawCanvas(); mountainStatus('切分预览：' + result.pieces.map(function (p) { return (MountainG.areaM2(p) / 666.67).toFixed(2) + '亩'; }).join(' + ') + '；确认切分后保存，继续落点可调整'); return;
+      drawCanvas(); mountainStatus('切分预览：' + result.pieces.map(function (p) { return (MountainG.irrigationArea(p, m.site) / 666.67).toFixed(2) + '亩'; }).join(' + ') + '；画线已结束，点击“确认分区并结束”保存，也可点“继续画线”修改'); return;
     }
     if (!mountainCutPreview || mountainCutPreview.revision !== m.revision || mountainCutPreview.zoneId !== target.id) {
-      mountainCutPreview = null; mountainStatus('方案已变化，请重新预览切分'); return;
+      mountainCutPreview = null; drawCanvas(); mountainStatus('方案已变化，请重新预览切分'); return;
     }
     var first = Object.assign({}, target, { targetAreaM2: null, polygon: { outer: result.pieces[0].outer, holes: result.pieces[0].holes || [] }, status: 'geometry-valid' });
     var newIdBase = 'zone-' + Date.now().toString(36), newId = newIdBase, suffix = 1;
@@ -2070,14 +2075,17 @@
     if (!v1.ok || !v2.ok) { drawCanvas(); mountainStatus('切割结果未通过园区/重叠校验，原分区保留'); return; }
     var splitGroups = MountainF && MountainF.inheritSplitGroup(m.operation && m.operation.groups || [], target.id, second.id);
     if (!splitGroups || !splitGroups.ok) { drawCanvas(); mountainStatus('轮灌分组数据无效，原分区保留'); return; }
-    mountainCut = null; mountainCutPreview = null; mountainDrawingPointerId = null; mountainSplitTargetPicked = false;
-    mountainSaveMutation('分区切割完成，两侧区域均已自动保存为分区（含剩余区域）', function (draft) {
+    var saved = mountainSaveMutation('分区切割完成，两侧区域均已自动保存为分区（含剩余区域）', function (draft) {
       var at = draft.zones.findIndex(function (z) { return z.id === target.id; });
       draft.zones.splice(at, 1, v1.zone, v2.zone);
       draft.operation = Object.assign({}, draft.operation || {}, { groups: splitGroups.groups,
         zoneParams: MountainF.inheritSplitParams(draft.operation && draft.operation.zoneParams, target.id, second.id) });
       draft.selectedZoneId = v2.zone.id;
     });
+    if (saved) {
+      mountainCut = null; mountainCutPreview = null; mountainDrawingPointerId = null; mountainSplitTargetPicked = false;
+      mountainExitDrawingMode();
+    }
   }
 
   /* [v1175] 「画多边形分区」已取消：原 mountainFinishPolygon（splitByRing 环内成新区）
@@ -2308,14 +2316,22 @@
     var bar = $('mtnDrawActions'); if (!bar) return;
     var drawing = mountainCut || mountainPipe || mountainRoad;
     var pipeMode = mountainMode === 'trunk' || mountainMode === 'main' || mountainMode === 'branch';
-    bar.hidden = !drawing && !pipeMode && mountainMode !== 'road' && mountainMode !== 'exclude';
+    var splitMode = mountainMode === 'split';
+    bar.hidden = !drawing && !pipeMode && mountainMode !== 'road' && mountainMode !== 'exclude' && !splitMode;
     if (bar.hidden) return;
-    $('mtnDrawFinish').textContent = mountainCutPreview ? '确认切分' : mountainCut ? '预览切分' : '完成绘制';
+    $('mtnDrawFinish').textContent = mountainCutPreview ? '确认分区并结束' : splitMode ? '结束画线并预览' : '完成绘制';
     $('mtnDrawFinish').disabled = !drawing || drawing.points.length < (drawing.exclusion ? 3 : 2);
     $('mtnDrawBack').disabled = !drawing || !drawing.points.length;
+    var editButton = $('mtnDrawEdit');
+    if (editButton) editButton.hidden = !mountainCutPreview;
+    if (splitMode && !drawing) {
+      $('mtnDrawHint').textContent = mountainSplitTargetPicked ? '② 画切分线：从分区边界或外侧起笔，逐点穿过分区，到另一侧边界或外侧结束；至少落两个点后点右侧“结束画线并预览”'
+        : '① 先点击要切分的分区（只选目标，不落点）；画好后用右侧按钮结束，Esc 随时退出';
+      return;
+    }
     if (!drawing) { $('mtnDrawHint').textContent = '点击画布设置起点，再逐点画线；点击“完成绘制”保存，Esc 取消'; return; }
-    $('mtnDrawHint').textContent = mountainCutPreview ? '预览面积：' + mountainCutPreview.pieces.map(function (p) { return (MountainG.irrigationArea(p,state.mountain.site)/666.67).toFixed(2)+'亩（有效）'; }).join(' + ')
-      : (mountainCut ? '折线分区' : mountainRoad ? (mountainRoad.exclusion ? '扣除区域（闭合面）' : '绘制道路') : '绘制管路') + ' · 已落 '+drawing.points.length+' 点 · Enter 完成 / Esc 取消';
+    $('mtnDrawHint').textContent = mountainCutPreview ? '③ 画线已结束，预览有效面积：' + mountainCutPreview.pieces.map(function (p) { return (MountainG.irrigationArea(p,state.mountain.site)/666.67).toFixed(2)+'亩'; }).join(' + ') + '；点击“确认分区并结束”保存，或“继续画线”修改（Enter 确认 / Esc 取消）'
+      : (mountainCut ? '② 折线分区' : mountainRoad ? (mountainRoad.exclusion ? '扣除区域（闭合面）' : '绘制道路') : '绘制管路') + ' · 已落 '+drawing.points.length+' 点 · ' + (mountainCut ? '点右侧“结束画线并预览”，或双击末点 / Enter；两端须到分区边界或外侧' : 'Enter 完成') + ' / Esc 取消';
   }
   function mountainInspectObject(kind, id, segmentId) {
     if (!$('mtnObjectCard')) return false;
@@ -2522,6 +2538,11 @@
   }
   function mountainInitInteractionTools() {
     if ($('mtnDrawFinish')) $('mtnDrawFinish').addEventListener('click',function(){if(mountainCut)mountainFinishCut(!!mountainCutPreview);else if(mountainPipe)mountainFinishPipe();else if(mountainRoad)mountainFinishRoad();});
+    if ($('mtnDrawEdit')) $('mtnDrawEdit').addEventListener('click', function () {
+      if (!mountainCut || !mountainCutPreview) return;
+      mountainCutPreview = null; mountainCut.pendingDbl = false; mountainCut.lastClick = null;
+      drawCanvas(); mountainStatus('已返回画线：继续落点，或撤销上一点；完成后点“结束画线并预览”');
+    });
     if ($('mtnDrawBack')) $('mtnDrawBack').addEventListener('click',function(){var d=mountainCut||mountainPipe||mountainRoad;if(!d)return;d.points.pop();d.pendingDbl=false;d.lastClick=null;mountainCutPreview=null;if(!d.points.length)mountainCancelDrawing();else drawCanvas();});
     if ($('mtnDrawCancel')) $('mtnDrawCancel').addEventListener('click',mountainCancelDrawingTool);
     if(!$('mtnObjectCard')) return;
@@ -3105,7 +3126,7 @@
       $('mtnRoadMode').classList.toggle('on', mountainMode === 'road');
       ['mtnExcludeMode','mtnMergeMode','mtnBranchMode','mtnMainMode','mtnTrunkMode','mtnDeletePipeMode','mtnInletMode','mtnSourceMode','mtnElevationMode'].forEach(function (id) { var b = $(id); if (b) b.classList.remove('on'); });
       drawCanvas();
-      mountainStatus(mountainMode === 'split' ? '折线分区：先点一下要切分的分区作为目标（这一下不落点），再逐点点击；首末点可落在分区外形成交叉闭环；双击/Enter 提交，Backspace 撤点，Esc 取消' : '已退出折线分区');
+      mountainStatus(mountainMode === 'split' ? '折线分区：先点目标分区，再画切分线；点“结束画线并预览”，检查后点“确认分区并结束”。双击末点或 Enter 也可预览，Esc 退出' : '已退出折线分区');
     });
     /* [v1175] 原 mtnPolygonMode 点击处理器整块删除：功能取消，见 mountainFinishRoad 上方注释。 */
     if ($('mtnMergeMode')) $('mtnMergeMode').addEventListener('click', function () {
@@ -3488,6 +3509,10 @@
         e.stopPropagation();
         return;
       }
+      if (mountainCutPreview) {
+        mountainStatus('画线已结束，请点“确认分区并结束”保存，或“继续画线”修改');
+        e.preventDefault(); e.stopPropagation(); return;
+      }
       /* [v1172] 折线分区＝先点目标、再逐点画。v1171 把「点目标分区」同时当成第 1 个顶点：
          二次切“留下来的区”时先点它选目标，再从外侧起笔，折线会先回到区内再穿出，
          形成折返尖刺被 splitCommit 判 self-intersect（现场报 invalid-split-line）。
@@ -3511,7 +3536,7 @@
         state.mountain.selectedZoneId = pickId;
         mountainSplitTargetPicked = true;
         mountainSyncGroupInput(); drawCanvas();
-        mountainStatus('已选「' + (pickZone.name || pickId) + '」为切割目标；现在逐点画折线（首末点可在分区外），双击/Enter 提交');
+        mountainStatus('已选「' + (pickZone.name || pickId) + '」；现在逐点画线，两端到边界或外侧，再点“结束画线并预览”（或双击末点 / Enter）');
         e.preventDefault(); e.stopPropagation(); return;
       }
       if (!mountainCut) {
@@ -3528,16 +3553,14 @@
         }
         /* [v1172] 首点可在分区外：目标由上一步点选的分区锁定，不随落点跳到相邻分区。
            真正「能否切成两块」由提交时的 splitCommit 几何判定，不在落点阶段拦。 */
-        mountainCut = { zoneId: id, points: [{ x: at[0], y: at[1] }], cursor: null, pendingDbl: false };
-      } else {
-        /* 防重复落点：双击的第二下落在同一点，不追加；只在这一支标记「原地双击」，
-           dblclick handler 据此提交，避免浏览器把「快速点两个不同点」误判成双击提前提交。 */
-        var lastPt = mountainCut.points[mountainCut.points.length - 1];
-        var dup = Math.hypot(lastPt.x - at[0], lastPt.y - at[1]) <= 1e-6;
-        mountainCut.pendingDbl = dup;
-        if (!dup) { mountainCut.points.push({ x: at[0], y: at[1] }); mountainCutPreview = null; }
+        mountainCut = { zoneId: id, points: [], cursor: null, pendingDbl: false };
       }
+      var cutDone = mountainAddDrawingPoint(mountainCut, at, e);
       e.preventDefault(); e.stopPropagation(); drawCanvas();
+      if (cutDone && mountainCut.points.length >= 2) {
+        mountainCut.pendingDbl = false; /* 原生 dblclick 随后到达时不得绕过预览确认。 */
+        mountainFinishCut(false);
+      }
     });
     svg.addEventListener('pointermove', function (e) {
       if (!mountainCut && !mountainRoad && !mountainPipe && !mountainVertexDrag && !mountainMidInsert && !mountainPipeNodeDrag) return;
@@ -3569,6 +3592,7 @@
       }
       if (mountainCut) {
         /* [v1171] 逐点模式：移动只更新橡皮筋预览，不采点；落点由 pointerdown 负责。 */
+        if (mountainCutPreview) return; /* 预览阶段固定折线，不再把鼠标移动解释为继续画线。 */
         mountainCut.cursor = { x: local[0], y: local[1] };
         mountainStatus('折线分区：' + mountainCut.points.length + ' 点 · 继续点击让折线两端穿出分区边界'
           + ' · 双击/Enter 提交 · Backspace 撤销上一点 · Esc 取消');
@@ -3696,6 +3720,7 @@
         e.preventDefault(); mountainCancelDrawing(); return;
       }
       /* [v1171] Enter 提交：逐点折线的「确认键」。[v1185] 逐点管路同样用 Enter 提交。 */
+      if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; }
       if (e.key === 'Enter') {
         if (mountainCut) { e.preventDefault(); mountainFinishCut(!!mountainCutPreview); return; }
         if (mountainPipe) { e.preventDefault(); mountainFinishPipe(); return; }
@@ -4059,13 +4084,15 @@
      契约（map-measure sendPlotToTerrain 写入）：runye_terrain_incoming =
      buildPlotPayload 的结构 —— { name, poly:[{lat,lng}], subPlots:[{name,polyLatLng,sqm}], sqm, mu }。
      导入：经纬度环 → 局部米制投影（core.lonlatToLocalMeters）→ 加入地块清单；
-     读到即清除 key，避免下次打开重复导入。 */
+     预读后验证、持久化，提交成功才确认消费；失败保留交接以便重试。 */
 
   function consumeIncoming() {
+    var previousPlots = state.plots, previousUnit = state._unit;
+    var committed = false;
     try {
-      var d = window.RyTerrainBridgeStore
-        ? window.RyTerrainBridgeStore.consumeIncoming()
-        : null;
+      var bridge = window.RyTerrainBridgeStore;
+      if (!bridge || typeof bridge.readIncoming !== 'function' || typeof bridge.acknowledgeIncoming !== 'function') return;
+      var receipt = bridge.readIncoming(), d = receipt && receipt.value;
       if (!d || typeof d !== 'object') return;
       var rings = [];
       if (Array.isArray(d.subPlots) && d.subPlots.length) {
@@ -4076,7 +4103,7 @@
       } else if (Array.isArray(d.poly) && d.poly.length >= 3) {
         rings.push({ ring: d.poly, name: d.name || '', sqm: d.sqm });
       }
-      if (!rings.length) return;
+      if (!rings.length) { banner('danger', '在线地图回传没有可用的地块边界；已有地块保持不变。'); return; }
       /* 校验并投影全部有效环后再替换旧地图地块；无效载荷不能先清掉已有数据。 */
       var imported = [], bad = 0;
       rings.forEach(function (r, i) {
@@ -4086,7 +4113,7 @@
         var name = base + (rings.length > 1 ? '#' + (imported.length + 1) : '');
         var poly = c.points.map(function (pt) { return { x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100 }; });
         imported.push({
-          id: 'map_' + Date.now() + '_' + i,
+          id: 'map_' + (receipt.tabToken || Date.now()) + '_' + i,
           name: name,
           /* 每一环以自身首点建局部投影，多个环并不天然共用一个工程坐标原点。 */
           poly: poly, _cs: 'local-wgs84@' + c.origin.lat.toFixed(6) + ',' + c.origin.lng.toFixed(6),
@@ -4102,37 +4129,29 @@
       var retained = state.plots.filter(function (p) { return p.source !== '在线地图'; });
       var replaced = beforeCnt - retained.length;
       state.plots = retained.concat(imported);
-      setUnit('mu'); /* 回传导入成功：面积显示默认切为亩（内部恒为平方米） */
-      persistAndRender();
+      state._unit = 'mu';
+      var saved = D.saveState(state);
+      if (!saved || !saved.ok) throw new Error(saved && saved.error || '地块持久化失败');
+      committed = true;
+      var acknowledged = bridge.acknowledgeIncoming(receipt);
+      setUnit('mu', true); /* 已提交后只更新控件和画布，不重复写库。 */
       incomingBannerShown = true;
       banner('warn',
         '✓ 在线地图回传已导入 <b>' + imported.length + '</b> 个地块（WGS-84 经纬度已按局部米制投影，面积已按<b>亩</b>显示）。' +
         (replaced ? '本次为<b>替换导入</b>：已移除之前回传的 <b>' + replaced + '</b> 个在线地图地块（其他来源地块不受影响）。' : '') +
         '注意：<b>非 CGCS2000 平面坐标</b>——工程放样/水力计算前请以 CGCS2000 成果文件导入为准。' +
-        (bad ? '另有 ' + bad + ' 个无效环已跳过。' : ''));
-    } catch (e) { /* 单次交接已消费；导入错误不应重复导入旧载荷。 */ }
+        (bad ? '另有 ' + bad + ' 个无效环已跳过。' : '') +
+        (acknowledged ? '' : '地块已保存，但交接清理未完成；载荷保留，可重试。'));
+    } catch (e) {
+      if (committed) { banner('warn', '地块已保存，但界面刷新未完成；请重新打开页面。'); return; }
+      state.plots = previousPlots;
+      state._unit = previousUnit;
+      banner('danger', '在线地图回传未保存：' + esc(e && e.message || '存储异常') + '；原地块保持不变，交接已保留，请重试。');
+    }
   }
 
-  /* v292b：清理历史版本积累的重复导入副本（同名+同源+面积差<1% 只留最早一份） */
+  /* 同名、同面积不证明同一地块；历史边界不可自动删除。 */
   var incomingBannerShown = false;
-  function dedupePlots() {
-    var removed = 0;
-    for (var i = state.plots.length - 1; i >= 0; i--) {
-      var p = state.plots[i];
-      if (p.source !== '在线地图' || !Array.isArray(p.poly) || p.poly.length < 3) continue;
-      var sqm = D.polygonAreaM2(p.poly);
-      for (var j = 0; j < i; j++) {
-        var q = state.plots[j];
-        if (q.name !== p.name || q.source !== '在线地图' || !Array.isArray(q.poly) || q.poly.length < 3) continue;
-        var sqmQ = D.polygonAreaM2(q.poly);
-        if (sqmQ > 0 && sqm > 0 && Math.abs(sqmQ - sqm) / sqmQ < 0.01) {
-          state.plots.splice(i, 1); removed++; break;
-        }
-      }
-    }
-    if (removed) D.saveState(state);
-    return removed;
-  }
 
   /* ============================================================
      [v512 安全] L2 门控（feat=pro-others）
@@ -4231,7 +4250,6 @@
     initGrip();
     // Legacy standalone sprinkler workflow is retired from this page.
     setUnit(areaUnit); /* 同步单位按钮初始态（含持久化偏好恢复） */
-    var dedupRemoved = dedupePlots(); /* 清理历史重复导入副本（v292b） */
     persistAndRender();
     consumeIncoming(); /* 必须在 persistAndRender 之后：用自己的导入提示条收尾 */
     /* The project restore hook can run before this UI boots (for example while
@@ -4242,24 +4260,50 @@
       loadMountainPlan(window.__runyeCurrentMountainPlan || null, window.currentPlotId || null);
     }
     mountainParkBtnSync(); /* [v1214] 独立启动也要同步园区按钮显隐 */
-    if (dedupRemoved > 0 && !incomingBannerShown) {
-      banner('ok', '✓ 已自动清理 <b>' + dedupRemoved + '</b> 个重复导入的地块副本（同名同面积的在线地图地块只保留一个），总面积已修正。');
-    }
   }
   function loadMountainPlan(plan, plotId) {
+    /* Restore is another receiving boundary: schema validation alone cannot
+       reject crossed rings, overlapping zones or forged calibration evidence. */
+    var candidate;
+    try {
+      if (plan) {
+        if (plan.schema !== 'runye-mountain-plan' || plan.version !== '0.1' ||
+            String(plan.plotId) !== String(plotId || '') || !MountainPlan || !MountainPlan.validate(plan).ok)
+          throw new Error('方案身份或结构不匹配');
+        candidate = mountainDraftFromPlan(plan);
+      } else candidate = D.loadMountainDraft(plotId || mountainActiveParkIdSafe());
+      candidate = mountainClone(candidate);
+      if (candidate.site) {
+        if (!MountainA || !MountainG) throw new Error('几何校验模块未就绪');
+        var siteCheck = MountainA.validateSite(candidate.site);
+        if (!siteCheck.ok) throw new Error('园区几何无效：' + siteCheck.errors.map(function (e) { return e.code; }).join('、'));
+        candidate.site = Object.assign({}, candidate.site, siteCheck.site);
+        var accepted = [];
+        (candidate.zones || []).forEach(function (zone) {
+          var check = MountainG.validateZone(zone, { site: candidate.site, others: accepted, lockedOriginal: zone.locked ? zone.polygon : null });
+          if (!check.ok) throw new Error('分区几何无效：' + check.errors.map(function (e) { return e.code; }).join('、'));
+          accepted.push(check.zone);
+        });
+        candidate.zones = accepted;
+      } else if ((candidate.zones || []).length) throw new Error('分区缺少园区边界');
+      var calibration = candidate.basemap && candidate.basemap.calibration;
+      var assembly = window.RyMountainPlanAssembly;
+      if (calibration && calibration.status === 'calibrated' &&
+          (!assembly || !assembly.isCalibrationReady(candidate))) throw new Error('底图校准证据未通过复核');
+      if (plan && plan.status !== 'draft' && (plan.status !== 'geometry-valid' ||
+          !candidate.frame || candidate.frame.engineeringEligible !== true || !assembly || !assembly.isCalibrationReady(candidate)))
+        throw new Error('方案状态与工程证据不一致');
+    } catch (error) {
+      mountainStatus('恢复拒绝：' + (error && error.message || '方案无效') + '；当前草稿保持不变');
+      return null;
+    }
     // Revisions are local to each plot. Equal revision numbers across plots
     // must never make the previous plot's hydraulic/pump result look current.
     mountainHydraulicsResult = null;
     mountainZoneParamsSig = '';
     activeMountainPlotId = plotId || null;
-    if (plan && plan.schema === 'runye-mountain-plan' && plan.version === '0.1' &&
-        String(plan.plotId) === String(activeMountainPlotId || '') && MountainPlan && MountainPlan.validate(plan).ok) {
-      state.mountain = mountainDraftFromPlan(plan);
-      state.mountain.boundPlotId = plan.plotId;
-    } else {
-      state.mountain = D.loadMountainDraft(activeMountainPlotId || mountainActiveParkIdSafe());
-      if (activeMountainPlotId && !state.mountain.boundPlotId) state.mountain.boundPlotId = activeMountainPlotId;
-    }
+    state.mountain = candidate;
+    if (activeMountainPlotId && !state.mountain.boundPlotId) state.mountain.boundPlotId = activeMountainPlotId;
     mountainUndo = []; mountainRedo = []; mountainCut = null; mountainRoad = null; mountainPipe = null; mountainMergeFirstId = null; mountainVertexDrag = null; mountainMidInsert = null; mountainPipeNodeDrag = null; mountainDrawingPointerId = null; mountainMode = 'select'; mountainSplitTargetPicked = false;
     if (mountainImageUrl) { URL.revokeObjectURL(mountainImageUrl); mountainImageUrl = null; mountainImageSize = null; }
     mountainRestoreImage();
@@ -4283,8 +4327,10 @@
   }
   /* [v1215] DEM/RTK 采样：4 近邻 IDW。离点云过远（>50m，节点在数据范围外）不采。 */
   function mountainSampleZ(pts, x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, error: 'invalid-point' };
     var best = [];
     for (var i = 0; i < pts.length; i++) {
+      if (!pts[i] || !Number.isFinite(pts[i].x) || !Number.isFinite(pts[i].y) || !Number.isFinite(pts[i].z)) continue;
       var dx = pts[i].x - x, dy = pts[i].y - y, d2 = dx * dx + dy * dy;
       if (d2 < 1e-9) return { ok: true, z: pts[i].z };
       if (best.length < 4) { best.push({ d2: d2, z: pts[i].z }); best.sort(function (a, b) { return a.d2 - b.d2; }); }
@@ -4293,7 +4339,8 @@
     if (!best.length || Math.sqrt(best[0].d2) > 50) return { ok: false, error: 'out-of-range' };
     var w = 0, z = 0;
     best.forEach(function (b) { var wi = 1 / b.d2; w += wi; z += wi * b.z; });
-    return { ok: true, z: z / w };
+    var sampled = z / w;
+    return Number.isFinite(sampled) ? { ok: true, z: sampled } : { ok: false, error: 'invalid-elevation' };
   }
   /* [v1215] 一键 DEM 填高程：只填「缺高程/待复核」的节点；已有实测值不覆盖（dem-sample 来源） */
   function mountainDemSampleFill() {
@@ -4308,7 +4355,17 @@
       targets.push(n);
     });
     if (!targets.length) { mountainStatus(skipped ? '所有节点都已有实测高程，未改动' : '管网还没有节点，先画管路再填高程'); return; }
-    var samples = targets.map(function (n) { var s = mountainSampleZ(pts, n.point.x, n.point.y); return s.ok ? { id: n.id, z: Math.round(s.z * 100) / 100 } : null; })
+    var samples = targets.map(function (n) {
+      var p = n.point;
+      if (!Array.isArray(p) || p.length !== 2) return null;
+      if (state.mountain.frame) {
+        if (!MountainA) return null;
+        try { p = MountainA.toWorld(p, state.mountain.frame); }
+        catch (e) { return null; }
+      }
+      var s = mountainSampleZ(pts, p[0], p[1]);
+      return s.ok && Number.isFinite(s.z) ? { id: n.id, z: Math.round(s.z * 100) / 100 } : null;
+    })
       .filter(Boolean);
     if (!samples.length) { mountainStatus('节点都落在高程数据覆盖范围之外（>50m），未改动'); return; }
     var applied = mountainSaveMutation('DEM 填高程', function (m) {
@@ -4344,7 +4401,11 @@
     var parkId = mountainGenParkId();
     var saved = mountainSaveNewPark(parkId, D.createMountainDraft(), clean);
     if (!saved.ok) { mountainStatus('新建园区失败：' + (saved.error || '存储异常')); return null; }
-    D.setActiveParkId(parkId);
+    var activated = D.setActiveParkId(parkId);
+    if (!activated || !activated.ok) {
+      mountainStatus('园区「' + clean + '」已创建，但切换失败：' + (activated && activated.error || '存储异常') + '；当前园区未变，可在园区列表重试');
+      return null;
+    }
     loadMountainPlan(null, null);
     mountainStatus('已新建园区「' + clean + '」');
     return parkId;
@@ -4357,7 +4418,11 @@
     var parkId = mountainGenParkId();
     var saved = mountainSaveNewPark(parkId, src, clean);
     if (!saved.ok) { mountainStatus('复制园区失败：' + (saved.error || '存储异常')); return null; }
-    D.setActiveParkId(parkId);
+    var activated = D.setActiveParkId(parkId);
+    if (!activated || !activated.ok) {
+      mountainStatus('副本「' + clean + '」已保存，但切换失败：' + (activated && activated.error || '存储异常') + '；当前园区未变，可在园区列表重试');
+      return null;
+    }
     loadMountainPlan(null, null);
     mountainStatus('已复制为「' + clean + '」并切换');
     return parkId;

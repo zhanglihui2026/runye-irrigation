@@ -87,7 +87,8 @@ export function createDataService(guard) {
       w.__ryUndoQuiet = true;
       var s = null;
       try {
-        w.runyeSaveProject(true, TMP_KEY);
+        w.localStorage.removeItem(TMP_KEY);
+        if (w.runyeSaveProject(true, TMP_KEY) !== true) return null;
         s = w.localStorage.getItem(TMP_KEY);
       } finally {
         w.__ryUndoQuiet = prev;
@@ -108,9 +109,9 @@ export function createDataService(guard) {
       var w = window;
       if (typeof w.runyeLoadProject !== 'function') return false;
       w.localStorage.setItem(TMP_KEY, JSON.stringify(snap));
-      var ok = true;
+      var ok = false;
       try {
-        w.runyeLoadProject({ key: TMP_KEY, silent: true });
+        ok = w.runyeLoadProject({ key: TMP_KEY, silent: true }) === true;
       } catch (e) {
         ok = false;
         if (guard) guard.reportError('core', e, 'applyProject');
@@ -418,6 +419,7 @@ export function createDataService(guard) {
     var a = (arc && typeof arc === 'object') ? arc : {};
     var id = a.id || ('a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     var out = Object.assign({}, a);
+    delete out._storage; /* 列表来源标记不是工程内容。 */
     out.schemaVersion = ARCHIVE_SCHEMA_VERSION;
     out.id = id;
     out.createdAt = a.createdAt || nowIso();
@@ -450,8 +452,18 @@ export function createDataService(guard) {
       return Promise.resolve()
         .then(function () { return C.kvList(KV_PREFIX); })
         .then(function (rows) {
-          var list = (rows || []).map(function (r) { return r && r.value; }).filter(Boolean);
-          return sortArchives(list);
+          var byId = Object.create(null);
+          localList().forEach(function (a) {
+            byId[a.id] = Object.assign({}, a, { _storage: { local: true, cloud: false, conflict: false } });
+          });
+          (rows || []).forEach(function (r) {
+            var a = r && r.value;
+            if (!a || !a.id) return;
+            var local = byId[a.id];
+            byId[a.id] = Object.assign({}, a, { _storage: { local: !!local, cloud: true,
+              conflict: !!local && JSON.stringify(localAll()[a.id]) !== JSON.stringify(a) } });
+          });
+          return sortArchives(Object.keys(byId).map(function (id) { return byId[id]; }));
         })
         .catch(function () { return sortArchives(localList()); });
     }
@@ -460,7 +472,7 @@ export function createDataService(guard) {
 
   function localList() {
     var o = localAll();
-    return Object.keys(o).map(function (k) { return o[k]; }).filter(Boolean);
+    return Object.keys(o).map(function (k) { return o[k] && Object.assign({}, o[k], { _storage: { local: true, cloud: false, conflict: false } }); }).filter(Boolean);
   }
 
   function sortArchives(list) {
@@ -469,8 +481,9 @@ export function createDataService(guard) {
     });
   }
 
-  function loadArchive(id) {
+  function loadArchive(id, options) {
     if (!id) return Promise.resolve(null);
+    if (options && options.source === 'local') return Promise.resolve(localAll()[id] || null);
     var C = cloud();
     if (C) {
       return Promise.resolve()
@@ -481,19 +494,25 @@ export function createDataService(guard) {
     return Promise.resolve(localAll()[id] || null);
   }
 
-  function deleteArchive(id) {
+  function deleteArchive(id, options) {
     if (!id) return Promise.resolve(false);
     var o = localAll();
     var had = !!o[id];
-    if (had) { delete o[id]; localWriteAll(o); }
+    var localOk = false;
+    if (had) { delete o[id]; localOk = localWriteAll(o); }
     var C = cloud();
+    function result(cloudOk) {
+      var detail = { ok: (!had || localOk) && (!C || cloudOk) && (localOk || cloudOk),
+        local: localOk, cloud: cloudOk, partial: (localOk || cloudOk) && ((had && !localOk) || (!!C && !cloudOk)) };
+      return options && options.detailed ? detail : detail.ok;
+    }
     if (C) {
       return Promise.resolve()
         .then(function () { return C.kvRemove(KV_PREFIX + id); })
-        .then(function (ok) { return had || !!ok; })
-        .catch(function () { return had; });
+        .then(function (ok) { return result(!!ok); })
+        .catch(function () { return result(false); });
     }
-    return Promise.resolve(had);
+    return Promise.resolve(result(false));
   }
 
   /* ---------- 相似案例检索（阶段三） ----------

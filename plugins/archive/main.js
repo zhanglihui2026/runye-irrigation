@@ -139,9 +139,8 @@ function doSave(project) {
   };
 
   ctx.data.saveArchive(arc).then(function (r) {
-    if (!r) { toast('保存失败'); return; }
-    if (r.cloud) toast('已保存到云端 · ' + arc.project.name);
-    else toast('已保存到本机（未登录，云端不可用）· ' + arc.project.name);
+    if (!r || (!r.local && !r.cloud)) { toast('保存失败：本机与云端均未保存，请保留当前设计并重试'); return; }
+    toast((r.local && r.cloud ? '已保存到本机与云端' : r.cloud ? '已保存到云端（本机未保存）' : '已保存到本机（云端未保存）') + ' · ' + arc.project.name);
     if (ctx.events.emit && ctx.events.EVENTS) { /* 事件类型由主程序常量提供 */ }
     emitSaved(r.archive);
     renderList();
@@ -160,7 +159,7 @@ function renderList() {
   var f = panel._f;
   ctx.data.readArchives().then(function (list) {
     var kw = String(f.search.value || '').trim();
-    f.mode.textContent = (ctx.data.storageMode && ctx.data.storageMode() === 'cloud') ? '☁ 云端' : '💻 本机';
+    f.mode.textContent = (ctx.data.storageMode && ctx.data.storageMode() === 'cloud') ? '本机 + 云端' : '本机';
     f.list.innerHTML = '';
     var hits = (list || []).filter(function (a) {
       if (!kw) return true;
@@ -181,6 +180,8 @@ function archiveRow(a) {
   var main = el('div', 'archive-item-main');
   main.appendChild(el('div', 'archive-item-title', p.name || '(未命名)'));
   var sub = [p.crop, p.sourceType, p.region].filter(Boolean).join(' · ');
+  var storage = a._storage;
+  if (storage) sub = [sub, storage.local && storage.cloud ? '本机与云端' : storage.cloud ? '云端' : '本机', storage.conflict ? '副本内容不同，默认打开云端' : ''].filter(Boolean).join(' · ');
   var mu = p.areaM2 ? (p.areaM2 / 666.67).toFixed(1) + ' 亩' : '';
   main.appendChild(el('div', 'archive-item-sub', [sub, mu, String(a.createdAt || '').slice(0, 16).replace('T', ' ')].filter(Boolean).join(' ｜ ')));
   r.appendChild(main);
@@ -206,6 +207,14 @@ function archiveRow(a) {
   delB.type = 'button';
   delB.addEventListener('click', function () { doDelete(a); });
   ops.appendChild(openB); ops.appendChild(fbB); ops.appendChild(delB);
+  if (storage && storage.conflict && ctx.data.loadArchive) {
+    var localB = el('button', 'archive-mini', '打开本机副本');
+    localB.type = 'button';
+    localB.addEventListener('click', function () {
+      ctx.data.loadArchive(a.id, { source: 'local' }).then(function (local) { if (local) doOpen(local); else toast('本机副本不可用'); });
+    });
+    ops.appendChild(localB);
+  }
   r.appendChild(ops);
   return r;
 }
@@ -264,7 +273,7 @@ function saveFeedback(a, v) {
     deviationPct: dev
   };
   ctx.data.saveArchive(arc).then(function (r) {
-    if (!r) { toast('保存失败'); return; }
+    if (!r || (!r.local && !r.cloud)) { toast('保存失败：本机与云端均未保存'); return; }
     toast(dev == null ? '实测已保存（无 BOM 基准，偏差率未计算）' : '实测已保存 · 偏差 ' + (dev >= 0 ? '+' : '') + dev + '%');
     renderList();
   });
@@ -277,14 +286,14 @@ function doOpen(a) {
   if (!window.confirm('打开档案「' + ((a.project && a.project.name) || a.id) + '」？\n当前未保存的设计将被覆盖。')) return;
   var ok = ctx.data.applyProject(snap);
   toast(ok ? '已还原：' + ((a.project && a.project.name) || a.id) : '还原失败（见控制台）');
-  try { if (ctx.events && ctx.events.emit) ctx.events.emit('archive-loaded', { id: a.id }); } catch (e) { }
+  try { if (ok && ctx.events && ctx.events.emit) ctx.events.emit('archive-loaded', { id: a.id }); } catch (e) { }
 }
 
 function doDelete(a) {
   if (!ctx || !ctx.data.deleteArchive) { toast('权限未开通'); return; }
   if (!window.confirm('删除档案「' + ((a.project && a.project.name) || a.id) + '」？此操作不可撤销。')) return;
-  ctx.data.deleteArchive(a.id).then(function (ok) {
-    toast(ok ? '已删除' : '删除失败');
+  ctx.data.deleteArchive(a.id, { detailed: true }).then(function (r) {
+    toast(r && r.ok ? '已删除' : r && r.partial ? '仅部分副本已删除，仍有副本未删除，请重试' : '删除失败，档案仍保留');
     renderList();
   });
 }

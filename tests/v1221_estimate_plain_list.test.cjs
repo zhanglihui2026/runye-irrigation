@@ -31,7 +31,7 @@ assert.ok(css.includes('#mtnEstimateSummary ul.t-est-list'), 'CSS 缺 t-est-list
 assert.ok(/#mtnEstimateSummary ul\.t-est-list button\{[^}]*text-decoration:underline/.test(css), 'CSS 缺定位按钮下划线样式');
 
 /* ⑤ sw.js 版本契约 */
-assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须随每次发布抬号（当前 v1225-grip-unify）');
+require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 assert.ok(/VERSION 沿革：v1221-estimate-plain-list/.test(sw), 'VERSION 沿革必须含 v1221 条目');
 
 console.log('v1221_estimate_plain_list: 5 组断言全部通过');

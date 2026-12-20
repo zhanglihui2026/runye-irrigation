@@ -1,4 +1,4 @@
-/* Current shared-canvas group editing and canonical model contract. */
+/* Retired group UI stays absent; legacy group model/restore contracts remain. */
 'use strict';
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,8 +13,9 @@ module.exports = function sharedCanvasGroupContracts(INDEX_SRC, helpers) {
 
   ['ppGroupEditWrap', 'ppGeWhole', 'ppGePerPlot', 'ppGePlotSel', 'ppPlotWorkflow']
     .forEach(function (id) {
-      assert.ok(INDEX_SRC.indexOf('id="' + id + '"') > 0, '共享绘图区应保留 #' + id);
+      assert.equal(INDEX_SRC.indexOf('id="' + id + '"'), -1, '已取消的多地块面板不得恢复 #' + id);
     });
+  assert.ok(INDEX_SRC.includes('id="grPipeSection"'), '旧组工程兼容工作区仍保留');
 
   assert.match(INDEX_SRC, /function ppInitGroupEdit\(/, '应初始化当前组编辑状态');
   assert.match(INDEX_SRC, /function ppGroupActiveSubs\(/, '整组/逐块模式应统一选择成员几何');

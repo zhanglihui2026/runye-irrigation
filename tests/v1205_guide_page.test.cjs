@@ -44,7 +44,7 @@ test('nav registers guide entry, free and new-window', () => {
 test('sw CORE includes guide page and version bumped', () => {
   const sw = read('sw.js');
   assert.ok(sw.includes('"操作指南.html"'), 'CORE 收编指南页（离线可用）');
-  assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 抬号');
+  require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 });
 
 test('version-hash contract covers the new page', () => {

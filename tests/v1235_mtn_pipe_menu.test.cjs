@@ -51,7 +51,7 @@ assert.ok(/mtnExcludeMode:'mask'/.test(icons), 'ry-icons 必须给扣除区域�
 assert.ok(/mtnPipeMenuBtn:'line'/.test(icons), 'ry-icons 必须给画管触发钮配 line 图标');
 
 /* ⑥ 版本契约 */
-assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1235 条目');
 
 console.log('v1235_mtn_pipe_menu: 6 组断言全部通过');

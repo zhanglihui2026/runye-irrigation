@@ -8,13 +8,14 @@ const DesignCore=require(path.join(__dirname,'..','hydraulic-calc','design-core.
 function terrainIncomingHarness(payload, plots) {
  const source=fs.readFileSync(path.join(__dirname,'..','terrain','terrain-ui.js'),'utf8');
  const start=source.indexOf('  function consumeIncoming() {');
- const end=source.indexOf('\n  /* v292b：清理历史版本积累的重复导入副本',start);
+ const end=source.indexOf('\n  var incomingBannerShown',start);
  assert(start>=0 && end>start,'terrain incoming consumer should remain available');
  const state={plots:JSON.parse(JSON.stringify(plots))};
  const calls={persist:0,banners:[]};
  const context={
-  state, window:{RyTerrainBridgeStore:{consumeIncoming:()=>payload}},
+  state, window:{RyTerrainBridgeStore:{readIncoming:()=>({value:payload,tabToken:'test-transfer'}),acknowledgeIncoming:()=>true}},
   D:{
+   saveState(){calls.persist++;return {ok:true};},
    lonlatToLocalMeters(ring){
     if(!Array.isArray(ring)||ring.length<3||ring.some(p=>!Array.isArray(p)||!p.every(Number.isFinite)))return {ok:false};
     return {ok:true,points:ring.map(([lat,lng])=>({x:lng,y:lat})),origin:{lat:ring[0][0],lng:ring[0][1]}};
@@ -22,7 +23,7 @@ function terrainIncomingHarness(payload, plots) {
    polygonAreaM2(poly){return Math.abs(poly.reduce((sum,p,i)=>{const q=poly[(i+1)%poly.length];return sum+p.x*q.y-q.x*p.y;},0)/2);}
   },
   setUnit(){},persistAndRender(){calls.persist++;},banner(level,message){calls.banners.push({level,message});},
-  incomingBannerShown:false,isFinite,Date,Math,JSON,Array,Number,String
+  esc:String,incomingBannerShown:false,isFinite,Date,Math,JSON,Array,Number,String
  };
  vm.createContext(context);
  vm.runInContext(source.slice(start,end)+'\nglobalThis.__consumeIncoming=consumeIncoming;',context,{filename:'terrain/terrain-ui.js'});

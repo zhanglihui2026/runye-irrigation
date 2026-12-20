@@ -57,17 +57,19 @@
 
   function calibrationEvidenceReady(cal, frameRms, frame) {
     if (!cal || cal.status !== 'calibrated' || typeof frameRms !== 'number' || !isFinite(frameRms) || frameRms < 0 || frameRms > 0.5) return false;
-    if (cal.evidenceSchema !== 'runye-basemap-calibration/v2') return true;
     var verifier = basemapModule || root && root.RyMountainBasemap;
-    if (!verifier || typeof verifier.verifyFrame !== 'function' || typeof verifier.verifyImagePlacement !== 'function') return false;
+    if (!verifier || typeof verifier.verifyFrame !== 'function') return false;
+    var pairs = Array.isArray(cal.controlPointPairs) ? cal.controlPointPairs : cal.controlPoints;
+    if (!frame || !Array.isArray(frame.localToSource) || !Array.isArray(pairs) || pairs.length < 3) return false;
+    var frameProof = verifier.verifyFrame(frame.localToSource, pairs, { minPoints: 3 });
+    if (!frameProof || !frameProof.ok || typeof frameProof.rmsMeters !== 'number' || !isFinite(frameProof.rmsMeters)
+      || frameProof.rmsMeters > 0.5 || Math.abs(frameProof.rmsMeters - frameRms) > CALIBRATION_RMS_TOLERANCE_M) return false;
+    if (cal.evidenceSchema !== 'runye-basemap-calibration/v2') return true;
+    if (typeof verifier.verifyImagePlacement !== 'function') return false;
     if (typeof cal.rmsMeters !== 'number' || !isFinite(cal.rmsMeters) || cal.rmsMeters < 0 || cal.rmsMeters > 0.5
       || !Array.isArray(cal.imageToLocal) || cal.imageToLocal.length !== 6
       || !Array.isArray(cal.controlPointPairs) || cal.controlPointPairs.length < 3
       || !Array.isArray(cal.imageControlPointPairs) || cal.imageControlPointPairs.length < 3) return false;
-    if (!frame || !Array.isArray(frame.localToSource)) return false;
-    var frameProof = verifier.verifyFrame(frame.localToSource, cal.controlPointPairs, { minPoints: 3 });
-    if (!frameProof || !frameProof.ok || typeof frameProof.rmsMeters !== 'number' || !isFinite(frameProof.rmsMeters)
-      || frameProof.rmsMeters > 0.5 || Math.abs(frameProof.rmsMeters - frameRms) > CALIBRATION_RMS_TOLERANCE_M) return false;
     var imageProof = verifier.verifyImagePlacement(cal.imageToLocal, cal.imageControlPointPairs, { minPoints: 3, maxRmsMeters: 0.5 });
     return !!imageProof && imageProof.ok && typeof imageProof.rmsMeters === 'number' && isFinite(imageProof.rmsMeters)
       && imageProof.rmsMeters <= 0.5 && Math.abs(imageProof.rmsMeters - cal.rmsMeters) <= CALIBRATION_RMS_TOLERANCE_M;

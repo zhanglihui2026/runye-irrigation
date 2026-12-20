@@ -43,8 +43,9 @@ function drawablePlan(plan) {
   next.schema = 'runye-mountain-plan'; next.version = '0.1';
   next.projectId = 'c-project'; next.plotId = 'c-plot'; next.status = 'geometry-valid';
   next.frame = { id: 'f', units: 'm', sourceCrs: 'EPSG:4525', localToSource: [1, 0, 0, 1, 37000000, 2100000], engineeringEligible: true };
-  next.basemap = { kind: 'none', sourceId: null, crs: null, calibration: { status: 'calibrated', rmsMeters: 0, maxMeters: 0 } };
-  next.site = { boundary: { outer: [[-40, -10], [310, -10], [310, 140], [-40, 140]], holes: [] }, features: [] };
+  next.basemap = { kind: 'none', sourceId: null, crs: null, calibration: { status: 'calibrated', rmsMeters: 0, maxMeters: 0,
+    controlPointPairs: [[0,0],[100,0],[0,100],[100,100]].map(local=>({local,world:[local[0]+37000000,local[1]+2100000],weight:1})) } };
+  next.site = { boundary: { outer: [[-40, -10], [310, -10], [310, 210], [-40, 210]], holes: [] }, features: [] };
   next.drawing = { annotations: [], visibleLayers: [] };
   next.zones.forEach((zone) => { zone.status = 'geometry-valid'; });
   return next;

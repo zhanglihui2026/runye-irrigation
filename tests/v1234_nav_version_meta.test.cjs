@@ -38,7 +38,7 @@ assert.ok(vh.includes('syncMeta(false)'), '--check 必须校验 meta 与 VERSION
 assert.ok(vh.includes('module.exports = { scan, refresh, syncMeta }'), 'syncMeta 必须导出（测试/工具可复用）');
 
 /* ④ 版本契约 */
-assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1234 条目');
 
 console.log('v1234_nav_version_meta: 4 组断言全部通过');

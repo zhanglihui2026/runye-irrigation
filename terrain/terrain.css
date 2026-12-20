@@ -721,6 +721,9 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-draw-actions span{flex:1;min-width:160px;font-size:12px;color:#284b3d}
 .t-draw-actions button,.t-issue-link{font:inherit;cursor:pointer;border:1px solid #b8c9bf;background:#fff;color:#284b3d;padding:5px 8px}
 .t-draw-actions button:disabled{opacity:.45;cursor:default}
+.t-draw-actions #mtnDrawFinish{background:#245d47;color:#fff;border-color:#245d47;font-weight:600;min-height:32px}
+.t-draw-actions #mtnDrawFinish:not(:disabled):hover{background:#194532}
+.t-draw-actions #mtnDrawEdit[hidden]{display:none}
 .t-issue-link{display:block;width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere}
 .t-issue-link:hover,.t-draw-actions button:hover{background:#e6f2ec}
 .t-mountain-net-node.t-mountain-free-end{fill:#fff7df;stroke:#b97912;pointer-events:all;cursor:pointer}

@@ -213,7 +213,7 @@ function saveIntoArchive() {
     project: { name: '（BOM 自动建档）' + new Date().toLocaleString('zh-CN'), crop: '', sourceType: '', region: '', areaM2: (current.meta && current.meta.areaM2) || 0 }
   });
   p.then(function (r) {
-    if (!r) { toast('保存失败'); return; }
+    if (!r || (!r.local && !r.cloud)) { toast('保存失败：本机与云端均未保存'); return; }
     toast(r.cloud ? 'BOM 已存入云端档案' : 'BOM 已存入本机档案');
     refreshArchives();
   });

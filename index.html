@@ -5,7 +5,7 @@
 <script src="mod/inline-01.js?v=a618eaaa"></script>
 <script src="mod/inline-02.js?v=62172c4d"></script>
 <script src="core/irrigation-data-store.js?v=6fbd0966"></script>
-<script src="core/terrain-bridge-store.js?v=2102673d"></script>
+<script src="core/terrain-bridge-store.js?v=0cd438cd"></script>
 <script src="core/sprinkler-bridge-store.js?v=07eaaf9e"></script>
 <script src="core/measured-area-bridge-store.js?v=28a8b33c"></script>
 <script src="core/cloud-design-binding-store.js?v=93b5fdc3"></script>
@@ -29,7 +29,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1241-terrain-nav-file"/>
+<meta name="ry-app-version" content="v1243-split-finish"/>
 <link rel="stylesheet" href="mod/style-01.css?v=40cdee80">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -2301,9 +2301,9 @@
 <!-- ===== 地图面积测量回传：消费在线地图 / 地形模块写入的交接数据（v821 起地图页唯一即本页 #onlineMapSection） ===== -->
 <!-- 山地方案接收依赖：基础地理校验、分区几何、方案契约与地块绑定，须先于 inline-16。 -->
 <script src="terrain/mountain-basemap.js?v=8acbd297"></script>
-<script src="terrain/mountain-zone-geometry.js?v=de8079e1"></script>
+<script src="terrain/mountain-zone-geometry.js?v=acb76544"></script>
 <script src="core/mountain-plan-contract.js?v=82412416"></script>
-<script src="core/mountain-plan-assembly.js?v=78f61a88"></script>
+<script src="core/mountain-plan-assembly.js?v=8cc61686"></script>
 <script src="mod/inline-16.js?v=08b2eb54"></script>
 <script src="mod/ry-diag.js?v=fd6be4d3"></script>
 
@@ -2324,7 +2324,7 @@
 <!-- 共享图面数据层（2026-09-15 阶段1）：三级工作区手工管线编辑状态。必须先于下面两个模块加载 -->
 <script src="tl-workspace/tl-edit-pipes.js"></script>
 <!-- 自动管线图面编辑层（2026-09-15 阶段2）：二级传递的自动管线点选、改长与插配件 -->
-<script src="tl-workspace/tl-auto-edits.js?v=bb6cac1a"></script>
+<script src="tl-workspace/tl-auto-edits.js?v=a6d65129"></script>
 
 <!-- ===== 三级设计工作区模块 + 页面接线（2026-09-13） ===== -->
 <script src="tl-workspace/tl-nodes.js?v=97f0ccf9"></script>
@@ -2348,7 +2348,7 @@
 <!-- defer: <script src="filter-system/filter-system.js"></script> -->
 <script src="mod/inline-24.js?v=9b5ef5c8"></script>
 <script src="mod/inline-25.js?v=362b0ee3"></script>
-<script src="mod/inline-27.js?v=175f90fa"></script>
+<script src="mod/inline-27.js?v=aba877f9"></script>
 <!-- ═══ CAD 单一操作区：全局左工具栏（2026-09-14；右上角视口切换条已取消） ═══════════
      需求：按 CAD 方式所有工作在一个操作区进行 —— 地块信息是基础底图，不同图纸作为
      图层叠加切换；原三块左属性栏折叠进本工具栏（details 分组，默认全部折叠，
@@ -2486,7 +2486,7 @@
 <!-- [v284 2026-10-06] 地块分区 / 管路规划 / 多地块规划 三页的 Ctrl+Z 回退。
      必须排在所有主站脚本之后（它复用 window.runyeSaveProject / runyeLoadProject 做快照）。
      ★ 删除本行即完全卸载该功能（其余文件零改动）。 -->
-<script src="runye-undo.js?v=56f6d6ad"></script>
+<script src="runye-undo.js?v=89dd9078"></script>
 <!-- [NEW MODULE: core 2026-10-11] 插件化主程序入口（ES Module）。
      删除本行即整体卸载插件体系，原有功能零影响；插件清单见 plugins.json。 -->
 <script type="module" src="core/bootstrap.js?v=992d944c"></script>

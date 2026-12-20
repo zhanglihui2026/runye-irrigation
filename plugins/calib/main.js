@@ -184,6 +184,7 @@ function save(sel, chk) {
       d: parseFloat(f.d.value), hf: parseFloat(f.hf.value), note: '单次实测反推，仅供留痕，未改动任何计算'
     };
     return ctx.data.saveArchive(arc).then(function (r) {
+      if (!r || (!r.local && !r.cloud)) { toast('写入失败：本机与云端均未保存'); return r; }
       toast(r && r.cloud ? '已写入云端档案' : '已写入本机档案');
       return r;
     });

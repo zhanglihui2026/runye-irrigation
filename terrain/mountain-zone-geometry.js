@@ -403,6 +403,12 @@
 
   /* 两个多边形的内部重叠（洞不是实体，洞区域被对方占住才算重叠） */
   function polygonOverlap(a, b) {
+    /* Coincident boundaries have no strictly-inside vertices or proper edge
+       crossings. Test verified interior points too; shared edges remain legal. */
+    var interior = labelPoint(a);
+    if (interior && locate(interior, a) === 'inside' && locate(interior, b) === 'inside') return { at: interior };
+    interior = labelPoint(b);
+    if (interior && locate(interior, b) === 'inside' && locate(interior, a) === 'inside') return { at: interior };
     var probe = ringsOverlapArea(a.outer, b.outer);
     if (probe) {
       /* [v1166] 包含型命中（无 proper 交叉）必须按洞语义重判：

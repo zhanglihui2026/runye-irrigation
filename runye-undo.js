@@ -250,14 +250,39 @@
     var o = null;
     try { o = JSON.parse(str); } catch (e) { }
     if (!o || o.__composite !== 1) return restore(str);
-    if (!restore(o.p)) return false;
-    for (var i = 0; i < SOURCES.length; i++) {
-      try {
-        var r = SOURCES[i];
-        if (o.src && o.src[r.id] != null && typeof r.restore === 'function') r.restore(o.src[r.id]);
-      } catch (e2) { }
+    var before = capture(), sources = [], touched = false;
+    if (!before || !o.src || typeof o.src !== 'object') return false;
+    function sourceString(r) {
+      var value = r.snapshot();
+      if (value == null) throw new Error('状态源快照不可用：' + r.id);
+      return typeof value === 'string' ? value : JSON.stringify(value);
     }
-    return true;
+    try {
+      Object.keys(o.src).forEach(function (id) {
+        var r = SOURCES.find(function (s) { return s.id === id; });
+        if (!r || typeof r.restore !== 'function') throw new Error('状态源未就绪：' + id);
+        sources.push({ source: r, before: sourceString(r), target: o.src[id] });
+      });
+      touched = true;
+      if (!restore(o.p)) throw new Error('工程快照恢复未确认');
+      sources.forEach(function (item) {
+        if (item.source.restore(item.target) === false || sourceString(item.source) !== item.target)
+          throw new Error('状态源恢复未确认：' + item.source.id);
+      });
+      return true;
+    } catch (err) {
+      var rolledBack = true;
+      if (touched) {
+        try { rolledBack = restore(before); } catch (e2) { rolledBack = false; }
+        sources.forEach(function (item) {
+          try {
+            if (item.source.restore(item.before) === false || sourceString(item.source) !== item.before) rolledBack = false;
+          } catch (e3) { rolledBack = false; }
+        });
+      }
+      global.__ryUndoLastError = String(err && err.message || err) + (rolledBack ? '；原状态已保留' : '；回滚未完整确认，请保留现场，勿继续编辑');
+      return false;
+    }
   }
 
   /* 「操作前」入栈：栈里还没有历史时，它是**基线**，不是新的一步。

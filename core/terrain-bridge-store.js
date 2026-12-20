@@ -54,10 +54,37 @@
     return { ok: true, value: value };
   }
 
+  function readIncoming() {
+    var tabToken, raw, key;
+    try {
+      tabToken = root.sessionStorage ? root.sessionStorage.getItem(TAB_TOKEN_KEY) : null;
+      key = transferKey(tabToken);
+      raw = key ? root.localStorage.getItem(key) : null;
+      if (raw === null) { key = KEY; raw = root.localStorage.getItem(key); }
+    } catch (e) { return null; }
+    if (raw === null) return null;
+    var decoded = decode(raw, tabToken);
+    /* Invalid or unrelated data is never acknowledged on behalf of another tab. */
+    if (!decoded.ok) return null;
+    return { value: decoded.value, key: key, raw: raw, tabToken: tabToken };
+  }
+
+  function acknowledgeIncoming(receipt) {
+    if (!receipt || (receipt.key !== KEY && receipt.key !== transferKey(receipt.tabToken))) return false;
+    try {
+      if ((root.sessionStorage ? root.sessionStorage.getItem(TAB_TOKEN_KEY) : null) !== receipt.tabToken) return false;
+      if (!removeIfCurrent(receipt.key, receipt.raw)) return false;
+      clearTabToken();
+      return true;
+    } catch (e) { return false; }
+  }
+
   root.RyTerrainBridgeStore = {
     key: KEY,
     keyPrefix: KEY_PREFIX,
     tabTokenKey: TAB_TOKEN_KEY,
+    readIncoming: readIncoming,
+    acknowledgeIncoming: acknowledgeIncoming,
     writeIncoming: function (payload) {
       var id = makeId();
       var previousToken;

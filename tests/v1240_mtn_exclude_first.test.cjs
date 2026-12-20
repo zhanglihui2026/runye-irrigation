@@ -30,7 +30,7 @@ assert.ok(/<button class="t-btn ghost" id="mtnExcludeMode" type="button" title="
 assert.ok(idxExclude < page.indexOf('id="mtnPipeMenuBtn"'), '扣除区域仍在画管按钮之前');
 
 /* ⑤ 版本契约 */
-assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1240 条目');
 
 console.log('v1240_mtn_exclude_first: all assertions passed');

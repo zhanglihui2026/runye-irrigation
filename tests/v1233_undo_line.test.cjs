@@ -48,7 +48,7 @@ assert.ok(!/SECS = \[[^\]]*onlineMapSection/.test(undoJs), 'onlineMapSection 不
 assert.ok(fs.existsSync(path.join(ROOT, 'mod', 'trunk-history.js')), 'RyTrunkHistory 引擎必须存在（在线地图页撤销/重做）');
 
 /* ⑦ 版本与加载契约 */
-assert.ok(/const VERSION = 'v1241-terrain-nav-file';/.test(sw), 'VERSION 必须抬到 v1241-terrain-nav-file');
+require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 assert.ok(/VERSION 沿革：v1241-terrain-nav-file/.test(sw), 'VERSION 沿革必须含 v1233 条目');
 assert.ok(/<script src="runye-undo\.js\?v=[0-9a-f]{8}"><\/script>/.test(idx), 'index.html 必须以 ?v= 哈希引用 runye-undo.js');
 

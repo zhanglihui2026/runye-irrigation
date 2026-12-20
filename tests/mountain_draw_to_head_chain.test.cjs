@@ -15,7 +15,8 @@ function outletDraft() {
     zones: [], devices: [], network: { nodes: [], segments: [], zoneInlets: [] },
     operation: { flowMode: 'outlets', groups: [] }, drawing: { annotations: [], visibleLayers: [] },
     frame: { id: 'metres', units: 'm', sourceCrs: 'EPSG:4525', localToSource: [1,0,0,1,37400000,2100000], engineeringEligible: true },
-    basemap: { kind: 'none', calibration: { status: 'calibrated', rmsMeters: 0 } } };
+    basemap: { kind: 'none', calibration: { status: 'calibrated', rmsMeters: 0,
+      controlPointPairs: [[0,0],[100,0],[0,100],[100,100]].map(local => ({local,world:[local[0]+37400000,local[1]+2100000],weight:1})) } } };
   for (const [kind, id, vertices] of [ ['trunk','t',[[-10,0],[0,0]]], ['main','m',[[0,0],[50,0]]],
     ['branch','b1',[[20,0],[20,20]]], ['branch','b2',[[40,0],[40,20]]] ]) {
     const route = Routes.addRoute(draft.network, kind, vertices, { id, snapToleranceM: 0.1 });
@@ -853,8 +854,8 @@ test('switching plots discards hydraulic results even when both revisions match'
   const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
   const start = source.indexOf('  function loadMountainPlan(');
   const end = source.indexOf('  /* [v512', start);
-  const plan = { schema: 'runye-mountain-plan', version: '0.1', plotId: 'B', revision: 4 };
-  const context = { state: {}, mountainHydraulicsResult: { revision: 4, result: { designRevision: 4 } },
+  const plan = { schema: 'runye-mountain-plan', version: '0.1', plotId: 'B', revision: 4, status:'draft' };
+  const context = { state: {}, window:{}, mountainClone:p=>JSON.parse(JSON.stringify(p)), mountainStatus(){}, mountainHydraulicsResult: { revision: 4, result: { designRevision: 4 } },
     mountainZoneParamsSig: 'old', MountainPlan: { validate: () => ({ ok: true }) },
     mountainDraftFromPlan: p => Object.assign({}, p), mountainImageUrl: null,
     mountainRestoreImage() {}, mountainSyncFlowInputs() {}, $: () => null };
@@ -941,8 +942,9 @@ test('drawn routes carry irregular zone demand through branch, main and trunk in
   // The final verifier must accept the topology created by the real editor,
   // including terminal valves and routes drawn toward the source.
   const Hydraulics = require('../terrain/mountain-network-hydraulics.js');
-  plan.frame = { engineeringEligible: true };
-  plan.basemap = { calibration: { status: 'calibrated', rmsMeters: 0 } };
+  plan.frame = { engineeringEligible: true, localToSource: [1,0,0,1,0,0] };
+  plan.basemap = { calibration: { status: 'calibrated', rmsMeters: 0,
+    controlPointPairs: [[0,0],[100,0],[0,100],[100,100]].map(local=>({local,world:local.slice(),weight:1})) } };
   plan.operation.agronomy.confirmed = true;
   Object.assign(plan.operation.designLimits, { pipeSeriesMm: [50, 63, 90, 110], sdr: 13.6, hazenC: 150,
     targetVelocityMps: 1.5, maxVelocityMps: 2, requiredInletPressureM: 10, sourceElevationM: 100,

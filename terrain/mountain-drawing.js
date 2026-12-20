@@ -2,9 +2,9 @@
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) {
     require('../core/mountain-plan-contract.js');
-    module.exports = factory(globalThis.RyMountainPlanContract);
-  } else root.RyMountainDrawing = factory(root.RyMountainPlanContract);
-})(typeof window !== 'undefined' ? window : globalThis, function (contract) {
+    module.exports = factory(globalThis.RyMountainPlanContract, require('./mountain-zone-geometry.js'));
+  } else root.RyMountainDrawing = factory(root.RyMountainPlanContract, root.RyMountainZoneGeometry);
+})(typeof window !== 'undefined' ? window : globalThis, function (contract, geometry) {
   'use strict';
   var SCHEMA = 'runye-mountain-drawing', VERSION = '0.1';
   var DEFINITIONS = [
@@ -30,6 +30,12 @@
     var a = area(poly.outer);
     list(poly.holes).forEach(function (h) { a -= area(h); });
     return a;
+  }
+  function irrigationArea(poly, site) {
+    if (geometry && typeof geometry.irrigationArea === 'function') return geometry.irrigationArea(poly, site);
+    /* Missing geometry cannot silently make exclusions disappear from a label. */
+    if (list(site && site.features).some(function (f) { return f && f.excludeFromIrrigation; })) return NaN;
+    return ringArea(poly);
   }
   function centroid(ring) {
     var a = 0, x = 0, y = 0;
@@ -158,7 +164,7 @@
       var pipeIds = list(plan.network.segments).map(function (s) { return s.id; });
       var zoneIds = list(plan.zones).map(function (z) { return z.id; });
       var zoneAreas = Object.create(null);
-      list(plan.zones).forEach(function (z) { zoneAreas[z.id] = ringArea(z.polygon); });
+      list(plan.zones).forEach(function (z) { zoneAreas[z.id] = irrigationArea(z.polygon, plan.site); });
       var rows = list(hydraulics.segmentRows);
       var zoneRows = list(hydraulics.zoneRows);
       zoneRows.forEach(function (r) {
@@ -236,8 +242,8 @@
         angleDeg: edit && finite(edit.angleDeg) ? edit.angleDeg : angleDeg, heightMm: isPipe ? 2.7 : 3.1 });
     }
     list(plan.zones).forEach(function (z) {
-      var a = ringArea(z.polygon);
-      var caption = (z.name || z.id) + '  ' + (a / 666.6667).toFixed(1) + '亩';
+      var a = irrigationArea(z.polygon, plan.site);
+      var caption = (z.name || z.id) + '  ' + (finite(a) ? (a / 666.67).toFixed(1) + '亩' : '面积待核');
       if (hValid) caption += ' Q' + number(zoneFlows[z.id]);
       place(z.id, caption,
         anchor(z.polygon), angle(z.polygon.outer), false);

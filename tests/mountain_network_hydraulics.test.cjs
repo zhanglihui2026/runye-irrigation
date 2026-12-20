@@ -36,8 +36,9 @@ function sample() {
   });
   const localLossMBySegmentId = Object.fromEntries(segments.map(s => [s.id, 0]));
   const zoneElevationMById = Object.fromEntries(zones.map(z => [z.id, 10]));
-  return { revision: 4, frame: { engineeringEligible: true },
-    basemap: { calibration: { status: 'calibrated', rmsMeters: 0 } }, zones, devices,
+  return { revision: 4, frame: { engineeringEligible: true, localToSource: [1,0,0,1,0,0] },
+    basemap: { calibration: { status: 'calibrated', rmsMeters: 0,
+      controlPointPairs: [[0,0],[100,0],[0,100],[100,100]].map(local => ({local, world:local.slice(), weight:1})) } }, zones, devices,
     network: { nodes, segments, zoneInlets }, operation: {
       groups: [{ id: 'upper', name: 'upper', zoneIds: ['z-1', 'z-2', 'z-3', 'z-4'] },
         { id: 'lower', name: 'lower', zoneIds: ['z-5', 'z-6', 'z-7', 'z-8'] }],

@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1241-terrain-nav-file"/>
+<meta name="ry-app-version" content="v1243-split-finish"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -16,7 +16,7 @@
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
 <link rel="stylesheet" href="../runye-nav.css?v=f117944d">
-<link rel="stylesheet" href="terrain.css?v=459e1733">
+<link rel="stylesheet" href="terrain.css?v=47a96f46">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -387,6 +387,7 @@
     <div id="mtnDrawActions" class="t-draw-actions" hidden role="group" aria-label="当前绘制操作">
       <span id="mtnDrawHint" role="status"></span>
       <button id="mtnDrawFinish" type="button">完成绘制</button>
+      <button id="mtnDrawEdit" type="button" hidden>继续画线</button>
       <button id="mtnDrawBack" type="button">撤销上一点</button>
       <button id="mtnDrawCancel" type="button">取消绘制</button>
     </div>
@@ -433,14 +434,14 @@
 <!-- [v1176] 提示条改挂页面底部（fixed 不占布局流），顶部因此更紧凑 -->
 <div class="t-banner t-warn" id="tBanner" hidden></div>
 
-<script src="../core/terrain-bridge-store.js?v=2102673d"></script>
+<script src="../core/terrain-bridge-store.js?v=0cd438cd"></script>
 <script src="../core/sprinkler-bridge-store.js?v=07eaaf9e"></script>
 <script src="../core/measured-area-bridge-store.js?v=28a8b33c"></script>
 <script src="../hydraulic-calc/hc-core.js?v=8402fb2e"></script>
 <script src="../hydraulic-calc/design-core.js?v=79457e3e"></script>
-<script src="terrain-core.js?v=a3331ea3"></script>
+<script src="terrain-core.js?v=c47fb9b1"></script>
 <script src="mountain-basemap.js?v=8acbd297"></script>
-<script src="mountain-zone-geometry.js?v=de8079e1"></script>
+<script src="mountain-zone-geometry.js?v=acb76544"></script>
 <script src="mountain-network-draft.js?v=a5cb7b29"></script>
 <script src="mountain-flow-demand.js?v=cbe0e834"></script>
 <script src="mountain-network-flow.js?v=826e7f45"></script>
@@ -453,9 +454,9 @@
      否则离线会 404。接线见 terrain-ui.js 的「水力校核」按钮。 -->
 <script src="mountain-network-hydraulics.js?v=2fd373d5"></script>
 <script src="../core/mountain-plan-contract.js?v=82412416"></script>
-<script src="../core/mountain-plan-assembly.js?v=78f61a88"></script>
+<script src="../core/mountain-plan-assembly.js?v=8cc61686"></script>
 <!-- [v1155] 出图适配器（工作包 D）：装载顺序必须在契约校验器之后（UMD 里依赖 RyMountainPlanContract）。 -->
-<script src="mountain-drawing.js?v=fac5b863"></script>
+<script src="mountain-drawing.js?v=54954ad3"></script>
 <!-- 独立地形页与主页使用同一开放使用口径。 -->
 <script>window.RY_MEMBERSHIP_PAUSED = true;</script>
 <!-- [v1187] 导航栏与主页完全对齐（用户指令：直接用在线地图/② 分区与布管页面的现成顶部导航栏）：
@@ -477,7 +478,7 @@
 <script>window.__ryTerrainPage=true;</script>
 <script src="../mod/inline-32.js?v=1647a065"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=d775c4f2"></script>
+<script src="terrain-ui.js?v=2bc32e7f"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>
