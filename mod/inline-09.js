@@ -2309,6 +2309,7 @@ function tlResolveGroups(areas, r) {
   }
   return list.filter(function (g) { return g && g.length; });
 }
+window.tlResolveGroups = tlResolveGroups;   /* [v1252] 规划页反推（mod/pp-trunk-panel.js）取轮灌组用 */
 
 function tlSharedTrunkPick(areas, groups, r) {
   try {
@@ -2931,6 +2932,24 @@ window.tlHeadCapAdvice = function (limit, groups) {
     extraCost: changes.reduce(function (s, c) { return s + c.extraCost; }, 0),
     reason: state.head > limit + 0.001 ? '现有标准管径仍无法达到上限，请检查固定扬程与路径' : '' };
 };
+/* [v1252] 总管口径写入宿主：地图页用 RyMapHost.setTrunkOd（commitTrunks 修订校验+撤销栈）；
+   规划页（地图没选地块时）回落 RyPpTrunkOdWrite.setTrunkOd（mod/pp-trunk-panel.js，
+   同语义地块库写入 validate + revision 库内+1）。两侧都没挂时回落 RyMapHost（保持旧行为，
+   既有单测的 RyMapHost mock 不带 trunkTargetReady ⇒ 走到最后一段照旧命中 mock）。
+   位置约束：必须定义在切片内部——tests/head_cap_hierarchy 以「tlHeadCapAdvice 赋值语句」
+   为起点抽 vm 切片真跑下面的应用函数，定义在其之前会 ReferenceError；
+   函数声明在切片内提升，放这里（两个应用函数共用）刚好都在锚点之后。 */
+function tlTrunkOdHost() {
+  if (window.RyMapHost && typeof window.RyMapHost.setTrunkOd === 'function' &&
+      typeof window.RyMapHost.trunkTargetReady === 'function' && window.RyMapHost.trunkTargetReady()) {
+    return window.RyMapHost;
+  }
+  if (window.RyPpTrunkOdWrite && typeof window.RyPpTrunkOdWrite.setTrunkOd === 'function') {
+    return window.RyPpTrunkOdWrite;
+  }
+  return window.RyMapHost;
+}
+
 window.tlApplyHeadCapAdvice = function (advice) {
   if (!advice || !advice.ok || !advice.changes || !advice.changes.length || !Array.isArray(advice.groups) ||
       !Array.isArray(advice.velocityBaselineByGroup) || advice.velocityBaselineByGroup.length !== advice.groups.length) return false;
@@ -2940,11 +2959,11 @@ window.tlApplyHeadCapAdvice = function (advice) {
   var trunkChange = advice.changes.filter(function (change) { return change.pid === 'front'; })[0];
   var trunkBefore = trunkChange ? tlMapTrunkLen() : null;
   if (trunkChange && (!trunkBefore || trunkBefore.plotId !== advice.trunkPlotId ||
-      trunkBefore.revision !== advice.trunkRevision || !window.RyMapHost || !window.RyMapHost.setTrunkOd)) return false;
+      trunkBefore.revision !== advice.trunkRevision || !tlTrunkOdHost())) return false;
   var manualFrontBefore = window.tlManualCals && window.tlManualCals.front;
   advice.changes.forEach(function (change) { if (change.pid !== 'front') saved[change.pid] = AE.caliberOf(change.pid); });
   if (trunkChange) {
-    var trunkResult = window.RyMapHost.setTrunkOd(trunkChange.to);
+    var trunkResult = tlTrunkOdHost().setTrunkOd(trunkChange.to);
     if (!trunkResult || !trunkResult.ok) return false;
     window.tlManualCals.front = trunkChange.to;
   }
@@ -2979,7 +2998,7 @@ window.tlApplyHeadCapAdvice = function (advice) {
       else AE.clearCaliber(change.pid, 'head-cap-rollback');
     }); } finally { AE.endBatch(); }
     if (trunkChange) {
-      window.RyMapHost.setTrunkOd(trunkBefore.dnById, true);
+      tlTrunkOdHost().setTrunkOd(trunkBefore.dnById, true);
       window.tlManualCals.front = manualFrontBefore;
     }
     tlBuildPipeOverride();
@@ -3312,14 +3331,14 @@ window.tlApplyEconCombo = function (advice, combo) {
   var trunkIsStored = !!(advice.frontFromMapTrunk);
   var trunkBefore = (trunkChange && trunkIsStored) ? tlMapTrunkLen() : null;
   if (trunkChange && trunkIsStored && (!trunkBefore || trunkBefore.plotId !== advice.trunkPlotId ||
-      trunkBefore.revision !== advice.trunkRevision || !window.RyMapHost || !window.RyMapHost.setTrunkOd)) {
+      trunkBefore.revision !== advice.trunkRevision || !tlTrunkOdHost())) {
     return { ok: false, reason: '手绘总管已变化或不可写，请重新比选后再应用' };
   }
   var manualFrontBefore = window.tlManualCals && window.tlManualCals.front;
   var saved = {};
   changes.forEach(function (c) { if (c.pid !== 'front') saved[c.pid] = AE.caliberOf(c.pid); });
   if (trunkChange && trunkIsStored) {
-    var trunkResult = window.RyMapHost.setTrunkOd(trunkChange.to);
+    var trunkResult = tlTrunkOdHost().setTrunkOd(trunkChange.to);
     if (!trunkResult || !trunkResult.ok) return { ok: false, reason: '手绘总管写入失败：' + ((trunkResult && trunkResult.error) || '存储不可用') };
     window.tlManualCals.front = trunkChange.to;
   } else if (trunkChange) {
@@ -3361,7 +3380,7 @@ window.tlApplyEconCombo = function (advice, combo) {
       });
     } finally { AE.endBatch(); }
     if (trunkChange) {
-      if (trunkIsStored && trunkBefore) window.RyMapHost.setTrunkOd(trunkBefore.dnById, true);
+      if (trunkIsStored && trunkBefore) tlTrunkOdHost().setTrunkOd(trunkBefore.dnById, true);
       window.tlManualCals.front = manualFrontBefore;
     }
     tlBuildPipeOverride();

@@ -59,10 +59,15 @@ test('① 右缘标签条与标签样式齐全（竖排 12px / 96px / 展开态�
     '图层面板收起必须真的 display:none（将来有人给 .ry-float-card 补 display 就会漏）');
 });
 
-test('② 两张面板都按选择器接管，且默认收起', () => {
+test('② 图层面板按选择器接管，且默认收起（[v1252] 总管/反推两卡已迁规划页）', () => {
   assert.ok(/sel:\s*'\.rym-layer-panel'/.test(js), '没接管图层面板 .rym-layer-panel');
-  assert.ok(/sel:\s*'#trunkPropPanel'/.test(js), '没接管总管参数面板 #trunkPropPanel');
-  assert.ok(/label:\s*'图层'/.test(js) && /label:\s*'总管参数'/.test(js), '标签文字应为「图层」「总管参数」');
+  /* [v1252 口径移交] 原来还登记 #trunkPropPanel / #mapEconDetailPanel 两卡；
+     总管参数面板与管径反推已整体迁入大田规划页左栏（mod/pp-trunk-panel.js +
+     index.html #ryCadGrpTrunk），地图页右缘不再有这两张卡 —— DEFS 只留图层，
+     showPanel 里对 trunk/econ 的特判代码保留为死分支，日后回迁可直接复用。 */
+  assert.ok(!/sel:\s*'#trunkPropPanel'/.test(js) && !/sel:\s*'#mapEconDetailPanel'/.test(js),
+    '[v1252] DEFS 不得再登记 trunk/econ 两卡（面板已迁规划页）');
+  assert.ok(/label:\s*'图层'/.test(js), '标签文字应为「图层」');
   assert.ok(/panel\.hidden\s*=\s*true/.test(js), 'attach 时必须把面板压成收起（用户口径：平时折叠在右侧）');
 });
 

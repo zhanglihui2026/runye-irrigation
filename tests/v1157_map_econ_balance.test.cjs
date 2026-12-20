@@ -35,9 +35,12 @@ test('① 装载：经济比选模块早于 inline-09，且进 Service Worker CO
   assert.ok(read('sw.js').includes('"mod/econ-balance.js"'), '未进 sw.js CORE（离线会 404）');
 });
 
-test('② 界面：比选块已被 v1161 整块下线，左栏只剩「管径 → 反推扬程」', () => {
+test('② 界面：比选块已被 v1161 整块下线，反推块已迁规划页左栏（[v1252]）', () => {
   const html = read('index.html');
-  const bar = sliceFrom(html, 'id="mapDemoBar"', '</details>') || '';
+  /* [v1252 口径移交] 反推 DOM 原来在 #mapDemoBar（地图页演示条），现迁入规划页
+     左栏 #ryCadGrpTrunk 组（mod/pp-trunk-panel.js 绑定，id 全部不变）。 */
+  const bar = sliceFrom(html, 'id="ryCadGrpTrunk"', '</details>') || '';
+  const demoBar = sliceFrom(html, 'id="mapDemoBar"', '</details>') || '';
   /* [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」：
      入口 / 应用 / 结果区三样必须一起消失 —— 只要剩一个 id，界面就会「复活一半」
      （按钮在但结果区没了、或结果区在但按钮点了没反应），比彻底删掉更让人困惑。 */
@@ -46,9 +49,12 @@ test('② 界面：比选块已被 v1161 整块下线，左栏只剩「管径 �
   assert.doesNotMatch(bar, /id="mapEconResult"/, '比选结果区必须已下线');
   /* 注释里允许提历史（追溯用），但不许再有**用户看得见**的「经济比选」字样 */
   assert.doesNotMatch(bar, />\s*经济比选/, '比选标题必须已下线（可见文本）');
-  /* 反推那块必须在位，且结果区支持分行（档位 / 最低 / 超速各占一行） */
+  /* [v1252] 反推那块必须在 #ryCadGrpTrunk、且不再出现在地图页 #mapDemoBar */
   assert.match(bar, /id="mapOdProbeRun"/, '缺「反推扬程」按钮');
   assert.match(bar, /id="mapOdProbeResult"/, '缺反推结果区');
+  assert.match(bar, /id="mapOdDetailBox"/, '缺反推逐组明细容器');
+  assert.doesNotMatch(demoBar, /mapOdProbeRun|mapHeadCap|mapOdProbeResult/,
+    '[v1252] 反推/扬程上限 DOM 不许留在地图页 #mapDemoBar');
   assert.match(read('mod/map-flow-demo.js'), /#mapOdProbeResult\{[^}]*white-space:pre-line/,
     '反推结果区需要 pre-line 才能分行');
   assert.doesNotMatch(read('mod/map-flow-demo.js'), /getElementById\('mapEconRun'\)/,
@@ -101,14 +107,16 @@ test('⑤ 应用：总管带修订校验、主管支管批量写、后验流速�
   const body = sliceFrom(ui, 'window.tlApplyEconCombo = function', '/* [v945] 总管口径反推');
   assert.match(body, /AE\.geometryKey\(data\) !== advice\.geometryKey/, '缺几何一致性校验（防陈旧建议）');
   assert.match(body, /JSON\.stringify\(computeThreeLevel\(\)\.zoneAreas\) !== advice\.areasKey/, '缺分区面积校验');
-  assert.match(body, /window\.RyMapHost\.setTrunkOd\(trunkChange\.to\)/, '总管必须走地图宿主写入');
+  assert.match(body, /tlTrunkOdHost\(\)\.setTrunkOd\(trunkChange\.to\)/,
+    '总管必须走 tlTrunkOdHost 写入（[v1252] 地图 ready→地图宿主；否则规划页 RyPpTrunkOdWrite）');
   assert.match(body, /trunkBefore\.revision !== advice\.trunkRevision/, '总管必须带修订校验');
   assert.match(body, /AE\.setCaliber\(c\.pid, c\.to, data, 'econ-balance'\)/, '主管/支管必须写图面口径');
   assert.match(body, /AE\.beginBatch\(\)/, '批量写必须开批次（一次重渲染）');
   assert.match(body, /v <= 2\.001/, '后验必须卡总管/主管流速上限');
   assert.match(body, /已全部回滚/, '校验失败必须整笔回滚');
   assert.match(body, /AE\.clearCaliber\(c\.pid, 'econ-balance-rollback'\)/, '未改过的口径回滚时清掉，不能留脏值');
-  assert.match(body, /window\.RyMapHost\.setTrunkOd\(trunkBefore\.dnById, true\)/, '总管回滚必须按原 dnById 逐段恢复');
+  assert.match(body, /tlTrunkOdHost\(\)\.setTrunkOd\(trunkBefore\.dnById, true\)/,
+    '总管回滚必须按原 dnById 逐段恢复（[v1252] 经 tlTrunkOdHost）');
   assert.match(body, /RyMapFlowDemo\.refresh/, '成功后要刷新轮灌演示');
 });
 
@@ -147,14 +155,16 @@ test('⑦ 可行性：流速超限先出榜、全不可行才扩上档、口径�
   assert.doesNotMatch(demo, /已把上档扩到 6 档重算/, '比选文案必须已下线（反推不扩档）');
 });
 
-test('⑧ 明细抽屉：右缘第三张卡排在「总管参数」下面，收起态由标签条开合', () => {
+test('⑧ [v1252] 明细卡已迁规划页 #mapOdDetailBox，右缘抽屉只留图层', () => {
   const drawer = read('mod/map-right-drawer.js');
   const demo = read('mod/map-flow-demo.js');
-  /* 顺序即右缘标签顺序：用户明确「放在总管参数下面」 */
-  const iTrunk = drawer.indexOf("key: 'trunk'");
-  const iEcon = drawer.indexOf("key: 'econ'");
-  assert.ok(iTrunk > 0 && iEcon > iTrunk, '「比选明细」必须登记在「总管参数」之后（右缘标签顺序）');
-  assert.match(drawer, /sel: '#mapEconDetailPanel'/, '明细面板选择器要与宿主建的 id 一致');
+  const html = read('index.html');
+  /* [v1252 口径移交] 原来锁「econ 卡登记在 trunk 卡之后」（右缘标签顺序）；
+     总管参数/管径反推两卡整体迁入规划页左栏（#ryCadGrpTrunk + mod/pp-trunk-panel.js），
+     DEFS 不再登记，明细容器由规划页 #mapOdDetailBox 承接（renderDetail 事件委托）。 */
+  assert.doesNotMatch(drawer, /key: 'trunk'|key: 'econ'/, 'DEFS 不许再登记 trunk/econ（已迁规划页）');
+  assert.match(html, /id="mapOdDetailBox"/, '规划页缺明细容器 #mapOdDetailBox');
+  assert.match(read('mod/pp-trunk-panel.js'), /data-od-apply=/, '规划页明细表要有「用」按钮（事件委托）');
   /* [v1159 用户实测「怎么这个面板无法打开」] 未比选时**必须能打开**——
      空态是一张稳定的提示卡（写着去哪点 + 一个「去点『比选』」按钮），不是拒绝展开。
      拦下只会让用户看到「点了没反应」：比选明细的空态不会像 trunk 那样被宿主立刻 hide，

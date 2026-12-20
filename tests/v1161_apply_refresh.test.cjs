@@ -65,10 +65,16 @@ test('③ 经济比选彻底下线：入口 / 结果区 / 文案 / JS 引用四�
   assert.ok(fs.existsSync(path.join(ROOT, 'mod/econ-balance.js')), 'combos/rank 仍被反推依赖，模块不许删');
 });
 
-test('④ 右缘标签与明细卡只剩一种语义：管径反推', () => {
+test('④ [v1252] 管径反推标签已随面板迁规划页，右缘抽屉不再登记', () => {
   const drawer = read('mod/map-right-drawer.js');
-  assert.match(drawer, /label: '管径反推'/, '标签名必须是「管径反推」');
-  assert.doesNotMatch(drawer, /label: '比选明细'/, '旧标签名必须删掉');
+  /* [v1252 口径移交] 原来锁「右缘标签名必须是『管径反推』」；该卡已整体迁入
+     大田规划页左栏（#ryCadGrpTrunk + mod/pp-trunk-panel.js），DEFS 只留图层。 */
+  assert.doesNotMatch(drawer, /label: '管径反推'|label: '比选明细'/,
+    '右缘抽屉不许再登记管径反推/比选明细标签（已迁规划页）');
+  const pp = read('mod/pp-trunk-panel.js');
+  const html = read('index.html');
+  assert.match(html, /id="mapOdDetailBox"/, '规划页缺反推明细容器');
+  assert.match(pp, /renderDetail/, '规划页要有明细渲染（原右缘第三张卡的职责承接）');
   const demo = read('mod/map-flow-demo.js');
   /* 面板标题只有「管径反推 · N 组」与空态「管径反推」两种 */
   assert.doesNotMatch(demo, /逐区明细 · /, '逐区表已下线，标题不许再出现');

@@ -45,7 +45,9 @@ function ruleOf(sel) {
 
 /* ① 标签列：宽度按最长标签算，且 nowrap */
 test('① 标签列宽够最长标签（5 汉字 × 10px）且 nowrap', () => {
-  const rule = ruleOf('#onlineMapSection .ry-trunk-panel .tp-jt-row>span{');
+  /* [v1252] 面板内容样式 scope 从 #onlineMapSection 扩为 :is(#onlineMapSection,#pipePlanSection)
+     （面板同时服务地图页悬浮与规划页左栏），规则本体没动 —— 这里去掉 scope 前缀匹配。 */
+  const rule = ruleOf('.ry-trunk-panel .tp-jt-row>span{');
   const flex = /flex:\s*0 0 (\d+(?:\.\d+)?)px/.exec(rule);
   assert.ok(flex, '标签列必须写 flex:0 0 <n>px（auto 会让各行值列左沿参差）');
   assert.ok(/white-space:\s*nowrap/.test(rule), '标签一律不许折行（定长词折行永远不是想要的效果）');

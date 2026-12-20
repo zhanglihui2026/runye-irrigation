@@ -2068,6 +2068,11 @@
   function trunkPanelApi(){ return window.RyTrunkPanel||null; }
 
   function ensureTrunkPanel(){
+    /* [v1252] 总管参数面板已整体迁入大田规划页左栏（mod/pp-trunk-panel.js，
+       扬程/管径反推同迁）。地图页不再挂载面板——早退；保留函数体是为了
+       热身调用（72 行 P0.hide()）与旧探针不炸。若日后要回迁，删掉这个
+       早退即可，mount 参数原样未动。 */
+    if(window.__ppTrunkPanelOwnsPanel) return null;
     if(trunkPanel) return trunkPanel;
     var P=trunkPanelApi();
     if(!P) return null;
@@ -3765,6 +3770,11 @@
     return isFinite(ll[0])&&isFinite(ll[1])?ll:null;
   }
   window.RyMapHost={payload:buildPlotPayload,send:sendPlotToDesign,sendDraft:onSendCurrentDraft,trunkState:trunkState,setTrunkOd:setTrunkOd,
+    /* [v1252] 规划页反推引擎（inline-09 tlTrunkOdHost）的写库目标判定：
+       地图上有已保存的手绘总管目标地块（编辑目标或当前选中）时才由地图页
+       commitTrunks 落库；否则回退到规划页自己的写入宿主 RyPpTrunkOdWrite。
+       单测 mock 的 RyMapHost 不带此函数 → fallback 照旧命中 mock，零破坏。 */
+    trunkTargetReady:function(){return !!(trunkTargetPlotId||currentMapPlotId);},
     /* [v843] 当前在地图上编辑哪块地。
        为什么必须有这个口：`currentMapPlotId` 是**闭包变量**，外面读不到（探针踩过：
        `window.currentMapPlotId` 恒为 undefined）。而 v843 要让三级扬程取"在线地图上画的

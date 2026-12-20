@@ -29,7 +29,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1251-pp-trunk"/>
+<meta name="ry-app-version" content="v1252-pp-trunkpanel"/>
 <link rel="stylesheet" href="mod/style-01.css?v=704a80b1">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="mod/online-map.css?v=edd82d08">
+<link rel="stylesheet" href="mod/online-map.css?v=58a1d5bf">
 <link rel="stylesheet" href="hydraulics-main.css?v=7c5c688d">
 <style id="ryCadTwinCss">
 /* --- CAD global toolbar · generated selector twins ---
@@ -2298,7 +2298,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=8dd122f4"></script>
+<script src="mod/inline-09.js?v=dbce8d1a"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=4a92abdd"></script>
 
@@ -2404,15 +2404,18 @@
     <!-- [v858 用户要求] 「地块与灌溉参数」功能区（#tlPlanBar：联合灌溉 / 分组组合 / 轮灌演示）
          从三级组内容中部挪到**左工具栏底部**：进入工具模式时由 ry-cad-toolbar.js 把它
          搬进本组（原位记忆在 #tlSide 末尾，退出工具模式原样搬回）。 -->
-    <details class="ry-cad-grp" id="ryCadGrpDemo" open>
-      <summary>分组组合 · 轮灌演示</summary>
-      <div class="ry-cad-grp-body" id="ryCadDemoBody"></div>
-      <!-- [v861 用户需求] 在线地图轮灌演示：在实际地块上拾取手绘总管 + 分区主管/支管
-           播放水流（mod/map-flow-demo.js）；总管与主管未连接时报错。#tlPlanBar（v858）
-           搬进上面组体，本条固定在组尾不随搬运。 -->
-      <div id="mapDemoBar" style="display:none;margin-top:8px;font-size:11px;line-height:1.7;color:#64748b">
-        <span style="font-weight:700;color:#334155">轮灌演示（在线地图）</span>
-        <span id="mapDemoChips" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center"></span>
+    <!-- [v1252 用户指令] 「总管参数 管径反推也要搬到规划页，扬程反推跟管径反推都要搬到规划页的左侧面板」：
+         三个功能从在线地图整体迁入本组——①总管参数面板 #trunkPropPanel（mod/trunk-panel.js
+         由 mod/pp-trunk-panel.js 挂到 #ppTrunkPanelHost，读地块库 plot.trunk 主干，写库走
+         规划页口径 validate+revision 库内+1）；②分区扬程上限（#mapHeadCap，tlHeadCapAdvice）；
+         ③管径→反推扬程（#mapOdProbeRun，tlEconBalanceAdvice orderBy=head）。引擎（inline-09）
+         本来就吃设计侧数据（computeThreeLevel + AE 图面管径），与地图页零耦合，搬 UI 即搬功能。
+         id 全部保持不变（#mapOdProbeRun/#mapHeadCap/…），既有测试与探针兼容。
+         #mapOdDetailBox = 反推逐组明细表（原地图页右缘抽屉第三张卡，规划页改为组内展开）。 -->
+    <details class="ry-cad-grp" id="ryCadGrpTrunk">
+      <summary>总管参数 · 管径反推</summary>
+      <div class="ry-cad-grp-body" id="ppTrunkPanelBody">
+        <div id="ppTrunkPanelHost"></div>
         <div class="map-head-cap">
           <div class="map-head-cap-row">
             <label for="mapHeadCap">分区扬程上限</label>
@@ -2422,11 +2425,6 @@
           </div>
           <div id="mapHeadCapResult" aria-live="polite"></div>
         </div>
-        <!-- [v1160 用户 2026-12-12] 管径 → 反推扬程（比经济比选更重要）：口径由你定，
-             扬程由水力实测反推，改口径可反复再算。「经济比选受材料价格影响，PE 管 PVC 管
-             得到的结果可能都不一样，意义不大」；本块完全不看比选的钱数据，只走
-             tlMapGroupHydraulicsOf 的同源水力学（与轮灌演示逐区路径一致）。
-             三档输入＝你点名的候选口径（逗号分隔），组合强制 支≤主≤总。 -->
         <div class="map-od-probe">
           <div class="map-od-probe-title">管径 → 反推扬程</div>
           <div class="map-od-row">
@@ -2451,10 +2449,21 @@
                     title="把扬程最低的那组口径写回图面（手绘总管同时写入地块库，带修订校验；应用后水泵扬程按新口径重算，失败全量回滚）">应用这组</button>
           </div>
           <div id="mapOdProbeResult" aria-live="polite">填候选口径（逗号分隔）→ 逐组算实际扬程；改口径可反复算</div>
+          <div id="mapOdDetailBox"></div>
         </div>
-        <!-- [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」——
-             整块下线（比选按钮 / 应用推荐 / 结果区）。判据只剩扬程反推：
-             口径由你定，扬程由水力算，钱不再参与排序。 -->
+      </div>
+    </details>
+    <details class="ry-cad-grp" id="ryCadGrpDemo" open>
+      <summary>分组组合 · 轮灌演示</summary>
+      <div class="ry-cad-grp-body" id="ryCadDemoBody"></div>
+      <!-- [v861 用户需求] 在线地图轮灌演示：在实际地块上拾取手绘总管 + 分区主管/支管
+           播放水流（mod/map-flow-demo.js）；总管与主管未连接时报错。#tlPlanBar（v858）
+           搬进上面组体，本条固定在组尾不随搬运。
+           [v1252] 分区扬程上限 + 管径→反推扬程 两块整体迁往上方「总管参数 · 管径反推」组
+           （用户指令），本条只剩轮灌演示 chips。 -->
+      <div id="mapDemoBar" style="display:none;margin-top:8px;font-size:11px;line-height:1.7;color:#64748b">
+        <span style="font-weight:700;color:#334155">轮灌演示（在线地图）</span>
+        <span id="mapDemoChips" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center"></span>
       </div>
     </details>
 
@@ -2524,13 +2533,17 @@
 <script src="mod/trunk-edit.js?v=afa968fc"></script>
 <script src="mod/trunk-history.js?v=7a940463"></script>
 <script src="mod/trunk-panel.js?v=f577c8cf"></script>
+<!-- [v1252] 规划页总管参数面板宿主：把 trunk-panel 挂到规划页左栏 #ppTrunkPanelHost +
+     承接「分区扬程上限 / 管径→反推扬程」绑定（DOM 已迁入 #ryCadGrpTrunk）。
+     依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
+<script src="mod/pp-trunk-panel.js"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
 <script src="mod/map-flow-demo.js?v=b4445ede"></script>
-<script src="mod/online-map.js?v=b552372f"></script>
+<script src="mod/online-map.js?v=386834cf"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
      之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->
-<script src="mod/map-right-drawer.js?v=14e428f4"></script>
+<script src="mod/map-right-drawer.js?v=acf564ea"></script>
 <script src="runye-hydraulics-page.js?v=6e7bbd06"></script>
 <!-- [v978] 设计输入自动持久化：二级 fld_* / 三级 tl_* / planSrcDist 存 localStorage，
      刷新自动还原（版本升级强刷不再丢参数）。必须是最后一个脚本——还原时要调 calcPlan /

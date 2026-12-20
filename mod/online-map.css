@@ -273,9 +273,16 @@ body:has(.ry-pwa-install) #onlineMapSection .map-trunk-hint{max-width:calc(100% 
   background:#fff;border:1px solid #cbd5e1;
   box-shadow:0 4px 16px rgba(15,23,42,.18);
   font-size:11px;line-height:1.4;color:#334155}
-#onlineMapSection .ry-trunk-panel[hidden]{display:none!important}
+/* [v1252] 规划页左栏宿主（#ppTrunkPanelHost 内）：静态流式、占满栏宽，
+   不再吸右下悬浮；折叠/内容样式与地图页共用（上面的 :is(...) scope）。 */
+#pipePlanSection .ry-trunk-panel{
+  position:static;width:100%;max-width:none;max-height:none;overflow:visible;
+  left:auto;right:auto;top:auto;bottom:auto;z-index:auto;
+  box-shadow:none;border:1px solid #e2e8f0}
+#pipePlanSection .ry-trunk-panel .tp-head{position:relative}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel[hidden]{display:none!important}
 body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
-#onlineMapSection .ry-trunk-panel .tp-head{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-head{
   /* [v958] 面板内容长到要滚动时，标题栏（含折叠/关闭按钮）锁在顶部不跟滚（用户 2026-11-04）。
      用 sticky 而不是把面板拆成 flex 三段：**滚动容器仍是面板本身**，各个子元素的宽度
      与现在逐像素相同 —— 拆 flex 会让 .tp-body 出现自己的滚动条，值列立刻窄 8~15px，
@@ -284,56 +291,56 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
   position:sticky;top:0;z-index:2;
   display:flex;align-items:center;gap:6px;
   padding:5px 8px;background:#f1f5f9;border-bottom:1px solid #e2e8f0}
-#onlineMapSection .ry-trunk-panel .tp-title{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-title{
   flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:12px!important;font-weight:700;color:#1e293b}
-#onlineMapSection .ry-trunk-panel .tp-close{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-close{
   flex:none;width:18px;height:18px;padding:0;border:0;background:transparent;
   color:#64748b;font-family:inherit;font-size:14px!important;line-height:1;cursor:pointer}
-#onlineMapSection .ry-trunk-panel .tp-close:hover{color:#0f172a}
-#onlineMapSection .ry-trunk-panel .tp-body{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
-#onlineMapSection .ry-trunk-panel .tp-row{display:flex;align-items:center;gap:6px;min-height:22px}
-#onlineMapSection .ry-trunk-panel .tp-row[hidden]{display:none!important}
-#onlineMapSection .ry-trunk-panel .tp-k{flex:0 0 74px;color:#64748b}
-#onlineMapSection .ry-trunk-panel .tp-v{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:3px}
-#onlineMapSection .ry-trunk-panel .tp-ro{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-close:hover{color:#0f172a}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-body{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-row{display:flex;align-items:center;gap:6px;min-height:22px}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-row[hidden]{display:none!important}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-k{flex:0 0 74px;color:#64748b}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-v{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:3px}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-ro{
   justify-content:flex-end;text-align:right;
   font-weight:700;color:#1e293b;font-variant-numeric:tabular-nums;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
-#onlineMapSection .ry-trunk-panel .tp-input,
-#onlineMapSection .ry-trunk-panel .tp-sel{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-input,
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-sel{
   width:100%;min-width:0;height:22px;padding:0 4px;
   border:1px solid #cbd5e1;background:#fff;color:#1e293b;
   font-family:inherit;font-size:11px!important}
-#onlineMapSection .ry-trunk-panel .tp-input:focus,
-#onlineMapSection .ry-trunk-panel .tp-sel:focus{outline:1px solid #38bdf8}
-#onlineMapSection .ry-trunk-panel .tp-v em{flex:none;font-style:normal;color:#94a3b8;font-size:10px!important}
-#onlineMapSection .ry-trunk-panel .tp-sep{height:1px;background:#e2e8f0;margin:4px 0}
-#onlineMapSection .ry-trunk-panel .tp-foot{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-input:focus,
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-sel:focus{outline:1px solid #38bdf8}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-v em{flex:none;font-style:normal;color:#94a3b8;font-size:10px!important}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-sep{height:1px;background:#e2e8f0;margin:4px 0}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-foot{
   display:flex;flex-direction:column;gap:4px;
   padding:6px 8px;border-top:1px solid #e2e8f0;background:#f8fafc}
-#onlineMapSection .ry-trunk-panel .tp-btn{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-btn{
   height:24px;padding:0 6px;border:1px solid #cbd5e1;background:#fff;color:#334155;
   font-family:inherit;font-size:11px!important;font-weight:600;cursor:pointer}
-#onlineMapSection .ry-trunk-panel .tp-btn:hover{border-color:#38bdf8;color:#0369a1;background:#f0f9ff}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-btn:hover{border-color:#38bdf8;color:#0369a1;background:#f0f9ff}
 
 /* [v945] 推算管径行（由规划分区反推）：值 + 一键「采用」。
    注意字号必须 11px + !important —— 全局 button 排版规则会盖掉面板字号（§26.x 字号坑）。
    「采用」用琥珀色描边：它是**建议值**，不是系统已生效的值，视觉上要和只读行区分开。 */
-#onlineMapSection .ry-trunk-panel .tp-adopt{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-adopt{
   margin-left:6px;height:20px;padding:0 7px;border:1px solid #d97706;border-radius:4px;
   background:#fffbeb;color:#b45309;font-family:inherit;font-size:10.5px!important;
   font-weight:700;cursor:pointer;white-space:nowrap}
-#onlineMapSection .ry-trunk-panel .tp-adopt:hover{background:#fef3c7;border-color:#b45309}
-#onlineMapSection .ry-trunk-panel .tp-adopt[hidden]{display:none!important}
-#onlineMapSection .ry-trunk-panel .tp-advice-note{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-adopt:hover{background:#fef3c7;border-color:#b45309}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-adopt[hidden]{display:none!important}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-advice-note{
   font-size:10.5px!important;line-height:1.5;color:#64748b;padding:0 0 2px 0}
-#onlineMapSection .ry-trunk-panel .tp-advice-note[hidden]{display:none!important}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-advice-note[hidden]{display:none!important}
 /* 流速分色：绿=经济、黄=偏低/偏高、红=超标。**纯提示，不阻断任何操作**。 */
-#onlineMapSection .ry-trunk-panel .tp-v-good{color:#15803d}
-#onlineMapSection .ry-trunk-panel .tp-v-low{color:#b45309}
-#onlineMapSection .ry-trunk-panel .tp-v-warn{color:#b45309}
-#onlineMapSection .ry-trunk-panel .tp-v-bad{color:#b91c1c}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-v-good{color:#15803d}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-v-low{color:#b45309}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-v-warn{color:#b45309}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-v-bad{color:#b91c1c}
 
 /* [v842] 损失拆分：只读对照区（[v965] 上面的「联合复核」整块已按用户要求取消；
    [v1094] 用户 2026-11-16 又取消了合计损失 / 管路总长 / 本轮扬程三行 —— 那三个数
@@ -342,32 +349,32 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
    ★ 「联合复核」那套样式（容器、标题+副标题、结论三色点、说明行、块内分隔线）已随 DOM 一起删；
      要恢复那两块，样式从 git 的 v964 提交取（`git show v964:mod/online-map.css`），别凭记忆重写 ——
      字号、圆点半径都是踩过坑的值。**注释里不抄那些选择器**，否则线上 grep 永远不归零。 */
-#onlineMapSection .ry-trunk-panel .tp-jt-rows{display:flex;flex-direction:column;gap:2px}
-#onlineMapSection .ry-trunk-panel .tp-jt-row{display:flex;align-items:baseline;gap:6px;line-height:1.45}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-rows{display:flex;flex-direction:column;gap:2px}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-row{display:flex;align-items:baseline;gap:6px;line-height:1.45}
 /* [v954] 标签列宽按**最长标签**定，并一律 nowrap。当年级值是「三级页扬程」5 个汉字 × 10px = 50px，
    取 52px；旧值 `flex:0 0 30px` 只够 3 个汉字，于是长标签被压成两行（用户 2026-11-04 截图指出）。
    [v1094] 长标签那几行已取消，剩下「总管 / 主管 / 支管」都只有 2 字，52px 现在是富余。
    **刻意不收窄**：v956 的折行余量是按这条规则标定的（当时量到值列只剩 ~4px），
    收窄会连带改掉那一行「207.3 m · 地图实测 · 0.53 m」的实测结论，得重测才敢动。
    标签都是定长词，折行永远不是想要的效果 —— 宁可窄一点的值列，也不折标签。 */
-#onlineMapSection .ry-trunk-panel .tp-jt-row>span{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-row>span{
   flex:0 0 52px;color:#64748b;font-size:10px!important;white-space:nowrap}
-#onlineMapSection .ry-trunk-panel .tp-jt-row>b{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-row>b{
   flex:1 1 auto;min-width:0;font-weight:600;color:#1e293b;font-size:11px!important;
   font-variant-numeric:tabular-nums;word-break:break-word}
 /* 值里的每个「数字 + 单位」「来源词」各自 nowrap，断行只允许发生在「 · 」处。
    否则会出现「… · 5.35 / m」这种把单位单独甩到下一行的断法（同一张截图）。 */
-#onlineMapSection .ry-trunk-panel .tp-jt-nw{white-space:nowrap}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-nw{white-space:nowrap}
 /* [v843] 损失拆分：三段 + 合计。合计单独加一条上边线，让"加起来是几"一眼能看出来。 */
-#onlineMapSection .ry-trunk-panel .tp-jt-h2{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-h2{
   display:flex;align-items:baseline;gap:5px;margin-bottom:2px;
   font-size:10.5px!important;font-weight:700;color:#334155}
-#onlineMapSection .ry-trunk-panel .tp-jt-h2>span{font-weight:400;color:#94a3b8;font-size:10px!important}
-#onlineMapSection .ry-trunk-panel .tp-jt-note{color:#64748b;font-size:10px;line-height:1.4}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-h2>span{font-weight:400;color:#94a3b8;font-size:10px!important}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-note{color:#64748b;font-size:10px;line-height:1.4}
 /* 三段共用的标签列：v954 起统一吃上面的 52px，不再单设 48px（两套不同宽度会让值列左沿差 18px）。
    [v1094] 「合计」那行取消后，它专用的 3 条样式（虚线分隔 + 加粗深蓝值 + 上外边距）一起删了，
    没有 DOM 再用得上的部分不留。 */
-#onlineMapSection .ry-trunk-panel .tp-jt-loss>b{font-weight:500;color:#475569}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-jt-loss>b{font-weight:500;color:#475569}
 
 /* 节点标记弹窗：z-index 2400 —— 必须高过右键菜单(2200)与安装条(2000)，
    它是模态的，被任何东西盖住都会表现为"点了没反应"。 */
@@ -444,15 +451,15 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
    上面的 right/bottom（含 PWA 安装条的 bottom:96px 规则）自动失效。
    ★ 不写 border-radius:<数值>：全站 body *{border-radius:0!important} 会压掉它。
    ═══════════════════════════════════════════════════════════════════════════ */
-#onlineMapSection .ry-trunk-panel .tp-head{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-head{
   cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
-#onlineMapSection .ry-trunk-panel .tp-fold{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-fold{
   flex:none;width:18px;height:18px;padding:0;border:0;background:transparent;
   color:#64748b;font-family:inherit;font-size:11px!important;line-height:1;cursor:pointer}
-#onlineMapSection .ry-trunk-panel .tp-fold:hover{color:#0f172a}
-#onlineMapSection .ry-trunk-panel.is-folded .tp-body,
-#onlineMapSection .ry-trunk-panel.is-folded .tp-foot{display:none!important}
-#onlineMapSection .ry-trunk-panel.is-dragging{
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel .tp-fold:hover{color:#0f172a}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel.is-folded .tp-body,
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel.is-folded .tp-foot{display:none!important}
+:is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel.is-dragging{
   user-select:none;-webkit-user-select:none;box-shadow:0 8px 24px rgba(15,23,42,.28)}
 
 /* ===== [v961 2026-11-04 用户要求] 地图右缘抽屉：图层面板 + 总管参数面板
