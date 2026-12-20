@@ -2067,7 +2067,11 @@
     var first = Object.assign({}, target, { targetAreaM2: null, polygon: { outer: result.pieces[0].outer, holes: result.pieces[0].holes || [] }, status: 'geometry-valid' });
     var newIdBase = 'zone-' + Date.now().toString(36), newId = newIdBase, suffix = 1;
     while (m.zones.some(function (zone) { return zone.id === newId; })) newId = newIdBase + '-' + suffix++;
-    var second = Object.assign({}, target, { id: newId, name: target.name + '-2', targetAreaM2: null,
+    /* [v1243] 新块名称不与既有分区重名：同名后缀顺延（A区-2 已存在 → A区-3），
+       同一分区被多次切分时每次都产出可区分的显示名。 */
+    var nameBase = target.name || '分区', nameSuf = 2, newName = nameBase + '-2';
+    while (m.zones.some(function (zone) { return zone.name === newName; })) { nameSuf++; newName = nameBase + '-' + nameSuf; }
+    var second = Object.assign({}, target, { id: newId, name: newName, targetAreaM2: null,
       polygon: { outer: result.pieces[1].outer, holes: result.pieces[1].holes || [] }, status: 'geometry-valid', locked: false, valveId: null });
     var others = m.zones.filter(function (z) { return z.id !== target.id; });
     var v1 = MountainG.validateZone(first, { site: m.site, others: others });
