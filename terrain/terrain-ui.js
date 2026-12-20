@@ -2051,7 +2051,25 @@
     }
     var result = MountainG.splitCommit(target.polygon, drawing.points.map(function (p) { return [p.x, p.y]; }));
     if (!result.ok || !Array.isArray(result.pieces) || result.pieces.length !== 2) {
-      var cutError = '无法结束分区：折线必须从一侧边界或外侧穿过分区，到另一侧边界或外侧，形成两个有效分区；请继续落点或撤销上一点。原分区未改动。';
+      /* [v1243] 按几何判据细分失败原因：用户能分清「差一点没画到边界」「沿边画了零宽线」「切得太窄」。 */
+      var cutReason = (function (errors) {
+        var byCode = function (code) { return (errors || []).filter(function (e) { return e && e.code === code; })[0]; };
+        var line = byCode('invalid-split-line');
+        if (line) {
+          if (line.detail && line.detail.reason === 'self-intersect') return '折线自身交叉了，请先撤销上一点再重新画。';
+          if (line.detail && line.detail.reason === 'no-segment-inside-polygon') return '折线没有从目标分区内部经过——请让折线进入分区内再画到另一侧。';
+          return '折线无效，请重新画。';
+        }
+        var faces = byCode('split-not-two-faces');
+        if (faces) {
+          if (faces.detail && faces.detail.reason === 'cut-produces-more-than-two') return '折线把分区切成了多于两块——请让折线只穿过分区一次，或分段切。';
+          return '折线两端没有到达分区边界或外侧——请把两端都延伸出边界（宁可画过头，界外段会被自动忽略）再结束。';
+        }
+        if (byCode('split-produces-sliver')) return '切出的块太窄（低于最小面积门槛），请让折线离分区边界远一点再切。';
+        if (byCode('split-has-warnings')) return '切割存在几何警告未通过，请调整折线后重试。';
+        return '折线必须从一侧边界或外侧穿过分区，到另一侧边界或外侧，形成两个有效分区；请继续落点或撤销上一点。';
+      })(result.errors);
+      var cutError = '无法结束分区：' + cutReason + '原分区未改动。';
       drawCanvas(); mountainStatus(cutError);
       var cutHint = typeof $ === 'function' ? $('mtnDrawHint') : null;
       if (cutHint) cutHint.textContent = cutError;

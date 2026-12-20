@@ -79,7 +79,7 @@ test('a line ending inside the zone gives actionable feedback without saving or 
   const f = fixture(),{c,nodes} = f;
   f.click([50,50],[150,150],0,'a'); f.click([50,-10],[150,250],1000); f.click([50,50],[150,150],2000);
   nodes.mtnDrawFinish.click(); assert.equal(c.mountainCutPreview,null); assert.equal(c.mountainCut.points.length,2);
-  assert.match(nodes.mtnDrawHint.textContent,/无法结束.*另一侧边界/);
+  assert.match(nodes.mtnDrawHint.textContent,/无法结束分区：折线两端没有到达分区边界或外侧/);
   assert.equal(c.D.loadMountainDraft('unbound').revision,1);
 });
 test('quota failure on confirmation preserves original zones and editable preview for retry', () => {

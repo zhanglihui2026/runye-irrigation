@@ -1797,7 +1797,7 @@
 /* VERSION 沿革：v1240-mtn-exclude-first（用户指令：「多地形规划页面中，顶部工具栏扣除面积按钮放在最左侧」——terrain/index.html 工具轨园区分组内 #mtnExcludeMode 从尾部（共享边吸附之后）移到第一位（工具轨最左、绘制道路之前），id/title 不变 ⇒ terrain-ui.js 接线零改动。改 CORE 内 terrain/index.html，按规矩抬 VERSION。新增 tests/v1240_mtn_exclude_first.test.cjs。）→ */
 /* VERSION 沿革：v1241-terrain-nav-file（用户指令两处：①「多地形规划页点顶部导航文件按钮会跳到在线地图，大田规划页没这问题」——根因：terrain 页未加载 mod/inline-32.js（RyFileMenu），点击走 v402 退化逻辑跳主页=在线地图。修法：terrain/index.html 装载 ../mod/inline-32.js（面板 body 直挂动态创建，样式出自 runye-nav.css 本页已加载），并加页面标记 __ryTerrainPage 让菜单内 4 个地形导入动作本地直触文件选择器（fileSHP/fileBoundaryCSV/fileElevCSV/filePRJ），不再 window.open 新开页；其余动作缺模块时按既有口径 toast 降级。②「多地形规划导航栏左侧紧贴边框，其他页面都有一点距离，不在一套标准内」——根因：主页 .fn-inner 工具模式 padding:0 12px（style-01.css），整幅页同口径，terrain 页无内距规则。修法：terrain.css 补 .fn-nav .fn-inner{max-width:none;margin:0;padding:0 12px}。改 CORE 内 terrain/index.html、terrain.css、mod/inline-32.js，按规矩抬 VERSION。新增 tests/v1241_terrain_nav_file.test.cjs。）→ */
 /* VERSION 沿革：v1242-consistency-reliability（统一存储成功、原子撤销、恢复几何与校准证据、净面积及交接高程判据；旧工程数据不清除。） */
-/* VERSION 沿革：v1243-split-finish（折线分区始终显示结束栏，双击容差与管路一致；预览后明确确认，保存失败保留折线，成功退出绘制。另修复 drawCanvas 状态行 spCount/spGroups 残留引用——v1211 删变量漏删引用，每次重绘抛 ReferenceError 杀死绘制交互的后续反馈与结束路径；及同一分区重复切分时新块名称与既有分区重名——后缀自动顺延。） */
+/* VERSION 沿革：v1243-split-finish（折线分区始终显示结束栏，双击容差与管路一致；预览后明确确认，保存失败保留折线，成功退出绘制。另修复 drawCanvas 状态行 spCount/spGroups 残留引用——v1211 删变量漏删引用，每次重绘抛 ReferenceError 杀死绘制交互的后续反馈与结束路径；及同一分区重复切分时新块名称与既有分区重名——后缀自动顺延；切分失败提示按几何判据细分——未到边界/未穿过分区/自交/切成多块/窄条各自给出针对性操作指引。） */
 const VERSION = 'v1243-split-finish';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
