@@ -1,0 +1,366 @@
+{
+ "paramTitle": {
+  "tag": "SPAN",
+  "cls": "ry-float-title",
+  "id": "",
+  "fs": "12px",
+  "fw": "400",
+  "lh": "19.2px",
+  "color": "rgb(51, 65, 85)",
+  "text": "灌溉参数"
+ },
+ "paramLeaves": [
+  {
+   "tag": "SPAN",
+   "cls": "ry-float-grip",
+   "id": "",
+   "fs": "12px",
+   "fw": "400",
+   "lh": "19.2px",
+   "color": "rgb(148, 163, 184)",
+   "text": "⠿"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "ry-float-title",
+   "id": "",
+   "fs": "12px",
+   "fw": "400",
+   "lh": "19.2px",
+   "color": "rgb(51, 65, 85)",
+   "text": "灌溉参数"
+  },
+  {
+   "tag": "BUTTON",
+   "cls": "ry-float-caret",
+   "id": "",
+   "fs": "12px",
+   "fw": "400",
+   "lh": "12px",
+   "color": "rgb(100, 116, 139)",
+   "text": "▾"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "提升高度"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "地形高差"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "水源距离"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "滴带间距"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "滴孔间距"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "滴头流量"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "L/h"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "铺设长度"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "目标分区面积"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "亩"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "入口压力"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "bar"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "目标流速"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-unit",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "17.6px",
+   "color": "rgb(100, 116, 139)",
+   "text": "m/s"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-label",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "14.3px",
+   "color": "rgb(71, 85, 105)",
+   "text": "每亩流量"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "pp-plan-val",
+   "id": "planIntensity",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "20px",
+   "color": "rgb(30, 41, 59)",
+   "text": "—"
+  }
+ ],
+ "demoCard": {
+  "tag": "DIV",
+  "cls": "map-flow-group-info",
+  "id": "",
+  "fs": "11px",
+  "fw": "400",
+  "lh": "15.95px",
+  "color": "rgb(51, 65, 85)",
+  "text": "联合灌溉组 G4共 8 组总管 Ø180 217.7 m 1.10 m/"
+ },
+ "demoLeaves": [
+  {
+   "tag": "DIV",
+   "cls": "mfg-title",
+   "id": "",
+   "fs": "12px",
+   "fw": "800",
+   "lh": "17.4px",
+   "color": "rgb(15, 23, 42)",
+   "text": "联合灌溉组 G4"
+  },
+  {
+   "tag": "DIV",
+   "cls": "mfg-sub",
+   "id": "",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "14.5px",
+   "color": "rgb(100, 116, 139)",
+   "text": "共 8 组"
+  },
+  {
+   "tag": "DIV",
+   "cls": "mfg-members",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "15.95px",
+   "color": "rgb(71, 85, 105)",
+   "text": "总管 Ø180 217.7 m 1.10 m/s"
+  },
+  {
+   "tag": "DIV",
+   "cls": "mfg-count",
+   "id": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "15.95px",
+   "color": "rgb(100, 116, 139)",
+   "text": "共 8 组"
+  },
+  {
+   "tag": "SPAN",
+   "cls": "",
+   "id": "",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "14.5px",
+   "color": "rgb(100, 116, 139)",
+   "text": "总流量"
+  },
+  {
+   "tag": "B",
+   "cls": "",
+   "id": "",
+   "fs": "12px",
+   "fw": "800",
+   "lh": "17.4px",
+   "color": "rgb(15, 23, 42)",
+   "text": "73.51 m³/h"
+  },
+  {
+   "tag": "DIV",
+   "cls": "mfg-note",
+   "id": "",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "15px",
+   "color": "rgb(71, 85, 105)",
+   "text": "管段 2.08 已是最小"
+  },
+  {
+   "tag": "B",
+   "cls": "",
+   "id": "",
+   "fs": "10px",
+   "fw": "700",
+   "lh": "13.5px",
+   "color": "rgb(15, 23, 42)",
+   "text": "1区"
+  },
+  {
+   "tag": "DIV",
+   "cls": "mfg-foot",
+   "id": "",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "15px",
+   "color": "rgb(100, 116, 139)",
+   "text": "脚注测试"
+  }
+ ]
+}

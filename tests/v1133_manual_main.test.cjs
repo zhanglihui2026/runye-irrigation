@@ -89,7 +89,7 @@ ok('手绘模式放行：manualMain 落点不踩 v304 拦截，branch/subbranch 
 
 ok('统一工作区放行：manualMain 模式三级层 pointerEvents=none，退出恢复', () => {
   assert.ok(pe.includes('function ppManualMainWsPassthrough(on)'), '穿透函数缺失');
-  assert.ok(/ppManualMainWsPassthrough\(mode==='manualMain'\)/.test(pe), 'ppSetMode 未接穿透');
+  assert.ok(/ppManualMainWsPassthrough\(mode==='manualMain'\|\|mode==='trunk'\)/.test(pe), '手绘主管和总管都必须穿透管线叠层');
   assert.ok(pe.includes('window.__ryManualMainPassthrough=!!on'), '全局标志缺失');
   assert.ok(/tl\.style\.pointerEvents=layerState\.pipeline&&ready&&!window\.__ryManualMainPassthrough\?'auto':'none'/.test(i18), 'inline-18 syncLayers 未让路');
 });

@@ -1,0 +1,304 @@
+{
+ "seeded": {
+  "write": true,
+  "plots": [
+   "econ-p1"
+  ]
+ },
+ "clicked": true,
+ "sel": {
+  "clickedBtn": true,
+  "hostPlotId": "econ-p1",
+  "trunkState": {
+   "mode": "idle",
+   "plotId": "econ-p1",
+   "ownerPlotId": "econ-p1",
+   "targetPlotId": null,
+   "draftPoints": 0,
+   "trunkCount": 0,
+   "schema": null,
+   "mainId": null,
+   "trunkIds": []
+  }
+ },
+ "valvePixels": 5,
+ "drawn": 3,
+ "dd": {
+  "maintCount": 1,
+  "branchCount": 5,
+  "polyN": 4,
+  "mains": 1,
+  "wp": {
+   "fromFig": false,
+   "zones": 0
+  }
+ },
+ "trunkWrite": {
+  "write": true,
+  "points": 3
+ },
+ "whyNot": {
+  "gate": "pass",
+  "code": "connected",
+  "hint": "可以演示（第 1 组 1 区，成路 2 条）",
+  "counts": {
+   "mains": 1,
+   "branches": 5,
+   "valves": 5,
+   "fittings": 0,
+   "trunkLines": 1,
+   "groups": 5,
+   "total": 5
+  },
+  "coverage": {
+   "counted": 10,
+   "missingZones": [],
+   "wholeFieldClosed": true,
+   "incompleteInGroup": false
+  }
+ },
+ "diag": {
+  "blocked": null,
+  "active": 5,
+  "missing": 0
+ },
+ "detail": {
+  "ok": true,
+  "rows": 70,
+  "total": 140,
+  "overVelocity": 70,
+  "widened": true,
+  "noFeasible": false,
+  "cap": 2,
+  "best": {
+   "f": 160,
+   "m": 160,
+   "b": 90,
+   "vF": 1.6711457717563614,
+   "vM": 1.6711457717563614,
+   "vB": 2.64082294796067,
+   "mm": 1.6711457717563614,
+   "ann": 14583.36490674861
+  },
+  "groups": [
+   [
+    0
+   ],
+   [
+    1
+   ],
+   [
+    2
+   ],
+   [
+    3
+   ],
+   [
+    4
+   ]
+  ],
+  "design": {
+   "front": 110,
+   "main": 160,
+   "branch": 125
+  },
+  "saving": null,
+  "savingPct": null,
+  "designRow": null,
+  "designOverVelocity": false,
+  "designRowAll": null,
+  "head3": [
+   {
+    "f": 160,
+    "m": 160,
+    "b": 90,
+    "vF": 1.6711457717563614,
+    "vM": 1.6711457717563614,
+    "mm": 1.6711457717563614,
+    "ann": 14583
+   },
+   {
+    "f": 180,
+    "m": 160,
+    "b": 90,
+    "vF": 1.320411473980335,
+    "vM": 1.6711457717563614,
+    "mm": 1.6711457717563614,
+    "ann": 14638
+   },
+   {
+    "f": 160,
+    "m": 160,
+    "b": 110,
+    "vF": 1.6711457717563614,
+    "vM": 1.6711457717563614,
+    "mm": 1.6711457717563614,
+    "ann": 14687
+   }
+  ],
+  "mmStats": {
+   "n": 70,
+   "over": 0,
+   "min": 0.8839118131603898,
+   "max": 1.6711457717563614,
+   "nan": 0
+  }
+ },
+ "probe1": {
+  "result": "扬程最低 Ø180/Ø180/Ø140 · 扬程 33.4 m（管损 3.2 m） · 12.33 kW 档位 总140/160/180 · 主140/160/180 · 支110/125/140，共 18 组（扬程升序） 当前 Ø110/Ø160/Ø125 不在本次档位内（或违反 支≤主≤总） 9 组总/主流速超 2 m/s（右缘标橙，施工需复核） 逐组明细见右缘「管径反推」：口径 / 扬程 / 总损 / 流速",
+  "inputs": {
+   "front": "140,160,180",
+   "main": "140,160,180",
+   "branch": "110,125,140"
+  },
+  "applyDisabled": false,
+  "hasData": "1"
+ },
+ "probe2": {
+  "result": "扬程最低 Ø200/Ø160/Ø140 · 扬程 33.5 m（管损 3.3 m） · 12.36 kW 档位 总160/200 · 主140/160 · 支90/110/125/140，共 16 组（扬程升序） 当前 Ø110/Ø160/Ø125 不在本次档位内（或违反 支≤主≤总） 8 组总/主流速超 2 m/s（右缘标橙，施工需复核） 逐组明细见右缘「管径反推」：口径 / 扬程 / 总损 / 流速",
+  "inputs": {
+   "front": "160,200",
+   "main": "140,160",
+   "branch": "90,110,125,140"
+  },
+  "applyDisabled": false,
+  "hasData": "1"
+ },
+ "drawer": {
+  "tabs": [
+   {
+    "key": "layer",
+    "text": "图层",
+    "open": false,
+    "empty": false
+   },
+   {
+    "key": "trunk",
+    "text": "总管参数",
+    "open": false,
+    "empty": false
+   },
+   {
+    "key": "econ",
+    "text": "管径反推",
+    "open": true,
+    "empty": false
+   }
+  ],
+  "hidden": false,
+  "hasData": "1",
+  "rect": {
+   "x": 1262,
+   "y": 89,
+   "w": 302,
+   "h": 559
+  },
+  "title": "管径反推 · 16 组",
+  "heads": [
+   "口径",
+   "扬程",
+   "总损",
+   "总/主流速",
+   "kW",
+   ""
+  ],
+  "nRows": 16,
+  "rows": [
+   {
+    "cls": "",
+    "cells": [
+     "Ø200/160/140",
+     "33.51",
+     "3.26",
+     "1.67",
+     "12.36",
+     "用"
+    ],
+    "use": "200/160/140"
+   },
+   {
+    "cls": "",
+    "cells": [
+     "Ø200/160/125",
+     "33.58",
+     "3.33",
+     "1.67",
+     "12.39",
+     "用"
+    ],
+    "use": "200/160/125"
+   },
+   {
+    "cls": "",
+    "cells": [
+     "Ø200/160/110",
+     "33.74",
+     "3.47",
+     "1.67",
+     "12.45",
+     "用"
+    ],
+    "use": "200/160/110"
+   }
+  ],
+  "sum": "扬程最低 Ø200/Ø160/Ø140 · 33.51 m（管损 3.3 m） · 12.36 kW",
+  "sub": "共 16 组 · 8 组总/主流速超 2 m/s（橙色，施工需复核） · 蓝色行＝当前图面 Ø110/160/125"
+ },
+ "useRow": {
+  "key": "200/160/140",
+  "before": {
+   "trunkOd": 110,
+   "manualFront": null,
+   "pumpHead": 36.12075601935784
+  },
+  "after": {
+   "trunkOd": 200,
+   "manualFront": 200,
+   "pumpHead": 33.50519751350423
+  },
+  "receipt": "已应用 Ø200/Ø160/Ø140（改了 6 处口径）；水泵扬程与流速已按新口径重算"
+ },
+ "rollback": {
+  "res": {
+   "ok": false,
+   "reason": "应用后校验未通过（各组扬程或总管/主管流速不合格），已全部回滚"
+  },
+  "before": {
+   "trunkOd": 200,
+   "manualFront": 200
+  },
+  "after": {
+   "trunkOd": 200,
+   "manualFront": 200
+  },
+  "restored": true,
+  "rows": 102,
+  "orderBy": "head",
+  "systemHead": 31.48988806646743,
+  "tierLists": {
+   "front": [
+    140,
+    160,
+    180,
+    200,
+    220,
+    225
+   ],
+   "main": [
+    110,
+    125,
+    140,
+    160,
+    180,
+    200
+   ],
+   "branch": [
+    90,
+    110,
+    125,
+    140
+   ]
+  }
+ },
+ "errs": []
+}

@@ -259,7 +259,40 @@
     return { ok: true, sign: sign, rms: best, other: other, why: '' };
   }
 
+  function projectDesignPointForPlot(plotId,pt){
+    if(!plotId||!pt||!isFinite(Number(pt.x))||!isFinite(Number(pt.y)))return null;
+    var snap=root.RyPlotLibraryStore&&root.RyPlotLibraryStore.read();
+    if(!snap||!snap.ok)return null;
+    var matches=(snap.plots||[]).filter(function(p){return p&&String(p.id)===String(plotId);});
+    if(matches.length!==1)return null;
+    var dd=root.tlDiagramData,base=root.__runyeGeoBase;
+    if(String(root.currentPlotId||'')!==String(plotId)||!dd||dd.world!=='meter'||!Array.isArray(dd.poly)||
+        !Array.isArray(matches[0].polyLatLng)||matches[0].polyLatLng.length!==dd.poly.length||!base)return null;
+    /* 与施工图发布 p2ll 保持同一变换：先把设计坐标反变换到地图框线坐标，
+       再按 geoBase 投影。直接 autoSign(dd.poly, polyLatLng) 会绕过 mapFramePoly
+       的旋转/镜像校正，节点因而偏离已发布主管。 */
+    var frame=matches[0].mapFramePoly;
+    if(!Array.isArray(frame)||frame.length!==dd.poly.length)frame=root.__runyeMapFramePoly;
+    var q=dd.poly,p=frame, mapped={x:Number(pt.x),y:Number(pt.y)};
+    if(Array.isArray(p)&&p.length===q.length&&p.length>=3){
+      var p0=p[0],p1=p[1],p2=p[2],q0=q[0],q1=q[1],q2=q[2];
+      var ux=p1.x-p0.x,uy=p1.y-p0.y,vx=p2.x-p0.x,vy=p2.y-p0.y,detM=ux*vy-uy*vx;
+      if(!isFinite(detM)||Math.abs(detM)<1e-9)return null;
+      var Ux=q1.x-q0.x,Uy=q1.y-q0.y,Vx=q2.x-q0.x,Vy=q2.y-q0.y,im=1/detM;
+      var a=(Ux*vy-Vx*uy)*im,b=(Vx*ux-Ux*vx)*im,c=(Uy*vy-Vy*uy)*im,d=(Vy*ux-Uy*vx)*im;
+      var detL=a*d-b*c;if(!isFinite(detL)||Math.abs(detL)<1e-9)return null;
+      var tx=q0.x-(a*p0.x+b*p0.y),ty=q0.y-(c*p0.x+d*p0.y),il=1/detL;
+      var ax=d*il,ay=-c*il,bx=-b*il,by=a*il;
+      mapped={x:ax*(Number(pt.x)-tx)+bx*(Number(pt.y)-ty),y:ay*(Number(pt.x)-tx)+by*(Number(pt.y)-ty)};
+    }
+    var mlat=6378137*Math.PI/180,cosLat=Math.cos(Number(base.refLat)*Math.PI/180);
+    if(!isFinite(cosLat)||Math.abs(cosLat)<1e-9)return null;
+    var ll=[Number(base.refLat)+mapped.y/mlat,Number(base.refLng)+mapped.x/(mlat*cosLat)];
+    return isFinite(ll[0])&&isFinite(ll[1])?ll:null;
+  }
+
   root.RyTrunkGeo = {
+    projectDesignPointForPlot: projectDesignPointForPlot,
     MLAT: MLAT,
     OK_M: OK_M,
     WRONG_M: WRONG_M,

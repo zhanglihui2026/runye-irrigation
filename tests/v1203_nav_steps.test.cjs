@@ -69,7 +69,8 @@ test('③ 层级条新口径（[v1219] 用户指令：①② 顶部提示条取�
     assert.ok(seg.includes('ry-step-tag'), id + ' 层级条应有步骤徽章');
   }
   /* ③④ 条文案仍写清来源与去向 */
-  assert.ok(html.includes('工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图') && html.includes('自动进入（导航栏无此入口）'), '③ 条写来源、主管绘制与闭环演示');
+  assert.ok(html.includes('插节点配件、改径 → 左栏「轮灌动画演示」直接看各分区流量与扬程') && html.includes('自动进入（导航栏无此入口）'), '③ 条写来源、节点配件与规划页演示');
+  assert.ok(!html.includes('点「生成施工图」传给在线地图') && !html.includes('回在线地图画手绘总管'), '③ 条不得回流旧「生成施工图/回地图画总管」口径');
 });
 
 test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
@@ -89,7 +90,7 @@ test('⑤ 层级条 CSS 在 style-01.css（不与 .gr-tl-bar 合并）', () => {
 
 test('⑥ 全站可见文案页名同步（抽查产品字符串字面量）', () => {
   const i09 = read('mod/inline-09.js');
-  assert.ok(i09.includes('请先在「② 分区与布管」页点击「生成施工图」'), 'inline-09 空态文案');
+  assert.ok(i09.includes('请先在「大田规划」页点击「生成施工图」'), 'inline-09 空态文案');
   assert.ok(!i09.includes('「分区与管路」'), 'inline-09 不再引用旧页名（字符串字面量内）');
   const mp = read('runye-map-partition.js');
   assert.ok(mp.includes('「④ 多地块」'), 'map-partition 文案同步');

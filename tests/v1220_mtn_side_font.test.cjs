@@ -63,7 +63,7 @@ test('⑤ 强调与小注层级保留（不是一刀切抹平）', () => {
   assert.match(ruleBody('.t-del {'), /font-size:\s*14px/, '清单 × 图标 14px 保留');
   assert.match(ruleBody('body.t-page .t-side>details.t-fold>summary small'),
     /font-size:\s*10px\s*!important/, '卡片头 small 10px 保留');
-  assert.match(ruleBody('.t-zone-param-row label{'), /font-size:\s*10px/, '分区参数行小注 10px 保留');
+  /* [v1255] .t-zone-param-row label 小注规则已随灌溉参数彻底精简整块删除 */
   assert.match(css, /body\.t-page \.t-side #mtnZoneParamSummary,\nbody\.t-page \.t-side #mtnStep3Summary\{font-size:11px/,
     '状态摘要行补规则保留（11px）');
 });

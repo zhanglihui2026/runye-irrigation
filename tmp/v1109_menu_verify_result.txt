@@ -1,0 +1,13 @@
+URL: http://127.0.0.1:8765/index.html#onlineMapSection
+PROBE: {"ok":true,"registryIds":["archive","bom","case-lib","hydraulics","ai-plan","sprinkler","filter-system","material-list","sys-view","contour-dxf"],"pluginNavIds":["ai-plan","hydraulics","material-list","filter-system","sys-view","contour-dxf","archive","case-lib","sprinkler"],"coreNavIds":["ai-plan","file","online-map","zone-split","multi-plot","hydraulics","material-list","filter-system","sys-view","contour-dxf","driptape-query","archive","case-lib","sprinkler"],"moreItems":["过滤系统","系统图","等高线解析","滴灌带查询"],"moreTooltip":"更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析"}
+PAGE_EXCEPTIONS: []
+
+PASS | 页面加载与核心导航就绪 | {"ready":true,"ok":true}
+PASS | 默认插件注册表不含 calib | {"registryIds":["archive","bom","case-lib","hydraulics","ai-plan","sprinkler","filter-system","material-list","sys-view","contour-dxf"]}
+PASS | 顶部导航不再注册参数标定 | {"pluginNavIds":["ai-plan","hydraulics","material-list","filter-system","sys-view","contour-dxf","archive","case-lib","sprinkler"]}
+PASS | 更多面板只保留 4 项 | {"moreItems":["过滤系统","系统图","等高线解析","滴灌带查询"]}
+PASS | 更多按钮提示不宣传已移除功能 | {"moreTooltip":"更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析"}
+PASS | 核心闭环导航项仍在 | {"coreNavIds":["ai-plan","file","online-map","zone-split","multi-plot","hydraulics","material-list","filter-system","sys-view","contour-dxf","driptape-query","archive","case-lib","sprinkler"]}
+PASS | 无页面运行期异常 | []
+
+SUMMARY: pass=7 fail=0

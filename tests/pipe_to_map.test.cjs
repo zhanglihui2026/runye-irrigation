@@ -23,15 +23,15 @@ const i09 = fs.readFileSync(path.join(ROOT, 'mod', 'inline-09.js'), 'utf8');
 const i12 = fs.readFileSync(path.join(ROOT, 'mod', 'inline-12.js'), 'utf8');
 const pe = fs.readFileSync(path.join(ROOT, 'mod', 'plot-editor.js'), 'utf8');
 
-test('① 三级「生成施工图」按钮：定稿 + 同步在线地图（v1054 流程顺序）', () => {
+test('① 规划页取消独立生成按钮，兼容生成接口不再跳在线地图', () => {
   const m = html.match(/<button[^>]*id="tlGenerateDiagram"[^>]*>([\s\S]*?)<\/button>/);
-  assert.ok(m, '#tlGenerateDiagram 必须存在（三级工具栏顶部）');
-  assert.match(m[0], /生成施工图/, '按钮文案明确表达定稿职责');
+  assert.equal(m,null,'规划页不再提供独立生成施工图按钮');
   assert.match(i09, /function tlGenerateDiagramToMap\(\)/, '绑定函数必须定义');
   assert.match(i09, /window\.tlGenerateDiagramToMap=tlGenerateDiagramToMap/, '必须挂 window');
   assert.match(i09, /getElementById\('tlGenerateDiagram'\)[\s\S]{0,120}addEventListener\('click'/, '按钮必须绑定点击');
   assert.match(i09, /tlSyncGeneratedMapSnapshot\(\)!==true/, '定稿必须同步在线地图快照');
-  assert.match(i09, /ryJumpToSection\('onlineMapSection'\)|rySetTab\('onlineMapSection'\)/, '成功后跳在线地图');
+  const fn=i09.slice(i09.indexOf('function tlGenerateDiagramToMap()'),i09.indexOf('window.tlGenerateDiagramToMap='));
+  assert.doesNotMatch(fn,/ryJumpToSection\('onlineMapSection'\)|rySetTab\('onlineMapSection'\)/,'兼容入口也必须留在规划页');
 });
 
 test('② 二级不再有「生成施工图」按钮；ppRunGenerateFlow 解绑保留', () => {

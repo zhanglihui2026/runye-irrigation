@@ -5015,6 +5015,29 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryDrawingHost #tlWsLayerDrawerTab:hover{background:#f2f8f4}
 #ryDrawingHost #tlWsLayerDrawerTab.open{background:#2d604b;border-color:#2d604b;color:#fff}
 #ryDrawingHost #tlWsLayerDrawerTab:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
+/* [v1259] 「管径反推」右缘抽屉标签：与图层控制同一套竖排标签语义。槽位取 v1239 摘除
+   「多地块编辑」后空出的 top:98px（图层控制正上方）——不能往下排：既有的「工具栏」
+   浮标（.pp-rail-tab-float）是 position:fixed;top:50%，306px 会撞上它被盖住。
+   面板由 pp-trunk-panel 动态创建（反推成功自动弹开一次），样式只有标签这一段；
+   面板走 .ry-float-card 内联定位。 */
+#ryDrawingHost #ppEconDrawerTab{
+  position:absolute;top:98px;right:0;z-index:70;
+  writing-mode:vertical-rl;letter-spacing:3px;text-align:center;
+  min-height:96px;padding:10px 6px;border:1px solid #c8d7ce;border-right:0;
+  background:#fff;color:#244b39;font:600 12px/1 system-ui,sans-serif;cursor:pointer;
+  font-size:12px!important;line-height:1;
+}
+#ryDrawingHost #ppEconDrawerTab:hover{background:#f2f8f4}
+#ryDrawingHost #ppEconDrawerTab.open{background:#2d604b;border-color:#2d604b;color:#fff}
+#ryDrawingHost #ppEconDrawerTab:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
+/* [v1276] 管径反推明细表文字缩小：runye-typography 的 th/td/button 裸元素规则
+   （--ry-fs-body=13px）压过 table 上继承的 10.5px ⇒ 蓝框内表格显得大。类级规则
+   特异性 (0,1,0) 稳压裸元素 (0,0,1)，无需 !important，与面板其余 10.5px 注脚口径
+   拉开一档（表体 9.5px / 用钮 9.5px、高度同步缩到 15px）。 */
+.pp-econ-table,
+.pp-econ-table th,
+.pp-econ-table td{font-size:9.5px;line-height:1.45}
+.pp-econ-use{font-size:9.5px;height:15px}
 #ryDrawingHost .ry-drawing-canvas{position:relative;grid-row:2;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb}
 #ryDrawingHost #ppCanvasWrap,#ryDrawingHost #tlWsContent{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border:0!important;border-radius:0!important;}
 #ryDrawingHost #ppCanvasWrap{z-index:1;background:transparent!important}
@@ -5390,6 +5413,56 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #pipePlanSection #ppToolbar>.pp-btn-main-draw.active{
   background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;
 }
+/* [v1260] 手绘主管迁入「画管 ▾」菜单后不再是 #ppToolbar 直接子代——专属样式补一条
+   后代选择器，蓝底强调在菜单项上原样保留（图例照搬口径）。 */
+#ppDrawMenuList .pp-btn-main-draw{
+  background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #93c5fd!important;font-weight:600;
+}
+#ppDrawMenuList .pp-btn-main-draw:hover{background:#dbeafe!important}
+#ppDrawMenuList .pp-btn-main-draw.active{
+  background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;
+}
+/* [v1260] 「画管 ▾」下拉（手绘总管/手绘主管折叠，照搬 terrain 页画管菜单 v1235 同款）：
+   fixed 浮层按触发钮 rect 定位（plot-editor v1260 段接线）；菜单本体留在 #ppToolbar
+   树内——绑定/高亮/整组禁用扫描全链零改动。
+   [v1265] 触发钮图标化（用户指令：工具栏上就用线段图标）后，.on 点亮态要压过
+   v802 墨色段（3 id + [data-ry-icon] + !important）——照搬 terrain.css v1245 的
+   高特异 .on 口径，用 #ppToolbar 第 4 个 id 取胜。 */
+#pipePlanSection #ryDrawingHost #ppToolbar #ppDrawMenuBtn.on{
+  background:#e6f2ec!important;color:#173e32!important;border-color:transparent!important}
+#pipePlanSection #ryDrawingHost #ppToolbar #ppDrawMenuBtn[data-ry-icon]:hover{
+  color:#1f2a24!important;background:#eef2f6!important}
+#ppDrawMenuList{
+  position:fixed;z-index:64000;min-width:150px;
+  background:#fff;border:1px solid #94a3b8;
+  box-shadow:0 8px 24px rgba(15,23,42,.18);
+  padding:4px;display:flex;flex-direction:column;gap:2px;
+}
+#ppDrawMenuList[hidden]{display:none}
+#ppDrawMenuList .pp-btn{
+  display:block;width:100%;height:28px;line-height:26px;margin:0;padding:0 10px;
+  text-align:left;color:#334155;background:#fff;white-space:nowrap;
+  border:1px solid transparent;cursor:pointer;
+  font-size:12px!important;
+}
+#ppDrawMenuList .pp-btn:hover{background:#eef2f6;color:#1f2a24}
+#ppDrawMenuList .pp-btn.active{background:#e6f2ec;color:#173e32;border-color:transparent;font-weight:600}
+/* [v1265] 菜单项图标已撤（用户指令：只要文字）——ry-icons/inline-18 两处循环对
+   #ppDrawMenuList 加例外不再插 SVG，原 .pp-btn .ry-ico 尺寸规则随之删除。
+   要恢复图标：git 历史取 v1264 的本段，并撤两处循环例外。 */
+
+/* [v1261] 「完成绘制」文字钮：不进图标系统（用户指令），防换行防压缩。
+   [v1266 用户纠偏] 去框——对齐在线地图/多地形规划顶部工具栏文字钮口径
+   （terrain .t-btn.ghost / online-map .mdt-btn：transparent 边+底、11px #3f4a45 w400、
+   hover #eef2f6+#1f2a24）；v1261 首版误加 #cbd5e1 描边+白底，与两条工具轨不一致。 */
+#pipePlanSection #ppTrunkFinish{
+  white-space:nowrap;flex:0 0 auto;
+  height:32px;line-height:1;padding:0 8px;
+  font-size:11px!important;font-weight:400;color:#3f4a45;
+  background:transparent;border:1px solid transparent;
+}
+#pipePlanSection #ppTrunkFinish:hover{color:#1f2a24;background:#eef2f6;border-color:transparent}
+#pipePlanSection #ppTrunkFinish:disabled{opacity:.45;cursor:not-allowed;background:transparent}
 
 /* [v1152] 配件下拉菜单（tl-ws 工具轨「配件 ▾」）：fixed 浮层 —— 工具轨 overflow-y:auto
    会裁切内嵌绝对定位菜单（同地图页 v1144 节点下拉的坑），JS 按按钮 rect 定位。
@@ -5418,3 +5491,62 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 }
 #tlWsFitMenuBtn[aria-expanded="true"]{background:#eef2f6}
 
+
+/* ===== [v1264] 左栏「总管参数 · 管径反推」组：文字样式归位面板单源（用户指令） =====
+   根因：.ry-trunk-panel 的整套外观锚 :is(#onlineMapSection,#pipePlanSection)，
+   而左栏宿主 #ppTrunkPanelHost 在 #ryCadSide（两个容器都不含它）⇒ 规则全灭，
+   面板以浏览器默认样式渲染（13px 黑字、默认控件），完全脱离面板文字体系。
+   处置：① online-map.css v1264 把 :is(...) 扩入 #ryCadSide（结构样式点亮）；
+         ② 本段按左栏面板口径收敛文字样式（#ryCadSide #ryCadGrpTrunk 三层 id
+           压过 online-map.css 的 :is 两层 id，载入顺序无关）：
+           正文/标签 11px #475569（--ry-s-600 同族）、值 #1e293b（--ry-s-800）、
+           组内标题 #24443a（summary 同色）、按钮 10.5px #33604f w500（.ry-cad-set-btn 口径）、
+           静音字 #7d8f86、边框 #c9d8d0/#e4ede7（面板绿系）。
+   状态色语义保留不动：流速绿黄红 / 建议 amber（tp-adopt）/ 当前口径蓝 / 超速橙。 */
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel{font-size:11px!important;color:#475569}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-head{background:#f4f9f6;border-bottom:1px solid #e4ede7}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-title{font-size:11px!important;color:#24443a}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-close,
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-fold{color:#7d8f86}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-close:hover,
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-fold:hover{color:#24443a}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-k{color:#475569}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-v em{color:#7d8f86}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-input,
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-sel{color:#1e293b;border-color:#c9d8d0}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-input:focus,
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-sel:focus{outline:1px solid #39795b}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-btn{color:#33604f;font-size:10.5px!important;font-weight:500}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-btn:hover{color:#085041;border-color:#39795b;background:#f2f8f4}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-advice-note{color:#475569}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-jt-h2>span{color:#7d8f86}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-jt-note{color:#475569}
+#ryCadSide #ryCadGrpTrunk .map-head-cap,
+#ryCadSide #ryCadGrpTrunk .map-od-probe{color:#475569}
+#ryCadSide #ryCadGrpTrunk .map-head-cap-row label{font-weight:400;color:#475569}
+#ryCadSide #ryCadGrpTrunk .map-head-cap-row .map-head-cap-unit{color:#475569}
+#ryCadSide #ryCadGrpTrunk .map-head-cap-row input,
+#ryCadSide #ryCadGrpTrunk .map-od-row input{color:#1e293b}
+#ryCadSide #ryCadGrpTrunk .map-head-cap-row button,
+#ryCadSide #ryCadGrpTrunk .map-od-probe .map-head-cap-row button{font-size:10.5px!important;color:#33604f;font-weight:500}
+#ryCadSide #ryCadGrpTrunk .map-od-probe-title{color:#24443a}
+#ryCadSide #ryCadGrpTrunk .tp-empty-hint{font-size:11px!important;color:#475569!important}
+
+/* [v1268] 左栏三组文字左缘对齐（用户指令）：蓝框「管径 → 反推扬程」标题左缘 =
+   #ppTrunkPanelBody content left(10px)；红框「分组组合 · 轮灌演示」里的 #tlPlanBar
+   还带着全局 .pp-plan-bar 的 14px 左内边距（v1257 侧栏归零规则锚的是
+   [data-pp="tlPipePlanSection"]，本处宿主是 #ryCadDemoBody 没覆盖），文字左缘 24px。
+   只在左栏本组把左内边距归零，不动全局 .pp-plan-bar 定义（其它页/组照旧）。 */
+#ryCadSide #ryCadDemoBody #tlPlanBar{padding-left:0}
+
+/* [v1267] 「管道编辑」文字钮（原主管编辑图标钮，用户指令图标改文字）：
+   口径完全同 v1266 完成绘制——无框、transparent 边/底、11px #3f4a45 w400、
+   hover #eef2f6、32px 高对齐图标轨；两处图标循环例外保证不插 SVG/data-ry-icon。 */
+#pipePlanSection #ppMainEditBtn{
+  white-space:nowrap;flex:0 0 auto;
+  height:32px;line-height:1;padding:0 8px;
+  font-size:11px!important;font-weight:400;color:#3f4a45;
+  background:transparent;border:1px solid transparent;
+}
+#pipePlanSection #ppMainEditBtn:hover{color:#1f2a24;background:#eef2f6;border-color:transparent}
+#pipePlanSection #ppMainEditBtn:disabled{opacity:.45;cursor:not-allowed;background:transparent}

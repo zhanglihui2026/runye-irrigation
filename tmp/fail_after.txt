@@ -1,0 +1,34 @@
+[v1026] 设计页逐区面积统一口径：partitions 优先、离线回退 cells
+[v1057 M13] 接驳节点入口与面板回归 index.html（恢复 v982 预留路径）
+[v1069] tl-nodes 新增 resyncGeometry：pid+atM 参数迁移，不丢节点
+[v887] index.html 的 zone-geometry.js 缓存串与主页版本串同 token（不许再停摆）
+[v913] undo 快照链与事务后重投影必须在位
+[v914] buildTargets 收 mainCouplers：kind/label/非法坐标跳过
+[v914] 宿主接线：online-map 采 dd.couplerNodes + edit 态 excludeTrunkId；设计页 ppCouplerLL
+[v917] 宿主接线：三级 N 节点按有效管线桩号投影为地图捕捉点
+[v918] 节点常显标记：地图上手绘总管前可见「节点在哪」（真机反馈缺口）
+[v978] inline-33 挂载在 index.html 所有脚本之后
+[v978] sw.js CORE 登记 inline-33 且不带 ?v=；版本同抬
+[v979] 扬程王必须逐组实算取 head 最大，且 isFinite 过滤
+[v979] 版本同抬：index 14 处主版本串动态等于 sw VERSION
+[v982→M13] 版本同抬：14 处主版本串动态等于 sw VERSION
+[v994] 版本闸门：14 处 ?v= 与 sw.js VERSION 同步（动态，不写死版本号）
+tests\\demo_flow_revive.test.cjs
+tests\\param_float.test.cjs
+tests\\recipe_library.test.cjs
+tests\\tl_workspace.test.cjs
+tests\\v1057_single_pipe_layer.test.cjs
+tests\\v1073_display_world.test.cjs
+tests\\v1083_update_pipes_button.test.cjs
+tests\\zone_angle_clamp.test.cjs
+tests\\zone_default_one.test.cjs
+③ 画布必须对过时管线常驻右上警示（避开 v251 左上像素禁区）
+④ 标注几何（needGeom）：frontPts=锚点→串联点，endPt=主管远端，len 与扬程同源
+⑤ v1056 图层统一：管路开关控制二级层 + 自动重算联动刷新三级层 + 一级管残留不上屏
+⑤ 估算链与路径链都用共享口径（不是各自拿本组流量现选）
+⑥ 地图卡片：声明统一口径、传全部组、不再按 groupIndex 算总管
+⑥ 宿主接线：collect 采 dd.couplerNodes + start 传逐组参数 + partial 文案
+⑦ 版本三处同抬：855-panel-drag-fold
+⑧ 接线：inline-09 导出 tlTrunkOdAdvice 且注入站内唯一的选档器
+⑩ 读方 m² 口径锁（亩折算 / 滴灌带米数 / 展示层）
+⑮ 在线地图接线：主管经 geoBridge 反算，地块守卫与 Leaflet 反投影保持闭合

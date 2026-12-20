@@ -1,0 +1,92 @@
+[
+  {
+    "label": "A1 总管独占 pane（ryTrunk）",
+    "ok": true,
+    "detail": "leaflet-pane leaflet-map-pane:400 | leaflet-pane leaflet-tile-pane:200 | leaflet-pane leaflet-overlay-pane:400 | leaflet-pane leaflet-shadow-pane:500 | leaflet-pane leaflet-marker-pane:600 | leaflet-pane leaflet-tooltip-pane:650 | leaflet-pane leaflet-popup-pane:700 | leaflet-pane leaflet-ryTrunk-pane:430"
+  },
+  {
+    "label": "A2 pane z-index = 430（overlayPane 400 之上、markerPane 600 之下）",
+    "ok": true,
+    "detail": "430"
+  },
+  {
+    "label": "A3 总管都是深蓝 #1e3a8a（不再有 #475569 / #94a3b8）",
+    "ok": true,
+    "detail": "#1e3a8a/6 #1e3a8a/4 #1d4ed8/2"
+  },
+  {
+    "label": "A4 主干粗（6px）、次干细（4px）",
+    "ok": true,
+    "detail": "6,4"
+  },
+  {
+    "label": "A5 总管路径没有落在 overlayPane（顺序靠 pane，不靠添加先后）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "A6 水源圆点也在 ryTrunk pane（与折线同组同层级）",
+    "ok": true,
+    "detail": "#1e3a8a/6 #1e3a8a/4 #1d4ed8/2"
+  },
+  {
+    "label": "B1 AI 分区管网在主 overlayPane 里（400）",
+    "ok": true,
+    "detail": "count=4 #16a34a,#16a34a,#f59e0b,#3b82f6"
+  },
+  {
+    "label": "B2 总管 pane 严格高于管网 pane",
+    "ok": true,
+    "detail": "430 > 400"
+  },
+  {
+    "label": "C1 有真总管的地块：主/支管照画（黄色 amber + 蓝色 blue）",
+    "ok": true,
+    "detail": "#16a34a,#16a34a,#f59e0b,#3b82f6"
+  },
+  {
+    "label": "C2 有真总管的地块：设计 front 段（红 #dc2626）不再叠加",
+    "ok": true,
+    "detail": "#16a34a,#16a34a,#f59e0b,#3b82f6"
+  },
+  {
+    "label": "D0 已画出测量框（否则下面两条是空断言）",
+    "ok": true,
+    "detail": "ry-mpoly=1"
+  },
+  {
+    "label": "D0b 图层面板里有「测量框」开关",
+    "ok": true,
+    "detail": "rows=1"
+  },
+  {
+    "label": "D1 关掉「测量框」⇒ 测量框真的消失（开关有牙）",
+    "ok": true,
+    "detail": "1 → 0"
+  },
+  {
+    "label": "D2 关掉「测量框」⇒ 总管仍在（不再被同一个组连带关掉）",
+    "ok": true,
+    "detail": "3 → 3"
+  },
+  {
+    "label": "D3 水源圆点也没跟着消失",
+    "ok": true,
+    "detail": "nodes=1"
+  },
+  {
+    "label": "E1 没有总管的地块：设计 front 段（红）照旧渲染",
+    "ok": true,
+    "detail": "#16a34a,#16a34a,#dc2626,#f59e0b,#3b82f6"
+  },
+  {
+    "label": "E2 该地块上总管 pane 里没有任何折线（本来就没有总管）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "F1 全程无 pageerror",
+    "ok": true,
+    "detail": ""
+  }
+]

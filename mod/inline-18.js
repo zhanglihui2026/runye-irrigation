@@ -59,6 +59,21 @@
         /* [v1152] 「配件 ▾」菜单项不进图标系统（理由同 ry-icons.decorate：会被压成
            32×32 空白图标方块），菜单项保留可读文字。 */
         if(button.closest&&button.closest('.tl-ws-fitmenu'))return;
+        /* [v1265] 「画管 ▾」下拉菜单项（#ppDrawMenuList）例外（同 v1152 口径）：
+           用户指令菜单项只要文字不要图标。不加例外时「手绘主管」title 含「阀门」
+           会被 rules /阀门/ 错配成 ⋈ 字形；跳过 ⇒ data-ry-icon 不写入，
+           v802 的 32×32/font-size:0 规则不命中，菜单项保持纯文字行。 */
+        if(button.closest&&button.closest('#ppDrawMenuList'))return;
+        /* [v1261] 「完成绘制」(#ppTrunkFinish) 文字钮例外：用户指令「不用图标了，改成文字」。
+           不加例外时 title 含「保存」被 rules /标注保存|保存/ 错配成 💾 emoji 图标钮，
+           四个字被 font-size:0 藏掉。跳过图标系统 ⇒ data-ry-icon 不写入 ⇒ v802 的
+           32×32 规则不命中，按钮按自然宽度渲染可读文字。 */
+        if(button.id==='ppTrunkFinish')return;
+        /* [v1267] 「管道编辑」文字钮例外（同 v1261 口径）：title 含「阀门/保存」
+           会被 rules 错配成 ⋈/💾 图标，跳过图标系统保持纯文字。 */
+        if(button.id==='ppMainEditBtn')return;
+        /* [v1273] 「⇄ 翻转方向」文字钮例外（同 v1267 口径）：跳过图标系统保持纯文字。 */
+        if(button.id==='tlWsFlipBtn')return;
         var label=(button.textContent||'').trim(),description=button.getAttribute('title')||label;
         /* [v798] 五个管件按钮 id 显式映射（优先于 rules 正则）：「节点」的 title 含
            「阀门/三通」（配件组合说明）、「划线」的 title 含「节点圆点」，正则会错配
@@ -438,8 +453,26 @@
       if(tl&&window.MutationObserver){var mo=new MutationObserver(function(){requestAnimationFrame(function(){syncLayers();syncCamera();});});mo.observe(tl,{childList:true,subtree:true});}
       window.addEventListener('resize',function(){requestAnimationFrame(syncCamera);});
     }
+    /* [v1259] 轮灌演示浮卡（#tlWsGroupInfo）必须住覆盖层，不能住 #tlWsContent——
+       syncCamera 对 #tlWsContent 整层加仿射矩阵对齐底图，卡在层内就会跟着地块
+       放大缩小（用户实测）。tl-workspace 每次 render 都把卡重建回层内，所以每次
+       syncLayers 都兜一次位；搬移前 rememberNode，宿主卸载时 restoreStageHomes
+       能把它送回原处。 */
+    function homeGroupCard(){
+      var card=document.getElementById('tlWsGroupInfo');
+      /* [桩环境兼容] 纯逻辑单测的 document 桩只有 getElementById（tl-workspace 先例），
+         querySelectorAll 探重须守卫——缺失就跳过去重，兜位主流程照走。 */
+      try{
+        if(document.querySelectorAll)document.querySelectorAll('#tlWsGroupInfo').forEach(function(other){if(other!==card)other.remove();});
+      }catch(eDup){}
+      if(card&&card.parentNode&&card.parentNode!==canvasStack){
+        rememberNode(card);
+        canvasStack.appendChild(card);
+      }
+    }
     function syncLayers(){
       if(!canvasStack)return;
+      homeGroupCard();
       /* [v1056 用户实测「管线有多层数据」] 管路开关必须同时控制二级 canvas 的静态
          管线层（主管/支管/一级管/阀门/接驳节点）：统一工作区两层叠放，开关原本只
          隐藏三级层，二级层的线留在图上——用户隐藏后仍看到一层管（两套管线的来源

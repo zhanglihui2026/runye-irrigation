@@ -1,0 +1,388 @@
+/* ============================================================
+   terrain.css — 润野灌溉 地形模块 · 独立样式（阶段1）
+   [NEW MODULE: 地形模块] 仅作用于 terrain/ 页面，不影响主页。
+   ------------------------------------------------------------
+   [v286c 2026-10-07 用户要求] 页面风格完全复制「地块分区」：
+     · 字体/颜色/圆角/阴影 → 与主页 :root 同名同值 design tokens
+   [v298b 2026-10-08 用户要求] 扁平化对齐主页「地块分区」最终观感：
+     · token 全套换主页最终覆盖层（index.html :root 扁平段）同值：
+       低饱和灰绿 --g-600:#4b7264（原鲜绿 #238056）、文字 #263238 系、
+       --radius*=0（全直角）、--shadow=1px 描边（去层叠投影）
+     · body 背景：撤 36px 绿网格 + 三段渐变 → 纯浅灰 var(--u-bg)
+     · 组件级去残留：t-side/t-canvas-wrap/图例/导航钮的圆角、
+       渐变底、box-shadow 全部打平；边线统一 --u-line/#d7dddf 系
+     · 布局骨架（三列 grid/拖拽条/尺寸/选择器名）一律不动 —— 探针
+       结构断言与拖拽记忆行为不受影响
+   ============================================================ */
+
+/* [v535] 令牌双命中：独立页挂在 body.t-page（页面级），嵌入主页挂在 #terrainSection。
+   这样 terrain.css 被主页加载时不会把 --g-* / --u-* / --radius 等全局令牌顶掉。 */
+body.t-page,
+#terrainSection{
+  /* —— 与主页最终扁平层同名同值：品牌绿阶（低饱和灰绿） —— */
+  --g-50:#f3f6f5; --g-100:#e4ece9; --g-200:#cddbd6; --g-300:#a9c1ba;
+  --g-400:#7f9f96; --g-500:#5f8578; --g-600:#4b7264; --g-700:#3f6f60;
+  --g-800:#35594e; --g-900:#2b4a41;
+  --dg-700:#4e5f59; --dg-800:#3a4a45; --dg-900:#26322e;
+  /* —— 工作区层 --u-*（主页最终层同值） —— */
+  --u-bg:#eef1f2; --u-bg-2:#f3f5f5; --u-panel:#ffffff; --u-canvas:#ffffff;
+  --u-line:#d7dddf; --u-line-2:#e4e8ea;
+  --u-ink:#263238; --u-ink-2:#5a656a; --u-ink-3:#626c75;
+  --u-accent:#3f6f60; --u-accent-2:#5d8c7b; --u-accent-bg:#edf3f1; --u-accent-line:#c7d8d2;
+  --u-nav:#173e32; --u-nav-active:#3f6f60; --u-nav-ink:#d9e9df;
+  --u-warn:#a8792c; --u-warn-bg:#fbf5ea; --u-warn-line:#e8cc92;
+  --u-err:#9a4f49;  --u-err-bg:#fbefee;  --u-err-line:#e9bcb5;
+  /* —— 设计 tokens（与主页最终扁平层一致：直角 + 1px 描边） —— */
+  --font:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  --radius:0; --radius-sm:0; --radius-xs:0;
+  --shadow:0 0 0 1px rgba(38,50,56,.07);
+  --transition:all .22s cubic-bezier(.4,0,.2,1);
+  /* —— 模块局部 —— */
+  --t-side-w:clamp(272px,20vw,318px);   /* 拖拽条 JS 实时改写 */
+  --t-grip-w:10px;
+}
+
+/* [v533] 原 v144 在此复制了一份 `*::-webkit-scrollbar*` 五行（5px / #c9d6ce / 圆角 3px）。
+   本文件在 terrain/index.html 里先于 ../runye-theme.css 加载，theme 的
+   `*::-webkit-scrollbar{width:var(--ry-scroll-w)}` 把它整条压掉 —— 实测该页通用滚动条
+   恒为 4px、滑块 rgba(100,116,139,.45)、圆角 999px，即这五行从未生效，已删。
+   **唯一出处 = runye-theme.css，禁止再写 `*::` 版本。** */
+
+
+/* —— 折叠卡（[v287] 原生 details：默认全部收起，点标题展开） —— */
+details.t-fold { padding: 0; }
+details.t-fold > summary {
+  list-style: none; cursor: pointer; user-select: none;
+  font-size: 13px; font-weight: 600; color: var(--u-nav-active);
+  padding: 9px 12px; border-bottom: 1px solid var(--u-line-2);
+  display: flex; align-items: baseline; gap: 4px;
+}
+details.t-fold > summary::-webkit-details-marker { display: none; }
+details.t-fold > summary::after {
+  content: "▾"; margin-left: auto; color: var(--u-ink-3); font-size: 11px;
+  transition: transform .18s ease;
+}
+details.t-fold:not([open]) > summary::after { transform: rotate(-90deg); }
+details.t-fold > summary small { color: var(--u-ink-3); font-weight: 400; font-size: 11px !important; }
+details.t-fold > .t-cardbody { padding: 10px 12px; }
+
+/* —— 山地喷灌参数表单 —— */
+.t-spgroup {
+  font-size: 11px; color: var(--u-accent-2); font-weight: 700;
+  border-left: 3px solid var(--g-500); padding-left: 6px; margin: 8px 0 6px;
+}
+.t-spgroup:first-child { margin-top: 0; }
+.t-sprow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.t-sprow label { flex: 0 0 auto; width: 108px; font-size: 12px; color: var(--u-ink-2); }
+.t-sprow input, .t-sprow select {
+  flex: 1 1 auto; min-width: 0; font-family: inherit; font-size: 12.5px !important;
+  padding: 4px 6px; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs);
+  background: var(--u-panel); color: var(--u-ink);
+}
+.t-sprow input:focus, .t-sprow select:focus { outline: none; border-color: var(--g-500); }
+.t-sprow span { flex: 0 0 auto; font-size: 11px; color: var(--u-ink-3); }
+.t-spresult {
+  margin-top: 8px; padding: 8px 10px; border: 1px solid var(--u-accent-line);
+  background: var(--u-accent-bg); border-radius: var(--radius-xs);
+  font-size: 12px; line-height: 1.9; color: var(--u-ink);
+}
+.t-spresult b { color: var(--g-800); }
+.t-spwarn {
+  margin-top: 6px; padding: 7px 10px; border: 1px solid var(--u-warn-line);
+  background: var(--u-warn-bg); border-radius: var(--radius-xs);
+  font-size: 11.5px; line-height: 1.8; color: var(--u-warn);
+}
+.t-spwarn:empty { display: none; }
+
+/* 喷灌布置勾选行（v298g）：勾选框挨着文字、整行在卡内水平居中。
+   覆盖 .t-sprow input 的 flex:1——checkbox 被拉宽会把文字推到最右。 */
+label.t-sp-overlay { justify-content: center; }
+label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
+
+/* —— 模式条（导航下方全宽细条；白底 + 1px 下边，同主页顶栏扁平观感） —— */
+.t-top {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--u-panel); color: var(--u-ink);
+  padding: 6px 16px; border-bottom: 1px solid var(--u-line);
+}
+.t-top h1 { font-size: 14px; margin: 0; font-weight: 600; color: var(--u-ink); }
+.t-top .t-sub { font-size: 11px; color: var(--u-ink-3); }
+.t-spacer { flex: 1; }
+.t-modebtn {
+  border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink-2);
+  padding: 4px 12px; border-radius: var(--radius-xs); cursor: pointer;
+  font-size: 12px !important; transition: var(--transition);
+}
+.t-modebtn.on { background: var(--g-600); border-color: var(--g-600); color: #fff; font-weight: 700; }
+.t-modebtn:hover:not(.on) { border-color: var(--g-500); color: var(--g-700); }
+
+/* —— 提示条 —— */
+.t-banner { padding: 7px 16px; font-size: 12.5px; border-bottom: 1px solid var(--u-line-2); }
+.t-warn  { background: var(--u-warn-bg); color: var(--u-warn); border-left: 3px solid var(--u-warn-line); }
+.t-ok    { background: var(--u-accent-bg); color: var(--u-accent-2); border-left: 3px solid var(--u-accent-line); }
+.t-danger{ background: var(--u-err-bg); color: var(--u-err); border-left: 3px solid var(--u-err-line); }
+
+/* —— 主体三列（复刻「地块分区」pp-body：栏｜拖拽条｜制图区） ——
+   骨架 grid 在 index.html 内联；窄屏降级单列由本表兜底。 —— */
+.t-side{
+  align-self:stretch;max-height:100%;
+  display:flex;flex-direction:column;gap:8px;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  padding:9px;border-radius:0;
+  background:var(--u-bg-2);           /* [v298b] 撤渐变 → 扁平浅灰次级底 */
+  border:1px solid var(--u-line);
+  min-width:0;
+}
+.t-side>*{flex:0 0 auto}
+
+/* 拖拽条（复刻 .pp-grip：宽屏显形；细线 2px → hover/拖动 4px 加深） */
+.t-grip{display:none}
+@media(min-width:1101px){
+  .t-grip{
+    display:block;position:relative;align-self:stretch;min-width:0;
+    cursor:col-resize;touch-action:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  .t-grip::before{
+    content:"";position:absolute;top:0;bottom:0;left:50%;
+    width:2px;margin-left:-1px;background:var(--u-line);
+  }
+  .t-grip:hover::before,
+  .t-grip.dragging::before{background:var(--g-600);width:4px;margin-left:-2px}
+}
+body.t-page.t-col-resizing,
+#terrainSection.t-col-resizing{-webkit-user-select:none;user-select:none;cursor:col-resize}
+body.t-page.t-col-resizing .t-stage,
+#terrainSection.t-col-resizing .t-stage{pointer-events:none}   /* 拖拽中不让画布吃指针 */
+
+/* 右：制图区 */
+.t-stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+.t-canvas-head{
+  display:flex;align-items:center;gap:10px;
+  padding:6px 10px;font-size:13px;color:var(--u-nav-active);
+}
+.t-canvas-head b{font-size:13px}
+.t-canvas-head span{color:var(--u-ink-3);font-size:11.5px}
+.t-chk{margin-left:auto;font-size:11.5px;color:var(--u-ink-2);cursor:pointer;user-select:none}
+.t-canvas-wrap{
+  flex:1 1 auto;min-height:0;position:relative;
+  background:var(--u-canvas);border:1px solid var(--u-line);border-radius:0;
+  overflow:hidden;
+}
+#tCanvas{display:block;width:100%;height:100%;cursor:grab}
+.t-canvas-wrap.t-panning #tCanvas{cursor:grabbing}
+.t-canvas-wrap.t-panning{user-select:none}
+
+/* 缩放控件（画布右上角小工具条；[v298b] 去投影，白底 1px 边直角） */
+.t-canvas-nav{
+  position:absolute;top:10px;right:10px;z-index:5;
+  display:flex;flex-direction:column;gap:4px;
+}
+
+.t-canvas-nav button{
+  width:30px;height:30px;border:1px solid var(--u-line);
+  background:var(--u-panel);color:var(--u-ink-2);
+  border-radius:var(--radius-xs);cursor:pointer;font-size:15px !important;line-height:1;
+  transition:var(--transition);
+  box-shadow:none;
+}
+.t-canvas-nav button:hover{background:var(--g-50);color:var(--g-700);border-color:var(--g-400)}
+.t-navhint{margin-left:auto;font-size:11px;color:var(--u-ink-3);opacity:.8}
+
+/* —— 卡片（左栏内；白卡直角 + 1px 边，同主页扁平面板） —— */
+.t-card {
+  background: var(--u-panel); border: 1px solid var(--u-line-2); border-radius: var(--radius-xs);
+  padding: 10px 12px;
+}
+.t-card h2 { font-size: 13px; margin: 0 0 8px; color: var(--u-nav-active); border-bottom: 1px solid var(--u-line-2); padding-bottom: 5px; }
+.t-card h2 small { color: var(--u-ink-3); font-weight: 400; margin-left: 4px; font-size: 11px; }
+
+/* 按钮组（左栏竖排） */
+.t-btncol{display:flex;flex-direction:column;gap:6px}
+.t-btncol .t-btn{width:100%;text-align:left}
+
+/* 按钮（绿阶取主页最终扁平层低饱和 g-600/g-700） */
+.t-btn {
+  border: 1px solid var(--g-600); background: var(--g-600); color: #fff;
+  padding: 7px 12px; border-radius: var(--radius-xs); cursor: pointer;
+  font-size: 13px; transition: var(--transition);
+}
+.t-btn:hover { background: var(--g-700); border-color: var(--g-700); }
+.t-btn.ghost { background: var(--u-panel); color: var(--g-700); }
+.t-btn.ghost:hover { background: var(--g-50); }
+.t-btn.danger { background: var(--u-panel); color: var(--u-err); border-color: var(--u-err); }
+.t-btn.danger:hover { background: var(--u-err-bg); }
+.t-btn:disabled { opacity: .45; cursor: not-allowed; }
+.t-btnrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+/* [v308 2026-10-08 用户要求] 山地喷灌设计按钮行：估算/恢复默认/轮灌演示三钮一行对齐
+   （窄栏 272px 时 wrap 下三钮内容总宽 ~241px 超 cardbody 可用 ~228px，轮灌演示被挤到第二行；
+   实测最宽钮「▶ 轮灌演示」文本 93px，故不做三等分——改为 nowrap + 缩 gap/padding 压总需求
+   到 ~219px + flex-grow 铺满富余；min-width 保持 auto（=文本宽）保证收缩永不截断文字） */
+#spCard .t-btnrow { flex-wrap: nowrap; gap: 4px; }
+#spCard .t-btnrow .t-btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+
+/* 地块清单 */
+.t-plot {
+  display: flex; align-items: center; gap: 6px; padding: 6px 7px;
+  border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); margin-bottom: 6px; font-size: 12.5px;
+  background: var(--u-panel);
+}
+.t-plot b { flex-shrink: 0; }
+.t-lv { background: var(--g-100); color: var(--g-800); font-size: 11px; padding: 1px 6px; border-radius: 0; }
+.t-src { color: var(--u-ink-3); font-size: 11px; }
+.t-area { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.t-del {
+  border: none; background: transparent; color: var(--u-err); cursor: pointer;
+  font-size: 14px; padding: 2px 6px;
+}
+.t-empty { color: var(--u-ink-3); font-size: 12px; padding: 12px 4px; }
+#canvasEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:2;color:var(--u-ink-3)}
+
+/* 面积卡片 */
+.t-unit { display: inline-flex; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); overflow: hidden; margin-bottom: 8px; }
+.t-unit button { border: none; background: var(--u-panel); padding: 4px 12px; cursor: pointer; font-size: 12px !important; color: var(--u-ink-2); }
+.t-unit button.on { background: var(--g-600); color: #fff; }
+.t-arearow {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 8px 10px; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs);
+  background: var(--u-panel);
+}
+.t-arearow .t-big { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; color: var(--g-800); }
+.t-note { font-size: 11px; color: var(--u-ink-3); }
+.t-arearow.t-locked { background: var(--u-bg-2); color: #a8b3ad; }
+.t-arearow.t-locked .t-big { color: #a8b3ad; }
+.t-arearow.t-locked::after { content: "🔒"; margin-left: auto; }
+
+/* 高程面板 */
+.t-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.t-tabs button {
+  border: 1px solid var(--u-line-2); background: var(--u-bg-2); border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  padding: 6px 10px; cursor: pointer; font-size: 12px !important; color: var(--u-ink-2);
+}
+.t-tabs button.on { background: var(--g-600); border-color: var(--g-600); color: #fff; }
+.t-elev {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); padding: 6px 8px; margin-bottom: 6px; font-size: 12px;
+}
+.t-elev span { color: var(--u-ink-3); }
+.t-elev-dsm { border-color: var(--u-warn-line); background: var(--u-warn-bg); }
+.t-dsm-tag { color: var(--u-err); font-style: normal; font-weight: 700; font-size: 11px; }
+.t-cs { font-size: 12px; color: var(--u-ink-3); margin-top: 6px; }
+.t-cs b { color: var(--u-nav-active); }
+
+/* 制图区 SVG 元素 */
+.t-poly-face{fill:rgba(75,114,100,.10);stroke:var(--g-600);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.t-poly-face:hover{fill:rgba(75,114,100,.22)}
+.t-poly-vtx{fill:#fff;stroke:var(--g-700);stroke-width:1;vector-effect:non-scaling-stroke}
+.t-poly-label{font-family:var(--font);fill:var(--g-900);paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-width:2px;pointer-events:none}
+.t-elev-dot{fill:#c65b4e;opacity:.75}
+/* 喷灌布置叠加（v289）：喷射范围圆 / 支管 / 干管 / 喷头（按轮灌组着色） */
+.t-sp-circle{fill-opacity:.10;stroke-opacity:.45;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none;transition:fill-opacity .5s,opacity .5s}
+.t-sp-circle.t-sp-active{fill-opacity:.42;stroke-opacity:.95}
+.t-sp-lateral{stroke:#15803d;stroke-width:1.4;vector-effect:non-scaling-stroke;fill:none;opacity:.9;pointer-events:none}
+.t-sp-main{stroke:#1e40af;stroke-width:3;vector-effect:non-scaling-stroke;fill:none;pointer-events:none}
+.t-sp-head{stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
+.t-sp-zone{fill-opacity:.10;stroke-opacity:.9;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;transition:fill-opacity .5s,opacity .5s}
+.t-sp-zone.t-sp-active{fill-opacity:.38}
+.t-sp-circle,.t-sp-head,.t-sp-lateral{transition:opacity .5s}
+.t-sp-dim{opacity:.15}
+.t-sp-head.t-sp-active{stroke-width:2.5}
+/* 喷灌布置图例（v289b）：制图区底部横排；[v298b] 直角化+去投影 */
+.t-sp-legend{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:6;max-width:calc(100% - 20px);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:5px 12px;cursor:move;touch-action:none;border:1px solid var(--u-line);border-radius:0;background:var(--u-panel);box-shadow:none;font-size:11.5px;color:var(--u-ink-2,#374151)}
+.t-sp-legend[hidden]{display:none} /* 防 display:flex 覆盖 hidden 属性 */
+.t-sp-legend .tl-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.t-sp-legend em{font-style:normal;color:var(--u-ink-3,#9ca3af)}
+.t-sp-legend .tl-swatch{display:inline-block;width:18px;height:12px;border-radius:0;flex:none}
+.tl-plot{border:1.5px solid #4b7264;background:rgba(75,114,100,.12)}
+.tl-main{height:0;border-top:3px solid #1e40af;border-radius:0}
+.tl-lat{height:0;border-top:1.5px solid #15803d}
+.tl-range{border:1px solid rgba(37,99,235,.4);background:rgba(37,99,235,.08);border-radius:50%}
+.t-sp-legend .tl-dot{display:inline-flex;width:14px;height:14px;border-radius:50%;color:#fff;font-size:9.5px;align-items:center;justify-content:center;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.08);margin-left:2px}
+.t-elev-dot.small{fill:#e59a90;opacity:.55}
+
+/* —— 水流走向 + 扩散动画（v298c）：仅演示态 #tCanvas.t-demo-on 生效 ——
+   叙事时序（每组 2.2s）：干管水流常流 → 支管水流点亮（.0s）
+   → 喷头弹出（.18s）→ 喷射圆从喷头扩散弹出 + 涟漪波纹（.22s） */
+@keyframes tDashFlowMain{to{stroke-dashoffset:-52}}   /* 周期 13px(8+5)×4 无缝循环 */
+@keyframes tDashFlowLat{to{stroke-dashoffset:-36}}    /* 周期 9px(5+4)×4 无缝循环 */
+@keyframes tSpread{from{transform:scale(.2)}to{transform:scale(1)}}
+@keyframes tHeadPop{from{transform:scale(.3)}to{transform:scale(1)}}
+@keyframes tRipple{from{transform:scale(.22);opacity:.55}to{transform:scale(1.12);opacity:0}}
+/* 水流叠加线：默认全隐；管体实线不动，蓝色水流虚线沿管线流动 */
+.t-sp-mainflow,.t-sp-latflow{fill:none;stroke:#38bdf8;stroke-linecap:round;pointer-events:none;opacity:0;transition:opacity .25s}
+.t-sp-mainflow{stroke-width:1.6}
+.t-sp-latflow{stroke-width:1.1}
+#tCanvas.t-demo-on .t-sp-mainflow{opacity:1;stroke-dasharray:8 5;animation:tDashFlowMain .95s linear infinite}
+#tCanvas.t-demo-on .t-sp-latflow.t-sp-flow-on{opacity:.95;stroke-dasharray:5 4;animation:tDashFlowLat .8s linear infinite}
+/* 喷射圆扩散弹出：scale 基准 = 圆自身包围盒中心（fill-box） */
+.t-sp-circle,.t-sp-head{transform-box:fill-box;transform-origin:center}
+.t-sp-circle.t-sp-active{animation:tSpread .6s ease-out .22s both}
+.t-sp-head.t-sp-active{animation:tHeadPop .35s ease-out .18s both}
+/* 涟漪波纹：JS 按激活组喷头动态注入，扩散淡出后自移除 */
+.t-sp-ripple{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;transform-box:fill-box;transform-origin:center;animation:tRipple 1.05s ease-out .22s both}
+@media(prefers-reduced-motion:reduce){
+  #tCanvas.t-demo-on .t-sp-mainflow,#tCanvas.t-demo-on .t-sp-latflow.t-sp-flow-on{animation:none}
+  .t-sp-circle.t-sp-active,.t-sp-head.t-sp-active,.t-sp-ripple{animation:none}
+}
+
+/* 底栏（旧版遗留：回传/清空已移入左栏「地块清单」卡，本段仅防御性保留） */
+.t-foot { display: flex; gap: 10px; padding: 10px 16px 20px; align-items: center; }
+.t-foot .t-hint { font-size: 11px; color: var(--u-ink-3); }
+
+/* —— [v410] 高程可视化：等高线 / 高程图例 —— */
+.t-elev-contour{fill:none;stroke:#64748b;stroke-width:1px;opacity:.55;vector-effect:non-scaling-stroke}
+.t-elev-legend{position:absolute;right:10px;bottom:44px;background:rgba(255,255,255,.92);border:1px solid #d7e3dc;border-radius:6px;padding:5px 9px;font-size:11px;color:#334155;display:flex;align-items:center;gap:6px;pointer-events:none;z-index:5}
+.t-elev-legend i{display:inline-block;width:80px;height:8px;border-radius:4px;background:linear-gradient(90deg,#2563eb,#06b6d4,#22c55e,#eab308,#f97316,#dc2626)}
+
+/* ==========================================================================
+   [v535] 嵌入模式（主页 #terrainSection）差异 —— 这个 UI 唯一的第二形态。
+   由来：原 terrain/terrain-main.css = 「上面这批规则的整表 #terrainSection 前缀副本（约 160 条）
+   ＋下面这些布局差异」。实测两者重名的 139 条规则**逐值完全相同**（0 处值不同），却各自演化
+   （已出现 `.t-sprow input` 缺失、字号 `!important` 单边加过等漂移）。
+   合并后只保留真正的差异项，其余规则由上面的裸类选择器直接命中（`.t-*` 是地形模块的
+   专属命名空间，主页其他模块不会撞车）。
+   ⚠ 新增地形样式一律写在上面的通用段；只有「嵌入才有」的差异才写进本节。
+   ⚠ 页面级规则（body / * / button / input / a）不在这里 —— 它们归 terrain/index.html 的内联
+   <style>（独立页专用），本文件被主页加载时不会外泄全局样式。
+   ========================================================================== */
+#terrainSection{
+  margin:0; font-family:var(--font); color:var(--u-ink); line-height:1.6;
+  -webkit-font-smoothing:antialiased; background:var(--u-bg); font-size:14px;
+  height:calc(100vh - var(--fn-nav-h,48px) - var(--ry-status-h,34px));
+  min-height:480px; overflow:hidden; display:flex; flex-direction:column;
+}
+#terrainSection *{box-sizing:border-box}
+#terrainSection button{cursor:pointer;font-family:inherit}
+#terrainSection input{font-family:inherit;font-size:inherit}
+#terrainSection a{color:inherit;text-decoration:none}
+#terrainSection>.t-top,
+#terrainSection>.t-banner{flex:none}
+/* 三列骨架与独立页同构（工具栏 ｜ 拖拽条 ｜ 画布），高度改吃视口减导航与 42px 模式条 */
+#terrainSection .t-body{
+  height:calc(100vh - var(--fn-nav-h,48px) - 42px); /* 42px = 模式条 */
+  min-height:480px;box-sizing:border-box;display:grid;
+  grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
+  column-gap:0;row-gap:0;padding:8px 10px 8px 8px;
+}
+#terrainSection .t-body>.t-side{grid-column:1;grid-row:1}
+#terrainSection .t-body>.t-grip{grid-column:2;grid-row:1}
+#terrainSection .t-body>.t-stage{grid-column:3;grid-row:1}
+#terrainSection.ry-embedded-page .fn-nav{display:none!important}
+#terrainSection.ry-embedded-page .t-body{height:calc(100vh - 42px)}
+/* ⚠ 顺序是承重的：本条与上一条特异性同为 (1,1,0)，靠文档序决胜 —— 高度必须由 flex:1 接管
+   （容器是 flex column，内容再高也不许撑破视口）。**必须写在上面的 height:calc 之后**，
+   v535 合并时曾挪到前面，直接把 .t-body 从「内容高 1850」压成 886，整栏连带少 4px。 */
+#terrainSection>.t-body{flex:1;min-height:0;height:auto}
+/* 只存在于主页标记里的两个节点 */
+#terrainSection .t-panel{display:none;border-top:1px dashed #ddd;padding-top:8px;margin-top:4px}
+#terrainSection .t-panel.on{display:block}
+#terrainSection .t-hintbox{font-size:11px;color:#888;background:#fafafa;border:1px dashed #ddd;border-radius:0;padding:8px 10px;margin-top:8px;line-height:1.7}
+/* 窄视口（≤1100px）改单列：工具栏在上、画布在下，拖拽条隐藏 */
+@media (max-width:1100px){
+  #terrainSection{height:auto;min-height:calc(100vh - var(--fn-nav-h,48px) - var(--ry-status-h,34px));overflow:visible}
+  #terrainSection>.t-body{height:auto;min-height:480px}
+  #terrainSection .t-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr);height:auto}
+  #terrainSection .t-body>.t-side{grid-column:1;grid-row:1;max-height:none!important}
+  #terrainSection .t-body>.t-grip{display:none}
+  #terrainSection .t-body>.t-stage{grid-column:1;grid-row:2}
+}

@@ -1,0 +1,142 @@
+[
+  {
+    "label": "A0 依赖齐备（runyeDxf / RyTrunkGeo.trunkToCad / RyTrunkSchema）",
+    "ok": true,
+    "detail": "{\"dxf\":true,\"geo\":true,\"schema\":true,\"ent\":true,\"entStubbed\":false}"
+  },
+  {
+    "label": "A1 段序 HEADER → TABLES → ENTITIES → EOF",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "A2 严格 (code,value) 成对（行数偶数）",
+    "ok": true,
+    "detail": "lines=532"
+  },
+  {
+    "label": "A3 LAYER 表声明条数 == 实际记录条数",
+    "ok": true,
+    "detail": "declared=10 actual=10"
+  },
+  {
+    "label": "A4 层名全 ASCII（中文层名在 AC1018/ANSI_1252 下必乱码）",
+    "ok": true,
+    "detail": "PLOT,ZONE,PIPE_FRONT,PIPE_MAIN,PIPE_BRANCH,PIPE_TAPE,PIPE_LINK,ZG_TRUNK,SYMBOL,TEXT"
+  },
+  {
+    "label": "A5 LAYER 表里有 ZG_TRUNK",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "A6 注释行写明 ZG_TRUNK 含义（999 组码）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "B1 ZG_TRUNK 上有 2 条 LWPOLYLINE",
+    "ok": true,
+    "detail": "got=2"
+  },
+  {
+    "label": "B2 折点数 == 干线折点数（3 / 2）",
+    "ok": true,
+    "detail": "3/2"
+  },
+  {
+    "label": "B3 T1 逐点 == 探针独立算的 (x, −y)",
+    "ok": true,
+    "detail": "[[105.72,-55.66],[264.3,0],[422.88,55.66]] vs [[105.72,-55.66],[264.3,0],[422.88,55.66]]"
+  },
+  {
+    "label": "B4 T2 逐点 == 探针独立算的 (x, −y)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "B5 CAD 的 y 北为正（南侧点 y<0、北侧点 y>0）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "B6 坐标没有离谱值（|x|,|y| < 1e5）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "B7 线宽 43=0.5、线型 BYLAYER",
+    "ok": true,
+    "detail": "0.5/BYLAYER 0.5/BYLAYER"
+  },
+  {
+    "label": "C1 水源圆点半径 1.2，圆心 == T1 第 0 点",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "C2 三通圆点半径 0.8，圆心 == T1 第 2 点",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "C3 同一台设备不会被画成两个圆（圆点数 = 标记数 2）",
+    "ok": true,
+    "detail": "got=2"
+  },
+  {
+    "label": "C4 编号 ZG-001 / ZG-002 各出现一次",
+    "ok": true,
+    "detail": "ZG-001|ZG-002"
+  },
+  {
+    "label": "C5 不勾「符号」⇒ 无圆点，但干线仍在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "C6 不勾「文字」⇒ 无编号文字，但干线仍在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "E1 不勾「地图总管」⇒ 一个 ZG 实体都不出（层表仍在）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "D1 正常态：勾选框可勾、提示写明干线数",
+    "ok": true,
+    "detail": "{\"open\":true,\"checked\":true,\"disabled\":false,\"hint\":\"共 2 条干线，按当前地块经纬度反算到图面坐标；水源/三通圆点随「水泵/阀门符号」一起导\"}"
+  },
+  {
+    "label": "D2 图与地块对不上 ⇒ 提示\"不是同一块地\"且勾选被禁用",
+    "ok": true,
+    "detail": "{\"disabled\":true,\"checked\":false,\"hint\":\"不导出：这张施工图与当前地块对不上（不是同一块地），不导出总管\",\"zgInDxf\":0}"
+  },
+  {
+    "label": "D3 该状态下仍强行导出 ⇒ DXF 里没有任何 ZG 折线（不错位）",
+    "ok": true,
+    "detail": "zg=0"
+  },
+  {
+    "label": "D4 没有总管的地块 ⇒ 提示且禁用",
+    "ok": true,
+    "detail": "不导出：当前地块还没有地图总管"
+  },
+  {
+    "label": "D5 成组地块 ⇒ 提示不支持（不拿外框瞎导）",
+    "ok": true,
+    "detail": "不导出：成组/合并地块暂不支持导出总管"
+  },
+  {
+    "label": "F1 全程无 pageerror",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "label": "F2 没有触发\"按当前勾选没有可导出的内容\"这类失败弹窗",
+    "ok": true,
+    "detail": ""
+  }
+]

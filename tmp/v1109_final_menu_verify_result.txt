@@ -1,0 +1,15 @@
+URL: http://127.0.0.1:8765/index.html#onlineMapSection
+PROBE: {"ok":true,"registryIds":["archive","bom","case-lib","hydraulics","ai-plan","filter-system","material-list","sys-view","contour-dxf"],"pluginNavIds":["ai-plan","hydraulics","material-list","filter-system","sys-view","contour-dxf","archive","case-lib"],"coreNavIds":["ai-plan","file","online-map","zone-split","multi-plot","hydraulics","material-list","filter-system","sys-view","contour-dxf","driptape-query","archive","case-lib"],"moreItems":["过滤系统","系统图","等高线解析","滴灌带查询"],"moreTooltip":"更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析","topNavTexts":["智能规划","文件 ▾","在线地图","分区与管路","多地块规划","⚙️ 生成系统图","⚙️ 设置","水力校核","材料清单","更多 ▾","过滤系统","系统图","等高线解析","滴灌带查询","项目档案","案例推荐"],"hasSprinklerPanel":false}
+PAGE_EXCEPTIONS: []
+
+PASS | 页面加载与核心导航就绪 | {"ready":true,"ok":true}
+PASS | 默认插件注册表不含四个旁支插件 | {"registryIds":["archive","bom","case-lib","hydraulics","ai-plan","filter-system","material-list","sys-view","contour-dxf"]}
+PASS | 顶部导航不再注册四个旁支插件 | {"pluginNavIds":["ai-plan","hydraulics","material-list","filter-system","sys-view","contour-dxf","archive","case-lib"]}
+PASS | 顶栏不出现「喷灌成果」文字 | {"topNavTexts":["智能规划","文件 ▾","在线地图","分区与管路","多地块规划","⚙️ 生成系统图","⚙️ 设置","水力校核","材料清单","更多 ▾","过滤系统","系统图","等高线解析","滴灌带查询","项目档案","案例推荐"]}
+PASS | 喷灌成果只读面板不再注入 | {"hasSprinklerPanel":false}
+PASS | 更多面板只保留 4 项 | {"moreItems":["过滤系统","系统图","等高线解析","滴灌带查询"]}
+PASS | 更多按钮提示不宣传已移除功能 | {"moreTooltip":"更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析"}
+PASS | 核心闭环导航项仍在 | {"coreNavIds":["ai-plan","file","online-map","zone-split","multi-plot","hydraulics","material-list","filter-system","sys-view","contour-dxf","driptape-query","archive","case-lib"]}
+PASS | 无页面运行期异常 | []
+
+SUMMARY: pass=9 fail=0

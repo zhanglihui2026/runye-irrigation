@@ -1,0 +1,104 @@
+diff --git a/mod/inline-09.js b/mod/inline-09.js
+index a48cb52..3120e90 100644
+--- a/mod/inline-09.js
++++ b/mod/inline-09.js
+@@ -4061,6 +4061,16 @@ function tlGenerateDiagramToMap(){
+       alert('当前地块还没有管线成果。请回「分区与管路」页完成分区——管线会自动生成——再回来点「生成施工图」。');
+       return;
+     }
++    /* 发布只能消费当前算法与当前分区同代的二级几何。旧存档的切线即使没变，
++       旋转坐标框修正前生成的管线仍可能整体平移，不能走三级兜底后混合发布。 */
++    var groupEdit=window.__runyeGroupEdit;
++    if(!(groupEdit&&groupEdit.active)&&typeof window.ppCurrentCutSignature==='function'){
++      var currentPipeSig=window.ppCurrentCutSignature();
++      if(currentPipeSig&&ppShare.genCutSig!==currentPipeSig){
++        alert('当前管线来自旧生成版本，可能与分区边界错位。请回「分区与管路」点「更新管路」，检查阀门和管线位置后，再点「生成施工图」同步到在线地图。');
++        return;
++      }
++    }
+     /* 刷新三级简图：分区刚变过时图面可能还是上一代，强制按当前分区重出一次。 */
+     var refreshed=tlAutoGenerate({scroll:false,rethrowError:true,publishToMap:true});
+     if(refreshed!==true){
+diff --git a/mod/plot-editor.js b/mod/plot-editor.js
+index bb7be57..369fce6 100644
+--- a/mod/plot-editor.js
++++ b/mod/plot-editor.js
+@@ -1804,7 +1804,8 @@
+       var n=parseInt(document.getElementById('planN')&&document.getElementById('planN').value)||parseInt(document.getElementById('fld_N')&&document.getElementById('fld_N').value)||4;
+       /* 管线几何策略也是生成代际的一部分：旧版端点有意缩进分区边界，
+          新版要求主管/支管到达分区边缘；策略签名变化后，旧存档自动重生成。 */
+-      return ppGetZoneCutSignature(b,ppGetZoneLayout(b,n))+'|pipeEnds=zone-edge-v1';
++      /* 旋转分区双坐标框修正后，旧存档虽有同一切线签名，管段仍可能整体错位。 */
++      return ppGetZoneCutSignature(b,ppGetZoneLayout(b,n))+'|pipeEnds=zone-edge-v1|pipeFrame=rotated-zone-v2';
+     }catch(e){return null;}
+   }
+   window.ppCurrentCutSignature=ppCurrentCutSignature;
+@@ -2725,7 +2726,7 @@
+         if(!cur||cur===gen)return;
+         ppCtx.save();
+         ppCtx.font='bold 13px sans-serif';
+-        var msg='⚠ 管线为旧分区布局生成，与当前分区不一致 — 请点「更新管路」重排（再点「生成施工图」发布到地图）';
++        var msg='⚠ 管线与当前分区或生成版本不一致 — 请点「更新管路」重排（再点「生成施工图」发布到地图）';
+         var w=ppCtx.measureText(msg).width+28;
+         var x=Math.max(10,ppCanvas.width-w-14), y=10;
+         ppCtx.fillStyle='rgba(255,251,235,.96)';
+@@ -2763,6 +2764,9 @@
+            任何分区变化都触发不了。取消隔断：无签名也触发升级重算，第一次
+            重算后管线即带上签名，此后走正常同代比对。失败冷却见 FailSig。 */
+         if(gen&&gen===cur)return;
++        /* 仅布管算法升级时保留旧管线与用户接驳节点，由用户检查后主动更新；
++           分区几何真正变化时仍沿用既有自动重算。 */
++        if(gen&&gen===cur.replace(/\|pipeFrame=rotated-zone-v2$/,''))return;
+         if(cur===ppAutoRegenFailSig)return;   /* 同一签名下失败过：等分区再变才重试，防 alert 骚扰 */
+         clearTimeout(ppAutoRegenTimer);
+         ppAutoRegenTimer=setTimeout(function(){
+@@ -3955,23 +3959,39 @@
+       alert('按新分区重生成管线未完成：重建结果为空（可能被地块裁剪全部丢弃），旧版管线已移除以免误导。请调整分区角度或切割线后重试；若反复出现请截图反馈。');
+       return false;
+     }
++    var oldMainPipes=ppState.mainPipes;
+     ppState.mainPipes = r2.main;
+     ppState.branchPipes = r2.branch;
+     ppState.subBranchPipes = r2.subbranch;
+     ppState.valves = r2.valves;
+-    ppState.couplerNodes = [];
++    /* 旧旋转格系修正只平移管线时，主管序号和桩号不变，保留施工节点并随新主管重投影。
++       只要数量或任一管长变化，就按原规则清除，避免节点接到另一根管。 */
++    var nextPipeSig=ppCurrentCutSignature();
++    var oldPipeSig=ppState.__ppGenCutSig||null;
++    var keepCouplers=oldPipeSig&&nextPipeSig&&oldPipeSig===nextPipeSig.replace(/\|pipeFrame=rotated-zone-v2$/,'')&&
++      prevMainCount===r2.main.length&&oldMainPipes.every(function(line,i){
++        return Math.abs(ppLineLen(line)-ppLineLen(r2.main[i]))<=0.1;
++      });
++    ppState.couplerNodes=keepCouplers?ppCloneJSON(ppState.couplerNodes||[]):[];
+     ppState.currentLine = [];
+     ppState.hiddenPipes = { main: {}, branch: {}, subbranch: {} };
+     ppState.pipeIds = { main: [], branch: [], subbranch: [] }; ppState.nextPipeId = 1;
+     ppUpdatePickResult(null);
+     ppEnsurePipeIds('main'); ppEnsurePipeIds('branch'); ppEnsurePipeIds('subbranch');
++    /* 与管线一起提交生成签名，避免恢复后把新管线当旧版反复重排。 */
++    var previousPipeSig=ppState.__ppGenCutSig||null;
++    ppState.__ppGenCutSig=ppCurrentCutSignature();
+ 
+-    if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return false;
++    if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage)){
++      ppState.__ppGenCutSig=previousPipeSig;
++      return false;
++    }
+     if(singlePreimage&&typeof window.ryCommitSinglePlotL2Snapshot==='function'){
+       var singleCommit=window.ryCommitSinglePlotL2Snapshot(singlePreimage,window.ppGetState());
+       if(singleCommit===false){
+         ppDiscardLatestHistoryEntry();
+         ppApplySlot(singlePreimage);
++        ppState.__ppGenCutSig=previousPipeSig;
+         ppUpdateLockAreaBtn();
+         if(typeof updatePlan==='function')updatePlan();
+         ppUpdateTransform();ppRender();ppUpdateAutoPipeButton();ppRefreshDiagramOrReset();ppRefreshMaterials();
+@@ -3985,7 +4005,6 @@
+     ppRefreshMaterials();
+     /* [v1052/v1054 数据唯一性] 记下管线生成时的分区切割签名，供画布过时警示、
+        恢复链与三级复用分支校验代际；window 层同步给恢复链（v355 记签消费）。 */
+-    ppState.__ppGenCutSig=ppCurrentCutSignature();
+     window.__ryPpGenCutSig=ppState.__ppGenCutSig||null;
+     return true;
+   }

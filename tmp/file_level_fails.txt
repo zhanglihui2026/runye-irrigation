@@ -1,0 +1,36 @@
+### demo_flow_revive  (FAIL=0)
+### param_float  (FAIL=0)
+### recipe_library  (FAIL=0)
+### tl_workspace  (FAIL=0)
+### v1057_single_pipe_layer  (FAIL=0)
+### v1073_display_world  (FAIL=6)
+  # FAIL: [v1073] 发布块显示世界口径注释在位
+  # FAIL: [v1073] routeGeometry.mains = 显示世界折线
+  # FAIL: [v1073] routeGeometry.branches = 显示世界折线
+  # FAIL: [v1073] 阀门锚点取显示世界 valveAnchors
+  # FAIL: [v1073] 施工节点冻结位=显示主管 shownLL
+  # FAIL: [v1073] index.html 版本串 17 处同值，实际 23
+### v1074_snap_reach  (FAIL=1)
+  # FAIL: [v1074] index.html 版本串 17 处同值
+### v1078_snap_priority  (FAIL=1)
+  # FAIL: [v1078] index.html 版本串 17 处同值
+### v1079_zone_line_align  (FAIL=1)
+  # FAIL: [v1079] index.html 版本串 17 处同值
+### v1080_map_fresh_clear  (FAIL=1)
+  # FAIL: [v1080] index.html 版本串 17 处同值
+### v1082_dual_world_projection  (FAIL=1)
+  # FAIL: [v1082] index.html 版本串 17 处同值
+### v1083_update_pipes_button  (FAIL=1)
+  # FAIL: [v1083] index.html 版本串 17 处同值
+### v1084_valve_ownership_publish  (FAIL=1)
+  # FAIL: [v1084] index.html 版本串 17 处同值
+### v1084b_demo_diag  (FAIL=1)
+  # FAIL: [v1084b] index.html 版本串 17 处同值
+### v1084c_demo_connect  (FAIL=1)
+  # FAIL: [v1084c] index.html 版本串 17 处同值
+### v1084e_coverage_single_source  (FAIL=1)
+  # FAIL: [v1084e] index.html 版本串 17 处同值
+### v1084f_flow_route_alignment  (FAIL=1)
+  # FAIL: [v1084f] index.html 版本串 17 处同值
+### zone_angle_clamp  (FAIL=0)
+### zone_default_one  (FAIL=0)

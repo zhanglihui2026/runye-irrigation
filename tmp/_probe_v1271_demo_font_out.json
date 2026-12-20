@@ -1,0 +1,668 @@
+{
+ "groups": [
+  {
+   "id": "ryCadGrpPipe",
+   "summary": {
+    "tag": "SUMMARY",
+    "id": "",
+    "cls": "",
+    "fs": "10.5px",
+    "fw": "600",
+    "lh": "15.75px",
+    "color": "rgb(36, 68, 58)",
+    "text": "灌溉参数设置",
+    "w": 316,
+    "h": 40
+   },
+   "body": {
+    "tag": "DIV",
+    "id": "",
+    "cls": "ry-cad-grp-body",
+    "fs": "13px",
+    "fw": "400",
+    "lh": "19.5px",
+    "color": "rgb(36, 60, 53)",
+    "text": "灌溉参数库\n    \n    暂无方案：在悬浮窗调好参数后点「💾 存当前」保存；改名 /",
+    "w": 316,
+    "h": 87
+   }
+  },
+  {
+   "id": "ryCadGrpTrunk",
+   "summary": {
+    "tag": "SUMMARY",
+    "id": "",
+    "cls": "",
+    "fs": "10.5px",
+    "fw": "600",
+    "lh": "15.75px",
+    "color": "rgb(36, 68, 58)",
+    "text": "总管参数 · 管径反推",
+    "w": 316,
+    "h": 34
+   },
+   "body": {
+    "tag": "DIV",
+    "id": "ppTrunkPanelBody",
+    "cls": "ry-cad-grp-body",
+    "fs": "13px",
+    "fw": "400",
+    "lh": "19.5px",
+    "color": "rgb(36, 60, 53)",
+    "text": "当前地块还没有总管：先用上方工具栏「手绘总管」画一条，或到在线地图绘制；保存后这里显示编号",
+    "w": 316,
+    "h": 315
+   }
+  },
+  {
+   "id": "ryCadGrpDemo",
+   "summary": {
+    "tag": "SUMMARY",
+    "id": "",
+    "cls": "",
+    "fs": "10.5px",
+    "fw": "600",
+    "lh": "15.75px",
+    "color": "rgb(36, 68, 58)",
+    "text": "分组组合 · 轮灌演示",
+    "w": 316,
+    "h": 34
+   },
+   "body": {
+    "tag": "DIV",
+    "id": "ryCadDemoBody",
+    "cls": "ry-cad-grp-body",
+    "fs": "13px",
+    "fw": "400",
+    "lh": "19.5px",
+    "color": "rgb(36, 60, 53)",
+    "text": "联合灌溉\n      \n      \n      \n        1区\n        ",
+    "w": 316,
+    "h": 176
+   }
+  }
+ ],
+ "demoBar": {
+  "tag": "DIV",
+  "id": "tlDemoBar",
+  "cls": "",
+  "fs": "11px",
+  "fw": "400",
+  "lh": "16.5px",
+  "color": "rgb(36, 60, 53)",
+  "text": "轮灌动画演示\n      ▶■\n      请先在规划页打开地图所选地块，再演示同版管网",
+  "w": 286,
+  "h": 67
+ },
+ "demoHint": {
+  "tag": "DIV",
+  "id": "tlDemoHint",
+  "cls": "",
+  "fs": "11px",
+  "fw": "400",
+  "lh": "16.5px",
+  "color": "rgb(36, 60, 53)",
+  "text": "请先在规划页打开地图所选地块，再演示同版管网",
+  "w": 286,
+  "h": 17
+ },
+ "demoChips": {
+  "tag": "DIV",
+  "id": "tlDemoChips",
+  "cls": "",
+  "fs": "11px",
+  "fw": "400",
+  "lh": "16.5px",
+  "color": "rgb(36, 60, 53)",
+  "text": "▶■",
+  "w": 286,
+  "h": 20
+ },
+ "planBarTexts": [
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "pp-plan-label",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(36, 60, 53)",
+   "text": "联合灌溉"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "",
+   "cls": "selected",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(255, 255, 255)",
+   "text": "1区"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(71, 85, 105)",
+   "text": "2区"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(71, 85, 105)",
+   "text": "3区"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(71, 85, 105)",
+   "text": "4区"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tlAreaGroupBtn",
+   "cls": "pp-plan-label",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(36, 60, 53)",
+   "text": "面积成组"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tlAreaGroupCalcBtn",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(71, 85, 105)",
+   "text": "按亩组合"
+  },
+  {
+   "tag": "STRONG",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(36, 60, 53)",
+   "text": "轮灌动画演示"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tlDemoPlay",
+   "cls": "tl-demo-ctl",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "11px",
+   "color": "rgb(71, 85, 105)",
+   "text": "▶"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tlDemoExit",
+   "cls": "tl-demo-ctl",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "11px",
+   "color": "rgb(71, 85, 105)",
+   "text": "■"
+  },
+  {
+   "tag": "DIV",
+   "id": "tlDemoHint",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(36, 60, 53)",
+   "text": "请先在规划页打开地图所选地块，再演示同版管网"
+  }
+ ],
+ "pipeTexts": [
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "pp-recipe-lib-title",
+   "fs": "10.5px",
+   "fw": "600",
+   "lh": "14.7px",
+   "color": "rgb(51, 65, 85)",
+   "text": "灌溉参数库"
+  },
+  {
+   "tag": "DIV",
+   "id": "",
+   "cls": "pp-recipe-lib-empty",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "16px",
+   "color": "rgb(100, 116, 139)",
+   "text": "暂无方案：在悬浮窗调好参数后点「💾 存当前」保存；改名 / 删除在「设置 → "
+  },
+  {
+   "tag": "DIV",
+   "id": "ppZoneCalHead",
+   "cls": "ry-props-head",
+   "fs": "10.5px",
+   "fw": "400",
+   "lh": "22px",
+   "color": "rgb(44, 44, 42)",
+   "text": "分区管径明细（实切）"
+  }
+ ],
+ "trunkTexts": [
+  {
+   "tag": "DIV",
+   "id": "",
+   "cls": "tp-empty-hint",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "18.7px",
+   "color": "rgb(71, 85, 105)",
+   "text": "当前地块还没有总管：先用上方工具栏「手绘总管」画一条，或到在线地图绘制；保存后这"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-title",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(36, 68, 58)",
+   "text": "总管参数设置"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tpFold",
+   "cls": "tp-fold",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "11px",
+   "color": "rgb(125, 143, 134)",
+   "text": "▾"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tpClose",
+   "cls": "tp-close",
+   "fs": "14px",
+   "fw": "400",
+   "lh": "14px",
+   "color": "rgb(125, 143, 134)",
+   "text": "×"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "管线编号"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "管材"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "PE管"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "PVC-U"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "镀锌钢管"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "管径"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN110"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN125"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN140"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN160"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN180"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN200"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN225"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN250"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN280"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN315"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN355"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN400"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN450"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "DN500"
+  },
+  {
+   "tag": "OPTION",
+   "id": "",
+   "cls": "",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "normal",
+   "color": "rgb(30, 41, 59)",
+   "text": "自定义…"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "自定义管径"
+  },
+  {
+   "tag": "EM",
+   "id": "",
+   "cls": "",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "15px",
+   "color": "rgb(125, 143, 134)",
+   "text": "mm"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "推算管径"
+  },
+  {
+   "tag": "B",
+   "id": "tpDnAdvice",
+   "cls": "tp-ro",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(30, 41, 59)",
+   "text": "—"
+  },
+  {
+   "tag": "BUTTON",
+   "id": "tpDnAdopt",
+   "cls": "tp-adopt",
+   "fs": "10.5px",
+   "fw": "700",
+   "lh": "normal",
+   "color": "rgb(180, 83, 9)",
+   "text": "采用"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "设计流量"
+  },
+  {
+   "tag": "EM",
+   "id": "",
+   "cls": "",
+   "fs": "10px",
+   "fw": "400",
+   "lh": "15px",
+   "color": "rgb(125, 143, 134)",
+   "text": "m³/h"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "投影长度"
+  },
+  {
+   "tag": "B",
+   "id": "tpProj",
+   "cls": "tp-v tp-ro",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(30, 41, 59)",
+   "text": "—"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "管线斜长"
+  },
+  {
+   "tag": "B",
+   "id": "tpSlope",
+   "cls": "tp-v tp-ro",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(30, 41, 59)",
+   "text": "—"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "起点高程"
+  },
+  {
+   "tag": "B",
+   "id": "tpZ0",
+   "cls": "tp-v tp-ro",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(30, 41, 59)",
+   "text": "—"
+  },
+  {
+   "tag": "SPAN",
+   "id": "",
+   "cls": "tp-k",
+   "fs": "11px",
+   "fw": "400",
+   "lh": "16.5px",
+   "color": "rgb(71, 85, 105)",
+   "text": "终点高程"
+  },
+  {
+   "tag": "B",
+   "id": "tpZ1",
+   "cls": "tp-v tp-ro",
+   "fs": "11px",
+   "fw": "700",
+   "lh": "16.5px",
+   "color": "rgb(30, 41, 59)",
+   "text": "—"
+  }
+ ],
+ "groupInfo": null
+}

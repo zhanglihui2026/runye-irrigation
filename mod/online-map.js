@@ -645,7 +645,7 @@
         /* [v1143 需求②] 先取配件名再退出（setNodePlaceMode(false) 会复位 nodePlaceFit）。 */
         var __fitLbl=nodePlaceFit?nodeFitLabel(nodePlaceFit):null;
         setNodePlaceMode(false);
-        tip('已创建 '+placed.id+(__fitLbl?('（'+__fitLbl+'）'):'')+'（'+placed.name+'，桩号 '+placed.atM.toFixed(1)+' m）；② 分区与布管页和在线地图共用此节点'+(__fitLbl?'，材料清单已计入对应配件':'')+'。');
+        tip('已创建 '+placed.id+(__fitLbl?('（'+__fitLbl+'）'):'')+'（'+placed.name+'，桩号 '+placed.atM.toFixed(1)+' m）；大田规划页和在线地图共用此节点'+(__fitLbl?'，材料清单已计入对应配件':'')+'。');
       }
       return;
     }
@@ -955,6 +955,9 @@
   /* 进入/退出总管绘制。**所有互斥都收口在这里**，别在各按钮里各写一份
      （旧版就是这样：setDrawing / 测距 / 右键 各清一次，漏一处就出现"两个工具同时活着"）。 */
   function setTrunkMode(mode){
+    if(mode!=='idle' && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){
+      tip('请在规划页绘制或编辑管路，生成并同步后在地图演示。');return;
+    }
     var nextMode = (mode==='draw'||mode==='edit') ? mode : 'idle';
     if(nextMode!=='idle'&&nodePlaceMode)setNodePlaceMode(false);
     if(nextMode!=='idle'&&reservoirPlaceMode)setReservoirPlaceMode(false);
@@ -1250,7 +1253,7 @@
   function placeSharedNodeAt(e){
     var N=window.RyTlNodes,A=window.RyTlAutoEdits,dd=window.tlDiagramData;
     if(!currentMapPlotId){tip('请先在地图中选中并保存一个地块，再绘制施工节点。');return null;}
-    if(!N||typeof N.addAt!=='function'||!A||typeof A.effPts!=='function'||!dd){tip('施工图尚未就绪，请先在「② 分区与布管」页生成施工图。');return null;}
+    if(!N||typeof N.addAt!=='function'||!A||typeof A.effPts!=='function'||!dd){tip('施工图尚未就绪，请先在「大田规划」页生成施工图。');return null;}
     var snap=window.RyPlotLibraryStore&&window.RyPlotLibraryStore.read();
     var matches=snap&&snap.ok?(snap.plots||[]).filter(function(p){return p&&String(p.id)===String(currentMapPlotId);}):[];
     if(matches.length!==1||matches[0].merged||matches[0].grouped||matches[0].mergedInto){tip('当前地图地块无法唯一匹配到单地块施工图，未创建节点。');return null;}
@@ -1330,6 +1333,7 @@
   document.addEventListener('click', function(){ hideNodeFitMenu(); });
 
   function setNodePlaceMode(on, fit){
+    if(on && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){tip('请在规划页编辑节点后同步管网。');return;}
     nodePlaceMode=!!on;
     /* [v1143 需求②] 配件类型：进入时按第二参设定；退出（任何路径：Esc/切工具/放置完成）
        一律复位 null —— 各处既有互斥调用 setNodePlaceMode(false) 零改动即复位。 */
@@ -1346,7 +1350,7 @@
     if(trunkMode!=='idle')setTrunkMode('idle');
     if(!currentMapPlotId){setNodePlaceMode(false);tip('请先在地图中选中并保存一个地块，再绘制施工节点。');return;}
     map.dragging.disable();
-    tip('点击主管或支管放置'+(nodePlaceFit?('「'+nodeFitLabel(nodePlaceFit)+'」配件节点'):'节点')+'；节点会沿用② 分区与布管页的同一份节点数据，配件计数自动进材料清单。按 Esc 退出。');
+    tip('点击主管或支管放置'+(nodePlaceFit?('「'+nodeFitLabel(nodePlaceFit)+'」配件节点'):'节点')+'；节点会沿用大田规划页的同一份节点数据，配件计数自动进材料清单。按 Esc 退出。');
   }
 
   /* 分区网格交点数上限：nearest() 每帧对全部候选做一次投影，
@@ -1510,7 +1514,7 @@
     if(!point)return;
     /* [v1082] 水池图标也画显示位：它是可见对象，必须与其他可见元素同一世界
        （通常离管线 >30 m 时投影是恒等变换，只有贴近管线才真的平移）。 */
-    reservoirMarker=L.marker(shownLatLngOf(point.lat,point.lng),{icon:reservoirIcon(),draggable:true,keyboard:false,zIndexOffset:1400})
+    reservoirMarker=L.marker(shownLatLngOf(point.lat,point.lng),{icon:reservoirIcon(),draggable:false,keyboard:false,zIndexOffset:1400})
       .addTo(reservoirMarkerLayer).bindTooltip('蓄水池 · 拖动调整位置',{direction:'top',offset:[0,-35],className:'ry-reservoir-tip',opacity:.96});
     reservoirMarker.on('dragend',function(){
       /* [v1082] 拖出来的坐标是显示世界，存之前换回实体（否则每次拖动漂一个 gap）。 */
@@ -1542,6 +1546,7 @@
     return true;
   }
   function setReservoirPlaceMode(on){
+    if(on && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){tip('请在规划页标记水源后同步管网。');return;}
     if(on&&nodePlaceMode)setNodePlaceMode(false);
     reservoirPlaceMode=!!on;
     var btn=document.getElementById('btnPlaceReservoir');
@@ -2753,6 +2758,8 @@
   }
   document.addEventListener('keydown', function(e){
     if(e.defaultPrevented) return;
+    if(mapSectionVisible() && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned') &&
+      (e.ctrlKey||e.metaKey) && /^(z|y)$/i.test(e.key) && !isTypingTarget(document.activeElement))return;
     if(e.key==='Escape'&&mapSectionVisible()){
       /* [v1143 需求②] 菜单开着：Esc 只收菜单；放置中：Esc 退出放置（原行为）。 */
       if(nodeFitMenu&&nodeFitMenu.style.display!=='none'){hideNodeFitMenu();e.preventDefault();return;}
@@ -2789,21 +2796,13 @@
     if(isTypingTarget(document.activeElement)) return;
     if(!mapSectionVisible()) return;
     var k=String(e.key||'').toLowerCase();
-    if(k==='m'){
-      var b=document.getElementById('btnDrawTrunk');
-      if(b && !b.disabled){ b.click(); e.preventDefault(); }
-      return;
-    }
-    /* [v832] S 切换捕捉。任何时刻都允许切（不必先进绘制态），与按钮同源。 */
+    /* [v1257 用户拍板] 地图页手绘总管入口整体下线（顶部工具栏「绘制/完成/撤销点/编辑总管」
+       组已随 data-planning-only 隐藏）：M/E 快捷键一并取消 —— 否则按 M/E 会进到
+       看不见按钮的绘制/编辑态，Esc 才能退出，用户无从得知。总管改由规划页手绘
+       （与地图互通，v1251），地图页只消费发布快照。 */
     if(k==='s'){
       var sb=document.getElementById('btnSnapToggle');
       if(sb){ setSnapOn(!snapOn); e.preventDefault(); }
-      return;
-    }
-    /* [v833] E 进出编辑态。同样只在按钮真的可用时才响应（没干线可编辑就别切）。 */
-    if(k==='e'){
-      var eb=document.getElementById('btnEditTrunk');
-      if(eb && !eb.disabled){ eb.click(); e.preventDefault(); }
       return;
     }
     if(trunkMode==='edit'){
@@ -2871,7 +2870,7 @@
 
   // ===== 按钮 =====
   /* [v951] 工具条图标钮（用户：「能用图例的尽量用图例，手放在上面提示功能，
-     图例样式跟② 分区与布管页面的统一」）。
+     图例样式跟大田规划页面的统一」）。
      - 图标来自 mod/ry-icons.js（18px 线性 SVG，按 BY_ID 精确挂：本组里有**两组同名**
        的「完成」和一对「撤销点 / 撤销」，标签正则必然错配，所以必须走精确表）；
      - decorate 幂等。[v952] 主装饰点是 ry-icons.js 载入时的 iconizeAll（容器带
@@ -3641,7 +3640,7 @@
   // [map-enhance] 把地块库叠加到卫星图（隔离模块，失败不影响测量主流程）
   var rymHandle=null;
   /* [NEW MODULE: 地形模块 v286f] onSendDesign/onSendTerrain：地块弹窗「回传」按钮 → 页面局部回传函数（跳对应页）。 */
-  try{ if(window.RunyeMapEnhance) rymHandle=window.RunyeMapEnhance.attach(map, {onMeasure:setMeasureOn, toDisplay:toDisplay, autoFit:!lsGet(K_VIEW,null), allowGrouping:false, onMergeMode:onMergeModeChange, mergePick:false, onMergeDone:function(){ renderMyPlots(); },
+  try{ if(window.RunyeMapEnhance) rymHandle=window.RunyeMapEnhance.attach(map, {onMeasure:setMeasureOn, toDisplay:toDisplay, autoFit:!lsGet(K_VIEW,null), allowGrouping:false, showNetwork:false, onMergeMode:onMergeModeChange, mergePick:false, onMergeDone:function(){ renderMyPlots(); },
     onSendDesign:function(p){ sendPlotToDesign(p, document.getElementById('btnCopy')); },
     onSendTerrain:function(p){ sendPlotToTerrain(p, document.getElementById('btnCopyTerrain')); },
     /* [NEW MODULE: 地块删除 v352] 弹窗删除地块后刷新「我的地块」列表 */
@@ -3739,35 +3738,7 @@
     return {x:cp.x,y:cp.y};
   }
   function projectDesignPointForPlot(plotId,pt){
-    if(!plotId||!pt||!isFinite(Number(pt.x))||!isFinite(Number(pt.y)))return null;
-    var snap=window.RyPlotLibraryStore&&window.RyPlotLibraryStore.read();
-    if(!snap||!snap.ok)return null;
-    var matches=(snap.plots||[]).filter(function(p){return p&&String(p.id)===String(plotId);});
-    if(matches.length!==1)return null;
-    var dd=window.tlDiagramData,base=window.__runyeGeoBase;
-    if(String(window.currentPlotId||'')!==String(plotId)||!dd||dd.world!=='meter'||!Array.isArray(dd.poly)||
-        !Array.isArray(matches[0].polyLatLng)||matches[0].polyLatLng.length!==dd.poly.length||!base)return null;
-    /* 与施工图发布 p2ll 保持同一变换：先把设计坐标反变换到地图框线坐标，
-       再按 geoBase 投影。直接 autoSign(dd.poly, polyLatLng) 会绕过 mapFramePoly
-       的旋转/镜像校正，节点因而偏离已发布主管。 */
-    var frame=matches[0].mapFramePoly;
-    if(!Array.isArray(frame)||frame.length!==dd.poly.length)frame=window.__runyeMapFramePoly;
-    var q=dd.poly,p=frame, mapped={x:Number(pt.x),y:Number(pt.y)};
-    if(Array.isArray(p)&&p.length===q.length&&p.length>=3){
-      var p0=p[0],p1=p[1],p2=p[2],q0=q[0],q1=q[1],q2=q[2];
-      var ux=p1.x-p0.x,uy=p1.y-p0.y,vx=p2.x-p0.x,vy=p2.y-p0.y,detM=ux*vy-uy*vx;
-      if(!isFinite(detM)||Math.abs(detM)<1e-9)return null;
-      var Ux=q1.x-q0.x,Uy=q1.y-q0.y,Vx=q2.x-q0.x,Vy=q2.y-q0.y,im=1/detM;
-      var a=(Ux*vy-Vx*uy)*im,b=(Vx*ux-Ux*vx)*im,c=(Uy*vy-Vy*uy)*im,d=(Vy*ux-Uy*vx)*im;
-      var detL=a*d-b*c;if(!isFinite(detL)||Math.abs(detL)<1e-9)return null;
-      var tx=q0.x-(a*p0.x+b*p0.y),ty=q0.y-(c*p0.x+d*p0.y),il=1/detL;
-      var ax=d*il,ay=-c*il,bx=-b*il,by=a*il;
-      mapped={x:ax*(Number(pt.x)-tx)+bx*(Number(pt.y)-ty),y:ay*(Number(pt.x)-tx)+by*(Number(pt.y)-ty)};
-    }
-    var mlat=6378137*Math.PI/180,cosLat=Math.cos(Number(base.refLat)*Math.PI/180);
-    if(!isFinite(cosLat)||Math.abs(cosLat)<1e-9)return null;
-    var ll=[Number(base.refLat)+mapped.y/mlat,Number(base.refLng)+mapped.x/(mlat*cosLat)];
-    return isFinite(ll[0])&&isFinite(ll[1])?ll:null;
+    var G=window.RyTrunkGeo;return G&&G.projectDesignPointForPlot?G.projectDesignPointForPlot(plotId,pt):null;
   }
   window.RyMapHost={payload:buildPlotPayload,send:sendPlotToDesign,sendDraft:onSendCurrentDraft,trunkState:trunkState,setTrunkOd:setTrunkOd,
     /* [v1252] 规划页反推引擎（inline-09 tlTrunkOdHost）的写库目标判定：
@@ -3798,7 +3769,7 @@
   var partitionHandle=window.RyMapPartition && RyMapPartition.attach(map);
   /* ===== [v975] 三级施工节点变更 → 地图节点标记/吸附候选自动刷新。
      此前 snapExtras（含 v917 三级施工节点 → mainCouplers）只在进绘制/编辑态、
-     拖白点等动作时经 refreshSnapTargets() 重建；用户在「② 分区与布管」删除施工
+     拖白点等动作时经 refreshSnapTargets() 重建；用户在「大田规划」删除施工
      节点（RyTlNodes.removeNode）后地图侧没有任何钩子 ⇒ v918 常显标记层残留
      已删节点，切回地图页也不更新。两路触发、共用 300ms 防抖：
      ① 订阅 RyTlNodes 通知（增删节点/改桩号/连线变化）；
@@ -3820,7 +3791,7 @@
           if(ps&&!ps.ok&&ps.reason==='network-stale'&&typeof tip==='function'){
             if(window.__tlNodesStaleTipAt==null||Date.now()-(window.__tlNodesStaleTipAt||0)>15000){
               window.__tlNodesStaleTipAt=Date.now();
-              tip('施工节点已保存在设计页，但管线快照待更新——请到「② 分区与布管」页点击「生成施工图」，节点就会同步到地图。');
+              tip('施工节点已保存在设计页，但管线快照待更新——请到「大田规划」页点击「生成施工图」，节点就会同步到地图。');
             }
           }
         }catch(eTip){}
@@ -4384,19 +4355,19 @@
       if(window.RyMapFlowDemo&&typeof window.RyMapFlowDemo.stop==='function')window.RyMapFlowDemo.stop();
       if(rymHandle&&typeof rymHandle.refresh==='function')rymHandle.refresh();
     }catch(eDisp){}
-    if(!opts.silent) tip('已清空在线地图发布图层：管网快照 '+clearedNet+' 份、手绘总管 '+clearedTrunk+' 份。地块边界与设计数据未动；请回「② 分区与布管」点「生成施工图」重新发布，再重画总管。');
+    if(!opts.silent) tip('已清空在线地图发布图层：管网快照 '+clearedNet+' 份、手绘总管 '+clearedTrunk+' 份。地块边界与设计数据未动；请回「大田规划」点「生成施工图」重新发布，再重画总管。');
     return {ok:true,net:clearedNet,trunk:clearedTrunk};
   }
   var clearLayersBtn=document.getElementById('btnClearLayers');
   if(clearLayersBtn)clearLayersBtn.onclick=function(){
-    if(!window.confirm('清空在线地图的管网图层与手绘总管？\n（地块边界、分区划分与设计数据保留；清空后请回「② 分区与布管」点「生成施工图」重新发布）'))return;
+    if(!window.confirm('清空在线地图的管网图层与手绘总管？\n（地块边界、分区划分与设计数据保留；清空后请回「大田规划」点「生成施工图」重新发布）'))return;
     clearPublishedOverlays();
   };
   /* [v1080] 刷新即清空（用户拍板）：每次页面加载先清掉上次的管网发布快照与手绘
      总管，杜绝新旧几何叠加；内容只能由「生成施工图」重新发布回来。 */
   (function(){
     var r=clearPublishedOverlays({silent:true});
-    if(r&&(r.net||r.trunk)) tip('本次加载已清空上次的管网图层（快照 '+r.net+' 份）与手绘总管 '+r.trunk+' 份；请回「② 分区与布管」点「生成施工图」重新发布，再重画总管。');
+    if(r&&(r.net||r.trunk)) tip('本次加载已清空上次的管网图层（快照 '+r.net+' 份）与手绘总管 '+r.trunk+' 份；请回「大田规划」点「生成施工图」重新发布，再重画总管。');
   })();
   importCloudRingFromUrl();
 })();

@@ -1,0 +1,39 @@
+{
+  "hidden": false,
+  "tooltip": "更多工具：过滤系统 / 系统图 / 滴灌带查询 / 等高线解析",
+  "items": [
+    "过滤系统",
+    "系统图",
+    "等高线解析",
+    "滴灌带查询"
+  ],
+  "title": "润野灌溉设计优化版｜滴灌管径与水泵选型",
+  "url": "https://zhanglihui2026.github.io/runye-irrigation/index.html?full=1&rymock=L2#onlineMapSection",
+  "control": {
+    "state": "unavailable",
+    "source": "",
+    "error": "Failed to fetch",
+    "enabled": {}
+  },
+  "registry": {
+    "archive": "active",
+    "bom": "active",
+    "case-lib": "active",
+    "hydraulics": "active",
+    "ai-plan": "active",
+    "filter-system": "active",
+    "material-list": "active",
+    "sys-view": "active",
+    "contour-dxf": "active"
+  },
+  "pluginNavIds": [
+    "ai-plan",
+    "hydraulics",
+    "material-list",
+    "filter-system",
+    "sys-view",
+    "contour-dxf",
+    "archive",
+    "case-lib"
+  ]
+}

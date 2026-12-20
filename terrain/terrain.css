@@ -573,30 +573,7 @@ body.t-page .t-canvas-wrap{border:0}
 .t-stepnav button:hover{background:#e9f1ec;color:#1c6b4f}
 .t-stepnav button.on{background:#2d604b;color:#fff;font-weight:600}
 .t-side>[data-mtn-step][hidden]{display:none!important}
-.t-zone-param-row{border-bottom:1px dashed #e3e9e5;padding:6px 10px}
-.t-zone-param-row .t-zp-head{display:flex;align-items:center;gap:6px;color:#334155;font-size:11px}
-.t-zone-param-row .t-zp-head b{color:#1c6b4f}
-/* [v1168] 第②步每区面积徽标：先面积 → 再定灌溉方式（主线口径） */
-.t-zone-param-row .t-zp-head .t-zp-area{margin-left:auto;color:#52705f;font-size:10px;white-space:nowrap}
-/* [v1232] 「本区滴灌参数（可选覆盖）」是裸 details：UA 默认 ▶ 与缩进跟 .t-fold 折叠头不齐。
-   对齐嵌套折叠卡口径：去 marker、11px 左对齐、右侧 ▸/▾ 随开合。 */
-.t-zone-param-row details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:11px;color:#334155;padding:3px 0}
-.t-zone-param-row details>summary::-webkit-details-marker{display:none}
-.t-zone-param-row details>summary::after{content:'▸';margin-left:auto;color:#52625b;font-size:10px}
-.t-zone-param-row details[open]>summary::after{content:'▾'}
-/* [v1174b] 下面两条 select/input 必须带 !important：runye-typography.css 的
-   select,input{font-size:var(--ry-fs-body)!important}(13px) 带全局 !important，
-   裸 11px 会被压掉——用户实测「分区1 …滴灌 那两个字明显比其他文字大」即此根因
-   （select 的 value「滴灌」、input 的 placeholder「默认」都按 13px 渲染）。 */
-.t-zone-param-row select{max-width:100%;height:22px;padding:1px 4px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11px!important}
-.t-zone-param-row .t-zp-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
-.t-zone-param-row .t-zp-fields[hidden]{display:none!important}
-.t-zone-param-row label{display:flex;flex-direction:column;gap:1px;color:#64748b;font-size:10px}
-/* [v1232] input 排除 checkbox：批量勾选框[data-zp-batch]原本命中 width:100%，
-   被拉成整行宽的空边框盒，把 .t-zp-head 的分区名按钮挤成竖排一字宽
-   （2026-12-19 用户实测截图「左侧面板连接管网的文字排列太乱」主因）。 */
-.t-zone-param-row input:not([type=checkbox]){width:100%;min-width:0;height:22px;padding:1px 4px;border:1px solid #cbd5e1;font-size:11px!important}
-.t-zone-param-row input[type=checkbox]{width:auto;height:auto;margin:0;flex:0 0 auto}
+/* [v1255] 逐区参数行（t-zone-param-row 系列规则）已随「灌溉参数彻底精简」取消，整块删除。 */
 .t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
 .t-side>details.t-fold.t-card:last-child{border-bottom:0}
 body.t-page .t-side>details.t-fold>summary{
@@ -660,12 +637,12 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
    另加左栏根规则一条兜底——容器此前继承 body 13px（runye-typography 层口径），
    实测左栏 58 处 13px，是「大小不一」的主源。
    保留：.t-big 17px（面积数字）、.t-del 14px（清单 × 图标字形）、summary 11px+small 10px、
-   .t-zone-param-row 10/11px、#mtnZoneParamSummary/#mtnStep3Summary 11px（无基础规则，
+   t-zone-param-row（已随 [v1255] 删除）曾 10/11px、#mtnZoneParamSummary/#mtnStep3Summary 11px（无基础规则，
    此条是补规则不是覆盖）、嵌套折叠卡 summary 11px!important（直接子选择器盖不到嵌套层）。
    嵌入 #terrainSection 已随 v974 剥离退役，不再考虑双口径。 */
 body.t-page .t-side{font-size:11px}
 /* 左栏输入控件兜底：runye-typography 的 input{13px!important} 是全局层，
-   不在 .t-sprow/.t-zone-param-row 里的裸 input（对象编辑/扣除区/面积卡等）会被顶回 13px */
+   不在 .t-sprow 里的裸 input（对象编辑/扣除区/面积卡等）会被顶回 13px */
 body.t-page .t-side input,
 body.t-page .t-side select,
 body.t-page .t-side textarea{font-size:11px!important}
@@ -752,10 +729,7 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-cut-piece-0{fill:#73ba94}.t-cut-piece-1{fill:#e1bb69}
 #mtnObjectSummary,#mtnObjectFeedback{font-size:11px;line-height:1.6;margin:4px 0;overflow-wrap:anywhere}
 #mtnObjectFields input{min-width:0;width:80px}#mtnObjectFields input[type=text]{flex:1}
-/* [v1232] 「保存并计算已编辑的分区参数」长按钮原是半宽 inline-block（窄栏实测 165px），
-   与上下全宽按钮错位；对齐 .t-btncol 口径：块级占满一行、文字左对齐、右缘与卡身齐。 */
-#mtnObjectFields>button{display:block;width:100%;text-align:left}
-.t-zp-head button{font:inherit;cursor:pointer;border:0;background:transparent;color:#284b3d;text-align:left;padding:0}
+/* [v1232] 长按钮口径与 t-zp-head button 规则已随 [v1255] 灌溉参数彻底精简删除（对象卡不再注入按钮/逐区参数行）。 */
 .t-outlet-flow-row{padding:7px 10px;border-bottom:1px solid #e0e7e2}
 .t-outlet-flow-row .t-sprow{padding:2px 0}
 .t-outlet-flow-row b{font-size:12px;color:#173e32}

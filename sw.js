@@ -1807,7 +1807,15 @@
 /* VERSION 沿革：v1251-pp-trunk（用户指令恢复二级页手绘总管：v194 移除的 trunk 模式回归，用户原话「地图在规划页可以显示了…没见到手绘总管的按钮」+「你要注意检查，原来在规划页自动生成支管跟滴灌带 然后手绘主管 节点 之后传递给在线地图 在在线地图中手绘总管 形成水路闭环 做动画演示，这条链路好用不，你别改来改去」——前提=既有链路零破坏，先核查全绿再动手）。①index.html 工具栏新增「手绘总管」data-mode=trunk 按钮（放「标水源」之后，ry-icons 不登记保持文字钮；整组态被 ppGroupEditBlocks 自动禁用——跨块总管仍去成组页，v844 口径不变）。②plot-editor：trunk 落点进 currentLine 草稿（无吸附/不进 ppUndo）+ 右键撤点复用 contextmenu + Esc 草稿丢弃/退出 + Enter/double 收线 ppCommitPlotTrunk + 草稿深棕 #7c2d12 渲染与段长提示 + ppSetMode 提示/cursor（7 处三元链）+ ppFinishCurrentLine 对 trunk 提前 return（切模式=丢草稿，不产生空 undo 点）。③★写库口径=唯一权威存储 plot.trunk（地块库）与在线地图完全互通：RyTrunkGeo.m2ll(autoSign 实测 ±y 符号，与 v1250 底图同一对齐链) 反投 GCJ-02 → RyTrunkSchema v2 组装（已有库=替换主干 points 保留非主干线/编号/参数；无库=新建单主干）→ validate 自查 → RyPlotLibraryStore.update（revision 冲突检查内置）→ revision=库内当前+1（对齐 online-map commitTrunks）→ 写成功后同步 __runyeImportedTrunk（三级页 tlAutoGenerate 总管输入判断+本页常驻显示）。双击收线第二击落点相邻 <0.5m 去重（v242 已知行为兜底）。④ppRender 常驻显示 __runyeImportedTrunk 主干（深棕粗线+起点进水口圆），画线中不重复画。零改动清单（用户关切链路）：online-map commitTrunks/发布链 tlGenerateDiagramToMap/演示链 map-flow-demo/主管 manualMain/三级 tlAutoGenerate 一行未动，既有 trunk_edit/trunk_history/map_flow_demo 等 20+ 回归测试全部保持原样。改 CORE 内 index.html、mod/plot-editor.js，按规矩抬 VERSION。） */
 /* VERSION 沿革：v1250-pp-satbase（大田规划页工作流跟进第一步：卫星底图 + 标水源入口，mirroring v1248 减去模式交接——大田画布透明、事件全留画布，零交接。①新增 mod/pp-satbase.js：Leaflet 高德卫星影像垫层 #ppSatMap 铺在 ppCanvas 之下（canvas 每帧 clearRect 透明 ⇒ 影像透出），pointer-events:none 把平移/缩放/标水源点击全部留给画布；对齐口径 = 地块库 polyLatLng（权威 GCJ-02 环）当标尺 + RyTrunkGeo.autoSign 实测 ±y 符号，角点 ppCanvasToWorld→m2ll 反推视图范围，失败（no-geo-base/not-aligned/ambiguous 等）宁可无图不要错位图，#ppSatBar 短提示自动消失；ppRender 包装器尾部 hook RyPpSatbase.sync() 跟随画布任何重绘。②index.html 工具栏新增「卫星底图」ppSatToggle 与可见「标水源」按钮（data-mode=source 走 plot-editor 既有 ppState.mode 机制，旧隐藏按钮 v96 起被 verify_ry_tool 锁 display:none 不动），#ppCanvasWrap 内 canvas 之前垫 DOM。③style-01.css 垫层/状态条样式（无 !important，scope 到 #pipePlanSection）。改 CORE 内 index.html、mod/plot-editor.js、mod/style-01.css、sw.js，新增 mod/pp-satbase.js 入 CORE 清单，按规矩抬 VERSION。） */
 /* VERSION 沿革：v1249-mtn-flow-demo（工作流定稿第二步：规划页内直接演示轮灌，不再回传在线地图。山地页新增 terrain/mountain-flow-demo.js——只读 state.mountain.network 拓扑图 + RyMountainNetworkFlow 的逐组段流量，不重复找路、不碰持久化；渲染与在线地图 #mapDemoChips 同款的圆点分组条（组号/▶轮播/■退出）+ 水力浮卡（本组流量/最不利扬程/逐段外径），SVG 动画层按活动组高亮管段（总管/主管/支管三级蓝）+ 蓝色虚线沿流向流动 + 端点涟漪，本组分区高亮、其余淡化（同 v1244 两阶段视觉）。水路未闭环时按 networkFlow 错误码给针对性提示；方案变化后演示自动重建或停止。动画层在 drawCanvas 的 svg.innerHTML 覆盖后由 refresh 显式补回，摒弃 MutationObserver 避免自身 appendChild 死循环。） */
-const VERSION = 'v1252-pp-trunkpanel';
+/* VERSION 沿革：v1275-econ-apply-demo-sync（用户实测「管径反推面板展开，选合适管径点『用』，
+   应按选择的参数改变总管/主管/支管管径，动画演示卡相应跟着更新」。根因：规划页
+   pp-trunk-panel.js 的 applyCombo 改完口径只重算水泵、没重建 flowPresentation 发布快照，
+   而演示卡读的就是冻结结果（含口径签名），所以停在旧口径不动；且点中当前口径那行时
+   changes 为空直接跳过＝点了没反应。修：①口径无变化时也按当前口径重建快照+刷新卡；
+   ②应用成功后 syncAdviceBaseline + tlAutoGenerate({publishToMap:true,stay:true}) 重建快照
+   并刷新演示卡（stay 防跳页）；③回滚后再重建一次快照，卡不停在回滚结果上。改 CORE 内
+   mod/pp-trunk-panel.js，按规矩抬 VERSION。）→ */
+const VERSION = 'v1276-od-row-apply';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -1831,6 +1839,7 @@ const CORE = [
   /* [v872-snap-coupler-prio] 在线地图轮灌演示（分组/连接校验纯函数 + Leaflet 图层），
      先于 online-map.js 装载（宿主 init 注入闭包上下文）。 */
   "mod/map-flow-demo.js",
+  "mod/flow-publication.js",
   "core/irrigation-data-store.js",
   "core/terrain-bridge-store.js",
   "core/sprinkler-bridge-store.js",

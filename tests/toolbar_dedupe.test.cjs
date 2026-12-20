@@ -42,8 +42,11 @@ test('v824 阀门只留一个入口：管路组 tlWsFitValve 不再是独立常�
     '阀门应作为「配件 ▾」菜单项存在（v1152 整合），实际 ' + menuItem.length);
   const hit = html.match(/<button[^>]*data-mode="valve"[^>]*>/g) || [];
   assert.strictEqual(hit.length, 1, '应恰好有 1 个 data-mode="valve" 按钮，实际 ' + hit.length);
-  assert.ok(!/style\s*=\s*"[^"]*display:\s*none/.test(hit[0]),
-    'data-mode="valve" 不许再带行内 display:none —— 它是分区图上唯一的阀门入口');
+  /* [v1260 口径移交] 用户指令「顶部工具栏第三个按钮 阀门那个取消吧，我们配件那个按钮
+     囊括了，这里还有就重复了」⇒ 分区图落阀门的独立入口退场（配件菜单阀门项承接），
+     沿 v96/v824 先例只加行内隐藏不删 DOM/绑定。本断言由「不许隐藏」反转为「必须隐藏」。 */
+  assert.ok(/style\s*=\s*"[^"]*display:\s*none/.test(hit[0]),
+    'data-mode="valve" 应带行内隐藏（v1260 起配件菜单为唯一阀门入口）');
 });
 
 test('v824 遮蔽只留一个入口：管路组 tlWsMaskBtn 已删，分区组 data-mode=maskPipe 常驻', () => {

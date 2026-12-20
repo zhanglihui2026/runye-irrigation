@@ -21,8 +21,10 @@ const ROOT = path.join(__dirname, '..');
 const css = fs.readFileSync(path.join(ROOT, 'mod', 'online-map.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* [v1252] 面板内容样式 scope 从 #onlineMapSection 扩为 :is(#onlineMapSection,#pipePlanSection)
-   （同一份 .tp-* 规则同时服务地图页悬浮与规划页左栏），选择器前缀统一走这里。 */
-const SCOPE = ':is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel';
+   （同一份 .tp-* 规则同时服务地图页悬浮与规划页左栏），选择器前缀统一走这里。
+   [v1264 口径移交] 再扩入 #ryCadSide —— 左栏宿主 #ppTrunkPanelHost 在 #ryCadSide
+   （不在 #pipePlanSection 子树内），不扩容则整套面板规则在左栏是死规则。 */
+const SCOPE = ':is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel';
 
 function ruleOf(sel, from) {
   const i = css.indexOf(sel, from || 0);
@@ -30,7 +32,7 @@ function ruleOf(sel, from) {
   return css.slice(i, css.indexOf('}', i));
 }
 
-test('① 标题栏 sticky 到顶部（滚动时不动；[v1252] 双 scope 同规则）', () => {
+test('① 标题栏 sticky 到顶部（滚动时不动；[v1264] 三容器 scope 同规则）', () => {
   const head = ruleOf(SCOPE + ' .tp-head{');
   assert.ok(/position:\s*sticky/.test(head), '标题栏必须 position:sticky（否则跟着内容一起滚走）');
   assert.ok(/top:\s*0(px)?[;}]/.test(head), '缺 top:0（sticky 没有 top 就不粘）');
@@ -53,8 +55,8 @@ test('③ 滚动容器仍然是面板本身（sticky 只在真滚动容器里生
 test('④ 不许用 absolute / fixed 顶替（会脱离文档流，折叠与拖动都会错位）', () => {
   const head = ruleOf(SCOPE + ' .tp-head{');
   assert.equal(/position:\s*(absolute|fixed)/.test(head), false, '标题栏不许 absolute/fixed，只能 sticky');
-  /* [v1252] 规划页面板是静态流式（无内部滚动），.tp-head 用 relative 覆盖 sticky ——
-     这是双 scope 化的**有意**例外，钉住防止有人误删或改成 absolute。 */
-  const ppHead = ruleOf('#pipePlanSection .ry-trunk-panel .tp-head{');
-  assert.ok(/position:\s*relative/.test(ppHead), '规划页 .tp-head 覆盖必须是 relative（静态流式无滚动容器，sticky 无意义）');
+  /* [v1252→v1264] 规划页/左栏面板是静态流式（无内部滚动），.tp-head 用 relative 覆盖 sticky ——
+     这是有意例外，钉住防止有人误删或改成 absolute。 */
+  const ppHead = ruleOf(':is(#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-head{');
+  assert.ok(/position:\s*relative/.test(ppHead), '规划页/左栏 .tp-head 覆盖必须是 relative（静态流式无滚动容器，sticky 无意义）');
 });

@@ -254,7 +254,7 @@
             'm（长度差 ' + lenDiff.toFixed(1) + 'm ⇒ 支管没铺满）') +
         '（' + offCount + ' 区同向同量）⇒ 分区框与管路不是同一代/同一坐标框：' +
         '多半是地图框线/坐标基准变过之后，分区框沿用了旧基准而管路已按新基准重发 —— ' +
-        '回「② 分区与布管」重新生成施工图后复测；若平移量不变，则是投影基准本身的 bug。';
+        '回「大田规划」重新生成施工图后复测；若平移量不变，则是投影基准本身的 bug。';
     }
     else if (offCount) text = offCount + '/' + valid + ' 区支管超出分区框（第 ' + offZones.slice(0, 10).join('、') + ' 区）⇒ 个别区管线数据本身偏';
     else text = valid + '/' + valid + ' 区支管都落在各自分区框内（|偏移| ≤ 3m）';
@@ -628,11 +628,11 @@
         return null;
       }
       if(!network){
-        collectBlockReason='当前地块没有可核验的管路快照，已停止轮灌演示。请先回「② 分区与布管」生成并保存当前地块管线。';
+        collectBlockReason='当前地块没有可核验的管路快照，已停止轮灌演示。请先回「大田规划」生成并保存当前地块管线。';
         return null;
       }
       if(network&&network.needsReplan){
-        collectBlockReason='当前分区已变化，管路快照标记为需重新规划；请回「② 分区与布管」重新生成管线。';
+        collectBlockReason='当前分区已变化，管路快照标记为需重新规划；请回「大田规划」重新生成管线。';
         return null;
       }
       if(network&&mapPlotId!=null&&String(network.plotId==null?'':network.plotId)!==String(mapPlotId)){
@@ -648,7 +648,7 @@
       /* [v1107] 几何签名只管管线形状；水力数值由设计页 computeThreeLevel() 现读 tl_* 参数。
          发布时冻结这张签名，参数改了却没重新生成施工图就拒绝演示，避免浮卡换数、图面仍旧。 */
       if(!network.hydraulicSignature){
-        collectBlockReason='当前管网快照缺少水力参数版本，请回「② 分区与布管」重新生成施工图后再演示。';
+        collectBlockReason='当前管网快照缺少水力参数版本，请回「大田规划」重新生成施工图后再演示。';
         return null;
       }
       if(typeof window.tlHydraulicInputSignature!=='function'){
@@ -657,28 +657,30 @@
       }
       var hydroSig=window.tlHydraulicInputSignature();
       if(hydroSig&&String(network.hydraulicSignature)!==String(hydroSig)){
-        collectBlockReason='灌溉参数已变化，当前地图管网未同步新参数，请回「② 分区与布管」重新生成施工图后再演示。';
+        collectBlockReason='灌溉参数已变化，当前地图管网未同步新参数，请回「大田规划」重新生成施工图后再演示。';
         return null;
       }
       if(!network.publishedNodes||network.publishedNodes.version!==2||
           network.publishedNodes.geometrySig!==network.diagramGeometrySig||!Array.isArray(network.publishedNodes.items)){
-        collectBlockReason='当前管网快照尚未包含同版施工节点，请回「② 分区与布管」重新生成施工图后再演示。';
+        collectBlockReason='当前管网快照尚未包含同版施工节点，请回「大田规划」重新生成施工图后再演示。';
         return null;
       }
       if(!network.routeGeometry||network.routeGeometry.version!==2||
           network.routeGeometry.geometrySig!==network.diagramGeometrySig||
           !Array.isArray(network.routeGeometry.mains)||!Array.isArray(network.routeGeometry.branches)||
           !Array.isArray(network.routeGeometry.valves)||!Array.isArray(network.routeGeometry.nodes)){
-        collectBlockReason='当前管网快照尚未包含同版寻路几何，请回「② 分区与布管」重新生成施工图后再演示。';
+        collectBlockReason='当前管网快照尚未包含同版寻路几何，请回「大田规划」重新生成施工图后再演示。';
         return null;
       }
     }else{
       collectBlockReason='当前在线地图缺少可核验的已发布管网快照，已停止轮灌演示。';
       return null;
     }
+    var publishedView=null;
+    if(window.RyFlowPublication){publishedView=window.RyFlowPublication.read(mapPlotId);if(!publishedView.ok){collectBlockReason=publishedView.error;return null;}}
     var mainsLL = [], branchLL = [], displayMainsLL = [], displayBranchLL = [], valves = [], couplersLL = [], segLL = null, nodesLL = [];
     var sourceLL=null;
-    try{sourceLL=typeof ctx.getWaterSource==='function'?readLL(ctx.getWaterSource()):null;}catch(eSource){}
+    try{sourceLL=readLL(network.sourcePos)||(typeof ctx.getWaterSource==='function'?readLL(ctx.getWaterSource()):null);}catch(eSource){}
     /* 动画管线、阀门和节点只读同一发布快照，不再混入实时 DD/AutoEdits 草稿。 */
     var routeGeometry=network.routeGeometry;
     function snapshotLine(raw){var out=[];(raw||[]).forEach(function(p){var q=readLL(p);if(q)out.push(q);});return out.length>=2?out:null;}
@@ -767,7 +769,7 @@
         placementWarned = true;
         try {
           console.warn('[轮灌演示] 管路与分区框整体错开：' + placement.text +
-            '。这不是动画画歪，是发布快照里两代几何不一致 —— 回「② 分区与布管」重新生成施工图即可对齐。' +
+            '。这不是动画画歪，是发布快照里两代几何不一致 —— 回「大田规划」重新生成施工图即可对齐。' +
             '明细：RyMapFlowDemo.auditZones()');
         } catch (eW) {}
       }
@@ -778,8 +780,9 @@
       couplersLL: couplersLL, segLL: segLL, trunkLL: trunkLL, trunkLinesLL: trunkLinesLL,
       nodesLL: nodesLL, zonePolygons:zonePolygons, sourceLL:sourceLL, placement: placement,
       mainOfZone: mainOfZone,
-      manual: manual, nPer: dd.combinedN || 1, total: total,
-      gCount: groupCount(total, manual, dd.combinedN || 1)
+      manual: publishedView?publishedView.presentation.groups:manual, nPer: dd.combinedN || 1, total: total,
+      flowPresentation:publishedView&&publishedView.presentation,
+      gCount: publishedView?publishedView.presentation.groups.length:groupCount(total, manual, dd.combinedN || 1)
     };
   }
 
@@ -1043,8 +1046,9 @@
     /* 完整水路校验只关心管网拓扑。水源是独立地图点，不作为连通根或播放前置条件；
        从第一条总管的首端建立稳定图根，再要求所有分区支管两端都能沿管网到达。 */
     var rootLine=byTrunk[0];
+    var rootArc=0;
     var rootId='flow:network-root';
-    addCut(rootLine,0,rootId);
+    addCut(rootLine,rootArc,rootId);
 
     /* Join trunk polylines at actual touching endpoints. */
     for(var ti=0;ti<byTrunk.length;ti++)for(var tj=ti+1;tj<byTrunk.length;tj++){
@@ -1503,7 +1507,7 @@
   function start(g, silentChips) {
     var d = collect();
     lastD = d;   /* 自动播放定时器取组数用；start 每次都收集最新数据，故不另收一次 */
-    if (!d) { stop(); if (ctx.tip) ctx.tip(collectBlockReason||'轮灌演示需要先在「② 分区与布管」生成管线图，且与当前地块一致。'); return false; }
+    if (!d) { stop(); if (ctx.tip) ctx.tip(collectBlockReason||'轮灌演示需要先在「大田规划」生成管线图，且与当前地块一致。'); return false; }
     /* [perf-20261106] 数据对象被替换（换地块 / 恢复工程 / 重生成管线）⇒ 强制失效；
        同一对象被原地改写（拖动分区、编辑节点或总管）⇒ 由坐标签名兜住。 */
     var v = ensureValidation(d);         /* 与空闲预热共用同一缓存入口 */
@@ -1517,7 +1521,7 @@
       if (ctx.tip) {
         if (v.code === 'no-trunk') ctx.tip('还没有手动绘制的总管：请先在在线地图绘制总管（并打开捕捉吸到「驳接点」），再演示水流。');
         else if (v.code === 'no-data') ctx.tip('图面上没有分区主管，无法演示水流。');
-        else if (v.code === 'no-node') ctx.tip('已发布管网没有主管施工节点。请在「② 分区与布管」主管上放置节点并重新生成施工图。');
+        else if (v.code === 'no-node') ctx.tip('已发布管网没有主管施工节点。请在「大田规划」主管上放置节点并重新生成施工图。');
         else if (v.code === 'node-not-connected') ctx.tip('手绘总管还没接到已发布主管施工节点上：请把总管画到紫色主管节点处（线从节点 ' + NODE_ATTACH_EPS_M + ' m 内经过就算接通，不必刚好落在折点上）。');
         else if (v.code === 'partial') {
           var gs = (v.brokenGroups || []).map(function (g) { return g + 1; }).join('、');
@@ -1535,7 +1539,7 @@
           });
           ctx.tip('轮灌组 ' + gs + ' 的主管还没接到总管上（已通 ' + done + '/' + (d.gCount || '?') +
             ' 组，容差 ' + TOL_M + ' m），暂无法演示水流。图中红色主管就是还没接通的——延伸总管，让每根红色主管贴到总管 ' +
-            TOL_M + ' m 内（在它附近点一个拐点，或吸它的施工节点）；也可在「② 分区与布管」为每根主管放施工节点并重新生成管线图后，回地图吸附。');
+            TOL_M + ' m 内（在它附近点一个拐点，或吸它的施工节点）；也可在「大田规划」为每根主管放施工节点并重新生成管线图后，回地图吸附。');
         }
         else ctx.tip('手动绘制的总管与分区主管没有连接（最近 ' + (v.minM == null ? '?' : v.minM.toFixed(1)) + ' m > 容差 ' + TOL_M + ' m），暂无法演示水流。请把总管画到「驳接点」或主管端点附近。');
       }
@@ -1598,19 +1602,22 @@
     }
   }
 
-  function rebuildChips(d) {
-    var box = document.getElementById('mapDemoChips');
-    if (!box) return;
-    var M = d.gCount, h = '';
+  function demoChipsHtml(M,planning) {
+    var h='',attr=planning?'data-planning-demo-group':'data-mapdemo-g',prefix=planning?'tlDemo':'mapDemo';
     for (var g = 0; g < M; g++) {
       var ci = g % DOT_FILLS.length, lite = g >= DOT_FILLS.length;
-      h += '<button type="button" class="tl-demo-dot" data-mapdemo-g="' + g + '"' +
+      h += '<button type="button" class="tl-demo-dot" '+attr+'="' + g + '"' +
         ' style="background:' + (lite ? DOT_FILLS_LT[ci] : DOT_FILLS[ci]) + ';color:#fff"' +
         ' title="高亮第 ' + (g + 1) + ' 轮灌组（在线地图实际地块上演示水流）">' + (g + 1) + '</button>';
     }
-    h += '<button type="button" id="mapDemoPlay" class="tl-demo-ctl" aria-label="轮播" title="自动轮流演示各组（1 秒一组），再点暂停">▶</button>';
-    h += '<button type="button" id="mapDemoExit" class="tl-demo-ctl" aria-label="退出" title="退出演示，清除地图上的演示图层">■</button>';
-    box.innerHTML = h;
+    h += '<button type="button" id="'+prefix+'Play" class="tl-demo-ctl" aria-label="轮播" title="自动轮流演示各组，再点暂停">▶</button>';
+    h += '<button type="button" id="'+prefix+'Exit" class="tl-demo-ctl" aria-label="退出" title="退出演示">■</button>';
+    return h;
+  }
+  function rebuildChips(d) {
+    var box = document.getElementById('mapDemoChips');
+    if (!box) return;
+    box.innerHTML = demoChipsHtml(d.gCount,false);
     syncChipsState();
   }
   function wireChips() {
@@ -1630,64 +1637,12 @@
     });
   }
 
-  /* [v864] 地图左栏 dock 搬移：在线地图激活时把「分组组合 · 轮灌演示」组内容搬进
-     地图左栏卡片（section/sec-t 与该栏其他卡片同款，样式零新增）；离开地图按 memo
-     原样搬回并隐藏卡片。[v884] 工具模式同样搬 #tlPlanBar（绘图轨在地图区块整条
-     隐藏，不搬就是「切地图按钮全消失」）；#tlPlanBar 归属与 ry-cad-toolbar（v858
-     工具模式搬移）靠 memo 闭环互不破坏。 */
-  var dockMemo = null;   /* { pb:{parent,next}, mb:{parent,next} } */
-  function ensureDock() {
-    var dock = document.getElementById('mapDemoDock');
-    if (dock) { dock.parentNode.style.display = ''; return dock; }
-    var sec = document.getElementById('onlineMapSection');
-    var side = sec ? sec.querySelector('aside.side') : null;
-    if (!side) return null;
-    var card = document.createElement('section');
-    card.id = 'mapDemoDockCard';
-    var h = document.createElement('h4');
-    h.className = 'sec-t';
-    h.textContent = '分组组合 · 轮灌演示';
-    dock = document.createElement('div');
-    dock.id = 'mapDemoDock';
-    card.appendChild(h); card.appendChild(dock);
-    side.appendChild(card);
-    return dock;
-  }
-  function dockDockIn(dock) {
-    if (!dockMemo) dockMemo = { pb: null, mb: null };   /* 幂等：重复 refresh 不覆盖已记原位 */
-    var pb = document.getElementById('tlPlanBar');
-    var mb = document.getElementById('mapDemoBar');
-    /* [v884] #tlPlanBar（联合灌溉/轮播组）工具模式也搬。v858~v864 曾让绘图轨代管、
-       dock 不抢 —— 但绘图轨只在绘图区块显示（ry-cad-vp 门控，VPS 不含
-       onlineMapSection）⇒ 切到在线地图整条轨 display:none，联合灌溉 chips 全部
-       消失（用户实测「切地图后按钮就没有了」）。地图页统一归 dock 管，离开按
-       memo 原样搬回；ry-cad-toolbar 的 moveDemoIn/back 加了 #mapDemoDock 守卫
-       （dock 持有期间轨不抢不拽），两边 memo 各自闭环不冲突。 */
-    if (pb && pb.parentNode !== dock) {
-      dockMemo.pb = { parent: pb.parentNode, next: pb.nextSibling };
-      dock.appendChild(pb);
-    }
-    if (mb && mb.parentNode !== dock) {
-      dockMemo.mb = { parent: mb.parentNode, next: mb.nextSibling };
-      dock.appendChild(mb);   /* mb 在 pb 之后：先搬 pb 再搬 mb，顺序即组内顺序 */
-    }
-  }
-  function dockDockBack(dock) {
-    if (!dockMemo) return;
-    var m = dockMemo; dockMemo = null;
-    var pb = document.getElementById('tlPlanBar');
-    if (pb && pb.parentNode === dock && m.pb && m.pb.parent && m.pb.parent.parentNode) {
-      var ref1 = (m.pb.next && m.pb.next.parentNode === m.pb.parent) ? m.pb.next : null;
-      m.pb.parent.insertBefore(pb, ref1);
-    }
-    var mb = document.getElementById('mapDemoBar');
-    if (mb && mb.parentNode === dock && m.mb && m.mb.parent && m.mb.parent.parentNode) {
-      var ref2 = (m.mb.next && m.mb.next.parentNode === m.mb.parent) ? m.mb.next : null;
-      m.mb.parent.insertBefore(mb, ref2);
-    }
-    var card = document.getElementById('mapDemoDockCard');
-    if (card) card.style.display = 'none';
-  }
+  /* [v1257 用户拍板] 地图左栏「分组组合 · 轮灌演示」dock 卡整体下线：规划页演示
+     （#tlDemoBar + 画布浮卡，v1253/v1256 链路）已够用，地图页不再提供演示入口。
+     dock 搬移三函数删除；#tlPlanBar（联合灌溉/面积成组）
+     与 #mapDemoBar 留在原属容器——地图激活时它们随所属页签整体隐藏，红框内容不再出现。
+     #mapDemoBar 元素保留（setupHeadCap/setupEcon 经 refresh 接线规划页「反推扬程」等输入，
+     bar 只是 refresh 的锚点），但显示恒为隐藏。 */
 
   /* 刷新：地图页激活且数据可拾取 ⇒ 显示面板 + 重建 chips；否则隐藏并清层。
      规划简图演示条（#tlDemoBar）在地图页隐藏（两套演示不同画布）。 */
@@ -2010,6 +1965,11 @@
     });
   }
   function refresh() {
+    var parcelOnly=document.getElementById('onlineMapSection');
+    if(parcelOnly&&parcelOnly.hasAttribute('data-parcel-only')){
+      var legacyBar=document.getElementById('mapDemoBar');if(legacyBar)legacyBar.style.display='none';
+      if(active!=null||playing)stop();return;
+    }
     var bar = document.getElementById('mapDemoBar');
     if (!bar || !ctx) return;
     setupHeadCap();
@@ -2017,19 +1977,21 @@
     var onMap = !!(ctx.isMapActive && ctx.isMapActive());
     if (!onMap) {
       bar.style.display = 'none';
-      var dock0 = document.getElementById('mapDemoDock');
-      if (dock0) dockDockBack(dock0);
       if (active != null || playing) stop();
       var tb0 = document.getElementById('tlDemoBar');
-      if (tb0 && window.__tlDemoGroup == null && !tb0.__keepHidden) tb0.style.display = '';
+      /* [v1256 BUG 修复] 演示进行中（__tlDemoGroup != null）切地图再切回规划页，
+         原条件把演示态排除在恢复之外 ⇒ 演示条（chips/播放/退出）在规划页永久消失
+         （用户实测「来回切换后规划页的轮灌区演示按钮不见了」）。一律恢复显示：
+         演示态由 __tlDemoGroup + flow-publication 1s refresh 自己维持，与本条显隐无关。
+         （原条件里还有个全库无 setter 的 keep-hidden 死标记，一并清除。） */
+      if (tb0) tb0.style.display = '';
       return;
     }
-    var dock = ensureDock();
-    if (dock) dockDockIn(dock);
+    /* [v1257] dock 已下线：地图页不再有演示条（#mapDemoBar 恒隐藏），
+       本分支只剩 setupHeadCap/setupEcon 接线（规划页「反推扬程」等输入挂在这）与演示态收尾。 */
+    bar.style.display = 'none';
     var d = collect();
     if (!d || d.gCount <= 0) {
-      /* [v863] 无可拾取数据时给引导提示而不是整条隐藏 —— 用户找不到入口。 */
-      bar.style.display = '';
       bar.__noData = true;
       /* 恢复/换地块后数据源可能暂不可用。旧 chips 不能留在屏上伪装成可播放状态。 */
       var chips = document.getElementById('mapDemoChips');
@@ -2041,14 +2003,14 @@
         hint.style.cssText = 'margin-top:4px;color:#9a3412';
         bar.appendChild(hint);
       }
-      hint.textContent = collectBlockReason||'尚未拾取到当前地块的分区主管/支管：请先到「② 分区与布管」页生成分区图面（并保存总管），再回这里演示。';
+      hint.textContent = collectBlockReason||'尚未拾取到当前地块的分区主管/支管：请先到「大田规划」页生成分区图面（并保存总管），再回这里演示。';
       if (active != null || playing) stop();
       return;
     }
     bar.__noData = false;
     var hint0 = document.getElementById('mapDemoHint');
     if (hint0) hint0.parentNode.removeChild(hint0);
-    bar.style.display = '';
+    bar.style.display = 'none';          /* [v1257] dock 下线后演示条恒隐藏 */
     rebuildChips(d);
     if (active != null) updateGroupInfo(d, active);
     var tb = document.getElementById('tlDemoBar');
@@ -2061,13 +2023,17 @@
     var st = document.createElement('style');
     st.id = 'mapFlowDemoCss';
     st.textContent = '.mapflow-anim{stroke-dasharray:10 8;animation:mapflowDash .45s linear infinite}@keyframes mapflowDash{to{stroke-dashoffset:-18}}' +
-      /* [v1102] 扬程上限条：标签/输入/单位/按钮左右一排；文字与按钮沿用面板统一口径（11px、方角白底描边） */
-      '.map-head-cap{margin-top:8px;color:#334155}' +
+      /* [v1102] 扬程上限条：标签/输入/单位/按钮左右一排。
+         [v1264] 文字样式归位左栏面板口径（用户指令「按照面板的文字样式执行」）：
+         正文/标签 11px #475569（--ry-s-600 同族）、值 #1e293b、静音 #475569、
+         按钮 10.5px #33604f w500（.ry-cad-set-btn 口径）、组内标题 #24443a。
+         这些块现仅存在于左栏 #ryCadGrpTrunk（v1252 迁入），地图页无消费点。 */
+      '.map-head-cap{margin-top:8px;color:#475569}' +
       '.map-head-cap-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}' +
-      '.map-head-cap-row label{margin:0;font-size:11px;color:#334155;font-weight:600;white-space:nowrap}' +
-      '.map-head-cap-row input{width:58px;height:26px!important;padding:0 5px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#2c4a3d;font-size:11px!important;font-family:inherit;line-height:1;box-sizing:border-box}' +
-      '.map-head-cap-row .map-head-cap-unit{font-size:11px;color:#64748b}' +
-      '.map-head-cap-row button{height:26px;padding:0 10px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#2c4a3d;font-size:11px!important;font-weight:400;font-family:inherit;line-height:1;white-space:nowrap;cursor:pointer}' +
+      '.map-head-cap-row label{margin:0;font-size:11px;color:#475569;font-weight:400;white-space:nowrap}' +
+      '.map-head-cap-row input{width:58px;height:26px!important;padding:0 5px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#1e293b;font-size:11px!important;font-family:inherit;line-height:1;box-sizing:border-box}' +
+      '.map-head-cap-row .map-head-cap-unit{font-size:11px;color:#475569}' +
+      '.map-head-cap-row button{height:26px;padding:0 10px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#33604f;font-size:10.5px!important;font-weight:500;font-family:inherit;line-height:1;white-space:nowrap;cursor:pointer}' +
       '.map-head-cap-row button:hover:not([disabled]){border-color:#39795b;background:#f2f8f4;color:#085041}' +
       '.map-head-cap-row button[disabled]{opacity:.55;cursor:not-allowed}' +
       '.map-head-cap #mapHeadCapResult{margin-top:5px}' +
@@ -2101,11 +2067,11 @@
       /* [v1160] 管径 → 反推扬程（主功能，排在比选上面）：三行「标签 + 档位输入」，
          输入宽度自适应（左栏 ≈200px，三档逗号分隔最长如 90,110,125,140 也只占一行）。
          与比选条同一套控件口径：11px、方角、白底描边。 */
-      '.map-od-probe{margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;color:#334155}' +
-      '.map-od-probe-title{font-size:11px;font-weight:700;color:#2c4a3d}' +
+      '.map-od-probe{margin-top:10px;padding-top:8px;border-top:1px dashed #dbe7e0;color:#475569}' +
+      '.map-od-probe-title{font-size:11px;font-weight:700;color:#24443a}' +
       '.map-od-row{display:flex;align-items:center;gap:4px;margin-top:4px}' +
       '.map-od-row label{flex:none;width:28px;font-size:11px;color:#475569}' +
-      '.map-od-row input{flex:1 1 auto;min-width:0;width:auto;height:24px!important;padding:0 5px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#2c4a3d;font-size:11px!important;font-family:inherit;line-height:1;box-sizing:border-box}' +
+      '.map-od-row input{flex:1 1 auto;min-width:0;width:auto;height:24px!important;padding:0 5px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#1e293b;font-size:11px!important;font-family:inherit;line-height:1;box-sizing:border-box}' +
       '.map-od-probe #mapOdProbeResult{margin-top:5px;font-size:11px;line-height:1.65;color:#475569;white-space:pre-line;overflow-wrap:anywhere}' +
       '.map-od-probe #mapOdProbeResult b{color:#085041}' +
       '.map-od-probe .map-head-cap-row button.is-flash{border-color:#f59e0b;background:#fffbeb;color:#92400e}' +
@@ -2209,12 +2175,11 @@
     el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
   }
 
-  function updateGroupInfo(d,g){
-    var el=document.getElementById('mapFlowGroupInfo');
-    if(!el||!d||!(g>=0))return;
+  function buildGroupCard(d,g){
+    if(!d||!(g>=0))return {html:'',hydraulics:null};
     var members=[], memberIndexes=[];
     for(var zi=0;zi<d.total;zi++)if(groupOf(zi,d.manual,d.nPer)===g){members.push(zi+1);memberIndexes.push(zi);}
-    var manual=!!(d.manual&&d.manual.length), totalGroups=d.gCount||0;
+    var manual=d.flowPresentation?d.flowPresentation.manual:!!(d.manual&&d.manual.length), totalGroups=d.gCount||0;
     var groupName=manual?'M'+(g+1):'G'+(g+1);
     var loss=null;
     /* [v967] 把地图端**自己的全部轮灌组**递进去（用户 2026-11-05：「每个分区的管径都一样才行，
@@ -2230,10 +2195,11 @@
     gsAll=gsAll.filter(function(x){return Array.isArray(x)&&x.length;});
     try{
       /* 水力计算自行从当前地块地图分区读取唯一面积数组；地图仅传轮灌成员。 */
-      if(typeof window.tlMapGroupHydraulicsOf==='function')loss=window.tlMapGroupHydraulicsOf(memberIndexes,{groups:gsAll});
+      if(d.flowPresentation)loss=d.flowPresentation.results[g]||null;
+      else if(typeof window.tlMapGroupHydraulicsOf==='function')loss=window.tlMapGroupHydraulicsOf(memberIndexes,{groups:gsAll});
       else if(typeof window.tlGroupLossOf==='function')loss=window.tlGroupLossOf(g);
     }catch(e){}
-    activeHydraulics = loss && loss.head != null && isFinite(Number(loss.head))
+    var cardHydraulics = loss && loss.head != null && isFinite(Number(loss.head))
       ? { group: groupName, loss: loss } : null;
     /* [v945] 没有图面路径时的口径反推（用户 2026-11-04）：
        「地图上画的总管只是路由，直径要通过实际规划地块的分区推算出来」。
@@ -2241,7 +2207,7 @@
        于是整块卡只会说「尚未齐备」。但分区面积 + 滴灌参数 + 主管/支管管径本来就有，
        足够把**手绘总管该选多大**推出来 —— 缺的只是扬程（那确实要路径长度）。 */
     var adv=null;
-    if(!(loss&&loss.trunkAdvice)){
+    if(!(loss&&loss.trunkAdvice)&&!d.flowPresentation){
       try{
         if(typeof window.tlTrunkOdAdvice==='function'){
           /* [v967] 不再传 groupIndex：总管口径是项目级共享值，按最不利组定一次。
@@ -2305,7 +2271,7 @@
           var _memK=gsAll[gk];
           if(!Array.isArray(_memK)||!_memK.length)continue;
           var _LK=null;
-          try{_LK=window.tlMapGroupHydraulicsOf(_memK,{groups:gsAll});}catch(eKH){_LK=null;}
+          try{_LK=d.flowPresentation?d.flowPresentation.results[gk]:window.tlMapGroupHydraulicsOf(_memK,{groups:gsAll});}catch(eKH){_LK=null;}
           /* [v1026 方案C] 记录王组是否估算口径（_LK.estimated），校核行明示「（估算口径）」
              ——估算值全组共用试算长、天然偏保守，与路径精确口径不同精度，只标注不修正。 */
           if(_LK&&isFinite(_LK.head)&&(!headKing||Number(_LK.head)>headKing.head))headKing={gi:gk,head:Number(_LK.head),est:_LK.estimated===true};
@@ -2343,21 +2309,37 @@
           (isFinite(adv.velocity)?' · 最不利组流速 '+Number(adv.velocity).toFixed(2)+' m/s':'')+'（按分区反推）</div>'+
           '<div class="mfg-advice-note">全项目一根管，口径按最不利组（'+Number(adv.zoneCount)+' 区同轮 Q '+
           Number(adv.flow).toFixed(2)+' m³/h）定一次 · 总管不小于下游主管/支管 Ø '+Number(adv.minDownstreamOd)+' mm</div>'+
-          '<div class="mfg-unavailable">扬程与最不利路径损失要等「② 分区与布管」页生成管线图后才有（那两项需要真实管道长度）</div>';
+          '<div class="mfg-unavailable">扬程与最不利路径损失要等「大田规划」页生成管线图后才有（那两项需要真实管道长度）</div>';
       }else if(adv&&adv.ok===false&&adv.text){
         lines+='<div class="mfg-unavailable">'+adv.text+'</div>';
       }else{
         lines+='<div class="mfg-unavailable">分区管路路径或水力参数尚未齐备，暂不能可靠计算本轮扬程及手绘总管建议口径</div>';
       }
     }
-    el.innerHTML=lines;
-    el.hidden=false;
-    if(ctx && typeof ctx.onHydraulicsChanged==='function') ctx.onHydraulicsChanged();
-    /* [v957] 显示后再接管拖动：hidden 时 offsetParent 为 null，量不到宿主尺寸 */
-    setupGroupCardDrag(el);
-    restoreGroupCardPos(el);
+    return {html:lines,hydraulics:cardHydraulics};
   }
-
+  function publicationData(net){
+    var rg=net&&net.routeGeometry,p=net&&net.flowPresentation;if(!rg||!p)return null;
+    var mains=(rg.mains||[]).map(function(l){return l.map(readLL);}),branches=(rg.branches||[]).map(function(l){return l.map(readLL);});
+    var lines=p.trunk&&p.trunk.trunks?p.trunk.trunks.map(function(t){return t.points.map(readLL);}):[];
+    var nodes=(rg.nodes||[]).map(function(n){return {kind:n.kind,mi:n.mi,ll:readLL(n.ll)};});
+    var valves=(rg.valves||[]).map(function(v){return {mi:v.mi,zi:v.zi,ll:readLL(v.ll),anchorLL:readLL(v.anchorLL)};});
+    var d={manual:p.groups,nPer:1,total:branches.length,gCount:p.groups.length,mainsLL:mains,branchLL:branches,valves:valves,nodesLL:nodes,couplersLL:[],trunkLinesLL:lines,trunkLL:[].concat.apply([],lines),segLL:rg.segTrunk&&rg.segTrunk.map(readLL),sourceLL:readLL(p.source)};
+    d.mainOfZone=buildMainOfZone(mains,branches,valves,branches.length);return d;
+  }
+  function getPublishedCard(g,plotId){
+    var R=window.RyFlowPublication, view=R&&R.read(plotId||window.currentPlotId);
+    if(!view||!view.ok)return {html:'<div class="mfg-unavailable">'+String(view&&view.error||'请先生成并同步管网').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</div>',hydraulics:null,ok:false};
+    var p=view.presentation,total=0;
+    p.groups.forEach(function(group){group.forEach(function(zi){total=Math.max(total,zi+1);});});
+    var result=buildGroupCard({manual:p.groups,nPer:1,total:total,gCount:p.groups.length,flowPresentation:p},g);result.ok=true;return result;
+  }
+  function updateGroupInfo(d,g){
+    var el=document.getElementById('mapFlowGroupInfo');if(!el||!d||!(g>=0))return;
+    var card=buildGroupCard(d,g);el.innerHTML=card.html;activeHydraulics=card.hydraulics;el.hidden=false;
+    if(ctx&&typeof ctx.onHydraulicsChanged==='function')ctx.onHydraulicsChanged();
+    setupGroupCardDrag(el);restoreGroupCardPos(el);
+  }
   window.RyMapFlowDemo = {
     /* [v989] 只读诊断：宿主 console 一行取找路图实况（排障用，不写任何状态）。
        debugGraph(g) => { ver, groups, trunkPts, perMainMinM[mi], entries[mi],
@@ -2436,9 +2418,28 @@
       if (active == null) return;
       var d = collect();
       if (d) updateGroupInfo(d, active);
-      else hideGroupInfo();
+      else {stop();refresh();}
     },
     currentHydraulics: function () { return activeHydraulics; },
+    getPublishedCard: getPublishedCard,
+    buildGroupCard: buildGroupCard,
+    ensureStyles: injectCss,
+    demoChipsHtml: demoChipsHtml,
+    getPublishedRoutes: function(g,plotId){
+      var view=window.RyFlowPublication&&window.RyFlowPublication.read(plotId||window.currentPlotId);
+      if(!view||!view.ok)return null;var d=publicationData(view.network);return d?buildFlowRoutes(d,g):null;
+    },
+    validatePublication: function(net){
+      var d=publicationData(net);if(!d)return {ok:false,code:'published-route-missing'};
+      var v=ensureValidation(d);if(!v.ok)return v;var routes=buildFlowRoutes(d,0,true);
+      var cov=routes&&coverageOf(routes,d.total);
+      return cov&&cov.closed?{ok:true}:{ok:false,code:'incomplete-flow-route',missing:cov?cov.missing:[],diagnostics:lastDiag};
+    },
+    routesOfPublication: function(net){
+      var d=publicationData(net);if(!d)return null;
+      var routes=buildFlowRoutes(d,0,true);if(!routes)return null;
+      return {routes:routes,total:d.total,missing:coverageOf(routes,d.total).missing};
+    },
     stop: stop,
     isActive: function () { return active != null || playing; },
     /* 只读导出当前地块地图分区面积；缺少地图分区时返回 null，水力计算必须停止，不能回退网格或手填面积。 */
@@ -2460,6 +2461,10 @@
          调用方必须整体放弃（被跳过的区可能才是真最远，宁缺不错）。 */
     routesAll: function () {
       try {
+        if(window.RyFlowPublication){
+          var view=window.RyFlowPublication.read(window.currentPlotId);
+          return view&&view.ok?window.RyMapFlowDemo.routesOfPublication(view.network):null;
+        }
         var d = collect();
         if (!d || !d.total) return null;
         var routes = buildFlowRoutes(d, 0, true);

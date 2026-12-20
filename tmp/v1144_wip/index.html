@@ -1,0 +1,2393 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="mod/inline-01.js?v=446-default-online-map-active"></script>
+<script src="mod/inline-02.js?v=357"></script>
+<script src="core/irrigation-data-store.js?v=663-ai-handoff"></script>
+<script src="core/terrain-bridge-store.js?v=601-terrain-bridge-isolation"></script>
+<script src="core/sprinkler-bridge-store.js?v=1"></script>
+<script src="core/measured-area-bridge-store.js?v=598-tab-scoped-plot-transfer"></script>
+<script src="core/cloud-design-binding-store.js?v=592-cloud-design-binding"></script>
+<script src="core/economic-settings-store.js?v=1"></script>
+<script src="core/plot-library-store.js?v=823-fix-transfer-save-alert"></script>
+<!-- [v831] 地图总管数据契约 v2。必须**先于**所有读取方加载（inline-13 / inline-16 / inline-09 / online-map），
+     否则它们调 RyTrunkSchema.normalize 时拿到 undefined，会退回「只认 schema===1」而读不到总管。
+     为什么要有这个模块：plot.trunk 有 5 个读取方，v1→v2 的迁移只允许一个入口，理由见文件头注释。 -->
+<script src="core/trunk-schema.js?v=854-null-slot-strict"></script>
+<script src="core/storage-guard.js?v=823-fix-transfer-save-alert"></script>
+<!-- [v836] 分区网格 frame ↔ 世界米的坐标换算。纯函数、零 DOM。
+     必须先于 mod/inline-09.js（它的 tlFrameToWorld/tlFrameToGrid 是转发），
+     顺序契约登记在 ci_check_static.cjs 的 scriptOrderRules 里。 -->
+<script src="core/coord-frame.js?v=836-coord-frame"></script>
+<script src="runye-material-audit.js?v=607-branch-material-span"></script>
+<script src="runye-map-partition.js?v=1044-area-repartition-publish"></script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>润野灌溉设计优化版｜滴灌管径与水泵选型</title>
+<meta name="description" content="输入地块、滴灌带与水源参数，快速计算灌溉分区、主管支管管径和水泵工作点。"/>
+<link rel="stylesheet" href="mod/style-01.css?v=1142-toolbar-font">
+<link rel="stylesheet" href="runye-inverse-design.css?v=277">
+<script defer src="runye-inverse-design.js?v=438-branch-flow-conservation"></script>
+<link rel="stylesheet" href="runye-ai-plan.css?v=544-float-card-unify">
+<script src="runye-ai-plan.js?v=1142-toolbar-font"></script>
+<link rel="stylesheet" href="runye-case-library.css?v=277">
+<script src="runye-case-library.js?v=278-case-query"></script>
+<script src="runye-geo.js"></script>
+<script src="runye-map-enhance.js?v=1142-toolbar-font"></script>
+<script src="hydraulic-calc/hydraulics-wasm.js"></script>
+<script src="hydraulic-calc/native-bridge.js"></script>
+<script src="hydraulic-calc/hc-core.js"></script>
+<script src="hydraulic-calc/design-core.js"></script>
+<script src="runye-hydraulics-core.js?v=442-native"></script>
+<script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
+<script src="mod/inline-03.js?v=357"></script>
+<link rel="stylesheet" href="modeling/workspace.css">
+
+<link rel="stylesheet" href="tl-workspace/tl-workspace.css">
+<link rel="stylesheet" href="runye-nav.css?v=404-tier-gates">
+<link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
+<link rel="stylesheet" href="filter-system/filter-system.css">
+<link rel="stylesheet" href="pwa/vendor/leaflet.css">
+<link rel="stylesheet" href="mod/online-map.css?v=1142-toolbar-font">
+<link rel="stylesheet" href="hydraulics-main.css?v=442-native">
+<style id="ryCadTwinCss">
+/* --- CAD global toolbar · generated selector twins ---
+   Source: local linked and inline styles; remote sheets and generated CAD styles are skipped.
+   Rebuild with scripts/refresh-cad-twin-css.cjs; preview by default, pass --apply to write.
+   Replaces only this style block. 259 generated rules.
+   Do not edit this block by hand. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+<style id="ryCadCss">
+/* ═══ 14. CAD 单一操作区：全局左工具栏 + 右上角视口切换（2026-09-14） ══════
+   需求：按 CAD 方式所有工作在一个操作区进行 —— 地块信息是基础底图，
+        二级制图 / 三级设计 / 管线图 / 系统图 作为图层叠加切换；
+        原两块左属性栏（#ppSide / #tlSide）折叠进一条全局工具栏。
+   · #ryCadSide：固定左侧工具栏（仅二级/三级区块显示，body.ry-cad-vp 门控），
+     默认折叠成 40px 细条，
+     展开 318px；details 手风琴分组。ryCadJs 把三块 .pp-side 原节点搬进对应分组，
+     退出工具模式原样搬回，两态互不干扰。
+   · main 顶部不让位（原视口切换条的 34px 已随切换条一并取消）；左侧留 --ry-cad-w
+     （折叠 46px / 展开默认 326px=左距8+栏宽318，栏宽可拖拽调、localStorage 记忆），
+     切换后派发 resize 让画布重排。
+   · [data-ry-rail="1"]：区块被接管时把「左栏｜拖拽条｜主区」前两列收 0。
+     双前缀 + 与 12 段同值，防特异性反压；全程零 !important（本段列定义除外）。 */
+
+
+/* 让位只在工具栏显示的区块（二级/三级，body.ry-cad-vp 由 ryCadJs 维护）
+   生效；地块绘制与其他功能区不显示工具栏、也不让位，内容满幅。 */
+
+
+/* 顶部让位已整体取消（2026-09-14 用户要求）：原 34px 是给已移除的视口切换条留的，
+   切换条取消后即成纯留白。原「加在 section 自身、不得加在 main」的纪律保留备查 ——
+   verify 9c 仍有 main 顶部内边距反向断言，别把让位加回 main 上。 */
+
+/* 工具栏只在二级管路 / 三级管路区块显示（body.ry-cad-vp），
+   地块绘制与其他功能区不显示（2026-09-14 用户要求）。 */
+
+
+
+/* 宽度拖拽把手：展开态贴右缘的细竖条，按住左右拖；折叠态隐藏。
+   未拖过时不写 --ry-cad-w-open（走上面默认值 318px，默认视觉逐像素不变）。 */
+#ryCadWGrip{
+  position:absolute;top:34px;right:0;bottom:0;width:7px;z-index:2;
+  cursor:col-resize;display:flex;align-items:center;justify-content:center;
+  touch-action:none;
+}
+#ryCadWGrip::before{
+  content:'';width:3px;height:36px;background:#cfdcd4;
+  transition:background .15s,height .15s;
+}
+#ryCadWGrip:hover::before,#ryCadWGrip.ry-wdrag::before{background:#173e32;height:60px}
+
+
+
+
+
+/* ⚙ 参数设置（v529）：从行内 style 收到这里，只保留实际生效的属性 ——
+   字号被 runye-typography.css 定成 13px、圆角被 style-01.css 压成 0，
+   行内写 11px/6px 从来就没生效过，故此处不再声明。 */
+
+
+
+/* 滚动条最细化（2026-09-14 用户要求）：工具栏分组区 + 各属性栏 .pp-side
+   （区块内两态与搬入工具栏后的孪生态都是同一条规则族）。 */
+/* v144（2026-09-24 全站滚动条统一）：竖向/横向滚动条全站统一 5px。
+   ★ 刻意不写 scrollbar-width / scrollbar-color 标准属性（原 .pp-side 写过 thin）——
+   Chromium 121+ 下标准属性会让 ::-webkit-scrollbar 失效，落成约 11px 的 thin 条
+   （第六十五轮实测口径，同 hydraulic-calc.css 头注）。
+   [v533] 原此处还有一份 `*::-webkit-scrollbar{width:5px;…}` 全局兜底 —— 已删：
+   runye-theme.css（:head 内、本文件之后加载）用 `*::-webkit-scrollbar{width:var(--ry-scroll-w)}`
+   把它整条压掉，实测通用滚动条恒为 4px（不是 5px）+ 圆角 999px，即这四个声明从未生效。
+   **全站滚动条唯一出处 = runye-theme.css（--ry-scroll-* 令牌），禁止再写 `*::` 版本。**
+   下面这两个容器（.pp-side / .ry-cad-grps）保留本文件自己的 5px 绿色细条：
+   它们的选择器比 `*` 更具体，是**真在生效**的例外，不属于副本。 */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ===== [v218 2026-10-04 用户要求] 轮灌演示：把水流动起来 + 阀门转起来表示「开」=====
+   用户原话：「轮灌区切换的动画演示时，要把水流模拟出来，从水源过来是怎么走的，哪几个阀门开启，
+             可以让阀门转动之类的方式模拟阀门开启。」
+   轮灌动画使用独立类名：
+     · 不带 data-tlpipe/data-tlpipe-seg
+       （verify_v162_hidden.cjs 会按那两个属性换色）；
+     · 全部 pointer-events:none —— 否则 verify_v172_layers.cjs 的 elementFromPoint 会假红。
+   水流方向 = 路径绘制方向（水源 → 该组各分区），dashoffset 递减 ⇒ 视觉上朝末端跑。
+   阀门：0°→90° 一次转到位（闸阀「 quarter-turn 」语义）， forwards 保持开启态；
+         transform-box:view-box 让 transform-origin 走 viewBox 用户单位（避免各浏览器原点歧义）。
+   [v501 2026-10-16 用户要求] 演示动画整体提速一半：flow .85→.425s、valve-open .5→.25s、
+         valve-ring 1.7→.85s、src-pulse 1.5→.75s（原时长逐一减半）。
+         注：轮播间隔（▶ 一组）是独立节奏，不在本次「动画时长」范围内（v504 另改，见下）。
+   [v503 2026-10-16 用户要求] 再缩短：只动**水流动画**（用户明确「演示轮罐组的水流动画」），
+         flow .425→.22s（≈再减半，dash 跑完一个周期 .22s ⇒ 视觉流速约 4.5 次/秒）。
+         valve-open/.25s、valve-ring/.85s、src-pulse/.75s、轮播间隔 2s 一律保持 v501 值不动。
+   [v504 2026-10-16 用户要求]「两个地块切换的时长也要缩短」——改的是**切换节奏**，不是动画本身：
+         轮播间隔 2000→1000ms，常量在 mod/inline-09.js 的 TL_DEMO_INTERVAL_MS。
+         上面四条动画时长（.22/.25/.85/.75s）不变。 */
+.tl-demo-flow{stroke-dasharray:7 9;animation:tlDemoFlow .22s linear infinite;pointer-events:none}
+@keyframes tlDemoFlow{to{stroke-dashoffset:-32}}
+.tl-demo-valve-open{pointer-events:none;transform-box:view-box;animation:tlValveOpen .25s cubic-bezier(.34,.9,.3,1) forwards}
+@keyframes tlValveOpen{from{transform:rotate(0deg)}to{transform:rotate(90deg)}}
+.tl-demo-valve-ring{pointer-events:none;animation:tlValveRing .85s ease-in-out infinite}
+@keyframes tlValveRing{0%,100%{opacity:.28}50%{opacity:.85}}
+.tl-demo-src{pointer-events:none;animation:tlSrcPulse .75s ease-in-out infinite}
+@keyframes tlSrcPulse{0%,100%{opacity:.9;stroke-width:2.5}50%{opacity:.25;stroke-width:5}}
+
+/* 接管：搬进工具栏的 .pp-side 去掉「独立栏」外观，宽度撑满分组。
+   特异性与孪生规则齐平（1,3,1）+ 本段在孪生段之后 → 后来居上，零 !important 之争。 */
+
+
+/* 接管标记：被接管区块的内嵌左栏列收 0（与 12 段同值同手法） */
+
+
+
+/* 打印：工具栏与切换条让位，左栏交还区块内（ryCadJs 在 beforeprint 搬回 + 摘 ry-cad-vp）。
+   显隐/内边距一律带 body.ry-tool 前缀与同特异性，靠「打印块在后」取胜。 */
+@media print{
+
+  body.ry-tool > main{padding-left:0!important}
+
+}
+
+  /* [v527]（2026-10-17 用户澄清）撤销 v525 的只读：面板 10 项参数**可直接微调**，改一下右侧地块分区
+     实时重划；微调只作用于当前地块并自动记住（刷新不丢），**不回写已存方案**（方案库只在
+     「设置 · 灌溉参数」里保存/改名/删除）。调用方案的流程不变：选方案→调用→整组回填→再微调。 */
+
+</style>
+<link rel="stylesheet" href="runye-mobile.css?v=242">
+<script src="runye-mobile.js?v=823-fix-transfer-save-alert"></script>
+
+<!-- PWA: independent installation and offline support -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15803d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="润野灌溉">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="pwa/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="pwa/icons/icon-192.png">
+<link rel="stylesheet" href="pwa/pwa.css?v=2">
+<script defer src="pwa/pwa.js?v=2"></script>
+    <link rel="stylesheet" href="runye-theme.css?v=2">
+    <link rel="stylesheet" href="mod/ry-panel.css?v=1049-zone-list-compact">
+    <!-- Shoelace 2.15.1（与紧凑分组样板一致）；Shoelace 不可用时保留原生输入控件。 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/themes/light.css">
+  <link rel="stylesheet" href="runye-typography.css?v=530-h1-scope">
+</head>
+<body>
+
+<!-- ===== RY-TOOL 引导：解析早期决定是否进入「单视口工具模式」 =================
+     必须放在 body 最前 —— 后面的导航脚本要靠 body 上的 ry-tool 类判断定位方式。
+     条件：视口 ≥1101px 且非打印（1101px 是本项目桌面版式的既有分界，窄于此值
+     各区会退化成上下自然流，不再适合单视口）。窄屏自动回退为滚动版式，保证手机可用。 -->
+<script src="mod/inline-04.js?v=357"></script>
+
+<!-- ===== 主页导航（嵌入） ===== -->
+<div class="ry-nav">
+  <header class="main-header">
+    <div class="header-inner">
+      <a href="runye-landing.html" class="brand">
+        <div class="brand-logo">润</div>
+        <div class="brand-text">
+          <span class="brand-name">润野灌溉</span>
+          <span class="brand-sub">Runye Irrigation</span>
+        </div>
+      </a>
+      <nav class="main-nav" id="mainNav">
+        <div class="nav-item"><a href="index.html" class="nav-link active">精准灌溉</a></div>
+        <div class="nav-item"><a href="耐特菲姆滴灌带长度查询器.html" class="nav-link">滴灌带查询</a></div>
+      </nav>
+      <a href="runye-landing.html" class="nav-home-btn">⌂ 返回主页</a>
+      <div class="header-actions">
+        <button class="search-btn" title="搜索" aria-label="搜索">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+        </button>
+        <div class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 顶部功能区导航（唯一吸顶栏） =====
+       2026-09-13 去重：按钮清单统一在 runye-nav.js（唯一出处），本页只保留特有静态项
+       （⚙️生成系统图，2026-09-12 起入口隐藏但 DOM 保留，随时可恢复）。
+       「管网布置/数据对比」两区块仍 display:none，恢复上线时在 runye-nav.js 的 ITEMS 加回。 -->
+  <nav class="fn-nav" id="fnNav" aria-label="功能区导航">
+    <div class="fn-inner" data-ry-fnnav>
+      <!-- 系统图入口：button 而非锚点（要执行打开逻辑），无 data-target 故不参与滚动高亮 -->
+      <button class="fn-link" type="button" id="fnSystemDiagram" onclick="openTlSystemDiagramFromNav()" title="生成供水首部系统图（三级系统图）· 已生成三级计算结果时自动内嵌渲染">⚙️ 生成系统图</button>
+      <!-- 设置入口（2026-09-27 用户：把可调数据集中到设置页）。静态项，只在本页出现。
+           DOM 顺序：runye-nav.js 的 pre:1 项注入到静态项之前、其余追加末尾 ⇒ 本按钮夹在
+           「⚙️ 生成系统图」与「滴灌带查询 / 管网优化详细分析」之间。
+           但视觉上按 CAD·SketchUp 惯例把齿轮钉在最右端（margin-left:auto 吸走剩余空白 +
+           order:999 让它越过后面两项）—— 故 DOM 顺序 ≠ 视觉顺序，见 verify_settings.js S1。
+           ※ verify_nav_compact.js 的 D 项按 DOM 顺序点名，本改动不影响它。 -->
+      <!-- 文件 ▾ 折叠菜单（v395-file-menu）：[v402 用户指令] 静态块删除——「文件」改为
+           runye-nav.js 真顶层项（ITEMS 内 fileMenu:1，位于「地块绘制」之前，无图标），
+           面板本体由 mod/inline-32.js 按 RyFileMenu.toggle(btn) 动态创建，彻底消除
+           静态块 relocate 与插件锚定的位置竞态。 -->
+      <button class="fn-link" type="button" id="fnSettings" style="margin-left:auto;order:999" onclick="ryOpenSettings()" title="设置 · 管材单价 / 造价假设 / 标注与文字 / 标注几何">⚙️ 设置</button>
+      <!-- [v1031 2026-11-09 用户「在导航栏设置的右侧把版本号放上去」] 版本徽标：
+           order:1000 紧随设置（设置 order:999 + margin-left:auto 钉在最右）⇒ 视觉上在设置右侧；
+           mount() 只清 [data-ry-navitem]，本静态项不受权益重渲染影响；内联样式沿用 #fnSettings
+           的既有做法，避免改 runye-nav.css 后其独立 ?v= 未抬导致老用户拿不到新样式。
+           ★ 版本号不写死：由下方脚本从主资源版本串读取，发布时随 14 处主串自动同步。 -->
+      <span id="ryNavVersion" class="ry-nav-version" style="order:1000;flex:0 0 auto;margin-left:8px;padding:2px 7px;border:1px solid rgba(217,233,223,.3);border-radius:999px;font-size:10.5px;line-height:1.3;color:var(--u-nav-ink,#d9e9df);opacity:.78;white-space:nowrap;user-select:text;cursor:help" title="当前发布版本"></span>
+    </div>
+  </nav>
+  <script>
+  /* [v1031] 导航栏版本号：从主样式表 ?v= 读取（与 sw.js VERSION / 14 处主串同抬，
+     tests/version_sync.test.cjs 锁一致性）⇒ 发布零维护，不会显示过期版本号。
+     显示短号 v1031；完整标识写入 data-ry-version-full 与 title 便于核对；读不到则隐藏，不留空胶囊。
+     ⚠ 选择器不要把样式表文件名与查询串写成连续字面（如 style-01 紧跟 ?v=）——
+       version_sync 的 styleRefVersions 正则会把它当成一条「空版本引用」而误报不一致。 */
+  (function () {
+    try {
+      var el = document.getElementById('ryNavVersion');
+      if (!el) return;
+      var ref = document.querySelector('link[href^="mod/style-01.css"]') ||
+                document.querySelector('script[src^="runye-nav.js"]');
+      var u = ref ? (ref.getAttribute('href') || ref.getAttribute('src') || '') : '';
+      var m = /[?&]v=([^"'<>\s]+)/.exec(u);
+      var full = m ? m[1] : '';
+      if (!full) { el.style.display = 'none'; return; }
+      var n = /^v?(\d+)/.exec(full);
+      el.textContent = 'v' + (n ? n[1] : full);
+      el.setAttribute('data-ry-version-full', full);
+      el.title = '当前线上版本 ' + full + '（与 sw.js VERSION 一致）';
+    } catch (e) { }
+  })();
+  </script>
+  <!-- ===== [账号登录 / 云同步] 入口 =====
+       [2026-11-28] 会员体系取消：会员胶囊、升级引导、邀请裂变已停用；
+       runye-member-ui.js 仅保留中性手机号登录框与 RyMemberUI 兼容外壳。
+       runye-entitle.js 作为旧权益外壳保留，门控恒开，页面不再出现会员等级。
+       顺序不可换：cloud-sync → runye-entitle → runye-member-ui → runye-nav。 -->
+  <!-- [v359] CloudBase SDK 改为本地自托管 bundle（普通 script 同步加载，国内不依赖 jsdelivr）；
+       runye-member-ui.js 里保留的 jsdelivr 动态 import 仅作 bundle 404 时的兜底 -->
+<script defer src="pwa/vendor/cloudbase-js-sdk-3.8.2.bundle.js?v=359"></script>
+  <script src="cloud-sync.js?v=631-cred-pick"></script>
+  <script src="runye-entitle.js?v=1142-toolbar-font"></script>
+  <script src="runye-member-ui.js?v=1142-toolbar-font"></script>
+  <!-- [v605-announce-modal] 首页公告弹窗（每次访问展示）：删掉本行即卸载，样式随脚本注入 #ryAnnCss -->
+  <script src="runye-announce.js?v=1142-toolbar-font"></script>
+  <!-- 顶部导航动作按钮（系统图，runye-nav.js act 项）：动作映射须先于 runye-nav.js 注册 -->
+  <script src="mod/inline-05.js?v=357"></script>
+  <script src="runye-nav.js?v=1142-toolbar-font"></script>
+  <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
+  <script src="runye-dxf.js?v=840-trunk-dxf"></script>
+  <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
+  <script src="pipe_optim_ui.js"></script>
+</div>
+
+
+<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="icon-water" viewBox="0 0 24 24"><path d="M12 2c-2.4 3.6-7 8.4-7 13a7 7 0 0 0 14 0c0-4.6-4.6-9.4-7-13z" fill="currentColor"/></symbol>
+    <symbol id="icon-pump" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="12" r="2" fill="currentColor"/><path d="M17 8h4v8h-4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="icon-valve" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="1" x2="12" y2="8" stroke="currentColor" stroke-width="2"/><line x1="12" y1="16" x2="12" y2="23" stroke="currentColor" stroke-width="2"/><line x1="1" y1="12" x2="8" y2="12" stroke="currentColor" stroke-width="2"/><line x1="16" y1="12" x2="23" y2="12" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="icon-droplet" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" fill="currentColor"/></symbol>
+    <symbol id="icon-print" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="9" width="18" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="14" width="10" height="6" rx="1" fill="currentColor" opacity=".3"/><rect x="7" y="14" width="10" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===== TOPBAR ===== -->
+<main>
+<!-- ===== HERO 已取消 =====
+     原首屏标题区（「把每一滴水，算到田里。」＋右侧「单区试算」卡片）已按需求删除，
+     首屏现在直接进入 01「标准分区预设」的满屏版面。
+     那张卡片的「单区试算 / 面积 / 滴灌带条数 / 流量」数据，在 02「实际方案」顶部的
+     面积条（.area-strip）里完整保留，信息没有丢失。
+     （如需恢复：从 git 历史取回原 <section class="hero"> 与 render() 里的 heroSummary 赋值即可。） -->
+
+
+<!-- ===== WORKSPACE：设计参数 + 管径选型对比（合并为同一个整屏版面） ===== -->
+<section class="workspace ry-sec" id="designInput">
+  <div class="mw-shell">
+   <!-- ① 输入设计参数 -->
+   <div class="mw-col mw-col-input">
+    <!-- INPUT PANEL -->
+    <div class="input-panel" id="designParametersPanel" data-ry-panel data-ry-panel-key="designInput" data-ry-reset="372" data-ry-min="300" data-ry-max="420" data-ry-fold-key="ryDesignInputFolded" data-ry-fold-width="48">
+      <div class="ryp-sidebar-head" data-ry-toggle>
+        <span class="ryp-title">设计参数</span>
+        <button class="ryp-fold" type="button" data-ry-fold aria-label="折叠或展开设计参数" aria-expanded="true" data-ry-fold-open="▾" data-ry-fold-closed="▸">▾</button>
+      </div>
+      <button class="ryp-rail-tab" type="button" data-ry-rail aria-label="展开设计参数面板" title="展开设计参数">参数</button>
+      <div class="ryp-body" data-ry-body>
+      <fieldset class="ryp-group">
+        <legend class="ryp-group-head"><sl-icon name="droplet" aria-hidden="true"></sl-icon><span>水源与地形</span></legend>
+        <div class="form-grid">
+          <div class="field ryp-row"><span class="ryp-key">水源至最高点高差</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_dh" type="number" min="0" step="1" value="5" aria-label="水源至最高点高差"><sl-input data-ry-proxy-for="fld_dh" type="number" min="0" step="1" value="5" size="small" aria-label="水源至最高点高差" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">井/水池提升高度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_lift" type="number" min="0" step="1" value="5" aria-label="井/水池提升高度"><sl-input data-ry-proxy-for="fld_lift" type="number" min="0" step="1" value="5" size="small" aria-label="井/水池提升高度" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">水源已有压力</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_existPressure" type="number" min="0" step="0.1" value="0" aria-label="水源已有压力"><sl-input data-ry-proxy-for="fld_existPressure" type="number" min="0" step="0.1" value="0" size="small" aria-label="水源已有压力" hidden></sl-input><em>bar</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">过滤与阀门损失</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_filterLoss" type="number" min="0" step="0.5" value="5" aria-label="过滤与阀门损失"><sl-input data-ry-proxy-for="fld_filterLoss" type="number" min="0" step="0.5" value="5" size="small" aria-label="过滤与阀门损失" hidden></sl-input><em>m</em></span></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="ryp-group">
+        <legend class="ryp-group-head"><sl-icon name="diagram-3" aria-hidden="true"></sl-icon><span>主管与支管</span></legend>
+        <div class="form-grid">
+          <div class="field ryp-row"><span class="ryp-key">主管长度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_mainPipeLen" type="number" min="0" step="1" value="200" aria-label="主管长度"><sl-input data-ry-proxy-for="fld_mainPipeLen" type="number" min="0" step="1" value="200" size="small" aria-label="主管长度" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">目标经济流速</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_targetV" type="number" min="0" max="5" step="0.1" value="1.5" aria-label="目标经济流速"><sl-input data-ry-proxy-for="fld_targetV" type="number" min="0" max="5" step="0.1" value="1.5" size="small" aria-label="目标经济流速" hidden></sl-input><em>m/s</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">预计水泵效率 η</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_efficiency" type="number" min="1" max="100" step="1" value="65" aria-label="预计水泵效率"><sl-input data-ry-proxy-for="fld_efficiency" type="number" min="1" max="100" step="1" value="65" size="small" aria-label="预计水泵效率" hidden></sl-input><em>%</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">滴灌带入口工作压力</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapePressure" type="number" min="0" step="0.1" value="1" aria-label="滴灌带入口工作压力"><sl-input data-ry-proxy-for="fld_tapePressure" type="number" min="0" step="0.1" value="1" size="small" aria-label="滴灌带入口工作压力" hidden></sl-input><em>bar</em></span></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="ryp-group">
+        <legend class="ryp-group-head"><sl-icon name="layers" aria-hidden="true"></sl-icon><span>滴灌带与滴头</span></legend>
+        <div class="form-grid">
+          <div class="field ryp-row"><span class="ryp-key">单条滴灌带长度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeLen" type="number" min="0" step="1" value="100" aria-label="单条滴灌带长度"><sl-input data-ry-proxy-for="fld_tapeLen" type="number" min="0" step="1" value="100" size="small" aria-label="单条滴灌带长度" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">滴灌带间距 D</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeSpacing" type="number" min="0" step="0.1" value="0.8" aria-label="滴灌带间距"><sl-input data-ry-proxy-for="fld_tapeSpacing" type="number" min="0" step="0.1" value="0.8" size="small" aria-label="滴灌带间距" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">滴灌带沿线高差</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeDh" type="number" min="0" step="0.1" value="1" aria-label="滴灌带沿线高差"><sl-input data-ry-proxy-for="fld_tapeDh" type="number" min="0" step="0.1" value="1" size="small" aria-label="滴灌带沿线高差" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">滴头间距</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_emitterSpacing" type="number" min="0" step="0.05" value="0.3" aria-label="滴头间距"><sl-input data-ry-proxy-for="fld_emitterSpacing" type="number" min="0" step="0.05" value="0.3" size="small" aria-label="滴头间距" hidden></sl-input><em>m</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">单滴头流量</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_emitterFlow" type="number" min="0" step="0.1" value="0.8" aria-label="单滴头流量"><sl-input data-ry-proxy-for="fld_emitterFlow" type="number" min="0" step="0.1" value="0.8" size="small" aria-label="单滴头流量" hidden></sl-input><em>L/h</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">滴灌带外径</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeOD" type="number" min="0" step="1" value="16" aria-label="滴灌带外径"><sl-input data-ry-proxy-for="fld_tapeOD" type="number" min="0" step="1" value="16" size="small" aria-label="滴灌带外径" hidden></sl-input><em>mm</em></span></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="ryp-group">
+        <legend class="ryp-group-head"><sl-icon name="grid-3x3" aria-hidden="true"></sl-icon><span>分区与铺设方式</span></legend>
+        <div class="form-grid">
+          <div class="field ryp-row"><span class="ryp-key">地图最大分区面积</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_zoneMu" type="number" min="0.1" step="0.1" value="30" aria-label="地图最大分区面积" readonly><sl-input data-ry-proxy-for="fld_zoneMu" type="number" min="0.1" step="0.1" value="30" size="small" aria-label="地图最大分区面积" readonly hidden></sl-input><em>亩</em></span></div>
+          <div class="field ryp-row"><span class="ryp-key">分区固定边长</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_zoneFixedSide" type="number" min="1" max="200" step="1" value="200" aria-label="分区固定边长"><sl-input data-ry-proxy-for="fld_zoneFixedSide" type="number" min="1" max="200" step="1" value="200" size="small" aria-label="分区固定边长" hidden></sl-input><em>m</em></span></div>
+          <input id="fld_A" type="hidden" value="200">
+          <input id="fld_B" type="hidden" value="100">
+          <input id="fld_N" type="hidden" value="1">
+          <input id="fld_tapeRollLen" type="hidden" value="2000">
+        </div>
+<p class="field-hint">按单个分区试算：一边默认 200m，另一边由“分区面积 ÷ 固定边长”折算；滴灌带沿固定边方向铺设。</p>
+<!-- 「分区阀门后并联支管」选择卡已取消（2026-09-15 用户要求）：支管根数改由右侧
+     「支管方案对比」点选方案决定（selectBranch）。#branchGroup 保留为隐藏状态源，
+     供计算 / 保存 / 恢复示例读写选中态，勿删。 -->
+<div id="branchGroup" hidden>
+          <button type="button" data-n="2" class="selected"></button>
+          <button type="button" data-n="3"></button>
+          <button type="button" data-n="4"></button>
+        </div>
+      </fieldset>
+
+      </div><!-- /.ryp-body -->
+      <div class="panel-foot ryp-panel-foot">
+        <button class="text-button" type="button" onclick="resetDefaults()">恢复默认参数</button>
+      </div>
+      <div class="ryp-grip" data-ry-grip title="拖动调整面板宽度 · 双击恢复默认"></div>
+</div><!-- /.input-panel -->
+   </div><!-- /.mw-col-input -->
+
+   <!-- ② 方案区（实际方案／计算结果） -->
+   <div class="mw-col mw-col-right">
+    <aside class="result-panel" id="resultPanel"></aside>
+   </div><!-- /.mw-col-right -->
+
+   <!-- ③ 管径查询区（主管 / 支管管径选型对比表） -->
+   <div class="mw-col mw-col-query">
+    <!-- PIPE SELECTION TABLES -->
+    <section class="pipe-selection-section" id="pipeTablesSection"></section>
+   </div><!-- /.mw-col-query -->
+  </div><!-- /.mw-shell -->
+</section>
+
+<!-- ===== NETWORK DIAGRAM ===== -->
+<section class="network-section" id="networkSection"></section>
+
+<!-- ===== METHOD NOTE ===== -->
+<section class="method-note">
+  <div class="container">
+    <div>
+      <span>计算依据</span>
+      <ul class="method-list">
+        <li><b>布局模型：</b>滴灌带沿长边 A 方向铺设，行数 floor(B/D)，沿 A 分段数 ceil(A/滴灌带长度)；主管沿 A。</li>
+        <li><b>轮灌分区：</b>每区含 ceil(总数/N) 根滴灌带；分区阀门后可选 2、3 或 4 根并联支管，主管和水泵按单区总流量、支管按分流流量选型。</li>
+        <li><b>沿程损失：</b>hf = 1.113×10⁹ × L × Q^1.852 / (C^1.852 × d^4.87)，Q 为 m³/h、d 为 mm、C=150。</li>
+        <li><b>多孔折减：</b>滴灌带及支管采用 Christiansen 系数 F；主管不折减。</li>
+        <li><b>管径选型：</b>目标 1.5 m/s，经济范围 0.8–2.0 m/s；PE100 / PN0.4MPa / SDR13.6。</li>
+        <li><b>水泵扬程：</b>（提升高度＋地形高差＋入口工作压力－已有压力＋主管/支管损失＋过滤阀门损失＋2 m 富余）×1.10。</li>
+        <li><b>水泵功率：</b>P = 2.725×Q×H/η/1000（kW，η 取小数）。</li>
+      </ul>
+    </div>
+    <p class="disclaimer">参考 GB/T 50485《微灌工程技术标准》。本工具用于方案比选和初步选型，不替代现场测绘、厂家水泵曲线及专业工程设计。</p>
+  </div>
+</section>
+
+<!-- ===== 面积测量工具 + 实际地块规划 =====
+     [v805 地块绘制退役] 用户决定：画地块统一走在线地图（真实地理面积、免比例尺标定），
+     03 的图片描绘整条流程下线。按 v385 惯例「入口摘除，业务代码/页面全部保留」：
+     ① 导航项「地块绘制」已从 runye-nav.js ITEMS 移除（注释留恢复路径）；
+     ② 本 section 整体 display:none（ryShowSection 只切 .ry-active 类、不碰内联样式，
+       内联 display:none 是硬开关——inline-10 的无守卫绑定、inline-21 的拖宽、
+       inline-16 的回传横幅全都照常运行不抛错）；
+     ③ 地块库 #plotLibSection 节点已删除（v805 曾搬去在线地图左栏，v806 经用户确认与
+       「我的地块」重复、整块取消；renderLib 对节点缺失有判空，不抛错）；
+     ④ 内部 <style> 块仍在文档中（style 标签全局生效），地块库条目样式不受影响。
+     要恢复：去掉本行 display:none + runye-nav.js 加回 ITEMS 条目即可。 -->
+<section id="areaTool" class="ry-sec" style="display:none">
+  <!-- 03 顶部绿条已取消：标题「03 面积测量工具 · 鞋带公式」与「💾 导出截图」按钮一并移除，
+       「📁 上传图片」「🗺️ 地图在线测量」两个入口已移入左侧栏顶部（.at-entry-section）。
+       导出截图的 JS 逻辑仍在（atBtnDownload 已加空值守卫）—— 将来需要恢复，
+       在下面 .at-entry-section 里补回 <button id="atBtnDownload" class="at-btn-action">💾 导出截图</button> 即可。 -->
+  <div class="at-main">
+    <div class="at-sidebar">
+      <div class="at-section at-entry-section">
+        <!-- [v196] accept 不写 "image/*"：属性值里的 /* 会被契约工具 stripComments
+             当成块注释起点，一直吞到 600 行后的 CSS 注释才闭合 ⇒ NC 里成组页
+             HTML 整段消失、静态契约假绿（_gate v25 恒绿实测抓到）。
+             扩展名列表与 image/* 在文件选择器里过滤效果等价。 -->
+        <input type="file" id="atFileInput" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp" style="display:none">
+        <div class="at-btn-group">
+          <button class="at-btn-action" onclick="document.getElementById('atFileInput').click()">📁 上传图片</button>
+          <button class="at-btn-action" id="atBtnMapMeasure" onclick="window.location.hash='onlineMapSection'">🗺️ 地图在线测量</button>
+        </div>
+      </div>
+      <div class="at-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <h3 style="margin:0;"><span class="num">1</span> 比例尺标定</h3>
+          <button class="at-btn-mode" id="atBtnCalibrate" style="width:auto;padding:5px 12px;margin-bottom:0;font-size:11px;"><span class="icon" style="font-size:13px;">📏</span><span>标定比例尺</span></button>
+        </div>
+        <div class="at-field-row" style="margin-top:4px;">
+          <div class="at-field"><label>实际距离</label><input type="number" id="atRealDistance" placeholder="如 5" min="0" step="0.01"></div>
+          <div class="at-field" style="max-width:80px;"><label>单位</label><select id="atRealUnit"><option value="m">米</option><option value="cm">厘米</option><option value="mm">毫米</option><option value="km">千米</option></select></div>
+        </div>
+        <button class="at-btn-action" id="atBtnSetScale" style="margin-top:4px;">确认比例尺</button>
+        <div id="atScaleInfo" style="font-size:11px;color:#888;margin-top:4px;display:none;"><span id="atScaleRatio"></span></div>
+      </div>
+      <div class="at-section">
+        <h3><span class="num">2</span> 描绘面积边界</h3>
+        <div class="at-mode-row">
+          <button class="at-btn-mode" id="atBtnPickLine"><span class="icon">🎯</span><span>拾取框线</span></button>
+          <button class="at-btn-mode" id="atBtnDraw"><span class="icon">✏️</span><span>描绘边界</span></button>
+        </div>
+        <!-- 2-② 「拾取容差」控件已按要求取消（用户 2026-09-12）：滑块 + 数字框 + −/+ 三个控件整块移除。
+             容差改为固定默认值 40（atState.pickTolerance），它仍是「拾取框线」算法的关键参数，功能不受影响。
+             JS 侧：atSetPickTolerance() 保留并加了空值守卫，4 个控件的 addEventListener 已删除，不会抛错。
+             如需恢复：把下面这段（含首尾 div）放回原处即可 —— 位置在 .at-mode-row 之后、回退/闭合按钮组之前。
+             <div class="at-field" style="margin-top:6px;">
+               <label>拾取容差</label>
+               <div class="at-slider-container">
+                 <button class="at-btn-action" id="atPickTolMinus" type="button" style="width:34px;padding:6px 0;flex:0 0 auto;">−</button>
+                 <input type="range" id="atPickTolerance" min="5" max="150" value="40" step="1">
+                 <input id="atPickToleranceNum" type="number" min="5" max="150" step="1" value="40" style="width:58px;text-align:center;">
+                 <button class="at-btn-action" id="atPickTolPlus" type="button" style="width:34px;padding:6px 0;flex:0 0 auto;">+</button>
+               </div>
+             </div> -->
+        <div class="at-btn-group" style="margin-top:4px;">
+          <button class="at-btn-action" id="atBtnUndo">↩ 回退</button>
+          <button class="at-btn-action" id="atBtnClose">⭕ 闭合</button>
+        </div>
+      </div>
+      <div class="at-section">
+        <h3><span class="num">3</span> 测量结果</h3>
+        <div class="at-result-card">
+          <div class="at-result-row"><span class="label">多边形顶点</span><span class="value" id="atGridCount" style="font-size:12px;">—</span></div>
+          <div class="at-result-divider"></div>
+          <div class="at-result-row highlight"><span class="label">鞋带公式面积</span><span class="value" id="atGridArea">— m²</span></div>
+          <div class="at-result-hint" id="atResultHint">请先标定比例尺并描绘闭合边界</div>
+        </div>
+        <div class="at-field" style="margin-top:5px;">
+          <input type="text" id="plotNameInput" placeholder="如 1号田 / 东坡地块" maxlength="20">
+        </div>
+        <button class="at-btn-action" id="savePlotBtn" style="margin-top:4px;width:100%">💾 保存到地块库</button>
+      </div>
+      <div class="at-section" style="display:none">
+        <h3><span class="num">4</span> 网格辅助线（显示用）</h3>
+        <div class="at-field">
+          <label>网格间距（图像像素）</label>
+          <div class="at-slider-container"><input type="range" id="atGridSpacing" min="2" max="50" value="10" step="1"><span class="value" id="atGridSpacingVal">10 px</span></div>
+        </div>
+        <label class="at-checkbox-row"><input type="checkbox" id="atShowGridLines"><span>显示网格线</span></label>
+        <div style="font-size:10px;color:#aaa;margin-top:4px;">网格仅用于视觉参考；面积统一采用鞋带公式（多边形顶点法）计算。</div>
+      </div>
+      <style id="plotLibStyle">
+        
+        .at-lib-list{margin-top:8px;display:flex;flex-direction:column;gap:6px;}
+        .at-lib-item{border:1px solid #e2e8f0;padding:8px;background:#f8fafc;}
+        .at-lib-item.current{border-color:#16a34a;box-shadow:0 0 0 2px rgba(22,163,74,.18);}
+        .pli-main{margin-bottom:6px;}
+        .pli-name{font-weight:600;font-size:13px;color:#0f172a;}
+        .pli-meta{font-size:11px;color:#64748b;margin-top:2px;}
+        .pli-actions{display:flex;gap:6px;flex-wrap:wrap;}
+        .pli-btn{padding:4px 10px;font-size:11px;margin:0;}
+      </style>
+      <!-- [v805 地块绘制退役 → v806 地块库取消] #plotLibSection 节点已整块删除
+           （v805 曾搬至在线地图左栏，v806 经用户确认与「我的地块」重复而取消）。
+           inline-13 renderLib() 对节点缺失全链判空，删除不抛错；
+           「设为当前」入口保留在分区页多地块编辑面板（每块「编辑」按钮）。
+           条目样式 .at-lib-item 等出自本 section 内的 <style> 块（全局生效），不受隐藏影响。 -->
+      <div class="at-section" style="margin-top:auto">
+        <div class="at-btn-group">
+          <button class="at-btn-action" id="atBtnClearPoly">清除边界</button>
+          <button class="at-btn-action danger" id="atBtnClearAll">清除全部</button>
+        </div>
+      </div>
+    </div>
+    <div class="at-canvas-wrap" id="atCanvasWrap">
+      <div class="at-drop-zone"></div>
+      <canvas class="at-canvas" id="atCanvas"></canvas>
+      <div class="at-empty-state" id="atEmptyState">
+        <div class="big-icon">📐</div>
+        <p>拖拽图片到此处，或点击「上传图片」</p>
+        <p class="sub">支持 JPG / PNG / BMP 等常见格式</p>
+      </div>
+      <div class="at-canvas-hint" id="atCanvasHint">提示：拾取框线后可拖动节点微调；手绘时双击闭合 · 右键回退最后一点</div>
+    </div>
+  </div>
+  <!-- 03 底部状态栏已按要求取消（原 .at-statusbar：浏览模式/比例尺模式/描绘模式徽章 + 操作提示 + 光标坐标 + 缩放百分比）。
+       省下的约 26px 全部给上方画布（.at-main 是 flex:1，atResizeCanvas() 读容器高度自适应）。
+       如需恢复：把下面这段放回 .at-main 之后即可，配套 CSS 原值与 JS 空值守卫见样式区/脚本注释。
+       <div class="at-statusbar">
+         <span class="mode-badge none" id="atModeBadge">浏览模式</span>
+         <span class="hint" id="atStatusHint">请上传图片开始测量</span>
+         <span class="coord" id="atCoordDisplay">—</span>
+         <span class="coord" id="atZoomDisplay">缩放: 100%</span>
+       </div> -->
+  <div class="at-toast" id="atToast"></div>
+</section>
+
+
+<!-- ===== 二级管路 · 管路规划与施工简图 ===== -->
+<section id="onlineMapSection" class="ry-sec ry-active" aria-label="在线地图">
+  <div id="onlineMapApp">
+<div class="main">
+    <!-- 左侧工具栏：原绿色顶部操作条（搜索/定位/底图/画框四键）+ 右侧浮动「测量结果」面板
+         的全部内容集中于此（2026-09-13）。全部元素 id 未变，JS 逻辑零改动 -->
+    <aside class="side">
+      <section>
+        <h4 class="sec-t">地图</h4>
+        <div class="tools">
+          <div class="search-row">
+            <input type="text" id="search" placeholder="搜索地点，或输入坐标（18.25,109.51）" />
+            <button class="mbtn" id="btnSearch">搜索</button>
+            <button class="mbtn" id="btnSavePlace">保存地点</button>
+            <!-- [v808 提示改悬浮弹窗] 用户要求：「这一段文字是不是可以在搜索框那里作为弹窗演示，
+                 鼠标放在搜索框那里就弹出这个提示框」。原文案一字未改，只把节点移进 .search-row
+                 （绝对定位锚点 = 该行，top:100%+6px），默认 display:none，
+                 悬停整行 / 聚焦搜索框时弹出（样式见 style-01.css v808 段）。
+                 pointer-events:none ⇒ 弹窗不吃鼠标、不挡下方按钮点击。
+                 要恢复成常驻文字：把本节点移回 .tools 末尾 + 删 v808 段的定位规则即可。 -->
+            <div class="hint" id="placeHint">搜索定位后可「保存地点」；地图位置自动记住，下次打开回到上次位置。坐标搜索支持：18.2528,109.5119 ｜ N18.2528 E109.5119 ｜ 18°15'10"N 109°30'43"E ｜ 北纬18.2528 东经109.5119（首值大于 90 时自动按「经度,纬度」理解），定位后会反查该处地名。</div>
+          </div>
+          <div class="sr-list" id="searchRes" hidden></div>
+          <div class="pill-list" id="placeList" hidden></div>
+          <!-- [v810 去图标] 用户要求：左栏这些按钮前面的图标一律取消，只留文字。
+               「地块成组」的 🔗 与 GeoJSON/KML 的 ↓ 箭头未在点名清单内，按原样保留。 -->
+          <button class="mbtn" id="btnLocate">定位三亚</button>
+          <button class="mbtn" id="btnBase">切换底图</button>
+        </div>
+      </section>
+      <!-- [v495 用户要求] 主程序内嵌在线地图与独立页同步：原「绘制」区整体迁出左栏
+           → 地图区顶端的可拖动工具条 #mapDrawTools（位置记忆、拖不出地图区）。
+           恢复：删 .map-wrap 内 #mapDrawTools，把六钮搬回此处原 section。 -->
+      <section class="results">
+        <h4 class="sec-t">测量结果</h4>
+        <div class="row"><span class="k">面积</span><span class="v"><span id="mu">0</span><small>亩</small></span></div>
+        <div class="row"><span class="k">折合</span><span class="v"><span id="ha">0</span><small>公顷</small></span></div>
+        <div class="row"><span class="k">平方</span><span class="v"><span id="sq">0</span><small>㎡</small></span></div>
+        <div class="row"><span class="k">周长</span><span class="v"><span id="peri">0</span><small>m</small></span></div>
+        <div class="row"><span class="k">顶点</span><span class="v"><span id="pts">0</span><small>个</small></span></div>
+        <div class="save-row">
+          <!-- [v811 导出语义显性化] 用户问「这两个是不是跟下面的导入重复了」——实为方向相反
+               （导出下载当前边界 / 导入读取文件）。加「导出」前缀消除误读，↓ 箭头一并去掉。
+               [v813] 去 ⬆ 图标；[v814] 用户澄清：「导入后面的一对格式文字还是要保留，只去掉『地块』二字」
+               ⇒ 最终 `导入(GeoJSON/KML/KMZ/奥维轨迹)`，格式说明回到按钮上常驻显示。 -->
+          <button class="mbtn" id="btnGeoJSON">导出 GeoJSON</button>
+          <button class="mbtn" id="btnKML">导出 KML</button>
+        </div>
+        <div class="save-row">
+          <button class="mbtn" id="btnImport">导入(GeoJSON/KML/KMZ/奥维轨迹)</button>
+        </div>
+        <input type="file" id="fileImport" accept=".geojson,.json,.kml,.ovkml,.kmz" style="display:none" />
+        <!-- [v816 删除] 此处原有一行提示「保存后可累计多个地块；可在地块库中选择『设为当前』。」
+             ① v806 已把「地块库」整节从本左栏移除（与「我的地块」重复），文案指向的入口不存在了。
+             纯静态 DOM，JS/CSS 均未引用，直接删除即可。要恢复：把该 div 放回本行。
+             [v818] 同组的 #myPlotHint 也按用户要求删除（见「我的地块」节内注释）。 -->
+      </section>
+      <section>
+        <h4 class="sec-t">我的地块</h4>
+        <div class="pill-list" id="myPlotList" hidden></div>
+        <!-- [v818 删除] 此处原有一行提示「保存/导入后的地块列在这里；点击飞到该地块，×删除。」
+             （#myPlotHint）。操作是自解释的：行本身可点（飞到）、×在行尾，无需说明文字；
+             JS 零引用，直接删除。要恢复：把该 div 放回 #myPlotList 之后。 -->
+        <!-- [v185/v189 2026-10-03] 多地块成组：勾选若干相邻小地块 → 编为一组便于一起操作。
+             ★ 语义：只成组、不改几何；各块轮廓与块间道路/间隔/水渠/空地**原样保留**。
+             成组后可直接「回传地块绘制」把**各子地块**（而不是合并后的大块）
+             传给二级管路页面；各子地块可分别布管，再用总管互连。 -->
+        <div class="save-row">
+          <button class="mbtn" id="btnMerge">🔗 地块成组</button>
+          <button class="mbtn" id="btnMergeExit" hidden>✓ 完成成组</button>
+        </div>
+        <div class="hint" id="mergeHint" hidden></div>
+        <div class="save-row">
+          <button class="mbtn" id="btnExportProj">导出工程</button>
+          <button class="mbtn" id="btnImportProj">导入工程</button>
+        </div>
+        <input type="file" id="fileProj" accept=".json,.runye.json" style="display:none" />
+      </section>
+      <!-- ===== [v805 地块库并入 → v806 取消] 用户实测：「地块库的内容取消吧，跟我的地块是重复的」。
+           v805 搬入的 #plotLibSection 整块删除——「我的地块」（renderMyPlots：📍飞到 /
+           → 回传二级 / × 删除 / ↩ 解散成组）已覆盖日常操作；「设为当前」仍可从分区页的
+           多地块编辑面板（每块「编辑」= setCurrent）进入，重命名暂无入口（需要时在
+           我的地块行上补 ✎ 按钮，或从 git 历史恢复本块）。
+           安全性：inline-13 renderLib 对 #plotLibList 缺失有 if(!list) return 判空，
+           #plotLibSummary/#plotLibCount 同样带守卫，删除节点不抛错；
+           renderPlotWorkflow（04 工作流列表）在判空之前执行，不受影响。 ===== -->
+      <!-- [v866 修复] 此处 v864 编辑时多出的游离 </section> 已删：它会令浏览器把
+           #onlineMapSection 整个提前闭合，.side-grip/.map-wrap 被解析成 MAIN 直下
+           兄弟节点 ⇒ 地图容器脱离 .main 的 flex 行布局（高度塌成 97px）＝用户看到的
+           「dock 搬进左栏后地图看不到了」。与 JS 无关（MOVES 探针为空、禁 JS 复现）。
+           本 aside 内标签必须严格配对（tests/html_map_section.test.cjs 静态锁）。 ===== -->
+      <!-- ===== [v864 用户要求] 「分组组合 · 轮灌演示」组常驻地图左栏：在线地图激活时
+           mod/map-flow-demo.js 把 #tlPlanBar（联合灌溉/分组组合/轮灌演示 chips）与
+           #mapDemoBar（实际地块演示条）搬进本栏末尾动态创建的卡片（section/sec-t 与
+           本栏其他卡片完全同款，不新增样式）；离开地图原样搬回并隐藏卡片。
+           dock 由 JS 运行时创建（map-flow-demo.js ensureDock）——静态 DOM 会被工作区
+           重排挪位（实测 dock 祖先链漂移到 MAIN 直下），动态注入可绕开。 ===== -->
+    </aside>
+    <!-- 左侧工具栏宽度拖拽条（2026-09-20）：拖动调宽、双击恢复默认 -->
+    <div class="side-grip" id="mapSideGrip" title="拖动调节工具栏宽度；双击恢复默认"></div>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <!-- ===== [v951] 绘制工具条：**吸附在画布顶端**（用户 2026-11-04 截图指令：
+           「红框中的工具栏跟分区与管路页面一样，也放在顶部吧，能用图例（图标）的尽量用图例，
+           手放在上面提示功能，图例样式跟分区与管路页面的统一」）。
+           外观口径与「分区与管路」#ryDrawingHost>.ry-drawing-toolbar 逐项对齐：
+           40px 白条 + 1px #e4ebee 下边框；按钮 32×32、透明底无边框、字号 0（图标独占）；
+           图标 = mod/ry-icons.js 的 18px 线性 SVG（currentColor）；hover #eef2f6、
+           激活 #e6f2ec 底 + #1c6b4f 图标；悬停说明走原生 title（与那条工具栏同机制）。
+           按钮文案仍留在 DOM 里（font-size:0 隐藏）—— 无障碍与探针按 textContent 取名字不受影响。
+           为什么不再浮动可拖（v495 做法）：浮在卫星图上会盖住地块标注与图层面板，
+           且位置记忆一旦被拖到边角，新用户找不到「开始画框」。
+           恢复浮动：把 ryp-float / ry-hbar 加回 class，再补 data-ry-panel 与
+           data-ry-position-key="mapDrawToolsPos"，并还原 online-map.css 里被替换的旧段。 ===== -->
+      <!-- ===== [v972 用户要求] 工具栏从图标恢复为文字钮（"在线地图顶部工具栏还是用文字吧，
+           只用文字就行了，不用图标，现在这个样式没问题，只是把图标换成文字"）：
+           只去掉 data-ry-iconize（ry-icons.js 不再装饰此容器），按钮文案/结构/悬停态
+           全部保持原样 —— CSS 兜底态本来就是文字钮（11px 自适应宽），观感与
+           「分区与管路」那条文字工具栏一致。online-map.js 里的第二次 decorate 已同步移除。 -->
+      <div class="map-draw-tools" id="mapDrawTools" role="toolbar" aria-label="地图绘制工具">
+        <div class="mdt-group" role="group" aria-label="总管绘制">
+          <button class="mdt-btn" id="btnDrawTrunk" aria-pressed="false"
+                  title="绘制：从头重绘当前地块的输水总管；完成保存前旧线路保留。快捷键 M">绘制</button>
+          <button class="mdt-btn" id="btnFinishTrunk"
+                  title="完成：结束并保存当前总管线">完成</button>
+          <button class="mdt-btn" id="btnUndoTrunk"
+                  title="撤销点：删掉总管最后一个折点，可连撤">撤销点</button>
+          <!-- [v833] 编辑总管（三期）：没有已保存的干线时自动置灰（syncTrunkUI 管）。
+               进入后：点线选中 → 拖白点改拐点（拖到邻点上=并掉它）→ 右键开 6 项菜单 → Esc 退出。 -->
+          <button class="mdt-btn" id="btnEditTrunk" aria-pressed="false" disabled
+                  title="编辑总管：点线选中、拖白点改拐点（拖到邻点上=并掉它）、右键开菜单；快捷键 E。没有已保存的总管时置灰">编辑总管</button>
+        </div>
+        <div class="mdt-group" role="group" aria-label="地块绘制">
+          <button class="mdt-btn" id="btnDraw" aria-pressed="false"
+                  title="开始画框：在地图上依次点击地块边界顶点；再点一次退出">开始画框</button>
+          <!-- [v819] 「完成」的功能实义（online-map.js v186）：顶点 ≥3 自动存入「我的地块」
+               → 清空画布 → 紧接着画下一块（连续绘制）；不足 3 点视为草稿只清不存。
+               说明文字 v951 起从按钮内的 .dt-tip 悬浮面板改为 title —— 图标钮里塞 span
+               会跟着 font-size:0 一起被压扁，而分区与管路那条工具栏本来就是 title。 -->
+          <button class="mdt-btn" id="btnFinish"
+                  title="完成：顶点满 3 个就存入「我的地块」并清空画布，随即接着画下一块，可以连续画多块；不足 3 个顶点视为草稿，只清空不保存。想停止连续绘制，再点一次「开始画框」，或在地图上右键">完成</button>
+          <button class="mdt-btn" id="btnAddPt"
+                  title="加点：在已画好的框线上插入新顶点（需要画面上已有框线）">加点</button>
+          <button class="mdt-btn" id="btnUndo"
+                  title="撤销：删掉地块框最后一个顶点">撤销</button>
+        </div>
+        <div class="mdt-group" role="group" aria-label="工具">
+          <button class="mdt-btn" id="btnPlaceReservoir" type="button" aria-pressed="false"
+                  title="蓄水池：点击后在地图中放置蓄水池；放置后可拖动调整，开启捕捉时会吸附到附近节点">蓄水池</button>
+          <button class="mdt-btn" id="btnPlaceNode" type="button" aria-pressed="false"
+                  title="绘制节点：点按钮弹出下拉菜单，选「节点」或配件（三通/弯头90°/45°弯头/阀门/变径）后再点主管或支管，节点会吸附到管线上并同步到分区与管路页，配件计数自动进材料清单；按 Esc 退出">绘制节点</button>
+          <button class="mdt-btn" id="btnMeasure" aria-pressed="false"
+                  title="测距：点击地图逐点打点，紫色虚线显示累计距离，双击结束（只量不存）">测距</button>
+          <button class="mdt-btn" id="btnClear"
+                  title="清除：清空画布上正在画的草稿；已保存的地块不受影响">清除</button>
+          <!-- [v1080 用户拍板「刷新即清空 + 清空按钮」] 一键清空在线地图的管网发布快照
+               与手绘总管，杜绝新旧几何叠加；地块边界/分区划分/设计数据保留。 -->
+          <button class="mdt-btn" id="btnClearLayers"
+                  title="清空管网：清除发布到地图的分区/管线/阀门/节点快照与各地块手绘总管（地块边界与设计数据保留）；清空后请回「分区与管路」点「生成施工图」重新发布">清空管网</button>
+        </div>
+      </div>
+      <!-- ===== [v832] 总管绘制状态栏 + 常驻提示条（二期；v847 提示条挪到底部）=====
+           为什么放在 .map-wrap 里：它就是地图的定位容器，两者都用 absolute 吸边
+           （状态栏吸底、提示条 v847 起也吸底 —— 顶部弹字会盖住右侧图层面板的按钮），
+           不会挤压地图区域，也不影响 Leaflet 的尺寸计算。
+           状态栏整体 pointer-events:none —— 否则它会吃掉地图底部的拖动/点击；
+           只有「捕捉」胶囊单独 pointer-events:auto（它要能按）。
+           字段与格式按规格固定：总管：X｜投影：X m｜高差：±X m｜流速：X m/s｜捕捉：开启/关闭
+           ★ 分隔符是全角 ｜（U+FF5C），缺数据用 em dash（U+2014），**绝不写 0.00** ——
+             伪造 0 高差会让人拿去做水力判断，而真实数据是"没有"。 -->
+      <div class="map-trunk-hint" id="mapTrunkHint" hidden></div>
+      <section id="mapFlowGroupInfo" class="map-flow-group-info" aria-live="polite" hidden></section>
+      <div class="map-statusbar" id="mapStatusbar" aria-live="off">
+        <span>总管：<b id="msbTrunk">—</b></span><i class="msb-sep">｜</i>
+        <span>投影：<b id="msbProj">—</b></span><i class="msb-sep">｜</i>
+        <span>高差：<b id="msbDrop">—</b></span><i class="msb-sep">｜</i>
+        <span>流速：<b id="msbFlow">—</b></span><i class="msb-sep">｜</i>
+        <button type="button" class="msb-snap" id="btnSnapToggle" aria-pressed="false"
+                title="捕捉地块顶点 / 水源 / 干线拐点 / 阀门 / 支管起点 / 分区顶点；快捷键 S">捕捉：关闭</button>
+      </div>
+      <!-- ===== [v282→v849] 分区角度面板已并入「图层」浮面板 =====
+           [v849 用户反馈] 两个浮面板叠在右侧占地方 ⇒ 独立 #ryAnglePanel 浮卡壳删除；
+           其内容（☁ 提交到云端 + section#mapPartitionTools）保留在这个 **hidden 暂存容器**
+           里，由 runye-map-enhance.js 在图层面板挂载后整体搬入 —— 节点移动不丢事件监听，
+           runye-map-partition.js 按 id/子节点取控件的逻辑零改动。容器本身 hidden，
+           图层面板被任何原因禁用时分区角度不显示（与旧行为一致地「没有这个功能」）。
+           ±1° 按钮同时取消：number input 自带上下箭头（step=1）即等价交互。
+           静态锁 tests/map_panel_merge.test.cjs。 -->
+      <div id="ryAngleParts" hidden>
+        <div class="map-float-actions" id="mapFloatActions">
+          <!-- [v587] 提交到云端（地块库）：把当前绘制的地块边界带参数跳到云端提交页（应用域），
+               用户登录后提交，管理员在地块库可见。与「保存地块」（存本机 localStorage）互不影响。 -->
+          <button class="ry-float-chip" id="btnCloudSubmit">☁ 提交到云端</button>
+        </div>
+        <section id="mapPartitionTools">
+          <select aria-label="选择分区地块"></select>
+          <div class="map-angle-row">
+            <div class="map-angle-value"><input aria-label="地图分区角度" type="number" min="-180" max="180" step="1" value="0"><span>°</span></div>
+          </div>
+          <div class="save-row"><button class="ry-float-chip is-primary" data-angle-apply>应用并重新划分</button><button class="ry-float-chip" data-angle-send>回二级继续规划</button></div>
+          <p class="hint" role="status">只调整分区方向，地块边界不动。正角度从东向北旋转。</p>
+        </section>
+      </div>
+      <div class="warn" id="warn">⚠️ 地图瓦片加载失败，请检查网络（本工具需要联网获取卫星影像）。</div>
+      <div class="tip" id="tip">点击「✏️ 开始画框」后，在卫星图上依次点击地块边界顶点即可。</div>
+    </div>
+  </div>
+  </div>
+</section>
+<section id="pipePlanSection" class="ry-sec" data-ry-view="edit">
+  <!-- 标题栏「04 二级管路规划与施工简图 · 未测量」已按要求取消（原 .pp-title 整条删除）。
+       如需恢复：从 git 历史取回该 .pp-title 整块即可（含 span.badge 04 与 span#planAreaTag）。
+       安全性：JS 对 #planAreaTag 的两处引用（updatePlan 与计算完成的赋值）均带 if(tag) 空值守卫，
+       元素删除后不会抛错；「未测量」这一提示由画布内的浮层提示条承担；实测面积/亩数另有出处
+       （01 版面的面积条与 04 的施工简图），信息不丢失。 -->
+  <!-- 版面：左侧参数栏 + 右侧图纸区。参数由顶部横排改为左栏竖排，把整屏高度让给图纸 -->
+  <div class="pp-body">
+  <aside class="pp-side ry-props" id="ppSide" data-ry-panel>
+  <!-- [v609 2026-10-20 用户要求] 面板改为 CAD「特性」面板式：灰底分组条 + 标签｜值 两列 + 细网格。
+       分组条原先三组「灌溉参数 / 计算结果 / 扬程计算式」；[v963 2026-11-04] 第三组随
+       「二级扬程计算式取消」一起去掉，现在两组。
+       灰条只做视觉分组、不加折叠（用户明确「暂时不用收起」）。
+       分组条是本面板**唯一新增的 DOM**（.ry-props-head，与行同级，不包 wrapper ⇒ 层级不增）。
+       样式唯一出处 = mod/ry-panel.css 的 [v609] 段；行仍是 .pp-plan-item 原类名，探针契约不受影响。
+       需要撤掉：删下面两个 .ry-props-head 与 ry-panel.css 的 [v609] 段，并去掉 #ppSide 的 ry-props 类即可。 -->
+  <!-- ===== [v999 2026-11-06 用户要求] 左栏蓝框内容整体取消：「灌溉参数」灰分组条 +
+       「⚙ 灌溉参数（悬浮窗）」显隐按钮一并删除 —— 悬浮面板 #ppParamFloat（画布右上，
+       见 .pp-stage #ppCanvasWrap 内）成为唯一控制入口：自身带折叠 ▾ / 标题栏拖动 /
+       ⠿ 调宽（v998），不再需要左栏入口。
+       [v996] 曾在此留显隐按钮（#ppParamLauncherBar / #ppParamFloatToggle，plot-editor
+       bindParamFloatToggle 接线与 runye_panel_ppParamFloat:hidden 记忆一并退役——
+       旧存档 hidden='1' 不再被读取，悬浮窗恒显示，折叠态由 data-ry-fold-key 单独记忆）。
+       [v491] 配方库与 [v91] 输入行的完整沿革注释随块在 #ppParamFloat 内。
+       按 v990 口径，隐藏 checkbox #planZoneMergeLast 与 planN/planZoneMode 留此不动。 ===== -->
+  <!-- ===== [v1000 2026-11-06 用户要求] 灌溉参数库（像在线地图·地块库一样逐条罗列）：
+       点列表项 = 直接套用该方案 10 项参数并重算（免「调用」按钮）；改名/删除仍在
+       「设置 → 灌溉参数」页签。
+       [2026-11-06 用户要求] 标题行右侧的「💾 存当前」按钮已取消（即下方 head 内不再放按钮）。
+       保存能力本身未删：仍走「设置 → 灌溉参数」页签 / window.RyRecipes.save；
+       plot-editor.js 的绑定是 if(_saveCur) 空守卫，CSS .pp-recipe-lib-save 亦保留，
+       要恢复只需把 <button id="ppRecipeSaveCur"> 加回本 head，逻辑自动接回。
+       数据与逻辑 = mod/plot-editor.js ppRecipeFlow（localStorage['runye_irrigation_recipes_v1']，
+       window.RyRecipes 同一套 API）；皮肤 = ry-panel.css [v1000] 段（v609 特性面板同族）。
+       #ppRecipeStatus 自悬浮窗迁来（id 不变，status() 双写设置页 zero 改动）。 ===== -->
+  <div class="pp-recipe-lib" id="ppRecipeLib">
+    <div class="pp-recipe-lib-head">
+      <span class="pp-recipe-lib-title">灌溉参数库</span>
+    </div>
+    <div class="pp-recipe-lib-list" id="ppRecipeList" role="listbox" aria-label="灌溉参数方案列表，点击套用"></div>
+    <span class="pp-recipe-status" id="ppRecipeStatus" role="status"></span>
+  </div>
+  <input type="checkbox" id="planZoneMergeLast" hidden>
+  <input type="hidden" id="planN" value="4">
+  <input type="hidden" id="planZoneMode" value="manual">
+  <!-- [v972 2026-11-05 用户要求] 原「水力计算结果」结果条（#ppPlanBar2，v252/v609 折叠头）整条裁撤：
+       每亩流量移入上方灌溉参数区（目标流速之下）；水泵流量/扬程/轴功率/电机功率、
+       主管/主管流速、支管/支管流速全部取消 —— 同类数据三级页「水力计算结果」（#tlPlanBar2，
+       带改径重算下拉）仍完整保留，二级不再重复展示。
+       数据侧零损失：calcPlan 每次全量写 window.planData（zoneFlow/pumpHead/pumpPower/motorKW/
+       mainPipeOD/mainVelocity/branchPipeOD/branchVelocity），系统图联动 hmSyncFromRunye 已改读该数据源。
+       JS 侧：inline-11 写入点改 ppResPut 守卫、plot-editor 施工简图的 4 个死局部变量删除、
+       ppResCollapse init(ppPlanBar2) 对 null 自守（plot-editor 4002 行 if(!bar)return）。
+       仅删二级；三级 #tlPlanBar2 与其折叠头未动（用户明确提醒「别移除错」）。
+       ★ [v1096 2026-11-16] 三级那条也取消了（用户红框：「我们用扬程反推了，这里就没啥用了」）——
+         但方式是 display:none、DOM 保留，见 #tlPlanBar2 上方的 [v1096] 注释；
+         本段「三级仍完整保留」的说法自此过期，别再据此恢复二级那条。
+       要恢复：git show 971: 恢复 #ppPlanBar2 整块 + 目标流速下方每亩流量行删除即可。 -->
+  <!-- 分区管径明细（仅实切口径下显示）：逐区实切亩数 → 流量 / 主管Ø / 支管Ø -->
+  <div class="ry-props-head" id="ppZoneCalHead" style="display:none">分区管径明细（实切）</div>
+  <div id="ppZoneCalDetail" style="display:none"></div>
+  <!-- 二级简图视图本身保留在右侧 pane 中，入口暂时停用；恢复位置见
+       feature-archive/二级简图/README.md。 -->
+  </aside>
+  <!-- 图纸区：提示 + 工具条 + 拾取结果 + 画布（画布自适应吃掉剩余高度） + 图例 -->
+  <div class="pp-stage">
+  <div class="ry-pane ry-pane-edit">
+  <input type="hidden" id="planTapeRoll" value="2000">
+  <div class="pp-toolbar" id="ppToolbar">
+    <!-- 2026-09-21 v96 用户要求（截图里 6 支红箭头指向本组）：「主管 / 支管 / 横竖锁定 / 水源 / 阀门 /
+         遮蔽管线」六个按钮全部**隐藏**（用户原话：这些按钮都隐藏起来，没什么用）。
+         理由：配件插入入口在「三级设计工作区」工具轨（🔩阀门 / ⊞三通 / ⌐弯头 / ◉节点）；
+         插入主管/支管/横竖锁定已于 2026-09-28 取消（手工画线不进水力计算，属无效功能），本组属重复入口。
+         做法：**只加行内 display:none，不删 DOM、更不删 JS 引用** —— 两个原因：
+           · #ppToolbar .pp-btn[data-mode] 的点击绑定与 #ppLineOrtho 的点击绑定都要留着；
+             后者那行（原 L11864）没有空值守卫，删元素会抛 TypeError 直接把整段脚本打断。
+           · verify_sketchup.js 会**计数** #ppToolbar .pp-btn / .pp-btn-ghost，删元素会改变契约值。
+         display:none 的元素不参与 flex 布局、不留空档，轨道顶部仍从「调网格」开始。
+         紧随本组之后的分隔线一并隐藏，避免轨道顶部出现一条孤立横线。
+         要恢复：删掉下面 6 个按钮与该分隔线上的 style="display:none" 即可（其余代码一律未动）。
+         静态契约：verify_ry_tool.js 的 must 表里锁了这 6 条 display:none 字面，被改回可见即报红。 -->
+    <button class="pp-btn active" data-mode="main" style="display:none">主管</button>
+    <button class="pp-btn" data-mode="branch" style="display:none">支管</button>
+    <button class="pp-btn-ghost" id="ppLineOrtho" type="button" style="display:none">横竖锁定</button>
+    <span class="pp-sep" style="display:none"></span>
+    <button class="pp-btn" data-mode="source" style="display:none">水源</button>
+    <!-- [v824 2026-10-30 用户截图指令] 「阀门 / 遮蔽管线」由隐藏改为**常驻可见**：
+         用户圈出工具栏里两个阀门图标说「这个阀门取消，跟前面的重复了」、两个遮蔽图标说
+         「遮蔽管道也取消，跟前面的也重复了」。
+         排查结论：重复的是**管路组**的那一对（#tlWsFitValve / #tlWsMaskBtn，v70 那批配件插入按钮），
+         它们在「分区与管路」这一页实测是死的（RyTlWs 未初始化，点了不进插入模式），
+         而分区组这两个（data-mode=valve / maskPipe）是活的（实测点画布真的落下一个阀门）。
+         ⇒ 删掉管路组那对（见下方管路组注释），把分区组这对**转为常驻入口**——
+         它原本只是被 v96 用行内 display:none 藏起来（那时配件插入走三级工具轨），
+         现在工具轨合并进同一条，它已是唯一能用的阀门/遮蔽入口，再藏就没入口了。
+         注：v96 那批「主管/支管/横竖锁定/水源」四个仍然隐藏（手工画线不进水力计算，见上条注释）。 -->
+    <button class="pp-btn" data-mode="valve">阀门</button>
+    <button class="pp-btn" data-mode="maskPipe">遮蔽管线</button>
+    <!-- 主管由用户手绘；分区只自动生成支管、滴灌带与阀门。
+         [v1143 需求 D 用户原话「手绘主管的按钮换一个样式，顶部工具栏增加 主管编辑按钮，
+         手绘的主管可以手动编辑」] ① 手绘主管按钮换专属强调样式（.pp-btn-main-draw，
+         蓝底描边、与主管线 #185FA5 同色系，一眼可辨主管绘制入口）；
+         ② 新增「主管编辑」按钮（data-mode="editMain"）：进入编辑态后手绘主管显示顶点
+         手柄，拖动手柄调整折线（靠近阀门自动吸附），落定即存并保持重锚/材料/水力同步。 -->
+    <button class="pp-btn pp-btn-main-draw" data-mode="manualMain" id="ppManualMainBtn"
+            title="手绘主管：点击画布落点绘制主管折线（靠近阀门自动吸附），双击/右键收线；手绘主管参与水力计算与材料清单，并随「生成施工图」发布到在线地图">手绘主管</button>
+    <button class="pp-btn" data-mode="editMain" id="ppMainEditBtn"
+            title="主管编辑：进入后每条手绘主管显示顶点手柄，拖动手柄调整主管走向（靠近阀门自动吸附，松手保存）；再点一次或按 Esc 退出">主管编辑</button>
+    <button class="pp-btn" data-mode="adjustCut" title="拖动分区线调整分区；把一条线拖到相邻线上松手即可合并分区（分区数随之减少），误操作可用「回退」撤销">调网格</button>
+    <button class="pp-btn-ghost" id="ppResetCuts" title="恢复系统默认分区线位置（撤销所有拖动与合并）">重置网格</button>
+    <!-- 任务K（2026-09-26）：分区面积锁定按钮。开启后拖动/微调网格线只整体平移分区，各区面积不变；合并/重置/重新分区/旋转会先自动解锁 -->
+    <button class="pp-btn-ghost" id="ppLockArea" title="锁定面积：开启后拖动网格线只整体平移分区，不改变各区面积（如 18 亩保持 18 亩）；例外：最外侧分区线拖到地块边线可直接合并减区；合并/重置/重新分区/旋转等操作会先自动解锁">锁定面积</button>
+    <!-- [v990 2026-11-06 用户指令] 「末排并入上排」「口径：设计值」两键从灌溉参数区
+         搬到本工具栏：文案简化为「并末排」「设计口径 / 实切口径」，皮肤照抄本行
+         .pp-btn-ghost（顶部工具栏现成档，零新增样式）。id 与事件绑定见 mod/inline-11.js；
+         RyIcons 的 BY_ID 精确表给出 up / diameter 两个既有 SVG 图标（与整条工具栏
+         同一支笔画），选中态由工具栏 .active 既有规则高亮；完整语义仍走 title。
+         ★ 注意：切态改文案必须走 RyIcons.setLabel，直接写 textContent 会擦掉 SVG
+         （ry-icons.js v824 记录的空白方块病根）。 -->
+    <button class="pp-btn-ghost" id="planZoneMergeLastBtn" type="button" aria-pressed="false"
+            title="并末排：开启后末排（含被地块边裁出的余排）整排并入上一排，分区数减少、单区面积增大（如 15 区 → 10 区）；再点一次恢复逐段划分">并末排</button>
+    <button class="pp-btn-ghost" id="ppCaliberModeBtn" type="button">地图面积</button>
+    <span class="pp-cut-fine-group" id="ppCutFineGroup" style="display:none">
+      <button class="pp-btn-ghost pp-fine-btn" id="ppFineUp" title="向上微调 0.3m">↑</button>
+      <button class="pp-btn-ghost pp-fine-btn" id="ppFineDown" title="向下微调 0.3m">↓</button>
+      <button class="pp-btn-ghost pp-fine-btn" id="ppFineLeft" title="向左微调 0.3m">←</button>
+      <button class="pp-btn-ghost pp-fine-btn" id="ppFineRight" title="向右微调 0.3m">→</button>
+    </span>
+    <span class="pp-sep"></span>
+    <button class="pp-btn-ghost" id="ppUndo">↩ 回退</button>
+    <!-- [M14] 单一节点源：接驳/连网节点在三级工作区以 N-xx 创建；
+         二级页不再提供旧 ppState.couplerNodes 入口，旧字段只为历史工程存档兼容。 -->
+    <!-- [2026-11-02 取消] 「自动管路」入口已删：与「生成施工图」重复（都调 ppAutoGeneratePipes）。
+         底层 ppAutoGeneratePipes / ppClearPipes / ppHasPipeContent / ppUpdateAutoPipeButton
+         全部保留——「生成施工图」#ppGenerate 在角度变化时仍调 ppAutoGeneratePipes 重建管线。 -->
+    <!-- v131（2026-09-23 用户要求）：交底调整组上移紧挨「自动管路」，「生成施工图」放到组下面
+         （v128 曾把组放最底、v130 调组内镜像/角度顺序——本次仅再调块序，控件与逻辑不动） -->
+    <!-- 地块真实边界与方向固定；设计朝向只由分区网格方向控制。 -->
+    <!-- [v185 建 / v189 改语义 / v192 挪位 / v202 改按钮 / v795 取消] 地块划分开关（用户要求）：
+         开启（默认）= 按左侧面板参数**自动划分**地块（画出分区线）；
+         关闭 = 本块**不自动划分**（整块作为一个区参与面积/水力/材料计算）。
+         ⚠ 用户明确纠正过：不是「只显示/隐藏分区线」，而是**真的划不划分区**。
+         [v192] 用户要求把它从「调网格」下面挪到「分区旋转90°」下面（右栏最底部）。
+         [v202] 用户原话：「这个按钮跟这个面板上的其他按钮一样，点击执行，不要勾选，
+           勾选的话 整体看起来不统一。」⇒ checkbox 改成与「↻ 分区旋转90°」同款的
+           切换按钮（active 高亮 = 正在自动划分），状态语义与持久化（runye_zone_auto）不变。
+         [v795 取消] 用户截图（红箭头指顶部工具栏 ACTIVE 高亮的该按钮）指令：
+           「箭头指向的这个也取消，不在这里驱动，侧面有工具栏驱动了」——分区驱动
+           统一走左侧参数面板，顶部不再保留开关。按钮本体已删；ppApplyZoneAutoUI /
+           ppInitZoneAuto 均 if(btn) null 保护，自动静默（runye_zone_auto 持久化
+           状态继续生效，默认=自动划分）。要恢复：从 git 历史恢复本注释下方按钮行。 -->
+    <!-- ===== [v193 2026-10-03] 成组地块「整组 / 逐块」编辑切换 =====
+         用户原话：「成组地块传导到二级管路之后，进一步编辑的话，再给我一个切换按钮，
+           这个单独编辑，跟三级管路编辑页面分开，否则我担心跟原来的一些计算规则跟逻辑搞混了。」
+         ★ 设计原则（用户拍板）：**不写成组的“新算法”，而是让成组退化成“多次单块”**
+           —— 逐块模式下 ppState.polyPts 就是那一块自己的环，分区/布管/面积/材料/水力
+           全部走现有单地块逻辑，**一行都不改** ⇒ 结构上不可能串味。
+         · 整组：看全局（各成员环都画、空隙留空）
+         · 逐块：一次只编辑一块，每块一套独立结果；总管单独一层手动画（不自动吸附）
+         非成组地块时整个控件隐藏，不打扰。 -->
+    <span class="pp-sep"></span>
+    <!-- [v248 2026-10-06 用户要求] 「生成施工图」已整节点搬到做图区左上角快捷条（#ppQuickBar，「重新分区」之后）—— 同一节点搬移而非复制；要搬回：在本行放回 class 为 pp-btn-generate、id 与按钮同名的节点即可。 -->
+    <!-- [v824 2026-10-30 用户指令] 「📥 下载 / 🖨️ 打印A3」两个按钮**搬到工具栏最末尾**
+         （用户截图圈这两个：「下载跟打印放在工具栏最后」）。
+         原位置就在本行（#ppToolbar 尾部，且带行内 display:none）；现整节点搬到管路组
+         #tlDxfExport 之后，见下方「工具栏末尾」注释。 -->
+    <!-- [v796 取消] 「多地块编辑」顶部入口已按用户截图标注（红箭头指顶部工具栏 ▤ 按钮）
+         移除：v789 起右缘已有「多地块编辑」抽屉标签（#ppPlotDrawerTab）驱动同一面板，
+         顶部按钮纯属重复。syncPlotDrawer 的 aria-expanded 同步、v775 修复块的点击绑定
+         均有空值保护，自动静默；右缘抽屉开合不受影响。要恢复：从 git 历史恢复本行。 -->
+  </div>
+  <section id="ppPlotPanel" class="ry-plot-panel ry-float-card" aria-label="多地块编辑">
+    <!-- [v803 纯抽屉统一] 拖拽/定位/折叠属性整组移除（data-ry-panel/position-key/
+         keep-default/drag-clamp/drag-threshold/dblclick-reset/fold-key、head 的
+         data-ry-drag、fold 按钮）：面板由右缘抽屉标签（#ppPlotDrawerTab）唯一驱动，
+         弹出即全展开、收回即隐藏，无拖拽/折叠/调宽。与「图层控制」面板同一套
+         抽屉语义与样式（v803）。要恢复悬浮拖拽版：从 git 历史取 v802 及以前。 -->
+    <div class="ry-plot-panel-head ry-float-head">
+      <b class="ry-float-title">多地块编辑</b>
+    </div>
+    <div class="ry-plot-panel-body" data-ry-body>
+    <span class="pp-group-edit" id="ppGroupEditWrap" style="display:none">
+      <span class="pp-ge-title">成组编辑</span>
+      <span class="pp-ge-row">
+        <button type="button" class="pp-btn-ghost pp-ge-mode active" id="ppGeWhole" data-ge="whole">整组</button>
+        <button type="button" class="pp-btn-ghost pp-ge-mode" id="ppGePerPlot" data-ge="perPlot">逐块</button>
+      </span>
+      <select class="pp-ge-sel" id="ppGePlotSel" style="display:none" title="选择当前要编辑的子地块"></select>
+      <!-- [v228 2026-10-05 用户要求] 逐块模式子地块切换：下拉改「块按钮」平铺列表 ——
+           用户原话：「操作逐块的时候，各个地块列表显示出来，点切换，不方便（指下拉）」。
+           ★ 原理：#ppGePlotSel 仅作隐藏的值同步锚点保留（旧逻辑引用不动），
+             可见入口换成 #ppGePlotChips 块按钮列表：一块一钮、当前块高亮、点钮即切。
+             ppSyncGroupEditUI 负责生成/同步，点击走事件委托调 ppSelectGroupPlot。 -->
+      <span class="pp-ge-chips" id="ppGePlotChips" style="display:none"></span>
+      <!-- [v242] 从成组管路页【双击地块】进来时的返回口。用户原话：「…或者是在布局的窗口内
+           双击进入图纸编辑，在视口外面 双击就退出了。」「我这里双击进入的是二级页面，
+           不是三级页面，更正一下。」
+           ⇒ 双击地块 = 进本页（二级页）逐块编辑，双击地块轮廓外面 = 退回成组页。
+           本按钮是那条鼠标手势的**显式等价入口**（不是所有人都能猜出双击哪退出），
+           只在 __runyeGroupPlotEdit != null（= 从成组页进来的）时显示，手动切「逐块」不显示。 -->
+      <button type="button" class="pp-btn-ghost pp-back-group" id="ppBackToGroupBtn" style="display:none"
+        title="返回成组管路页（在图上地块轮廓外面双击，效果相同）">◀ 返回成组管路</button>
+      <!-- [v194] 原「总管」按钮已按用户决策撤掉：总管统一在「成组管路」页（#grPipeSection）编辑。
+           理由：总管是**整组级**对象，在二级页能画、新页也能画 ⇒ 同一份数据两个入口，
+           必然出现改一处漏一处。这里只保留**只读显示**（ppDrawGroupTrunk / 施工图 #ppTrunkLayer），
+           编辑入口唯一。历史数据（__runyeGroupEdit.trunkPipes）由新页 grSync() 一次性迁移。 -->
+    </span>
+    <div class="pp-plot-workflow" id="ppPlotWorkflow" aria-label="地块规划清单">
+      <div class="pp-plot-workflow-title">地块规划清单</div>
+      <div class="pp-plot-workflow-hint">编辑历史地块；规划保存后可勾选成组。</div>
+      <div id="ppPlotWorkflowList" class="pp-plot-workflow-list"></div>
+      <button type="button" id="ppCreatePlotGroup" class="pp-plot-workflow-group" disabled>成组并进入多地块规划</button>
+      <div id="ppPlotWorkflowStatus" class="pp-plot-workflow-status" role="status"></div>
+    </div>
+    </div>
+  </section>
+  <div class="pp-pick-result" id="ppPickResult" style="display:none">
+    <span class="muted">拾取结果</span>
+    <strong id="ppPickType">—</strong>
+    <span id="ppPickName">—</span>
+    <span>长度 <strong id="ppPickLength">—</strong> m</span>
+  </div>
+  <div class="pp-canvas-wrap" id="ppCanvasWrap">
+    <div class="pp-hint" id="ppHint">📋 请先到「在线地图」画框并回传地块，完成后此处自动显示地块形状</div>
+    <canvas id="ppCanvas"></canvas>
+    <!-- [v629 2026-10-20] 视图收起胶囊：只在「图上内容比画布大、一定有线条被切掉」时显示，
+         点一下把整块地＋分区缩放到刚好铺满画布（= ppFitView()）。
+         背景：用户反复反馈「地块分区只显示一半」——根因是画布比例写死 1px=2m×zoom，
+         zoom/平移又被存进地块存档（滚一次滚轮就永久 347%）⇒ 整幅再也回不来。
+         v629 已让进场/改窗口自动收口；本按钮是那种状态下的显式出口（也覆盖用户自己放大后迷路）。
+         放在画布内的绝对定位浮层里：不占版面高度、不进 .ry-pane-edit 网格。 -->
+    <!-- [2026-11-05 取消] 接驳节点定位面板随入口一并移除（见工具栏同日注释）。 -->
+    <button type="button" class="pp-fitview" id="ppFitViewBtn"
+            title="适应窗口：把整块地与分区缩放到刚好铺满画布（滚轮放大 / 拖动平移后看不全时点这里）">⤢ 适应窗口</button>
+    <div class="pp-empty" id="ppEmpty">
+      <div class="big-icon">🗺️</div>
+      <p>请先到「在线地图」画框并回传地块后使用</p>
+    </div>
+    <!-- 地块几何固定；此工具条只提供分区方向与最终施工图相关操作。 -->
+    <div class="pp-quick ry-hbar" id="ppQuickBar" data-ry-panel
+         data-ry-panel-key="ppQuickBar" data-ry-position-key="ppQuickBarPos" data-ry-keep-default="1"
+         data-ry-drag-threshold="4" data-ry-drag-dblclick-reset="1">
+      <span class="pp-quick-grip" id="ppQuickGrip" data-ry-drag title="按住拖动，可移动工具条位置；双击工具条 = 回到默认位置">⠿</span>
+      <!-- [v794 取消] 「🤖 AI规划」入口按钮已按用户截图标注（红箭头指按钮）移除。
+           ppAiPlanFlow（plot-editor.js）全程 null 保护：权益绑定/click 绑定/checkPlan
+           回传通知条都因锚点缺失自动静默，无需改 JS。要恢复：从 git 历史恢复本注释
+           上方被删除的按钮行（v325 引入、v512 加权益门控）。 -->
+      <label class="pp-zone-angle-control" title="调整分区网格角度；正值逆时针。仅支持 90° 以内微调，超过 90° 请用「↻ +90°」按钮。地块边界和坐标保持不变">
+        <span>分区角度</span>
+        <input id="ppZoneAngleInput" type="number" min="-90" max="90" step="0.1" value="0" aria-label="分区角度，正值逆时针，仅支持90度以内，超过请用旋转90度按钮">
+        <span>°</span>
+      </label>
+      <button class="pp-btn-ghost ry-hbar-btn" id="ppRotateZones" title="分区旋转90°：旋转后地块长/短边重算，滴灌带方向按分区长边重定，主管/支管自动跟随（角度输入仅支持90°以内）">↻ +90°</button>
+      <!-- [v1114 2026-12-04 用户要求] 主管转向开关：默认主管∥支管（与支管同线平行布置）；
+           点一下旋转 90°，主管变为⊥支管（∥ 滴灌带），再点转回。推导次序固定：
+           先滴灌带 → 再支管 → 最后主管，本开关只改主管走向。 -->
+      <!-- [v1083 2026-11-14 用户要求] 「更新管路」显式按钮：改完分区角度（输入框/↻+90°）后
+           点它，按**当前**分区几何重排主管/支管/三级管/阀门，并立刻刷新三级图层；
+           **不推在线地图**——地图只认顶部「生成施工图」那一次发布（v1054 定稿口径）。
+           为什么要有这一颗：角度变化虽有 400ms 防抖自动重算，但失败会静默清空管线、
+           成功也只在角标弹一句 toast，用户看不到"到底按新角度重排了没有"。这里给一个
+           可重复点、带回执（主管/支管/阀门条数）的确定动作。 -->
+      <button class="pp-btn-ghost ry-hbar-btn" id="ppUpdatePipes" title="更新管路：按当前分区角度立刻重排主管/支管/阀门，并刷新三级图层；不推送在线地图，确认无误后再点顶部「生成施工图」同步">更新管路</button>
+      <!-- [v804 取消「重新分区」按钮] 用户实测：分区角度一调（输入框 input 事件 →
+           ppApplyZoneAngle(raw,false,true) 实时重算；↻+90° 亦然）就自动按新角度重算分区，
+           无需再手动驱动。按钮行删除；plot-editor.js 的 click 绑定同步移除（原绑定无判空，
+           留着会在脚本加载时抛 TypeError）；ppRepartitionDesign 函数保留（AI 应用链
+           ppRepartitionDesign({aiApply:true}) 仍在调用）。要恢复：从 git 历史恢复本注释
+           上方被删除的按钮行 + plot-editor.js 对应监听块。 -->
+      <!-- [v1054 2026-11-13 用户拍板] 「生成施工图」按钮从二级移除：分区完成后管线自动生成
+           （ppRender 签名比对 → 防抖自动重算），生成施工图的定稿动作迁到三级管路编辑页
+           （#tlGenerateDiagram：画完总管等所有信息后点它 → 同步最新成果到在线地图）。
+           恢复方式：从 git 历史恢复本行按钮；plot-editor 的 ppRunGenerateFlow 流程函数保留未删。 -->
+    </div>
+    <!-- ===== [v996 2026-11-06 用户要求] 灌溉参数悬浮面板：原左栏蓝框内容（选择方案/调用 +
+         灌溉参数输入行）搬到地块旁，更显眼。外壳挂 .ry-float-card（⑧ 外壳单一归属）；
+         body 复用 .pp-side 类 ⇒ v609 特性面板皮肤零拷贝生效；data-ry-* 走 ry-panel.js
+         通用折叠/拖动/记忆（与 #ppQuickBar 同款）。默认贴画布右上（样式出处
+         style-01.css v996 段 + ry-panel.css 搬移态孪生段）。
+         [v998] 标题栏整条可拖动、⠿ 抓手调宽（200~420）。
+         [v999] 左栏蓝框入口（灰条+显隐按钮）取消，本悬浮窗为唯一控制入口。 ===== -->
+    <div class="pp-param-float ry-float-card" id="ppParamFloat" data-ry-panel
+         data-ry-panel-key="ppParamFloat" data-ry-position-key="ppParamFloatPos"
+         data-ry-keep-default="1" data-ry-drag-threshold="4" data-ry-drag-dblclick-reset="1"
+         data-ry-resize-min="200" data-ry-resize-max="420"
+         data-ry-fold-key="runye_panel_ppParamFloat:fold" role="group" aria-label="灌溉参数悬浮面板">
+      <!-- [v998 2026-11-06 用户反馈] 标题栏整条可拖动（data-ry-drag 在 head，与 .ry-float-head
+           cursor:move 的既有约定一致）；⠿ 抓手改回本职责=左右拖动调宽（data-ry-resize，
+           rypResizePanel：min/max 夹紧 + runye_panel_ppParamFloat:w 存档 + 双击恢复默认宽）。
+           v996 曾把两者做反（grip 拖动、head 不可拖）。 -->
+      <div class="ry-float-head" data-ry-toggle data-ry-drag title="按住拖动移动面板；双击标题栏回到默认位置；单击折叠/展开">
+        <span class="ry-float-grip" data-ry-resize title="左右拖动调节面板宽度（200~420px）；双击恢复默认宽度">⠿</span>
+        <span class="ry-float-title">灌溉参数</span>
+        <button type="button" class="ry-float-caret" data-ry-fold aria-expanded="true" title="折叠/展开悬浮面板">▾</button>
+      </div>
+      <div class="ry-float-body pp-side" data-ry-body>
+        <!-- [v1000 2026-11-06 用户要求] 原「选择方案 + 调用」行（#ppRecipeBar，v491→v996 沿革）
+             整行删除：方案库升级为左栏「灌溉参数库」列表（#ppRecipeLib，点列表项直接套用，
+             免「调用」按钮），本悬浮窗只留 10 项输入。设置弹窗「灌溉参数」页签的
+             保存/改名/删除管理（window.RyRecipes）不受影响。 -->
+        <!-- 地块规划参数 — 第1行：输入参数（v996 起宿主为本悬浮面板，id 与消费点零改动）。
+             [v91] 水泵提升高度/地形高差与 01 一级表单同源镜像（PP_LIFTDH_PAIRS）；
+             [任务⑮] 水源距离计入总管长度→沿程损失→扬程与材料清单；
+             [v466] 「滴灌带间距」改名「滴带间距」；[v463] 「单边铺设长度」改名「铺设长度」，
+             分区划分固定边 = 此值，另一边 = 单区面积÷固定边；
+             [v199] 入口压力与 01 表单 fld_tapePressure 同一物理量（bar×10.2 折算水头）；
+             [v972] 每亩流量 = 面积÷间距÷孔距×滴头流量，设计输入的派生参考值。 -->
+        <div class="pp-plan-bar" id="ppPlanBar">
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">提升高度</span><input class="ryp-native-fallback" type="number" id="planLift" value="5" min="0" step="1" aria-label="水泵提升高度"><sl-input data-ry-proxy-for="planLift" type="number" value="5" min="0" step="1" size="small" aria-label="水泵提升高度" hidden></sl-input><span class="pp-plan-unit">m</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">地形高差</span><input class="ryp-native-fallback" type="number" id="planDh" value="5" min="0" step="1" aria-label="地形高差"><sl-input data-ry-proxy-for="planDh" type="number" value="5" min="0" step="1" size="small" aria-label="地形高差" hidden></sl-input><span class="pp-plan-unit">m</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">水源距离</span><input class="ryp-native-fallback" type="number" id="planSrcDist" value="0" min="0" step="1" aria-label="水源距离" title="水源到地块边界的距离（m）：计入总管长度 → 总管沿程损失 → 水泵扬程；同时计入总管长度统计与材料清单"><sl-input data-ry-proxy-for="planSrcDist" type="number" value="0" min="0" step="1" size="small" aria-label="水源距离" hidden></sl-input><span class="pp-plan-unit">m</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">滴带间距</span><input class="ryp-native-fallback" type="number" id="planTapeSpacing" value="0.4" min="0.1" step="0.1" aria-label="滴带间距"><sl-input data-ry-proxy-for="planTapeSpacing" type="number" value="0.4" min="0.1" step="0.1" size="small" aria-label="滴带间距" hidden></sl-input><span class="pp-plan-unit">m</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">滴孔间距</span><input class="ryp-native-fallback" type="number" id="planEmitterSpacing" value="0.3" min="0.05" step="0.05" aria-label="滴孔间距"><sl-input data-ry-proxy-for="planEmitterSpacing" type="number" value="0.3" min="0.05" step="0.05" size="small" aria-label="滴孔间距" hidden></sl-input><span class="pp-plan-unit">m</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">滴头流量</span><input class="ryp-native-fallback" type="number" id="planEmitterFlow" value="0.8" min="0.1" step="0.1" aria-label="滴头流量"><sl-input data-ry-proxy-for="planEmitterFlow" type="number" value="0.8" min="0.1" step="0.1" size="small" aria-label="滴头流量" hidden></sl-input><span class="pp-plan-unit">L/h</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">铺设长度</span><input class="ryp-native-fallback" type="number" id="planTapeLaySide" value="100" min="10" step="10" aria-label="铺设长度" title="滴灌带在分区内单边铺设的长度；分区固定边随之联动，调节后分区划分自动跟随"><sl-input data-ry-proxy-for="planTapeLaySide" type="number" value="100" min="10" step="10" size="small" aria-label="铺设长度" hidden></sl-input><span class="pp-plan-unit">m</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">目标分区面积</span><input class="ryp-native-fallback" type="number" id="planZoneMuManual" value="18" min="0.1" step="0.1" aria-label="目标分区面积"><sl-input data-ry-proxy-for="planZoneMuManual" type="number" value="18" min="0.1" step="0.1" size="small" aria-label="目标分区面积" hidden></sl-input><span class="pp-plan-unit">亩</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">入口压力</span><input class="ryp-native-fallback" type="number" id="planTapePressure" value="1" min="0" step="0.1" aria-label="入口压力" title="滴灌带入口工作压力（bar）：计入水泵扬程（×10.2 折算水头），与 01 一级表单同源联动"><sl-input data-ry-proxy-for="planTapePressure" type="number" value="1" min="0" step="0.1" size="small" aria-label="入口压力" hidden></sl-input><span class="pp-plan-unit">bar</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">目标流速</span><input class="ryp-native-fallback" type="number" id="planTargetV" value="1.5" min="0.3" max="5" step="0.1" aria-label="目标流速"><sl-input data-ry-proxy-for="planTargetV" type="number" value="1.5" min="0.3" max="5" step="0.1" size="small" aria-label="目标流速" hidden></sl-input><span class="pp-plan-unit">m/s</span></span>
+          <span class="pp-plan-item"><span class="pp-plan-label">每亩流量</span><span class="pp-plan-val" id="planIntensity">—</span><span class="pp-plan-unit">m³/h</span></span>
+        </div>
+        <!-- ===== [2026-11-06 用户要求 / 2026-11-07 简化] 面板底部「操作说明」：常驻展开的一段话。
+             [2026-11-07] 用户反馈文字太长，由 C 完整版（约 140 字 / 7 行）换成推荐精简版
+             （约 50 字 / 3 行）：只留「改值自动重算 / 左栏点方案套用 / 设置页管理方案」三条；
+             删掉每亩流量派生值、面板拖动调宽折叠（控件自带 title 提示）、一级表单同源等技术细节。
+             ★「方案管理在设置 → 灌溉参数」必须保留：「💾 存当前」按钮取消后，这是唯一
+               告诉用户去哪存方案的线索。
+             文案依据：10 项输入 input/change → calcPlan（inline-11.js）；左栏 #ppRecipeLib
+             点条目直接套用 10 项；方案保存/改名/删除在「设置 → 灌溉参数」。
+             纯静态文字，样式 = ry-panel.css 的 #ppParamFloat .ry-float-note 段，零 JS；
+             面板折叠时随 body 一起收起。要撤掉：删本 div 与 CSS 里那两条规则即可。 ===== -->
+        <div class="ry-float-note" id="ppParamNote"><b>操作说明</b>改数值即自动重算；左栏「灌溉参数库」点方案一键套用；方案的保存、改名、删除在「设置 → 灌溉参数」。</div>
+      </div>
+    </div>
+<button type="button" class="pp-rail-toggle pp-rail-tab" id="ppRailToggle" aria-expanded="false" title="展开工具栏">工具栏</button>
+  </div>
+  <div class="pp-legend" id="ppLegend" style="display:none">
+    <span class="pp-legend-item"><i style="background:#185FA5"></i>主管</span>
+    <span class="pp-legend-item"><i style="background:#16a34a"></i>支管</span>
+    <span class="pp-legend-item"><i style="background:#f59e0b;border-radius:50%;width:10px;height:10px"></i>水源</span>
+    <span class="pp-legend-item"><i style="background:#ef4444;border-radius:50%;width:10px;height:10px"></i>阀门</span>
+  </div>
+  </div><!-- /.ry-pane-edit -->
+  <div class="ry-pane ry-pane-draw">
+  <div class="pp-diagram-wrap" id="ppDiagramWrap">
+    <!-- 「⚙️ 生成系统图」按钮已按要求取消（用户 2026-09-12）。
+         原按钮：<button class="pp-btn-generate" id="ppHeadGen" style="padding:5px 14px;font-size:12px">⚙️ 生成系统图</button>
+         （点击 openL2Head() 新窗口打开 二级系统图.html）。
+         恢复：把上面这行按钮放回本处，并恢复 11938 行的点击绑定与 #ppGenerate 内的 openL2Head() 调用。 -->
+    <div id="ppDiagramContent"><div class="pp-diagram-empty">完成面积测量并点击「生成施工图」后，这里显示最终施工图。</div></div>
+  </div><!-- /.pp-diagram-wrap -->
+  </div><!-- /.ry-pane-draw -->
+  </div><!-- /.pp-stage -->
+  </div><!-- /.pp-body -->
+</section>
+
+<!-- ===== 04b 成组管路（v194）：整组总览 + 总管编辑 + 按块进入三级页 =====
+     放在「二级管路」与「三级管路编辑」之间，正好对上工作流：
+       二级页逐块画主管/支管 → 本页看全组、画总管 → 点某一块进三级页做深度设计。
+     ★ 为什么要单独一页（而不是把整组塞进三级页）：三级页的数据模型 tlDiagramData
+       是**单个地块**的（一个 poly + 一套 zones + 一套管网），全站 88 处引用它。
+       整组进去等于要把那 88 处在「多地块」口径上重过一遍。
+       本页只做**组级**的事（总览 + 总管 + 汇总），块级的重活仍走三级页、按块分别进。
+     ★ 本页不带 .ry-tabs（不参与底部视图切换条），也不带 .pp-grip（不做列宽拖拽）：
+       少一套机制就少一处要 verify_ry_tool 纳管的 DOM。 -->
+<section id="grPipeSection" class="ry-sec" data-ry-view="overview">
+  <div class="pp-body">
+  <!-- [v651 拍平] 加 ry-props：与二级 #ppSide 同一个皮肤根类 —— 卡标题灰条、行底白、
+       字号等全部走 mod/ry-panel.css 的 .ry-props 单源规则，改一处四处（二级/三级/多地块/地形）同变。 -->
+  <aside class="pp-side ry-props" id="grSide">
+    <!-- [v241] 原来这里带内联 style="margin-bottom:8px"：内联样式优先级高于下面的
+         CSS 规则，光改 CSS 会把这条 8px 漏掉（实测首条净间距仍是 14px）。
+         间距统一交给 .pp-side 的 gap，内联外边距去掉。 -->
+    <div class="pp-plan-bar" id="grBar">
+      <span class="pp-plan-item"><span class="pp-plan-label">成组地块</span><span class="pp-plan-val" id="grPlotName">—</span></span>
+      <span class="pp-plan-item"><span class="pp-plan-label">子地块</span><span class="pp-plan-val" id="grBlockCount">0</span>块</span>
+      <span class="pp-plan-item"><span class="pp-plan-label">总面积</span><span class="pp-plan-val" id="grTotalMu">0</span>亩</span>
+    </div>
+
+    <!-- 总管：整组级对象。它跨块、走在块间空隙里，不属于任何一块，
+         所以**不进任何一块的水力与材料**（v193 拍板 ③），只在汇总里单独一行。 -->
+    <div class="gr-card" id="grTrunkCard">
+      <div class="gr-card-title">总管</div>
+      <div class="gr-row">
+        <span class="gr-label">管径</span>
+        <select id="grTrunkDn" class="gr-sel" title="总管管径（外径 mm）"></select>
+        <span class="gr-unit" id="grTrunkMat">—</span>
+      </div>
+      <!-- [v654] 大总管流速体检：有水力结果才显示；超出 0.8~2.0 m/s 经济区间给一键建议档 -->
+      <div class="gr-row" id="grTrunkVelRow" style="display:none">
+        <span class="gr-label">流速</span><span class="gr-val" id="grTrunkVel">—</span><span class="gr-unit">m/s</span>
+        <button type="button" class="gr-btn" id="grTrunkVelFix" style="display:none" title="一键切到建议档位">建议</button>
+      </div>
+      <div class="gr-row">
+        <span class="gr-label">长度</span><span class="gr-val" id="grTrunkLen">0.0</span><span class="gr-unit">m</span>
+        <span class="gr-label">根数</span><span class="gr-val" id="grTrunkN">0</span>
+      </div>
+      <div class="gr-btns">
+        <!-- [v844 用户拍板] 「✎ 画总管」入口移除：总管只在在线地图页画（选地块 → ✎ 编辑总管）。
+             分区成组页不再新增手绘总管 —— 三套总管并存（plot.trunk v2 / 本页成组 W.trunk /
+             设计图面 frontPipe）里，地图总管是唯一权威。已画的存量 W.trunk 照旧渲染、
+             可选中删除（删除选中/清空/参考线三个按钮保留），只是不能再画新的。
+             绑定侧（inline-29 的 click('grTrunkDraw')）同步移除。 -->
+        <button type="button" class="pp-btn-ghost gr-btn" id="grTrunkGhost" title="临时显示系统建议走向（虚线，仅参考，不参与计算与材料）">参考线</button>
+        <!-- [v196] 「⚡ 自动生成」撤掉：用户原话「总管我会根据实际情况，手动画」——
+             自动连线猜不出水源和走向，生成一版还要删，反而碍事。只留手画。 -->
+        <button type="button" class="pp-btn-ghost gr-btn" id="grTrunkDel" title="删除选中的总管（先在图上点选一根）">🗑 删除选中</button>
+        <button type="button" class="pp-btn-ghost gr-btn" id="grTrunkClear" title="清除全部总管">清空</button>
+      </div>
+      <div class="gr-hint" id="grTrunkHint">总管已改为在「在线地图」页绘制：选地块 → 「编辑总管」→ 画线/复核。本页不再支持手画；已画的旧总管仍可点选删除。</div>
+    </div>
+
+    <!-- [v678 用户拍板] 「驳接点 / 管径 / 水头损失」卡与右侧悬浮水力面板随页面瘦身整体移除
+         （grRenderHyd/grRefreshCalSels/grBindCalSels 一并删除）；grComputeHydraulics 保留，
+         继续为画布 DN 管径牌、总管流速体检行、「参考线」供数。 -->
+
+    <!-- 子地块列表：只读总览（v678 瘦身后无跳转按钮） -->
+    <div class="gr-card" id="grBlockCard">
+      <div class="gr-card-title">子地块（成组总览）</div>
+      <div id="grBlocks" class="gr-blocks">
+        <div class="gr-empty">当前不是成组地块。请先在在线地图把两个及以上地块成组后回传。</div>
+      </div>
+    </div>
+
+    <!-- 材料汇总：各块明细 + 总管 + 全组合计 -->
+    <div class="gr-card" id="grMatCard">
+      <div class="gr-card-title">材料汇总</div>
+      <div id="grMat" class="gr-mat">
+        <div class="gr-empty">成组后这里列出各块管材明细与合计。</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="pp-stage">
+    <div class="pp-toolbar" id="grToolbar">
+      <span class="pp-tool-hint" id="grHint">整组总览：各块分区线与管线为只读展示；总管在「在线地图」页绘制（v844 起本页不再手画），旧总管仍可选中删除并计入材料汇总</span>
+      <span class="pp-sep"></span>
+      <!-- [v678 用户拍板] 工具栏瘦身：「🗑 清除各块管路」「↺ 驳接点复位」「▤ 水力面板」
+           「▣ 三级管路」四个按钮整体移除（对应 JS 绑定一并删除）；本页只保留
+           展示 + 总管卡（v844 起只管存量）+ 材料清单。各块管线要改回二级页单地块改。 -->
+      <!-- [v240 2026-10-05 用户指令] 缩放的三个按钮按用户要求取消（截图三处箭头：
+           「⤢ 适应」+「－ 缩小」+「＋ 放大」）—— 滚轮缩放、拖拽平移已覆盖同样能力，
+           且按钮过多会把工具栏挤到换行（＋ 掉到第二行左侧、看着像凭空冒出的小方块）。
+           原标记留档（闸门已把这 3 个 id 登记进 mustNot，复活即红）：
+             <span class="pp-sep"></span>
+             <button type="button" class="pp-btn-ghost" id="grFit" title="缩放至适应窗口">⤢ 适应</button>
+             <button type="button" class="pp-btn-ghost" id="grZoomOut" title="缩小">－</button>
+             <button type="button" class="pp-btn-ghost" id="grZoomIn" title="放大">＋</button>
+           函数层 grFit()/grFitScale() 保留（刷新与窗口尺寸变化仍要自动适应），
+           只删了没人用的 grZoom()。 -->
+    </div>
+    <div class="pp-canvas-wrap" id="grCanvasWrap">
+      <canvas id="grCanvas"></canvas>
+      <!-- [v658→v669] 组页「标注显示」勾选框已取消（2026-10-23 用户要求「把标注也取消了」）：
+           原勾选框（v658 参考三级页 #tlWsLabelsChk 同款，v667 默认不勾）整体移除，
+           grLabelsOff 在 inline-29.js 恒为 true——尺寸标注+管径白底牌永久隐藏，
+           渲染代码保留，后面需要时恢复开关与勾选框即可。 -->
+      <div class="pp-empty" id="grEmpty">
+        <div class="big-icon">🧩</div>
+        <p>成组地块回传后，这里显示全组总览与总管</p>
+      </div>
+    </div>
+    <div class="pp-legend" id="grLegend">
+      <span class="pp-legend-item"><i style="background:#185FA5"></i>各块主管</span>
+      <span class="pp-legend-item"><i style="background:#16a34a"></i>各块支管</span>
+      <span class="pp-legend-item" title="[v671] 主管上的深蓝小方块 = 三通，45°斜向连接管由此接上主管（与三级页同款画法）">▣ 三通</span>
+      <span class="pp-legend-item" title="[v671] 红色⊗ = 分区阀门（在支管中点，经 45° 斜管连到主管三通；与三级页同款）"><i style="background:#ef4444;border-radius:50%;width:10px;height:10px"></i>阀门</span>
+      <span class="pp-legend-item" title="每根主管/支管中点的白底数字 = 该管管径（v237 起，原为管长）">线上数字 = 管径</span>
+      <span class="pp-legend-item"><i style="background:repeating-linear-gradient(90deg,#334155 0 4px,transparent 4px 7px)"></i>分区线（各块内部划分）</span>
+      <span class="pp-legend-item"><i style="background:#7c3aed"></i>总管（本页编辑）</span>
+      <span class="pp-legend-item"><i style="background:#f59e0b;border-radius:50%;width:10px;height:10px"></i>水源</span>
+      <!-- [v238→v672] 图例「✥ 驳接点可沿管拖动」已随驳接点取消显示而移除（2026-10-23 用户要求
+           「分区驳接点先取消，将来需要再加回来」）：琥珀分区点与红色块驳接点均不画、不参与命中；
+           数据层与拖动代码全保留，恢复显示时把 inline-29.js 的 grTakeoffsOff / grRedNodesOff
+           改回 false，并还原本图例项即可。 -->
+      <!-- [v240] 缩放/平移按钮取消后，把操作方式写进图例（否则用户不知道还能怎么缩放）
+           [v678] 「双击地块进入编辑」随瘦身移除，双击空白 = 适应窗口 -->
+      <span class="pp-legend-item">滚轮缩放 · 拖动平移 · 双击空白适应窗口</span>
+    </div>
+    <!-- [v678] 「▣ 三级管路导入」图例提示随导入层一起移除 -->
+  </div>
+  </div><!-- /.pp-body -->
+</section>
+
+  <!-- ===== 04 三级管路规划与施工简图（移至主页面，位于二级简图下方） ===== -->
+<section id="tlPipePlanSection" class="ry-sec" data-ry-view="ws">
+  <!-- [v194] 按块进入三级页时的返回条：只在「从成组管路页进来」时显示。
+       ★ 必须有这条：三级页按单地块口径算，用户在这一页改的是**某一块**，
+         界面上必须一直写明「现在是第几块」，否则算完不知道算到谁头上了。 -->
+  <div id="grTlBackBar" class="gr-tl-bar" style="display:none">
+    <span class="gr-tl-tag">成组·按块编辑</span>
+    <strong id="grTlBlockName">—</strong>
+    <span class="gr-tl-sep">·</span>
+    <span id="grTlBlockInfo">—</span>
+    <button type="button" class="gr-tl-btn" id="grTlBackBtn" title="保存本块的三级结果并返回成组管路页">◀ 返回成组管路</button>
+  </div>
+  <!-- 标题栏（05 徽章 +「三级管路规划与施工简图」+ 副标题「多分区联合灌溉 · 一键生成管线图」）
+       已按要求取消，section 直接从参数条开始。
+       恢复：把下面这段放回本 section 首行即可，配套 CSS 原值见样式区注释。
+       <div class="tl-section-title">
+         <span class="step">05</span>
+         <div><h3>三级管路规划与施工简图</h3><p>多分区联合灌溉 · 生成管线图</p></div>
+       </div> -->
+  <!-- 版式：复用二级管路「左参数栏 ＋ 右图纸区」的 .pp-body 两栏布局 -->
+  <div class="pp-body">
+  <aside class="pp-side" id="tlSide">
+  <!-- [v1096 2026-11-16 用户红框「红框中的内容，现在看也没啥用了，我们用扬程反推了」]
+       ★ [v1143] 本条隐藏已解除（见下方 #tlPlanResHost 处的 v1143 注释）——需求③
+         「取消但保留改管径入口」：三级工具栏分组取消后，#tlPlanBar2 回归三级页左栏，
+         三个管径下拉就是改管径入口。以下 v1096 历史注释保留备查。
+       三级「水力计算结果」整条（#tlPlanBar2）取消显示。理由不是数字错，是**口径已经有主了**：
+       管径与流速现在由在线地图「扬程反推 + 轮灌卡 + 损失拆分」给出，这里再把「设计值 / 改径重算」
+       两列并排一遍，读的人得自己判断哪一列才是当前生效的口径；而「改径重算」那列正是反推
+       （tlHeadCapAdvice，改了 6 段）的产物 —— 橙字常与人工决策打架，上一版刚为同一类问题删过说明文字。
+       ★ 为什么是 display:none 而不是删 DOM：这块里十来个 id 仍被下游读写 ——
+         ① 打印参数 tlPrintDiagram 抓 .pp-plan-item 的文本；
+         ② 导出快照（inline-27）读 tlPlanPumpHead / tlPlanPumpFlow 等；
+         ③ 三个管径下拉 tlCalSelFront/Main/Branch 是既有改径绑定（tlAppliedPipeOverride）的宿主，
+            反推写回也走同一套 id。删节点会留下一串 null 分支，收益只有几十字节。
+       代价（已与用户说明）：手动改主管/支管口径的下拉入口随之不可见，改径只剩「扬程反推」一条路。
+       ★ 为什么是「搬进隐藏宿主」而不是给 #tlPlanBar2 加 hidden/内联 display:none：
+         v611 的整栏扁平化规则 `#tlPipePlanSection .pp-side .pp-plan-bar{display:block!important}`
+         会压掉任何内联/属性级的隐藏（实测：inline display:none 生效但计算值仍是 block、块高 220px）。
+         宿主 div 不带 .pp-plan-bar 类 ⇒ 没有 !important 规则认领它，display:none 说得上话。
+       要恢复：删掉下面宿主的 hidden + style 两个属性即可，块内 DOM 与顺序逐字原样。 -->
+  <!-- [v1143] v1096 隐藏解除（需求③「取消但保留改管径入口」）：#tlPlanBar2 重新可见。
+       v1096 当时的隐藏理由是「设计值/改径重算两列并排口径打架」，用户其后明确要保留
+       改管径入口（三级页不再有工具栏分组可放），遂按 v1096 注释预留的恢复路径整条释放：
+       删宿主 hidden + style 两个属性，块内 DOM 与顺序逐字原样。ppResCollapse（plot-editor.js）
+       一直在给本栏挂 pp-res-head/绑折叠，「水力计算结果 ▾」标题条机制即恢复即用。 -->
+  <div id="tlPlanResHost">
+  <div class="pp-plan-bar pp-plan-bar-result tl-plan-result" id="tlPlanBar2">
+    <!-- ★ v109 关键发现（2026-09-22）：三级页切 tab 时本栏随 #tlSide 被**搬移**进 CAD 侧栏
+         #ryCadGrpTl —— 失去 #tlPipePlanSection 祖先后，v107 挂该前缀的列布局规则全部失效
+         （computed style 实证 flex=0 1 auto / margin-right:auto），用户看到的正是旧布局错位。
+         故 v109 起：① 本栏加专属类 tl-plan-result，列规则挂类前缀（搬移无关）；
+         ② 列头改名「改径重算」；③ 三列固定槽宽 + 水平居中；④ 管径行补前后对比列。 -->
+    <!-- v109（2026-09-22 用户要求）：① 列头「实际（改径重算）」→「改径重算」；② 三列改为固定槽宽 + 水平居中，
+         列头与列内容竖向对齐（实测各行 label 宽度不一 + 单位文本宽度不一，把数值槽起点推得漂移、
+         与表头错位达 50px —— 见 _p1/_v109_measure.cjs 实测）。v109b：单位并入设计值单元格文本
+         （用户要求单位紧贴数值，删除独立单位槽 —— 改径重算列 "33.6 m" 同款）。 -->
+    <span class="pp-plan-item pp-plan-cols-head"><span class="pp-plan-label">水力项</span><span class="pp-cols-h1">设计值</span><span class="pp-cols-h2">改径重算</span></span>
+    <!-- [v517] 目标流速输入已取消（2026-10-17 用户要求）：二级工具栏 #ppPlanBar 的
+         #planTargetV 是唯一入口，这里不再重复开命令入口。三级 tlUpdatePlanBar 改读二级值
+         （mod/inline-09.js），二级输入 input/change 实时联动三级重算；
+         水力参数卡的「目标经济流速」#tl_targetV 仍由 tlUpdatePlanBar 用同一值同步。 -->
+    <span class="pp-plan-item"><span class="pp-plan-label">联合流量</span><span class="pp-plan-val" id="tlPlanCombinedFlow">— m³/h</span></span>
+    <!-- v106（2026-09-22 用户要求）：联合流量底下、水泵流量上方注明依据 —— 按哪个联合分区、实际多少亩 -->
+    <span class="pp-plan-item" id="tlPlanCombinedSrc" style="display:none;font-size:11px;color:#64748b"></span>
+    <span class="pp-sep-vert"></span>
+    <span class="pp-plan-item"><span class="pp-plan-label">水泵流量</span><span class="pp-plan-val" id="tlPlanPumpFlow">— m³/h</span></span>
+    <!-- 保留旧导出字段的空占位，避免把三级试算扬程误作当前轮灌结果。 -->
+    <span hidden style="display:none"><span id="tlPlanPumpHead">— m</span><span id="tlPlanPumpHeadReal">—</span><span id="tlPlanPumpPower">— kW</span><span id="tlPlanPumpPowerReal">—</span><span id="tlPlanMotorPower">— kW</span><span id="tlPlanMotorPowerReal">—</span></span>
+    <span class="pp-sep-vert"></span>
+    <!-- v109：管径行补「改径重算」列 —— 管径前后对比（设计 Ø → 改径 Ø，未改径显示 —） -->
+    <span class="pp-plan-item"><span class="pp-plan-label">总管</span><span class="pp-plan-val" id="tlPlanFrontPipe">—</span><span class="pp-plan-val-real"><select id="tlCalSelFront" class="pp-cal-sel" title="选择总管管径（设计值±3档），扬程/流速随之实时重算"></select></span></span>
+    <span class="pp-plan-item"><span class="pp-plan-label">总管流速</span><span class="pp-plan-val" id="tlPlanFrontVelocity">— m/s</span><span class="pp-plan-val-real" id="tlPlanFrontVelocityReal">—</span></span>
+    <span class="pp-plan-item"><span class="pp-plan-label">主管</span><span class="pp-plan-val" id="tlPlanMainPipe">—</span><span class="pp-plan-val-real"><select id="tlCalSelMain" class="pp-cal-sel" title="选择主管管径（设计值±3档），扬程/流速随之实时重算"></select></span></span>
+    <span class="pp-plan-item"><span class="pp-plan-label">主管流速</span><span class="pp-plan-val" id="tlPlanMainVelocity">— m/s</span><span class="pp-plan-val-real" id="tlPlanMainVelocityReal">—</span></span>
+    <span class="pp-plan-item"><span class="pp-plan-label">支管</span><span class="pp-plan-val" id="tlPlanBranchPipe">—</span><span class="pp-plan-val-real"><select id="tlCalSelBranch" class="pp-cal-sel" title="选择支管管径（设计值±3档），扬程/流速随之实时重算"></select></span></span>
+    <span class="pp-plan-item"><span class="pp-plan-label">支管流速</span><span class="pp-plan-val" id="tlPlanBranchVelocity">— m/s</span><span class="pp-plan-val-real" id="tlPlanBranchVelocityReal">—</span></span>
+  </div>
+  </div><!-- /#tlPlanResHost [v1096] -->
+  <!-- 三级页独立扬程展示已取消；在线地图当前轮灌卡片显示扬程。 -->
+  <div class="pp-hint" id="tlPpHint" style="display:none">📋 请先到「在线地图」画框并回传地块</div>
+  <!-- 下载 / 打印图纸按钮已按用户要求取消（2026-09-16 第三十三轮）；
+       tlDownloadSVG / tlPrintDiagram 函数保留但已无入口（与 tlSavePng 先例一致） -->
+  <!-- 左下角：管段长度与水头损失（2026-09-16 用户要求）—— 按「最远分区最不利路径」计，
+       显示总管/主管/支管各自的长度与损失；图面已生成时长度取图面实际几何。内容由 tlRefreshLossCard 刷新。 -->
+  <div class="pp-plan-bar" id="tlPlanBar" style="margin-bottom:8px">
+    <span class="pp-plan-item"><span class="pp-plan-label" style="margin-right:0">联合灌溉</span>
+      <!-- [v227]（2026-10-04 用户要求）标签 margin-right:0：下方「面积成组」行与本行同构
+           （4 字标签列 + 5px 间距），「36」输入框左缘才能与「1区」按钮左缘精确对齐
+           （原通用规则 .pp-plan-item>.pp-plan-label:first-child 的 margin-right:auto 会把
+           后随内容推到行尾，两行后随内容宽度不同 ⇒ 左缘必然错开）。 -->
+      <!-- [v997 2026-11-06 用户要求] 分区轮灌默认联合分区=1：初始选中从 2区 改为 1区
+           （data-init-n 无消费点，仅随实际初始态同步；tlGetZoneCount 无选中兜底同步改 1）。
+           历史口径：[v150b] 选项 2/3/4/5 → 1/2/3/4；N=1 即单区单组。 -->
+      <div role="group" id="tlZoneCountGroup" data-init-n="1" style="display:inline-flex;gap:4px">
+        <button type="button" data-n="1" class="selected">1区</button>
+        <button type="button" data-n="2">2区</button>
+        <button type="button" data-n="3">3区</button>
+        <button type="button" data-n="4">4区</button>
+      </div>
+    </span>
+    <!-- [v220]（2026-10-04 用户要求）「按面积成组」：与上方 N 区均分**互补**的第二种联合灌溉划分方式。
+         用户原话：「增加一个功能，是跟现有联合灌溉区的划分做互补的，就是设定联合灌溉区为 36 亩，
+         自动按顺序累加二级管路传递过来的分区面积，累计到 36 亩范围内作为一个联合灌溉区，
+         这样我可以把 3/4/5 个小灌溉区合成一个联合灌溉区」。
+         · 分区网格（二级传来的划分）不动，只改联合灌溉组：结果写入 window.tlManualGroups
+           （与手动合并同一份状态）⇒ 着色/组标注/联合流量/演示 chips/保存调出**零改动**全复用；
+         · 点上方 1/2/3/4 区按钮 = 既有「清空 tlManualGroups」路径 ⇒ 自动回到均分，天然互斥。
+         [v221] 整组从「联合灌溉」行内挪出、独占一行：原 inline 挤在同一 .pp-plan-item 里，
+         左栏 278px 宽度不够 ⇒ 按钮被压成 26px 竖条（文字竖排）。拆行使 .pp-plan-bar 的
+         flex-wrap 自然换行 —— 与下方「保存分组」行同构。 -->
+    <!-- [v224]（2026-10-04 用户要求）「按面积分组」按钮挪到亩数输入框**前面**：先按按钮、再填亩数
+         [v227]（2026-10-04 用户要求）① 文案「按面积成组」→「面积成组」；② 去掉外框（无边框/无底色），
+         字号字色与「联合灌溉」标签同款（复用 .pp-plan-label + color:inherit，仍保留按钮语义与点击接线）；
+         ③ 标签 margin-right:0 —— 与上方「联合灌溉」行同构（4 字标签列 + 5px 间距），
+         「36」输入框左缘与「1区」按钮左缘精确对齐（结构对齐，不靠魔法数）。 -->
+    <span class="pp-plan-item" style="gap:5px;min-height:22px">
+      <button type="button" id="tlAreaGroupBtn" class="pp-plan-label" title="按目标面积把分区按顺序累加成联合灌溉组（每累计到目标亩数即断组开新组）" style="margin-right:0;background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer">面积成组</button>
+      <input type="number" id="tlAreaGroupMu" value="36" min="0.1" step="1" title="每个联合灌溉区的目标面积（亩）：按分区顺序累加，累计不超过该值就并成一组；改完直接回车即执行" style="width:56px;font-size:11px;padding:2px 4px;border:1px solid #cbd5e1;border-radius:4px;color:#334155">亩
+      <button type="button" id="tlAreaGroupCalcBtn" title="按目标亩数从第一个分区起累加：累计不超目标亩数就并入同组，超过阈值就断开开新组，依次递推自动组合联合灌溉区">按亩组合</button>
+      <!-- [v470]（2026-10-15 用户要求）撤销 v469：「按亩组合」是执行按钮，恢复原按钮（文字+外框）；
+           「亩（按亩组合）」括弧注释一并撤销。三处恢复：本 DOM、inline-09.js 接线、style-01.css 样式。 -->
+    </span>
+    <!-- [v216]（2026-10-04 用户要求）「保存分组 / 调出分组 / 恢复初始化」三钮原在左栏并一行，
+         「手动分组 / 联合分区」标签与「分组：自动…」「⊕ 变更时自动」提示文字全部取消。
+         v112（2026-09-22）：手动分组「保存 / 调出」——点上方自动 N 区按钮会清空手动分组（既有行为），
+         保存=当前手动分组深拷贝快照（内存 + localStorage 按地块名分槽持久，刷新页面也在）；
+         调出=恢复快照并走 tlApplyGroups 重生成图面。
+         v177（2026-10-01）：恢复初始化复用「点 N 区按钮」那条既有复位路径，状态清理只有一份实现。
+         [v229]（2026-10-04 用户要求）三钮已从左栏移到右侧「联合灌溉分组」面板体、清空勾选行之下，
+         竖向排列（id 不变 ⇒ v216/v177 原接线零改动；外观沿用 v221 蓝色，新增 #tlGroupPanel 祖先选择器）。 -->
+    <!-- [v216] 「分组：自动（按 N=2 均分）/ 手动分组表格」文字行已按用户要求取消
+         （手动分组明细看右侧「联合灌溉分组」面板）；tlRefreshGroupStatus 保留，
+         现在只负责「分组一变 → 轮灌演示 chips 重建」这一件事。 -->
+    <!-- 分区与管路页不提供轮灌动画；在线地图是唯一动画入口。 -->
+    <!-- 2026-09-16 用户要求：左栏面板「总管长度」输入取消（总管长度仍可在下方水力参数卡
+         「联合灌溉 总管选型」里调整，tl_frontPipeLen 保留；tlUpdatePlanBar 不再覆盖它） -->
+    <!-- [v517] 「目标流速」输入已从三级取消（唯一入口在二级工具栏 #planTargetV）。 -->
+  </div>
+  <!-- 主操作按钮（2026-09-13 三按钮横排；2026-09-14 晚生成系统图按钮已取消，仅留生成管线图；系统图走视口切换自动渲染）
+       2026-09-16 第三十七轮：按钮行下移到左栏最底部；
+       2026-09-17 第四十三轮：按用户要求整体移到右侧工具栏最底部（#tlWsToolbar 内末尾），左栏不再保留该入口，避免与右栏顶部旧入口重复 -->
+  </aside>
+  <!-- 图纸区：三级施工简图与系统简图 -->
+  <div class="pp-stage">
+  <!-- 视图切换（三级简图 / 三级系统图）：2026-09-12 下移到底部状态栏 #ryStatusBar，
+       位于「制图」标签之前。同一个节点、同一个 id，JS 用 getElementById('tlTabs') 绑定事件。 -->
+  <div class="ry-pane ry-pane-pipe">
+  <div class="pp-diagram-wrap" id="tlDiagramWrap" style="position:relative">
+    <div id="tlDiagramContent"><div class="pp-diagram-empty">完成面积测量并点击上方「生成管线图」后，这里显示三级管线施工简图；切到「系统简图」标签可查看首部系统图。</div></div>
+    <!-- [2026-10-27 第三轮] 图面细调悬浮卡（右上角）：平移九宫格 + 角度滑块/数字框。
+         仅「三级简图」视图显示（rySetTab 联动 #tlRotFine 显隐）；绑定在 inline-09.js。
+         ↑↓←→ 每次微移 0.5% 图面尺寸，● 复位位置；只动地块内容，指北针/装饰不动。 -->
+    <div id="tlRotFine" style="display:none;position:absolute;top:8px;right:8px;z-index:40;align-items:center;gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;box-shadow:0 2px 8px rgba(15,23,42,.12);font:11.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif;color:#334155">
+      <span id="tlRotFineHandle" style="font-size:11px;font-weight:600;color:#475569;cursor:move;user-select:none" title="按住拖动，任意调整本控件位置">图面调整</span>
+      <span id="tlShiftPad" style="display:inline-grid;grid-template-columns:repeat(3,20px);grid-auto-rows:16px;gap:1px">
+        <span></span><button type="button" data-tl-nudge="0,-1" style="font-size:11px;line-height:1;padding:0;background:#fff;border:1px solid #cbd5e1;border-radius:3px;cursor:pointer" title="图面上移（每次 0.5% 图面尺寸）">↑</button><span></span>
+        <button type="button" data-tl-nudge="-1,0" style="font-size:11px;line-height:1;padding:0;background:#fff;border:1px solid #cbd5e1;border-radius:3px;cursor:pointer" title="图面左移（每次 0.5% 图面尺寸）">←</button>
+        <button type="button" data-tl-shift-reset="1" style="font-size:9px;line-height:1;padding:0;background:#fff;border:1px solid #cbd5e1;border-radius:3px;cursor:pointer;color:#64748b" title="复位图面位置（平移归零，旋转保留）">●</button>
+        <button type="button" data-tl-nudge="1,0" style="font-size:11px;line-height:1;padding:0;background:#fff;border:1px solid #cbd5e1;border-radius:3px;cursor:pointer" title="图面右移（每次 0.5% 图面尺寸）">→</button>
+        <span></span><button type="button" data-tl-nudge="0,1" style="font-size:11px;line-height:1;padding:0;background:#fff;border:1px solid #cbd5e1;border-radius:3px;cursor:pointer" title="图面下移（每次 0.5% 图面尺寸）">↓</button><span></span>
+      </span>
+      <!-- [第五轮·用户反馈] 滑块取消，只留数字框精确输入 -->
+      <input type="number" id="tlRotNum" min="-180" max="180" step="0.5" value="0" style="width:60px;font-size:11.5px;padding:1px 3px" title="精确输入旋转角度（度），范围 ±180°">
+      <span style="font-size:11.5px;color:#475569">°</span>
+    </div>
+  </div><!-- /.pp-diagram-wrap -->
+  </div><!-- /.ry-pane-pipe -->
+  <!-- 系统图：与管线图同处右主区，由主区顶部 Tab 切换（替代原「整屏替换」） -->
+  <div class="ry-pane ry-pane-sys">
+  <div class="pp-diagram-wrap" id="tlSysDiagramWrap">
+    <!-- 系统图工具条已按要求整条取消（2026-09-12）：
+         · ⚙️ 生成 / 重绘系统图（#tlSysGen）—— 本轮移除；
+         · 🔗 新窗口（#tlSysOpen）—— 更早一轮已移除。
+         触发方式改为「切到本视图自动内嵌渲染」（见 rySetTab 内的自动渲染钩子），
+         原左栏「生成系统图」（#tlSysBtn）按钮已于 2026-09-14 晚取消。
+         原按钮 HTML 留档，需要恢复时去掉注释符号即可：
+         <div style="display:flex;gap:6px;padding:6px 10px 0">
+           <button class="pp-btn-generate" id="tlSysGen" type="button" style="padding:5px 14px;font-size:12px">⚙️ 生成 / 重绘系统图</button>
+         </div> -->
+    <div id="tlSysDiagramContent">
+      <div class="pp-diagram-empty">完成面积测量并点击「生成管线图」后，切到「系统简图」视图会自动在此内嵌渲染首部系统图。</div>
+      <iframe id="tlSysFrame" style="display:none;width:100%;border:0;background:#fff" title="三级系统图"></iframe>
+      <!-- 三级管线施工简图·图框（2026-09-19，用户要求「这部分内容加个图框在系统简图中显示出来」）：
+           tlAutoGenerate 生成管线图后把同一 SVG 克隆进此图框（id 加 sc_ 前缀防 DOM id 重复），
+           切到「系统简图」时与首部系统图同屏显示 -->
+      <div id="tlSysPipeBox" style="display:none;margin:12px 14px 14px;border:2px solid #475569;background:#fff">
+        <div style="padding:6px 10px;border-bottom:1px solid #cbd5e1;font-size:12.5px;font-weight:600;color:#334155;background:#f1f5f9">三级管线施工简图</div>
+        <div id="tlSysPipeBoxBody" style="padding:10px;overflow-x:auto"></div>
+      </div>
+    </div>
+  </div><!-- /.pp-diagram-wrap -->
+  </div><!-- /.ry-pane-sys -->
+
+  <!-- 三级设计工作区（2026-09-13）：可缩放/平移 + 手工插入管线层
+       （tl-workspace 模块，只读 window.tlDiagramData；手工层不写回平面数据） -->
+  <div class="ry-pane ry-pane-ws">
+  <div class="tl-ws-toolbar" id="tlWsToolbar" style="display:none">
+    <!-- [2026-10-27 用户指令取消] 联合灌溉分组面板整块删除（v229 保存/调出/恢复初始化三钮随之取消）：
+         分区此后只按两条原则执行 —— ① 预设 1/2/3/4 区按钮；② 面积亩组合（面积分区）。
+         inline-09.js 内手动分组机制（tlManualGroups/合并/保存/快照）同步删除，自动分组
+         Math.floor(zi/tlGN) 兜底保留；分界线拖动与分区线角度功能不受影响。
+         恢复方式：从 git 历史恢复本块 <aside id="tlGroupPanel"> 与 inline-09.js 对应函数块。 -->
+    <link rel="stylesheet" href="mod/style-03.css?v=357">
+    <!-- [v1030 2026-11-09 用户「让系统简洁高效」分批清理第 2 步] 工具轨「管段管径与损失」统计表
+         整套删除（v105 起由总开关隐藏，早已不上屏）：DOM、渲染与分区定位函数、隐藏开关、
+         折叠键、表内改管径代理、专用样式、跨模块调用与契约一并清除。
+         恢复方式：从 git 历史 v1029 之前的提交取回上述文件与本块。
+         ★ 保留：工具轨宽度拖拽条 #tlWsSegStatsGrip、wsSegRows()（经济面板数据源，与本表无关）。 -->
+    <!-- 插入主管 / 插入支管 / ⊥横竖锁定（2026-09-28 用户指令取消）：手工画线整链路不进水力计算
+         与材料清单（红线口径），画了白画 = 实效失效；动态审计（_p1/_probe_wsbtn_audit）确认按钮
+         机械可用后仍按指令移除 UI 入口。页面侧接线（bindMode / ortho 监听）全部空值守卫，
+         元素删除后自动失效；核心层 setMode/draft 未动（tests/tl_workspace.test.cjs 仍覆盖）。
+         恢复方式：把三行 <button> 原样插回此处即可。 -->
+    <span class="tl-ws-sep"></span>
+    <!-- 配件插入按钮（2026-09-18 第七十轮，用户要求「右侧工具栏增加阀门/三通/弯头插入按钮」）：
+         常驻可见，不必先选中管线 —— 点按钮高亮进入插入模式 → 点管线即在点击处插入 → 再点本按钮或 Esc 退出；
+         自动管线与手工管线都支持；弯头会自动吸附到该管线最近的拐角/端头。
+         旧版「⊞ 三通 / 🔩 阀门」需先选中自动管线才出现（且不支持手工管线），此处已取消。 -->
+    <!-- [v824 2026-10-30 用户截图指令] 「阀门」按钮取消 —— 与前面分区组的「阀门」重复：
+         用户箭头指向本键，原话「这个阀门取消，跟前面的重复了」。
+         实测：本页（分区与管路）window.RyTlWs 未初始化，本键点了不进插入模式（死键），
+         而分区组 data-mode="valve" 是活的 ⇒ 保留分区组那个，删本键。
+         页面侧接线全部空值守卫（mod/inline-24.js: `FIT_BTNS[k]` 循环里 `if(!b) return`），
+         删元素不报错；核心层 setFitMode 未动（三级管线页仍可用）。
+         要恢复：把 <button class="tl-ws-btn" id="tlWsFitValve" …>阀门</button> 原样插回本行，
+         并删掉 verify_ry_tool.js mustNot 里登记的那一条。 -->
+    <button class="tl-ws-btn" id="tlWsFitTee" type="button" aria-pressed="false" title="插入三通：点本按钮后，再点管线上的位置即插入（自动/手工管线都支持）">三通</button>
+    <button class="tl-ws-btn" id="tlWsFitElbow" type="button" aria-pressed="false" title="插入弯头：点本按钮后点击管线，自动吸附到最近的拐角/端头">弯头</button>
+    <button class="tl-ws-btn" id="tlWsFitNode" type="button" aria-pressed="false" title="插入节点（v150）：点本按钮后，再点管线即在点击处插入节点圆点；点节点弹面板勾选配件组合（三通/阀门/45°弯头/90°弯头），两节点可连线，配件按数量计入工程量汇总">节点</button>
+    <button class="tl-ws-btn" id="tlLineBtn" type="button" aria-pressed="false" onclick="RyTlWs.toggleLineMode()" title="划线（新增）：进入后在节点圆点(N-##)上按住，拖到另一节点松手即生成连接线（自动吸附节点，不区分主管/支管/总管）；松手后弹出管径面板选直径；再点本按钮或 Esc 退出">划线</button>
+    <span class="tl-ws-sep"></span>
+    <!-- ↩回退 / 🗑清空手工（2026-09-28 用户指令取消）：只作用于手工管线，画线入口移除后成孤儿按钮；
+         手工管线无本地持久化（仅会话内有效），无遗留清理问题。RyTlWs.undo/clearManual 核心能力保留。 -->
+    <button class="tl-ws-btn" id="tlWsLenBtn" type="button" style="display:none" title="就地改长：前段保持不动，末段沿原方向拉伸/收缩">📏 改长</button>
+    <button class="tl-ws-btn" id="tlWsDelBtn" type="button" style="display:none" title="删除选中的手工管线">🗑 删除选中</button>
+    <!-- [v824 2026-10-30 用户截图指令] 「⌖ 恢复位置」按钮取消：用户箭头指向本键，原话「这个复位按钮取消吧」。
+         它本来只该在「选中的自动管线被平移过」时出现（inline-24 的 onPipeSelect 动态切 display），
+         但 v815 给工具栏图标写了 display:flex!important，把那句动态 display:none 压掉了 ⇒ 常显。
+         本次两头一起收：按钮删掉（用户要求），样式那处 !important 也拆掉（见 style-01.css v824 段，
+         同一个坑还让「改长/删除/改直径/退出多选」等按选中态切换的键常显）。
+         接线处全部 `if(moveResetBtn)` 空值守卫，删元素零影响；RyTlAutoEdits.moveOf 能力保留（图面平移仍可手动清）。
+         要恢复：把 <button class="tl-ws-btn" id="tlWsMoveResetBtn" …>⌖ 恢复位置</button> 插回本行。 -->
+    <button class="tl-ws-btn" id="tlWsCalBtn" type="button" style="display:none" title="改选中管线的管径（与右键改管径等效）">🔧 改直径</button>
+    <!-- [v1097 2026-11-16 用户要求] 「改径结果」常驻入口：画布右上角的改径汇总条与管上 Ø/hf 标注都是
+         渲染产物 —— 切页面、重排、rerender 会整块重建，用户离开再回来就找不到（原话：「这些信息很有用，
+         但是我可能来回切换页面弄它消失了，因此要给我一个按钮，可以随时调用这个卡片，还有图上改径之后
+         标注的数字。按钮放在分区与管路页面顶部工具栏就行」）。
+         数据一直留在 RyTlAutoEdits.cals；本按钮调 window.tlCalRecall（mod/inline-27.js）：面板与画布那两条
+         同源（tlCalSummaryText / tlPipeCardInfo），打开时顺带 RyTlWs.rerenderKeepView() 把图上标注重画一次。
+         位置：紧挨「改直径」，同属改径这一族；本组由 inline-18 搬进顶部 .ry-drawing-toolbar，故天生在顶部工具栏。 -->
+    <!-- [v1111] 图标统一走 RyIcons.BY_ID 的 clipboard SVG；去掉 emoji 文案，避免只靠已退役的字形兜底 -->
+    <button class="tl-ws-btn" id="tlCalRecallBtn" type="button" aria-label="改径结果" onclick="window.tlCalRecall&amp;&amp;window.tlCalRecall.toggle()" title="调出「改径结果」：改了哪几段、每段设计/现口径、该段长度与损失前后、水泵扬程对比；并让图上 Ø/损失标注重画一次">改径结果</button>
+    <!-- [v1118] 「重排状态」：管线重排回执（绿）与旧布局警示（橙）合并显示的左上面板，
+         原两段画布文字互相重叠（用户截图），v1118 合并进一个可关闭面板，样式对齐改径结果。 -->
+    <button class="tl-ws-btn" id="ppStatusBtn" type="button" aria-label="重排状态" onclick="window.ppStatusPanel&amp;&amp;window.ppStatusPanel.toggle()" title="调出「重排状态」：管线重排回执与「管线为旧分区布局」警示合并显示；关闭后可从这里再打开">重排状态</button>
+    <!-- [v1124] 组件面板：主管×支管连接阀门组件的样式调出（将来扩展更多组件） -->
+    <button class="tl-ws-btn" id="ryComponentBtn" type="button" aria-label="组件" onclick="window.ryComponentPanel&amp;&amp;window.ryComponentPanel.toggle()" title="调出「组件」面板：选择主管×支管连接阀门等组件的样式，画布/简图/地图三处同步，材料清单行名跟随">组件</button>
+    <span class="tl-ws-sep" id="tlWsMultiSep" style="display:none"></span>
+    <span class="tl-ws-multi" id="tlWsMultiInfo" style="display:none"></span>
+    <button class="tl-ws-btn" id="tlWsMultiCalBtn" type="button" style="display:none" title="对多选的同类型管线整体改径">🔧 整体改直径</button>
+    <button class="tl-ws-btn" id="tlWsMultiClearBtn" type="button" style="display:none" title="退出多选">✕ 退出多选</button>
+    <span class="tl-ws-fitdist" id="tlWsFitDist" style="display:none">
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#47555e">距起点 <input id="tlWsFitA" type="number" step="0.1" min="0" style="width:58px;padding:1px 3px;font-size:11px;border:1px solid #cbd5e1;border-radius:4px"> m</label>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#47555e">距终点 <input id="tlWsFitB" type="number" step="0.1" min="0" style="width:58px;padding:1px 3px;font-size:11px;border:1px solid #cbd5e1;border-radius:4px"> m</label>
+    </span>
+    <!-- 2026-09-24（用户截图标注「没啥用，取消」）：原「手工 N 条 · 主管 … · 支管 …」汇总文字已取消；
+         需要恢复时：① 把 span#tlWsManCount 插回本行；② tlWs 模块 onManualChange 钩子里恢复渲染。 -->
+    <span class="tl-ws-sel" id="tlWsSelInfo"></span>
+    <span class="tl-ws-sep"></span>
+    <!-- 2026-09-17（第五十三轮，用户截图标注「取消」）：此处原为缩放按钮组 + 百分比显示，
+         已按要求取消；图纸仍可用鼠标滚轮缩放、双击图纸区适应窗口。
+         原标记如下，需要恢复时把这四行插回本行之后：
+    <button class="tl-ws-btn" id="tlWsZoomIn" type="button" onclick="RyTlWs.zoomIn()" title="放大（也可用鼠标滚轮）">🔍＋ 放大</button>
+    <button class="tl-ws-btn" id="tlWsZoomOut" type="button" onclick="RyTlWs.zoomOut()" title="缩小（也可用鼠标滚轮）">🔍－ 缩小</button>
+    <button class="tl-ws-btn" id="tlWsZoomFit" type="button" onclick="RyTlWs.zoomFit()" title="适应窗口（也可双击图纸区）">⛶ 适应窗口</button>
+    <span class="tl-ws-pct" id="tlWsZoomPct">100%</span>
+    -->
+    <!-- 多选管道开关（2026-09-17 第五十八轮，用户截图标注「箭头位置增加一个控制按钮」）：
+         点一下进入多选 —— 之后普通点击管身即逐段加选、再点已选段取消该段、点空白清空；
+         再点本按钮退出并回到单选（Ctrl/⌘ + 点管身的旧捷径不受影响）。多选时旁边弹出
+         「多选管段信息卡」（可切换管径 + 长度累加），见 index.html 改径菜单 IIFE 末尾。
+         工具顺序按当前管线编辑工具排列。 -->
+    <!-- [v1054 2026-11-13 用户拍板] 「生成施工图」定稿按钮：二级不再有生成按钮（分区完成
+         管线自动生成），三级画完总管等所有信息后点本按钮 —— 强制刷新三级简图（与当前
+         分区同代）+ 同步最新成果到在线地图 + 跳在线地图查看。绑定见 inline-09.js
+         tlGenerateDiagramToMap()。 -->
+    <button class="tl-ws-btn" id="tlGenerateDiagram" type="button" style="background:#185FA5;color:#fff;font-weight:600;border-color:#0C447C" title="二级分区完成后管线自动生成；在三级画完总管等所有信息后点此定稿：刷新施工简图并同步最新成果到在线地图">生成施工图</button>
+    <button class="tl-ws-btn" id="tlWsMultiBtn" type="button" aria-pressed="false" onclick="tlMultiToggle()" title="多选：开启后点管身逐段加选管道（同类型），点尺寸线逐条加选标注；再点已选对象取消该段；点空白清空管道选择；Ctrl/⌘ + 点管身可直接加选（无需开启）">多选</button>
+    <!-- v162（2026-09-29 用户要求「三级管线页面增加 管道遮蔽/隐藏功能，被遮蔽的管道不计入
+         材料清单」）：点一下进入遮蔽模式 —— 之后点管身即切换该管「遮蔽/取消遮蔽」（不进入拖动）；
+         被遮蔽的管在简图/工作区改灰色虚线（管宽不动），且不计入材料清单（管长/管径加权/
+         主管根数派生的三通与阀门件数/挂在该管上的节点配件）。再点本按钮或 Esc 退出。
+         右键管身也有「遮蔽此管 / 取消遮蔽」一项（单段与多选都支持）。
+         与管线编辑工具保持同组排列。 -->
+    <!-- [v824 2026-10-30 用户截图指令] 「遮蔽管道」按钮取消 —— 与前面分区组的「遮蔽管线」重复：
+         用户箭头指向本键，原话「遮蔽管道也取消，跟前面的也重复了」。
+         与上一个阀门同因：本页 RyTlWs 未初始化，本键是死键；分区组 data-mode="maskPipe" 是活的。
+         接线是 onclick="tlWsMaskToggle()" + inline-24 的 maskBtn 空值守卫，删元素自动静默；
+         遮蔽核心能力（灰色虚线 + 不计入材料清单）保留在分区组入口与右键菜单上。
+         要恢复：把 <button class="tl-ws-btn" id="tlWsMaskBtn" …>遮蔽管道</button> 插回本行。 -->
+    <!-- [2026-11-13] 手工路径测算功能已移除；tl-path-measure.js 文件只保留工作区仍依赖的管段分段/损失计算接口，不提供测量交互入口。 -->
+    <!-- v125（2026-09-23 用户要求「标注线增加一个多选按钮，跟水管多选逻辑一样」）：
+         点一下进入多选 —— 之后无位移地点尺寸线即逐条加选/取消；拖动任一已选尺寸线时全部已选一起平移；
+         再点本按钮退出并清空选择。选择集与拖动全走 document 级（v123b 同口径），简图/ws 两份渲染同步。
+         [v797 取消] 独立按钮已按用户要求与「多选管道」合并：顶部只留一个「多选」
+         （#tlWsMultiBtn → tlMultiToggle()，见 mod/inline-24.js），一键同开/同关
+         管道多选与标注多选，两侧交互各自不变。本按钮删除后 drawM 空值保护自动静默。
+         要恢复：从 git 历史恢复本行按钮。 -->
+    <!-- [v584→2026-11-05 取消入口→v1015 清除底层] 旧「三通」复位按钮的历史：
+         v584 加过一键复位被拖动三通的按钮（localStorage tlFrontNodeDrops_v1），
+         2026-11-05 用户拍板删入口（在线地图总管绘制链取代手拖三通），
+         v1015（2026-11-08）连底层 window.tlFrontNodeReset 与 drops 存取一并清除 ——
+         总管一律由在线地图手绘，经 tlMapTrunkLen / 段总管驳接进水力与材料。 -->
+    <!-- [v590] 回传设计方案到云端地块库：把当前三级设计结果（分区数/管径/流速/水泵参数）
+         存到对应地块上，形成「地块 ↔ 设计」配对样本，将来用于统计、比对、回测与学习。
+         关联哪个地块由 URL 的 cloudid（从云端「载入地图」带进来，已存本地）决定。 -->
+    <button class="tl-ws-btn" id="tlDesignUploadBtn" type="button" onclick="tlUploadDesign()" title="把当前设计方案回传到云端地块库，与该地块配对存档（需先由云端「载入地图」打开该地块）">☁ 回传设计</button>
+    <!-- v125（同轮用户要求）：尺寸调整保存开关 —— 默认关 = 拖动仅本次有效，刷新页面即恢复初始位置；
+         开 = 当前调整写入本地（localStorage），刷新后保留。关掉时自动清除已保存数据。
+         2026-09-24（用户要求）：去掉💾图标；文字恒定，不再切换「已保存/不保存」（切换文字有歧义）；
+         2026-09-25（用户要求）：文字改为「标注保存」。
+         状态只靠颜色表达 —— 浅色=未保存，深绿(.active)=已保存；再点一次取消并清档。 -->
+    <button class="tl-ws-btn" id="tlDimSaveBtn" type="button" aria-pressed="false" onclick="tlDimSaveToggle()" title="尺寸调整保存：浅色=未保存（拖动仅本次有效，刷新即恢复初始位置），点「标注保存」写入本地（按钮变深色，刷新后保留）；再点一次取消并清除">标注保存</button>
+    <!-- 标注显隐：2026-09-28 晚改勾选框（用户：工具栏按钮取消，只留做图区右上角勾选一处）——
+         见 #tlWsLabelsChkWrap（#tlWsContent 兄弟位，render 重建不抹）。隐藏范围=文字（区号/尺寸/亩数）
+         +标注线（尺寸线/改径套壳/最不利路径），节点连线与命中带常显；text 层 pointer-events 常驻禁用。 -->
+    <!-- [v645 2026-10-21 用户要求] 标注比例「Aa」四键组（#tlDimScaleRow）**已取消**。
+         用户原话：「标注尺寸大小调节，不放在这里，放在设置页面就行了，如果这里的跟设置页面的重复，那这里就取消。」
+         核对结论：确实是重复 —— 设置页「标注与文字」页签（#rySetScaleRange 滑块 0.6~1.8）
+         与这里写的是**同一个 key** localStorage['tl-dim-scale']，v520 的页签文案自己就写着
+         「与顶栏工具栏上的「Aa」四键组是同一个值，两边随时同步」。既然两处等价，就只留设置页一处。
+         要恢复：把四键 div 放回管线编辑工具组中，
+         并还原 mod/inline-09.js 里的 window.tlDimScaleStep / window.tlDimScaleReset。 -->
+
+    <button class="tl-ws-btn" id="tlDxfExport" type="button" style="margin-top:6px" title="把地块边界/管道/管径标注/地块名/水泵位置导出为 2004 DXF，CAD 直接打开" onclick="if(window.runyeDxf)runyeDxf.export()">📐 导出 CAD(DXF)</button>
+    <!-- [v824 2026-10-30 用户指令] 「📥 下载 / 🖨️ 打印A3」放在**工具栏最后**（用户原话：
+         「下载跟打印放在工具栏最后」）。整节点从 #ppToolbar 尾部搬到这里（同一 id、不是复制），
+         并去掉行内 display:none（它们是成品输出入口，本来就该常显）。
+         放这里的原因：.ry-drawing-toolbar 的子顺序 = 分区组 → 管路组，本行是管路组最后一个按钮之后，
+         视觉上就是整条工具栏的末尾；不再往 .ry-drawing-toolbar 里塞新容器（少一层 DOM 少一处契约）。 -->
+    <button class="pp-btn-ghost" id="ppDownload">📥 下载</button>
+    <button class="pp-btn-ghost" id="ppPrint">🖨️ 打印A3</button>
+    <span class="tl-ws-hint" id="tlWsHint">点「阀门/三通/弯头/节点」后再点管线即插入配件</span>
+  </div>
+  <div id="tlWsContent"><div class="tl-ws-empty">请先在「分区与管路」页点击「生成施工图」</div></div>
+  <!-- 标注显隐勾选框（2026-09-28 用户要求：做图区右上角、勾选方式显示/隐藏）：
+       勾=显示标注（文字：区号/尺寸/亩数 + 标注线：尺寸线/改径套壳/最不利路径；节点连线常显），
+       取消勾选=隐藏（选管道不被标注干扰）。与工具栏 🖍 按钮双向同步；位置 JS 对齐画布右上角
+       （右侧面板宽度可变 → ResizeObserver 跟随）。挂 #tlWsContent 兄弟位：render() 只重写
+       #tlWsContent.innerHTML / rerenderKeepView 只换 svg —— 本勾选框不被重建抹掉。 -->
+  <label id="tlWsLabelsChkWrap" for="tlWsLabelsChk" title="勾选=显示图面标注；取消勾选=隐藏标注（文字+尺寸线/改径套壳/最不利路径），选管道更顺手。勾选状态即标注显隐状态"
+    style="position:absolute;top:8px;right:302px;z-index:40;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:rgba(255,255,255,.94);border:1px solid #cbd5e1;border-radius:999px;font-size:11px;font-weight:400;color:#0f172a;cursor:pointer;user-select:none;box-shadow:0 1px 4px rgba(15,23,42,.14)">
+    <input type="checkbox" id="tlWsLabelsChk" checked style="margin:0;width:12px;height:12px;cursor:pointer;accent-color:#185FA5">
+    <span id="tlWsLabelsChkTxt">标注显示</span>
+  </label>
+  <label id="tlWsZoneChkWrap" for="tlWsZoneChk" title="勾选=显示地块文字（分区编号/尺寸/亩数）；取消=只隐藏地块文字，标识线/箭头/端线不受影响" style="position:absolute;top:36px;right:188px;z-index:40;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;background:rgba(255,255,255,.94);border:1px solid #cbd5e1;border-radius:999px;font-size:11px;font-weight:400;color:#0f172a;cursor:pointer;user-select:none;box-shadow:0 1px 4px rgba(15,23,42,.14)">
+    <input type="checkbox" id="tlWsZoneChk" checked style="margin:0;width:12px;height:12px;cursor:pointer;accent-color:#185FA5">
+    <span id="tlWsZoneChkTxt">地块文字</span>
+  </label>
+  <!-- 固定文字层（2026-09-16 建，[v1012 2026-11-08] 重排为三块屏幕固定信息）；
+       用户原话：「这段文字，还有图例，应该是放在屏幕的固定位置，地块缩小 放大它应该都是固定不动的……
+       左下角放主管 支管长度说明，中间放图例，左上角放地块面积信息」。
+       ① 左上 #tlWsOvHeader  地块面积信息
+       ② 底部中间 #tlWsOvLegend 图例（按「画布」水平居中）
+       ③ 左下 #tlWsOvLengths 主管/支管长度 + 布管方向提示（随主管方向/图面编辑实时刷新）
+       三块都是 #tlWsOverlays（inset:0）的 HTML 子元素，不进 SVG viewBox ⇒ 滚轮缩放 /
+       拖拽平移图纸时保持屏幕坐标不动；SVG 内那份（含橙色布管方向文字）只留简图/下载/打印。
+       ⚠ 关键坑（v641 踩过）：#tlWsOverlays 相对的是整个 .ry-pane-ws（三列栅格：
+       画布 1fr ｜ 拖拽条 6px ｜ 工具轨），**不是画布**。所以 left/bottom/max-width 一律由
+       JS 按画布矩形换算：mod/inline-24.js 的 window.tlAlignWsOverlays()（与右上角三枚
+       勾选框同一套 ResizeObserver 驱动）；下面的行内值只是首帧兜底。
+       克隆底图在 tl-workspace.pipeBaseSVG 中剥离 tlHeaderGroup / tlParamsGroup /
+       tlLegendGroup / tlAxisHintGroup 四组；普通简图 SVG 内仍保留（供下载/打印）。 -->
+  <div id="tlWsOverlays" style="display:none;position:absolute;inset:0;pointer-events:none;z-index:5">
+    <!-- [v1012b 2026-11-08 用户要求] 三块固定信息一律取消白色底色/内边距，
+         只留文字直接落在画布底色上（白框会让左上那行看起来像又一条工具栏）。
+         ① 左上不再写死固定 px：由 tlAlignWsOverlays() 按「顶部图标工具栏 +
+            『分区角度』悬浮卡」的实际底缘动态避让（卡片停在顶部时信息块跟在它
+            下方 12px；卡片被拖走/隐藏时自动回到工具栏正下方 12px）。
+            下面 top:62px 只是 JS 未跑时的首帧兜底。
+         ② 底部两块 bottom 8→12px：取消 padding 后文字下沿会比原来下沉 4px，
+            补 4px 让基线维持原来的视觉高度，也不贴状态栏。
+         实际 bottom/left/max-width 仍由 mod/inline-24.js 的 tlAlignWsOverlays() 按画布容器换算。 -->
+    <div id="tlWsOvHeader" style="position:absolute;top:62px;left:12px;max-width:52%;font-size:12px;font-weight:700;color:#334155;line-height:1.6"></div>
+    <div id="tlWsOvLengths" style="position:absolute;bottom:12px;left:12px;max-width:300px;font-size:11.5px;font-weight:600;color:#334155;line-height:1.55"></div>
+    <div id="tlWsOvLegend" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);right:auto;font-size:11.5px;font-weight:600;color:#334155;white-space:nowrap"></div>
+  </div>
+  <!-- 工具轨宽度拖拽条（2026-09-17 第四十四轮，用户要求"工具栏宽度可调节"）：
+       夹在画布与工具轨之间（网格第 2 列），拖动调节工具轨（含轨内统计表）的宽度；
+       约定：没拖过不写任何变量（走 CSS var 回退值），双击恢复默认。 -->
+  <div id="tlWsSegStatsGrip" title="拖拽调整工具轨宽度（双击恢复默认）"></div>
+  </div><!-- /.ry-pane-ws -->
+  </div><!-- /.pp-stage -->
+  </div><!-- /.pp-body -->
+</section>
+
+<!-- ===== DETAILS ===== -->
+<section class="details ry-sec" id="detailsSection"></section>
+
+<!-- [v1029 2026-11-09 用户「让系统简洁高效」] 06 管道/水泵 vs IRRICAD 对比模块整套删除
+     （原 #irrCompareSection + mod/inline-06.js + mod/style-04.css + 文件菜单「IRRICAD 数据」）；
+     如需恢复，从 git 历史 v1028 之前的提交取回。 -->
+
+<section id="threeDModelingSection" class="ry-sec ry-modeling-section" aria-label="经济指标分析" style="max-width:none!important;padding-left:20px;padding-right:20px">
+  <!-- 2026-09-17 第六十二轮（用户指令）：「水力计算器」接入真实功能，原「三维建模」占位页取消 ——
+       本区块改为**树状管网水头损失计算器**：总管（水源 → 分水三通）→ 若干路主管（每根主管沿线若干三通）
+       → 每个三通接一根支管；任选「主管 i × 该主管第 j 根支管」的路径独立成算，
+       管径 / 长度 / 支管流量全部可调，改任一参数结果与「任意组合对比表」实时联动。
+       计算核心 hydraulic-calc/hc-core.js（纯函数，可单测 tests/hc_core.test.cjs），
+       界面 hydraulic-calc/hydraulic-calc.js 在**本区块首次可见时懒挂载**（故此处静态为空，
+       不给全站快照 verify_simplify_equivalence 添元素）。
+       已取消：功能规划中徽标 / 立方体图形 / 「先体验参数化建模」按钮（data-open-parametric）。
+       「数字化建模」（parametricModelingSection）是另一个入口，本轮未动。
+       回退方法：把下面注释里的原占位 HTML 放回本节内，并删除两个 hydraulic-calc 的脚本标签。
+    <div class="ry-modeling-reserved">
+      <svg class="ry-modeling-cube" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 10 86 30 86 70 50 90 14 70 14 30Z M14 30 50 50 86 30 M50 50V90" fill="none" stroke="currentColor" stroke-width="2"/><path d="M50 10V50" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4"/></svg>
+      <span class="ry-modeling-badge">功能规划中</span>
+      <h2>水力计算器</h2>
+      <p>入口已预留，建模方式与功能范围将在后续确认。</p>
+      <button type="button" class="ry-modeling-open" data-open-parametric>先体验参数化建模 →</button>
+    </div>
+  -->
+
+  <!-- 2026-09-23（用户指令）v135：「水力计算器」内容暂不展示，只保留导航入口——处理方式与
+       「数字化建模」（parametricModelingSection）一致。界面懒挂载由 window.RY_HC_RESERVED 总闸门控
+       （脚本定义见下方 hydraulic-calc 脚本标签前的注释；mount/setConfig/importThreeLevel 三入口守卫），
+       计算核心 hc-core.js / pipe-path-loss.js 照常加载（后者是三级扬程校核依赖，不可停），
+       RyHydraulicCalc API、localStorage 存档 runye_hydraulic_calc_cfg_v1 全保留。
+       将来想好了怎么做，把 window.RY_HC_RESERVED 改为 false（或删掉下面占位 div）即可原样恢复。 -->
+  <div id="optMainFlex" style="display:flex;gap:0;min-height:calc(100vh - 43px);padding:16px 16px 0 0">
+    <!-- 左侧工具栏 -->
+    <div id="optSidebar" style="width:170px;flex-shrink:0;background:#fff;border:1px solid #e2e8f0;border-radius:0;padding:12px;box-shadow:none;align-self:stretch;border-top:0;border-bottom:0">
+      <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:10px">经济指标分析</div>
+      <div style="font-size:11.5px;color:#64748b;line-height:1.5;margin-bottom:12px">前期管材投入 vs 后期电费，找年均总成本最低的平衡点。</div>
+      <div style="font-size:12px;font-weight:600;color:#334155;margin-bottom:6px">计算假设</div>
+      <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:8px">电价<br><input id="optPrice" type="number" step="0.05" style="width:90px;margin-top:3px"> 元/度</label>
+      <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:8px">年运行小时<br><input id="optHours" type="number" step="100" style="width:90px;margin-top:3px"> h</label>
+      <label style="display:block;font-size:11.5px;color:#475569;margin-bottom:12px">折旧年限<br><input id="optYears" type="number" step="1" style="width:90px;margin-top:3px"> 年</label>
+      <!-- 2026-09-28 用户要求：管材单价整块不显示（预填/计价 JS 逻辑保留；恢复显示＝删掉下面各元素 style 里的 display:none;） -->
+      <div style="display:none;font-size:11.5px;color:#64748b;margin:10px 0 4px;border-top:1px dashed #e2e8f0;padding-top:8px">管材单价（元/m）</div>
+      <label style="display:none;font-size:11.5px;color:#475569;margin-bottom:8px">总管<br><input id="optPriceF" type="number" step="1" min="0" style="width:90px;margin-top:3px"> 元/m</label>
+      <label style="display:none;font-size:11.5px;color:#475569;margin-bottom:8px">主管<br><input id="optPriceM" type="number" step="1" min="0" style="width:90px;margin-top:3px"> 元/m</label>
+      <label style="display:none;font-size:11.5px;color:#475569;margin-bottom:10px">支管<br><input id="optPriceB" type="number" step="1" min="0" style="width:90px;margin-top:3px"> 元/m</label>
+      <div style="display:none;font-size:10.5px;color:#64748b;line-height:1.5;margin:-4px 0 10px">首次分析已按单价表预填当前设计管径价（可改）；清空＝该角色回到按管径查表计价。</div>
+      <button id="btnPipeOpt" type="button" class="pp-btn-generate" style="width:100%;padding:8px;font-size:12px">🔄 综合分析</button>
+      <div id="optSvgInfo" style="font-size:11px;color:#475569;margin-top:14px;line-height:1.6"></div>
+    </div>
+    <div id="optSideDrag" style="width:5px;cursor:col-resize;background:#e2e8f0;flex-shrink:0;align-self:stretch"></div>
+    <!-- 右侧内容 -->
+    <div style="flex:1;min-width:0;padding-left:12px">
+      <div id="pipeOptResult"><div style="color:#94a3b8;font-size:12.5px">点左侧「🔄 综合分析」按钮开始。前提：已生成三级管线图。</div></div>
+    </div>
+  </div>
+</section>
+<script src="mod/inline-07.js?v=357"></script>
+<section id="parametricModelingSection" class="ry-sec ry-modeling-section" aria-label="数字化建模 · 参数化建模" data-modeling-state="idle">
+  <!-- 2026-09-19（用户指令）：数字化建模只保留占位说明，宿主 iframe 接线已移除；
+       参数化建模源码仍可从 modeling/parametric/index.html 独立运行。
+       将来方案定了，把下面注释里的原文放回本节即可恢复：
+       <div class="ry-modeling-load" role="status">
+         <strong id="parametricLoadText">正在打开参数化建模工具…</strong>
+         <a href="modeling/parametric/index.html" target="_blank" rel="noopener">在独立窗口打开</a>
+       </div>
+       <iframe id="parametricModelerFrame" title="数字化建模：图形绘制、参数调节与节点放样" data-src="modeling/parametric/embedded.html" sandbox="allow-scripts"></iframe>
+  -->
+  <div style="min-height:420px;display:flex;align-items:center;justify-content:center">
+    <div style="text-align:center">
+      <div style="font-size:15px;font-weight:700;color:#334155">数字化建模 · 入口预留</div>
+      <div style="font-size:12.5px;margin-top:8px;color:#64748b">具体建模内容规划中——方案确定后在此上线。</div>
+    </div>
+  </div>
+</section>
+<section id="hydraulicsSection" class="ry-sec" aria-label="水力校核">
+  <div class="main">
+    <aside class="side">
+      <section>
+        <div class="sec-t">数据源 · 已布置管网</div>
+        <div class="card" id="srcCard">读取中…</div>
+        <button class="mbtn" id="btnReload" style="margin-top:6px">↻ 重新读取管网</button>
+        <div class="hint">数据来自主页「生成管线图」反投卫星图的 <b>runye_network_layout</b>（只读）。
+          没有数据？先去 <a href="#onlineMapSection">在线地图</a> 布置管网或回主页生成管线图。</div>
+      </section>
+      <section>
+        <div class="sec-t">计算参数</div>
+        <div class="card">
+          <div class="frm" id="frmParams">
+            <label>海森系数 C（PE 150）</label><input id="pC" type="number" value="150" step="5" min="100" max="160">
+            <label>管径口径（SDR）</label><input id="pCaliber" type="text" value="sdr13.6" list="calList">
+            <datalist id="calList"><option value="sdr13.6"><option value="sdr17"><option value="sdr21"><option value="id"></datalist>
+            <label>局部损失比例（%）</label><input id="pLocal" type="number" value="10" step="1" min="0" max="50">
+            <label>滴头流量 q（L/h）</label><input id="pQdrip" type="number" value="1.38" step="0.01" min="0.1">
+            <label>滴头间距（m）</label><input id="pSpacing" type="number" value="0.3" step="0.05" min="0.1">
+            <label>滴灌带内径（mm）</label><input id="pTapeID" type="number" value="14.2" step="0.1" min="8">
+            <label>滴头额定压力（毛管模拟，m）</label><input id="pDripHead" type="number" value="10" step="0.5" min="0">
+            <label>流量指数 x（非补偿0.5/补偿0.15）</label><input id="pXExp" type="number" value="0.5" step="0.05" min="0.05" max="1">
+            <label>毛管坡度（上坡+/下坡− m/m）</label><input id="pSlope" type="number" value="0" step="0.001" min="-0.05" max="0.05">
+            <label>毛管长度（m，三级规划模式用）</label><input id="pTapeLen" type="number" value="80" step="5" min="10" max="200">
+            <label>水源→田间高差（m）</label><input id="pElev" type="number" value="0" step="0.5">
+            <label>首部损失（过滤施肥，m）</label><input id="pHeadLoss" type="number" value="3" step="0.5" min="0">
+            <label>泵组效率 η（0~1）</label><input id="pEff" type="number" value="0.6" step="0.05" min="0.2" max="0.9">
+            <label>流速上限（m/s）</label><input id="pVmax" type="number" value="2.0" step="0.1" min="0.5">
+            <label>端点吸附容差（m）</label><input id="pSnap" type="number" value="3" step="1" min="1" max="20">
+            <label>滴灌带挂接容差（m）</label><input id="pTapeSnap" type="number" value="8" step="1" min="2" max="30">
+            <div class="hint2">管径口径 sdr13.6/sdr17/sdr21=外径折算内径；id=输入即内径</div>
+          </div>
+        </div>
+        <button class="mbtn mbtn-primary" id="btnRun" style="margin-top:6px">▶ 读取并校核</button>
+        <div class="hint" id="paramHint">参数只在本页使用，不回写布置数据；口径与主页三级水力计算同源（hc-core/design-core）。</div>
+      </section>
+    </aside>
+    <div class="result" id="result">
+      <div class="result-head">
+        <div><h1>水力校核</h1><p id="resultIntro">读取已布置管网，重建拓扑，逐段递推水损。</p></div>
+        <div class="result-badge" id="resultBadge">未运行</div>
+      </div>
+      <div class="result-body" id="resultBody">
+      <div class="empty" id="emptyBox">
+        <b>水力校核</b><br>
+        自动读取在线地图/主页反投的已布置管网（总管→主管→支管→滴灌带），<br>
+        重建树状拓扑 → 逐段流量递推 → 全链路水损 → 最不利路径 → 需求扬程与水泵选型。<br>
+        点左侧 <b>「▶ 读取并校核」</b> 开始。
+      </div>
+      <div id="out" style="display:none">
+        <div class="overview">
+          <div><div class="warnbox" id="warnBox"></div><div class="sum-grid" id="sumGrid"></div></div>
+          <aside class="scope-card" id="checkScope"></aside>
+        </div>
+        <h3 class="rt">拓扑与诊断</h3>
+        <div class="pathline" id="treeLine"></div>
+        <div class="pathline" id="diagLine"></div>
+        <div class="row2" style="max-width:360px;margin:0 0 8px">
+          <button class="mbtn" id="btnMapHydraulic">🗺 在地图查看水力状态</button>
+        </div>
+        <h3 class="rt">最不利路径（逐段累计）</h3>
+        <div class="pathline" id="pathLine"></div>
+        <h3 class="rt">水力管线图</h3>
+        <div class="section-note">白色流线表示供水方向；点击管段可定位下方明细行。颜色用于识别管段类别和异常状态。</div>
+        <div class="hyd-map" id="hydDiagram" aria-label="水力管线图"></div>
+        <h3 class="rt">逐段水力校核</h3>
+        <div class="tblfreeze"><table id="segTable"></table></div>
+        <h3 class="rt">滴灌带多孔出流（Christiansen 修正）</h3>
+        <div class="tblfreeze"><table id="tapeTable"></table></div>
+        <h3 class="rt">代表毛管逐滴头模拟 · DU 估算</h3>
+        <div class="card" id="lateralCard">
+          <div class="du-grid">
+            <div>
+              <div style="font-size:var(--ry-fs-tiny);color:var(--s-500);line-height:1.6">
+                对最不利路径的<b>一条代表毛管</b>做逐滴头压力-流量耦合模拟：
+                每个滴头实际压力决定其出水量（q=k·P^x），迭代4轮收敛。
+                输出该毛管的 DU 估算与沿程压力曲线；它不替代全项目逐条毛管的均匀度校核。
+              </div>
+              <div class="sum-grid" id="latSum" style="margin-top:8px"></div>
+              <div id="latWarn" class="warnbox" style="margin-top:6px"></div>
+            </div>
+            <div id="latChart"></div>
+          </div>
+        </div>
+        <h3 class="rt">建议管径（流速上限内选最小 PE 外径，Guyri 口径）</h3>
+        <div class="tblfreeze"><table id="sugTable"></table></div>
+        <h3 class="rt">EPANET 对照（epanet-js WASM）</h3>
+        <div class="card">
+          <div class="epa-grid">
+            <div>
+              <div style="font-size:var(--ry-fs-tiny);color:var(--s-500);line-height:1.6">
+                由本页拓扑自动生成 .inp（JUNCTIONS/PIPES/COORDINATES）；末端灌水流量写入对应支管下游节点，
+                并把本页局部损失换算为 EPANET 管件损失系数。供水端使用需求扬程作为固定水头边界；泵曲线选型仍由润野主计算负责。
+              </div>
+              <div class="row2" style="margin-top:6px">
+                <button class="mbtn" id="btnCopyInp">复制 .inp 内容</button>
+                <button class="mbtn" id="btnDownInp">下载 .inp 文件</button>
+                <button class="mbtn" id="btnRunEpanet">▶ 运行 EPANET 对照</button>
+              </div>
+              <div id="epanetOut" style="font-size:var(--ry-fs-tiny);line-height:1.6;margin-top:6px"></div>
+            </div>
+            <pre class="inp" id="inpBox"></pre>
+          </div>
+        </div>
+      </div>
+      </div><!-- /result-body -->
+    </div>
+    <aside class="right-props" id="rightProps">
+      <div class="rp-tabs">
+        <div class="rp-tab active" data-rptab="asset">资产属性</div>
+        <div class="rp-tab" data-rptab="lateral">毛管模拟</div>
+      </div>
+      <div class="rp-body" id="rpBody">
+        <div class="rp-empty">点选图中任意管段<br>查看流量、流速、损失和压力</div>
+      </div>
+    </aside>
+  </div>
+  <div class="statusbar" id="statusbar">
+    <span>单位: m³/h</span>
+    <span>公式: Hazen-Williams</span>
+    <span id="stAssets">—</span>
+    <span class="sp"></span>
+    <span id="stStatus">就绪</span>
+    <span id="stWarn" style="display:none"></span>
+  </div>
+</section>
+<section id="filterSystemSection" class="ry-sec" aria-label="过滤系统">
+  <!-- 2026-09-18 第七十一轮（用户要求）：顶部导航新增「过滤系统」→ 点击进入本页。
+       用户下一步给了做法：本页由 filter-system/filter-system.js **懒挂载**
+       （首次可见时才建 DOM、替换下面的 .fs-empty 占位），故此处静态保持为空壳。
+       该模块只读本页参数、不写 tlDiagramData，避免占位元素污染全站快照。 -->
+  <div class="fs-empty" id="filterSystemEmpty">
+    <div class="fs-empty-inner">
+      <div class="fs-empty-title">过滤系统</div>
+      <div class="fs-empty-note">过滤系统生成页面 · 内容与交互待确认后补充</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ===== 底部状态栏（工具模式）：当前功能区 + 关键结果，常驻视口底部 ===== -->
+<div class="ry-statusbar" id="ryStatusBar">
+  <!-- 主区 Tab 条（下移到此）：保留三级「三级简图 / 系统简图」切换。
+       二级简图入口已按用户要求停用；实现仍保留在源码中，恢复说明见
+       feature-archive/二级简图/README.md。
+       2026-09-15 用户指令：取消「二级制图」「三级制图」两个按钮（冗余入口）——
+       回绘图工作区走顶部导航（导航处理器自动复位二级→edit、三级→ws），
+       编程入口 rySetTab(sec,'edit'/'ws') 保留供导航处理器使用；无匹配按钮时高亮全灭属预期。
+       2026-09-12 按需求从各功能区内部下移到页面左下角；仍是同一批节点、同一批 id ——
+       JS 用 getElementById('ppTabs'/'tlTabs') 绑定事件；两组默认都收起，
+       当前功能区对应的组显示（见样式区 13 段）。
+       回退方法：按恢复说明重新加入二级入口，并解除 rySetTab 的 draw 视图保护。 -->
+  <div class="ry-tabs ry-tabs-st" id="ppTabs" data-ry-sec="pipePlanSection">
+    <!-- 二级简图 Tab 暂停显示；保留空容器供旧代码安全查找。 -->
+  </div>
+  <div class="ry-tabs ry-tabs-st" id="tlTabs" data-ry-sec="tlPipePlanSection">
+    <button type="button" data-ry-view="pipe">三级简图</button>
+    <button type="button" data-ry-view="sys">系统简图</button>
+    <button type="button" data-tl-output-rotate="-90" style="display:none" title="仅旋转最终三级简图的展示与出图，不改变地块、分区或管线设计">↶ 旋转</button>
+    <button type="button" data-tl-output-rotate="90" style="display:none" title="仅旋转最终三级简图的展示与出图，不改变地块、分区或管线设计">↷ 旋转</button>
+    <button type="button" data-tl-output-rotate="0" style="display:none" title="恢复三级简图原始展示方向">复位方向</button>
+    <!-- [2026-10-27 第三轮] 细调控件已移至图区右上角悬浮卡（#tlDiagramWrap 内 #tlRotFine），
+         底部状态栏单行高度会裁掉九宫格上下两行（↑↓ 不显示）。档位/复位按钮仍留此处。 -->
+  </div>
+  <span class="ry-st-tag" id="ryStTag">就绪</span>
+  <b id="ryStSection">标准分区预设</b>
+  <span class="ry-st-sep"></span>
+  <span id="ryStHint">从顶部工具条切换功能区</span>
+  <span class="ry-st-spacer"></span>
+  <span id="ryStRight">润野灌溉设计工具</span>
+</div>
+
+<!-- ===== 滴灌供水首部系统图编辑器（合并自 滴灌供水图编辑器.html） ===== -->
+<div id="headModal" class="hm-mask" style="display:none">
+  <div class="hm-panel">
+    <div class="hm-topbar">
+      <div class="hm-title">滴灌供水首部系统图 · 参数化编辑器（水源—供水主管段）</div>
+      <div class="hm-actions">
+        <button class="hm-btn" id="hmExportSVG" type="button">导出 SVG</button>
+        <button class="hm-btn" id="hmExportPNG" type="button">导出 PNG</button>
+        <button class="hm-btn hm-primary" id="hmPrint" type="button">打印 / PDF</button>
+        <button class="hm-btn hm-close" id="hmClose" type="button">✕ 关闭</button>
+      </div>
+    </div>
+    <div class="hm-body">
+      <aside class="hm-aside">
+        <h2>图纸信息</h2>
+        <div class="hm-row"><label>工程名称</label><input type="text" id="cfg_title" value="润野灌溉 — 供水首部系统图"></div>
+        <div class="hm-row"><label>图号</label><input type="text" id="cfg_figNo" value="DG-01"></div>
+        <div class="hm-row"><label>日期</label><input type="text" id="cfg_date" value="2026.08"></div>
+        <div class="hm-row"><label>设计单位</label><input type="text" id="cfg_unit" value="（填写）"></div>
+
+        <h2>图纸规格与排版</h2>
+        <div class="hm-row"><label>图纸规格</label>
+          <select id="cfg_paper">
+            <option value="a3">A3 横向</option>
+            <option value="a4">A4 横向</option>
+          </select>
+        </div>
+        <div class="hm-row"><label>布局密度</label>
+          <select id="cfg_density">
+            <option value="0.8">紧凑</option>
+            <option value="1" selected>标准</option>
+            <option value="1.18">宽松</option>
+          </select>
+        </div>
+        <!-- 「显示内容」复选框组（设备编号/管径标注/图例/设备表/设计说明/图签）已按用户要求移除（2026-09-13）：出图恒为全显示 -->
+
+        <h2>水源与设备</h2>
+        <div class="hm-row"><label>水源类型</label>
+          <select id="cfg_source">
+            <option>蓄水池</option><option>水塘</option><option>水井</option><option>河道</option>
+          </select>
+        </div>
+        <div class="hm-row"><label>水泵类型</label>
+          <select id="cfg_pump">
+            <option>自吸泵</option><option selected>离心/自吸泵</option><option>潜水泵</option>
+          </select>
+        </div>
+        <div class="hm-row"><label>过滤器类型</label>
+          <select id="cfg_filter">
+            <option>叠片式</option><option>砂石式</option><option>网式</option><option>砂石+叠片二级</option>
+          </select>
+        </div>
+
+        <h2>管路管径</h2>
+        <div class="hm-row"><label>吸水管 DN</label>
+          <select id="cfg_suctionDN" data-dn="吸水管"></select>
+        </div>
+        <div class="hm-row"><label>供水主管 Ø</label>
+          <select id="cfg_mainDN" data-dn="供水主管"></select>
+        </div>
+        <div class="hm-chk">
+          <label><input type="checkbox" id="cfg_checkValve" checked> 泵后止回阀</label>
+          <label><input type="checkbox" id="cfg_airValve" checked> 主管排气阀</label>
+        </div>
+
+        <h2>吸肥管设置</h2>
+        <div class="hm-row"><label>吸肥管路数</label>
+          <select id="cfg_fertCount">
+            <option value="1" selected>1 路</option>
+            <option value="2">2 路</option>
+            <option value="3">3 路</option>
+            <option value="4">4 路</option>
+          </select>
+        </div>
+        <div id="fertList"></div>
+
+        <div class="hm-btn-line">
+          <button class="ok" id="hmLoadDefault" type="button">恢复默认</button>
+          <button class="ghost" id="hmClearSave" type="button">清空保存</button>
+        </div>
+        <p class="hm-tip">参数实时生效并自动保存本机。点击「⚙️ 生成」时自动带入润野计算结果（水泵流量/扬程/功率、主管管径）。</p>
+      </aside>
+      <div class="hm-main" id="hmMain">
+        <div class="hm-sheet-holder" id="hmSheetHolder">
+          <div class="hm-sheet print-area" id="hmSheet"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== THREE-LEVEL PIPELINE VIEW ===== -->
+<div class="tl-overlay" id="threeLevelView">
+  <!-- ===== 三级视图内嵌导航栏（独立 tl- 前缀 ID，避免与页面主导航冲突） ===== -->
+  <div class="ry-nav">
+    <header class="main-header">
+      <div class="header-inner">
+        <a href="runye-landing.html" class="brand">
+          <div class="brand-logo">润</div>
+          <div class="brand-text">
+            <span class="brand-name">润野灌溉</span>
+            <span class="brand-sub">Runye Irrigation</span>
+          </div>
+        </a>
+        <nav class="main-nav" id="tl-mainNav">
+          <div class="nav-item"><a href="index.html" class="nav-link">精准灌溉</a></div>
+          <div class="nav-item"><a href="耐特菲姆滴灌带长度查询器.html" class="nav-link">滴灌带查询</a></div>
+        </nav>
+        <a href="runye-landing.html" class="nav-home-btn">⌂ 返回主页</a>
+        <div class="header-actions">
+          <button class="search-btn" title="搜索" aria-label="搜索">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+          </button>
+          <div class="mobile-menu-btn" id="tl-mobileMenuBtn" aria-label="菜单">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <script src="mod/inline-08.js?v=357"></script>
+  </div>
+  <div class="tl-header">
+    <div class="tl-header-left">
+      <span class="step">03</span>
+      <h2>三级管线理论查询<small>多分区联合灌溉 · 总管管径选型 · 无边长限制</small></h2>
+    </div>
+    <button class="tl-back-btn" onclick="closeThreeLevelView()">← 返回</button>
+  </div>
+  <div class="tl-body">
+   <div class="tl-grid">
+    <!-- ===== LEFT: Input panel ===== -->
+    <div class="tl-left">
+      <div class="tl-section-title">
+        <span class="step">01</span>
+        <div><h3>输入设计参数</h3><p>三级管线理论试算，不设 200m 边长限制</p></div>
+      </div>
+      <div class="input-panel">
+        <div class="panel-heading">
+          <div><span class="step">01</span><h2>输入设计参数</h2></div>
+          <div class="tl-link-controls">
+            <label class="tl-link-chk" title="与二级系统联动：二级计算后自动带入单区参数"><input type="checkbox" id="tlLinkChk" checked onchange="window.__tlLinkEnabled=this.checked"> 与二级联动</label>
+            <button class="text-button" onclick="tlForceSyncFromPlan()" title="强制从二级系统重新读取单区参数（会覆盖你在三级页手动改过的值）">↻ 同步</button>
+            <button class="text-button" onclick="resetThreeLevelDefaults()">恢复示例</button>
+          </div>
+        </div>
+        <div class="tl-plotname-row">
+          <label class="field"><span>地块名称</span><span class="input-shell"><input id="tlPlotName" type="text" placeholder="如：1号灌溉地块" value="1号灌溉地块"></span></label>
+        </div>
+        <fieldset>
+          <legend><span>单个分区</span> 试算</legend>
+          <div class="form-grid">
+            <label class="field"><span>地图最大分区面积</span><span class="input-shell"><input id="tl_zoneMu" type="number" min="0.1" step="0.1" value="30" readonly><em>亩</em></span></label>
+            <label class="field"><span>分区固定边长</span><span class="input-shell"><input id="tl_zoneFixedSide" type="number" min="1" step="1" value="300"><em>m</em></span></label>
+            <label class="field"><span>水源至最高点高差</span><span class="input-shell"><input id="tl_dh" type="number" min="0" step="1" value="5"><em>m</em></span></label>
+            <label class="field"><span>井/水池提升高度</span><span class="input-shell"><input id="tl_lift" type="number" min="0" step="1" value="5"><em>m</em></span></label>
+            <label class="field"><span>滴灌带入口工作压力</span><span class="input-shell"><input id="tl_tapePressure" type="number" min="0" step="0.1" value="1"><em>bar</em></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend><span>联合灌溉</span> 总管选型</legend>
+          <div class="form-grid">
+            <label class="field"><span>联合灌溉分区数</span><span class="input-shell"><input id="tl_zoneCount" type="number" min="1" max="12" step="1" value="2"><em>个</em></span></label>
+            <label class="field"><span>总管长度（无地图总管时的试算值）</span><span class="input-shell"><input id="tl_frontPipeLen" type="number" min="0" step="1" value="200"><em>m</em></span></label>
+          </div>
+          <p class="field-hint">将多个分区同时灌溉，总管承担全部联合流量。总管从前端水源接到第一个分区阀门，需要比单区主管更粗的管径。</p>
+        </fieldset>
+        <fieldset>
+          <legend><span>滴灌带</span> 与滴头</legend>
+          <div class="form-grid">
+            <label class="field"><span>单条滴灌带长度</span><span class="input-shell"><input id="tl_tapeLen" type="number" min="0" step="1" value="100"><em>m</em></span></label>
+            <label class="field"><span>滴灌带间距 D</span><span class="input-shell"><input id="tl_tapeSpacing" type="number" min="0" step="0.1" value="0.8"><em>m</em></span></label>
+            <label class="field"><span>滴灌带沿线高差</span><span class="input-shell"><input id="tl_tapeDh" type="number" min="0" step="0.1" value="1"><em>m</em></span></label>
+            <label class="field"><span>滴头间距</span><span class="input-shell"><input id="tl_emitterSpacing" type="number" min="0" step="0.05" value="0.3"><em>m</em></span></label>
+            <label class="field"><span>单滴头流量</span><span class="input-shell"><input id="tl_emitterFlow" type="number" min="0" step="0.1" value="0.8"><em>L/h</em></span></label>
+            <label class="field"><span>滴灌带外径</span><span class="input-shell"><input id="tl_tapeOD" type="number" min="0" step="1" value="16"><em>mm</em></span></label>
+          </div>
+          <p class="field-hint">三级管线理论查询：不设 200m 边长限制，可自由输入大尺寸分区进行试算。</p>
+        </fieldset>
+        <fieldset>
+          <legend><span>水源与管路</span></legend>
+          <div class="form-grid">
+            <label class="field"><span>水源已有压力</span><span class="input-shell"><input id="tl_existPressure" type="number" min="0" step="0.1" value="0"><em>bar</em></span></label>
+            <label class="field"><span>目标经济流速</span><span class="input-shell"><input id="tl_targetV" type="number" min="0" max="5" step="0.1" value="1.5"><em>m/s</em></span></label>
+            <label class="field"><span>过滤与阀门损失</span><span class="input-shell"><input id="tl_filterLoss" type="number" min="0" step="0.5" value="5"><em>m</em></span></label>
+            <label class="field"><span>预计水泵效率 η</span><span class="input-shell"><input id="tl_efficiency" type="number" min="1" max="100" step="1" value="65"><em>%</em></span></label>
+            <label class="field"><span>单区主管长度</span><span class="input-shell"><input id="tl_mainPipeLen" type="number" min="0" step="1" value="300"><em>m</em></span></label>
+            <label class="field"><span>滴灌带每卷长度</span><span class="input-shell"><input id="tl_tapeRollLen" type="number" min="0" step="100" value="2000"><em>m/卷</em></span></label>
+          </div>
+          <div class="branch-selector">
+            <span>分区阀门后并联支管</span>
+            <div role="group" id="tl_branchGroup">
+              <button type="button" data-n="2" class="selected">2 根支管</button>
+              <button type="button" data-n="3">3 根支管</button>
+              <button type="button" data-n="4">4 根支管</button>
+            </div>
+            <small>选择后按单根支管承担的流量、长度及出水口数量重新计算。</small>
+          </div>
+          <div class="branch-selector">
+            <span>滴灌带敷设方式</span>
+            <div role="group" id="tl_layoutGroup">
+              <button type="button" data-sides="1" class="selected">单边敷设</button>
+              <button type="button" data-sides="2">双边敷设</button>
+            </div>
+            <small>单边：支管一侧接滴灌带；双边：支管两侧均接滴灌带，支管长度减半。</small>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT: Results + pipe tables ===== -->
+    <div class="tl-right">
+      <div class="tl-section-title">
+        <span class="step light">02</span>
+        <div><h3>实际方案</h3><p>根据输入参数实时计算选型结果</p></div>
+      </div>
+      <aside class="tl-result-panel" id="tl_resultPanel"></aside>
+
+    </div>
+   </div>
+   <!-- ===== Pipe tables (full width) ===== -->
+   <div class="tl-section-title" style="margin-top:36px">
+     <span class="step">PE</span>
+     <div><h3>管径选型对比表</h3><p>按 PE100 / PN0.4MPa / SDR13.6 理论内径逐档计算</p></div>
+   </div>
+   <section id="tl_pipeTablesSection"></section>
+
+  </div>
+</div>
+
+<script src="mod/material-formulas.js?v=412"></script>
+<script src="mod/zone-geometry.js?v=1142-toolbar-font"></script>
+<script src="mod/flow-geometry.js?v=414"></script>
+<script src="mod/tl-polyline-geometry.js?v=426-tl-polyline-geometry"></script>
+<!-- [v421-mat-table] 材料清单/材料表管理（自 inline-09 迁出）：先于 inline-09 加载 —— inline-09 尾部
+     IIFE 的 ready.then(render) 是微任务，会在两脚本之间触发首屏 render，需要本文件函数已就位 -->
+<script src="mod/material-table.js?v=421-mat-table"></script>
+<!-- [v424-plan-calc-render] 扬程公式与分解展示模块，先于计算控制器和三级调用方装载。 -->
+<script src="mod/plan-calc-render.js?v=614-head-formula"></script>
+<!-- [v887-tape-zone-vgate] 段总管生成器（纯几何，Node 单测锁），先于 inline-09 消费方装载。
+     [v900] 曾随段总管链误删引入；[v1017] 恢复（扬程链 P0，TASK_pump_head_mismatch_20261108 §5.0）。 -->
+<script src="mod/tl-seg-trunk.js?v=887-tape-zone-vgate"></script>
+<script src="mod/inline-09.js?v=1142-toolbar-font"></script>
+<!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
+<script src="mod/tl-header-layout.js?v=423-header-layout"></script>
+
+<!-- ===== 面积测量工具 JS ===== -->
+<script src="mod/inline-10.js?v=482-nav-refit"></script>
+
+<!-- ===== 实际地块规划 JS ===== -->
+<script src="mod/inline-11.js?v=1142-toolbar-font"></script>
+<!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
+<script src="mod/plot-editor.js?v=1142-toolbar-font"></script>
+<script src="mod/inline-12.js?v=1142-toolbar-font"></script>
+<script src="mod/inline-13.js?v=1142-toolbar-font"></script>
+<!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
+<script src="mod/head-system-svg.js?v=422-head-system-svg"></script>
+<script src="mod/inline-14.js?v=422-head-system-svg"></script>
+
+<!-- ===== 嵌入导航：移动端菜单 ===== -->
+<script src="mod/inline-15.js?v=357"></script>
+
+<!-- ===== 地图面积测量回传：消费在线地图 / 地形模块写入的交接数据（v821 起地图页唯一即本页 #onlineMapSection） ===== -->
+<script src="mod/inline-16.js?v=1142-toolbar-font"></script>
+<script src="mod/ry-diag.js?v=476-pwa-reset"></script>
+
+<!-- ===== 主区 Tab 绑定 + 底部状态栏 + 视口自适应 ===== -->
+<script src="mod/inline-17.js?v=768-unified-drawing-workspace"></script>
+
+<!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
+<!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
+     inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
+<script src="mod/ry-icons.js?v=1012-lock-icon-bigger"></script>
+<script src="mod/inline-18.js?v=1142-toolbar-font"></script>
+
+<script src="mod/inline-19.js?v=696-shared-host-init-order"></script>
+
+<script src="mod/inline-20.js?v=696-shared-host-init-order"></script>
+
+<script src="mod/inline-21.js?v=357"></script>
+<!-- 共享图面数据层（2026-09-15 阶段1）：三级工作区手工管线编辑状态。必须先于下面两个模块加载 -->
+<script src="tl-workspace/tl-edit-pipes.js"></script>
+<!-- 自动管线图面编辑层（2026-09-15 阶段2）：二级传递的自动管线点选、改长与插配件 -->
+<script src="tl-workspace/tl-auto-edits.js?v=785-l3-host-edit-canonical"></script>
+
+<!-- ===== 三级设计工作区模块 + 页面接线（2026-09-13） ===== -->
+<script src="tl-workspace/tl-nodes.js?v=1142-toolbar-font"></script>
+<!-- v180b（2026-10-02）：tl-nodes.js 就绪后再挂简图实时刷新订阅（见 tlHookTlNodesLiveSync 注释） -->
+<script src="mod/inline-22.js?v=357"></script>
+<script src="tl-workspace/tl-workspace.js?v=1142-toolbar-font"></script>
+<script src="tl-workspace/tl-path-measure.js"></script>
+<!-- 2026-09-23（用户指令）v135：水力计算器「入口预留」总闸——置 true 时界面不挂载
+     （hydraulic-calc.js 的 mount/setConfig/importThreeLevel 直接空转），导航入口与占位文案保留，
+     计算核心与 API 照常加载。将来恢复：改 false 或删除本行。
+     注意 pipe-path-loss.js 是三级扬程校核（RyPipePathLoss.calculate）依赖，必须照常加载。 -->
+<script src="mod/inline-23.js?v=357"></script>
+<script src="hydraulic-calc/pipe-path-loss.js?v=1089-pipe-path-head-cap"></script>
+<script src="hydraulic-calc/hydraulic-calc.js"></script>
+<!-- 过滤系统页（2026-09-18 第七十二轮）：GREEN 单体版管路模型 + 选型计算，
+     懒挂载（首次可见时建 DOM），与二级/三级计算双向融合。 -->
+<script src="filter-system/filter-system.js"></script>
+<script src="mod/inline-24.js?v=1021-ghost-content-repaint"></script>
+<script src="mod/inline-25.js?v=357"></script>
+<script src="mod/inline-27.js?v=823-fix-transfer-save-alert"></script>
+<!-- ═══ CAD 单一操作区：全局左工具栏（2026-09-14；右上角视口切换条已取消） ═══════════
+     需求：按 CAD 方式所有工作在一个操作区进行 —— 地块信息是基础底图，不同图纸作为
+     图层叠加切换；原三块左属性栏折叠进本工具栏（details 分组，默认全部折叠，
+     由用户点 summary 展开）；展开 318px，右缘把手可拖拽调宽（localStorage 记忆）。
+     样式见样式区 14 / 14c 段，搬运与切换逻辑见下方 ryCadJs。 -->
+<aside id="ryCadSide" data-ry-open="0" aria-label="全局工具栏">
+  <button type="button" id="ryCadSideGrip" title="收起工具栏" aria-expanded="false" aria-label="收起或展开左侧工具栏">
+    <span class="ry-cad-grip-t">⚙ 工具栏</span><span class="ry-cad-grip-i" id="ryCadSideGripIcon" aria-hidden="true">«</span>
+  </button>
+  <span id="ryCadWGrip" title="⇔ 拖拽调整工具栏宽度"></span>
+  <div class="ry-cad-grps">
+    <details class="ry-cad-grp" id="ryCadGrpPipe">
+      <summary>二级 · 地块与灌溉参数<button type="button" id="ryCadGrpPipeSet" title="打开「设置 · 灌溉参数」：保存/管理灌溉方案；面板参数可直接微调（只改当前地块与分区，不回写已存方案）" class="ry-cad-set-btn">设置</button></summary>
+      <div class="ry-cad-grp-body" data-pp="pipePlanSection" data-host="ppSide"></div>
+    </details>
+    <!-- [v1143 需求③ 用户原话「现在看三级管网参数这个工具栏没什么用了，取消吧」（确认：取消但保留改管径入口）]
+         #ryCadGrpTl「三级 · 管网参数 / 生成与输出」分组整组取消。该组经 v858（#tlPlanBar 搬演示组）
+         与 v1096（水力结果条隐藏）两轮瘦身后就只剩隐藏残留，展开后是空组——正是用户看到的「没什么用」。
+         处置：① 本 details 块删除；② ry-cad-toolbar.js HOSTS 移除 tlPipePlanSection 条目
+         （#tlSide 不再搬进工具栏，常驻三级页左栏）；③ v1096 隐藏的 #tlPlanBar2 释放为可见
+         （官方预留恢复路径），三个管径下拉 tlCalSelFront/Main/Branch 即「改管径入口」，
+         随「水力计算结果 ▾」标题条折叠机制（ppResCollapse）一起回归。 -->
+    <!-- [v649 2026-10-21 用户要求] 多地块规划页纳入同一套左工具栏。
+         用户原话：「多地块规划页面的布局乱了，左侧应该跟二级 三级一样，是工具栏」。
+         此前 #grSide 原样躺在 .pp-body 第一列，但该页的 .pp-body 只有 grid-column
+         定位、没有 display:grid ⇒ 定位全部失效，左栏卡片铺满整版 1600px、画布被
+         顶到第二屏。现按二级/三级的同一机制接管：ry-cad-toolbar.js 把 #grSide
+         搬进本组（data-host="grSide"），退出工具模式原样搬回。 -->
+    <details class="ry-cad-grp" id="ryCadGrpGr">
+      <summary>多地块 · 成组总览 / 总管与材料</summary>
+      <div class="ry-cad-grp-body" data-pp="grPipeSection" data-host="grSide"></div>
+    </details>
+    <!-- [v858 用户要求] 「地块与灌溉参数」功能区（#tlPlanBar：联合灌溉 / 分组组合 / 轮灌演示）
+         从三级组内容中部挪到**左工具栏底部**：进入工具模式时由 ry-cad-toolbar.js 把它
+         搬进本组（原位记忆在 #tlSide 末尾，退出工具模式原样搬回）。 -->
+    <details class="ry-cad-grp" id="ryCadGrpDemo" open>
+      <summary>分组组合 · 轮灌演示</summary>
+      <div class="ry-cad-grp-body" id="ryCadDemoBody"></div>
+      <!-- [v861 用户需求] 在线地图轮灌演示：在实际地块上拾取手绘总管 + 分区主管/支管
+           播放水流（mod/map-flow-demo.js）；总管与主管未连接时报错。#tlPlanBar（v858）
+           搬进上面组体，本条固定在组尾不随搬运。 -->
+      <div id="mapDemoBar" style="display:none;margin-top:8px;font-size:11px;line-height:1.7;color:#64748b">
+        <span style="font-weight:700;color:#334155">轮灌演示（在线地图）</span>
+        <span id="mapDemoChips" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center"></span>
+        <div class="map-head-cap">
+          <div class="map-head-cap-row">
+            <label for="mapHeadCap">分区扬程上限</label>
+            <input id="mapHeadCap" type="number" min="1" step="0.1" value="40"
+                   title="扬程上限双向反推：现状超过上限就加大管径把扬程压下来；现状低于上限就在不超过上限、且总管和主管流速不新超 2.0 m/s 的前提下缩小管径省钱；支管不受此流速上限约束"><span class="map-head-cap-unit">m</span>
+            <button id="mapHeadCapApply" type="button" disabled>应用建议管径</button>
+          </div>
+          <div id="mapHeadCapResult" aria-live="polite"></div>
+        </div>
+      </div>
+    </details>
+
+  </div>
+</aside>
+<script src="mod/ry-cad-toolbar.js?v=916-demo-entrance"></script>
+
+<!-- ===== 设置（2026-09-27 用户要求）：顶栏齿轮打开，收纳「可调节的数据」=====
+     参考 AutoCAD 的 Options：左侧分类 + 右侧参数 + 底部「恢复本页默认 / 取消 / 保存」。
+     模块自包含：只读写既有 localStorage 键；window.RyDimGeo 供三级/二级渲染读取标注几何细项。 -->
+<link rel="stylesheet" href="mod/style-05.css?v=577-settings-fixed-height">
+<div id="rySetMask"></div>
+<div id="rySetModal" role="dialog" aria-modal="true" aria-label="设置">
+  <div class="rs-head">
+    <div class="rs-title">设置</div>
+    <button class="rs-x" type="button" id="rySetX" aria-label="关闭设置">✕</button>
+  </div>
+  <div class="rs-mid">
+    <div class="rs-nav" id="rySetNav">
+      <button type="button" data-tab="price">管材单价</button>
+      <button type="button" data-tab="assum">造价假设</button>
+      <button type="button" data-tab="scale">标注与文字</button>
+      <button type="button" data-tab="geo">标注几何</button>
+      <button type="button" data-tab="eng">工程参数</button>
+      <button type="button" data-tab="irrig">灌溉参数</button>
+    </div>
+    <div class="rs-body" id="rySetBody"></div>
+  </div>
+  <div class="rs-foot">
+    <button class="rs-btn ghost" type="button" id="rySetPageDefault">恢复本页默认</button>
+    <div style="display:flex;gap:8px">
+      <button class="rs-btn" type="button" id="rySetCancel">取消</button>
+      <button class="rs-btn primary" type="button" id="rySetSave">保存</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="rySetCsvInput" accept=".csv,text/csv" style="display:none">
+<script src="mod/inline-28.js?v=645-dim-scale-entry"></script>
+
+<!-- Read-only migration shadow: canonical model and legacy/level-3/group converters must load before group export. -->
+<script src="core/drawing-design-model.js?v=766-reject-sparse-model-arrays"></script>
+<script src="core/drawing-design-legacy-adapter.js?v=703-group-shadow"></script>
+<script src="core/drawing-design-level3-adapter.js?v=703-group-shadow"></script>
+<script src="core/drawing-design-group-adapter.js?v=766-reject-sparse-model-arrays"></script>
+<script src="mod/inline-29.js?v=762-group-revision-comparison"></script>
+
+<script src="mod/inline-30.js?v=544-float-card-unify"></script>
+<script src="mod/inline-32.js?v=404-tier-gates"></script>
+
+<div class="mat-flash" id="matFlash"></div>
+<!-- [v284 2026-10-06] 地块分区 / 管路规划 / 多地块规划 三页的 Ctrl+Z 回退。
+     必须排在所有主站脚本之后（它复用 window.runyeSaveProject / runyeLoadProject 做快照）。
+     ★ 删除本行即完全卸载该功能（其余文件零改动）。 -->
+<script src="runye-undo.js?v=747-group-undo-fresh-capture"></script>
+<!-- [NEW MODULE: core 2026-10-11] 插件化主程序入口（ES Module）。
+     删除本行即整体卸载插件体系，原有功能零影响；插件清单见 plugins.json。 -->
+<script type="module" src="core/bootstrap.js?v=1142-toolbar-font"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/shoelace.js"></script>
+<script src="mod/ry-panel.js?v=823-fix-transfer-save-alert"></script>
+<script src="pwa/vendor/leaflet.js"></script>
+<script src="mod/trunk-snap.js?v=1142-toolbar-font"></script>
+<script src="mod/trunk-geo.js?v=854-null-slot-strict"></script>
+<!-- [v945] 总管口径反推（纯函数）：由规划分区的面积/流量 + 下游主管支管管径推手绘总管外径。 -->
+<script src="mod/trunk-size.js?v=1142-toolbar-font"></script>
+<script src="mod/trunk-edit.js?v=835-trunk-geo-snap"></script>
+<script src="mod/trunk-history.js?v=835-trunk-geo-snap"></script>
+<script src="mod/trunk-panel.js?v=1142-toolbar-font"></script>
+<!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
+<script src="mod/map-flow-demo.js?v=1142-toolbar-font"></script>
+<script src="mod/online-map.js?v=1142-toolbar-font"></script>
+<!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
+     参照「分区与管路」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
+     之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->
+<script src="mod/map-right-drawer.js?v=1142-toolbar-font"></script>
+<script src="runye-hydraulics-page.js?v=829-hyd-auto-refresh"></script>
+<!-- [v978] 设计输入自动持久化：二级 fld_* / 三级 tl_* / planSrcDist 存 localStorage，
+     刷新自动还原（版本升级强刷不再丢参数）。必须是最后一个脚本——还原时要调 calcPlan /
+     renderThreeLevel，且要在「与二级联动」派生之后用存档覆盖回用户手改值。 -->
+<script src="mod/inline-33.js?v=1142-toolbar-font"></script>
+</body>
+</html>

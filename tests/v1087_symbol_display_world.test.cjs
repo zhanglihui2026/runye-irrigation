@@ -41,12 +41,12 @@ function bodyOfDisplayGeom() {
 }
 
 /* ---------------- A. 源码锁 ---------------- */
-test('A1 [v1087] 阀门必须随显示主管一起平移：返回 displayValves，不得再回吐实体坐标', () => {
+test('A1 [v1087] 阀门必须随显示支管一起平移：返回 displayValves，不得再回吐实体坐标', () => {
   const body = bodyOfDisplayGeom();
   assert.ok(/var displayValves=\[\],valveAnchors=\[\];/.test(body),
     '必须新建 displayValves / valveAnchors 两个输出数组');
-  assert.ok(/displayValves\.push\(\{x:v\.x\+\(d\?d\.x:0\),y:v\.y\+\(d\?d\.y:0\)\}\);/.test(body),
-    '阀门坐标必须施加主管的显示位移');
+  assert.ok(/displayValves\.push\(\{x:v\.x\+\(bd\?bd\.x:0\),y:v\.y\+\(bd\?bd\.y:0\)\}\);/.test(body),
+    '阀门坐标必须施加支管的显示位移');
   assert.ok(/valves:displayValves/.test(body), '返回值的 valves 必须是显示位');
   assert.ok(!/valves:valvePoints\.map\(function\(v\)\{return\{x:v\.x,y:v\.y\};\}\)/.test(body),
     'v1087 前的「阀门保留真实分区中心坐标」实现不得回退');

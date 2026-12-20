@@ -1,0 +1,116 @@
+{
+  "out": [
+    [
+      "B0 schema 模块就位",
+      true,
+      null
+    ],
+    [
+      "B1a 进入绘制态，按钮禁用画框/加点",
+      true,
+      "{\"mode\":\"draw\",\"plotId\":\"p1-a\",\"targetPlotId\":\"p1-a\",\"draftPoints\":0,\"trunkCount\":0,\"mainId\":null,\"schema\":null,\"snapOn\":false,\"activeTrunkId\":null,\"vertexHandles\":0,\"menuOpen\":false,\"clipboardEmpty\":true,\"trunkIds\":[],\"history\":{\"size\":0,\"cursor\":-1,\"canUndo\":false,\"canRedo\":false,\"limit\":50,\"plotId\":null,\"dropped\":0,\"pushes\":0},\"snapExtras\":null}"
+    ],
+    [
+      "B1b 激活态是蓝色 #2563eb（不是 .btn-on 的绿 34,197,94）",
+      true,
+      "{\"bg\":\"rgb(29, 78, 216)\",\"cls\":\"ry-hbar-btn is-trunk-on\",\"pressed\":\"true\"}"
+    ],
+    [
+      "B1c 三次点击 = 三个草稿点",
+      true,
+      "draft=3"
+    ],
+    [
+      "B1d 双击完成：回到 idle 且草稿清空",
+      true,
+      "{\"mode\":\"idle\",\"plotId\":\"p1-a\",\"targetPlotId\":null,\"draftPoints\":0,\"trunkCount\":1,\"mainId\":\"T1\",\"schema\":2,\"snapOn\":false,\"activeTrunkId\":null,\"vertexHandles\":0,\"menuOpen\":false,\"clipboardEmpty\":true,\"trunkIds\":[\"T1\"],\"history\":{\"size\":2,\"cursor\":1,\"canUndo\":true,\"canRedo\":false,\"limit\":50,\"plotId\":\"p1-a\",\"dropped\":0,\"pushes\":1},\"snapExtras\":null}"
+    ],
+    [
+      "B1e 库里写成 v2",
+      true,
+      "schema=2 trunks=1"
+    ],
+    [
+      "B1f 折点数 = 4（双击只多落一个点，没有重复加点）",
+      true,
+      "points=4"
+    ],
+    [
+      "B1g revision 递增且 main 唯一",
+      true,
+      "revLen 333→683"
+    ],
+    [
+      "B2a 已存线在绘制时仍可见（trunkCount 保留）",
+      true,
+      "count=1"
+    ],
+    [
+      "B2b 回车也能完成，且是第二条独立干线",
+      true,
+      "trunks=2"
+    ],
+    [
+      "B2c 两条线编号不同、main 仍唯一",
+      true,
+      "[{\"id\":\"T1\",\"main\":true,\"n\":4},{\"id\":\"T2\",\"main\":false,\"n\":2}]"
+    ],
+    [
+      "B2d 第一条线没被第二条覆盖",
+      true,
+      "T1 points=4"
+    ],
+    [
+      "B3 Esc 回到 idle 且草稿丢弃",
+      true,
+      "{\"mode\":\"idle\",\"plotId\":\"p1-a\",\"targetPlotId\":null,\"draftPoints\":0,\"trunkCount\":2,\"mainId\":\"T1\",\"schema\":2,\"snapOn\":false,\"activeTrunkId\":null,\"vertexHandles\":0,\"menuOpen\":false,\"clipboardEmpty\":true,\"trunkIds\":[\"T1\",\"T2\"],\"history\":{\"size\":3,\"cursor\":2,\"canUndo\":true,\"canRedo\":false,\"limit\":50,\"plotId\":\"p1-a\",\"dropped\":0,\"pushes\":2},\"snapExtras\":null}"
+    ],
+    [
+      "B3b Esc 后地块库 revision 不变（旧线一根没动）",
+      true,
+      "revLen 870→870"
+    ],
+    [
+      "B4 Shift 正交：末两点严格共轴",
+      true,
+      "[[18.200102500782045,109.49962735176088],[18.200102500782045,109.50059294700624]]"
+    ],
+    [
+      "B5a 画框时「绘制总管」被禁用",
+      true,
+      "{\"mode\":\"idle\",\"plotId\":\"p1-a\",\"targetPlotId\":null,\"draftPoints\":0,\"trunkCount\":3,\"mainId\":\"T1\",\"schema\":2,\"snapOn\":false,\"activeTrunkId\":null,\"vertexHandles\":0,\"menuOpen\":false,\"clipboardEmpty\":true,\"trunkIds\":[\"T1\",\"T2\",\"T3\"],\"history\":{\"size\":4,\"cursor\":3,\"canUndo\":true,\"canRedo\":false,\"limit\":50,\"plotId\":\"p1-a\",\"dropped\":0,\"pushes\":3},\"snapExtras\":null}"
+    ],
+    [
+      "B5b 禁用状态下状态不变（mode 仍 idle）",
+      true,
+      "idle"
+    ],
+    [
+      "B6 快捷键 M 进入绘制态",
+      true,
+      "draw"
+    ],
+    [
+      "B6b 再按 M 退出",
+      true,
+      null
+    ],
+    [
+      "B7 搜索框里按 m 只输入文字，不切模式",
+      true,
+      "mode=idle val=\"m\""
+    ],
+    [
+      "B8 无 pageerror",
+      true,
+      "(none)"
+    ],
+    [
+      "B9 无意外弹窗",
+      true,
+      "[]"
+    ]
+  ],
+  "pageErrors": [],
+  "dialogs": []
+}

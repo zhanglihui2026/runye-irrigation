@@ -1,0 +1,181 @@
+{
+  "schema": "runye-mountain-plan",
+  "version": "0.1",
+  "projectId": "sample-project-survey",
+  "plotId": "sample-plot-survey",
+  "revision": 0,
+  "status": "draft",
+  "frame": {
+    "id": "frame-epsg4525-nankun",
+    "units": "m",
+    "sourceCrs": "EPSG:4525",
+    "localToSource": [
+      0.9996119230641769,
+      0.00862653550476982,
+      -0.00862653550476982,
+      0.9996119230641769,
+      37499200.0365,
+      2026400.0559999992
+    ],
+    "engineeringEligible": true
+  },
+  "basemap": {
+    "kind": "calibrated-image",
+    "sourceId": "asset-ortho-2026-11",
+    "crs": "EPSG:4525",
+    "calibration": {
+      "status": "calibrated",
+      "method": "similarity",
+      "controlPoints": 4,
+      "rmsMeters": 0,
+      "maxMeters": 0,
+      "imageToLocal": [
+        0.25,
+        0,
+        0,
+        -0.25,
+        2,
+        3
+      ]
+    }
+  },
+  "site": {
+    "boundary": {
+      "outer": [
+        [
+          0,
+          0
+        ],
+        [
+          300,
+          0
+        ],
+        [
+          300,
+          200
+        ],
+        [
+          0,
+          200
+        ]
+      ],
+      "holes": []
+    },
+    "features": [
+      {
+        "id": "road-ring",
+        "kind": "road",
+        "kindLabel": null,
+        "geometry": {
+          "type": "polyline",
+          "vertices": [
+            [
+              0,
+              100
+            ],
+            [
+              120,
+              104
+            ],
+            [
+              200,
+              98
+            ],
+            [
+              300,
+              102
+            ]
+          ]
+        },
+        "source": {
+          "kind": "survey",
+          "ref": "RTK-2026-11-04"
+        },
+        "locked": true,
+        "excludeFromIrrigation": false
+      },
+      {
+        "id": "creek-01",
+        "kind": "water",
+        "kindLabel": null,
+        "geometry": {
+          "type": "polygon",
+          "outer": [
+            [
+              210,
+              20
+            ],
+            [
+              250,
+              20
+            ],
+            [
+              246,
+              60
+            ],
+            [
+              206,
+              60
+            ]
+          ],
+          "holes": []
+        },
+        "source": {
+          "kind": "online-map",
+          "ref": "tile-19-303"
+        },
+        "locked": true,
+        "excludeFromIrrigation": true
+      },
+      {
+        "id": "pump-house",
+        "kind": "building",
+        "kindLabel": null,
+        "geometry": {
+          "type": "polygon",
+          "outer": [
+            [
+              30,
+              150
+            ],
+            [
+              42,
+              150
+            ],
+            [
+              42,
+              162
+            ],
+            [
+              30,
+              162
+            ]
+          ],
+          "holes": []
+        },
+        "source": {
+          "kind": "image",
+          "ref": "asset-ortho-2026-11"
+        },
+        "locked": false,
+        "excludeFromIrrigation": true
+      }
+    ]
+  },
+  "zones": [],
+  "devices": [],
+  "network": {
+    "nodes": [],
+    "segments": [],
+    "zoneInlets": []
+  },
+  "operation": {
+    "groups": [],
+    "agronomy": null,
+    "designLimits": null
+  },
+  "drawing": {
+    "annotations": [],
+    "visibleLayers": []
+  }
+}

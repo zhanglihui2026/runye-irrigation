@@ -17,6 +17,13 @@
  *      window.RyPpTrunkOdWrite.setTrunkOd(od | dnById, rollback)——与 online-map setTrunkOd
  *      同语义（统一改全部干线 params.dn），写库带 validate + revision 校验，返回 {ok,trunk}。
  *   ⑤ 只读探针 window.RyPpTrunkPanel.debug()（CDP 验证用）。
+ *   ⑥ [v1258] 显示面板与文案按旧版（在线地图左栏入口 + 右缘抽屉显示）口径整体复刻：
+ *      入口组默认展开（旧版入口常驻可见）；逐组明细卡完整移植（标题/汇总/说明/组合表
+ *      蓝·橙文字行/脚注/空态跳转）；结果区补回超速提示与明细指引两行；应用回执与
+ *      前置拦截文案对齐旧版。
+ *   ⑦ [v1259] 明细显示面板升格为右缘抽屉「管径反推」（竖排标签排在图层控制正下方，
+ *      与图层控制同一套开合语义；反推成功自动弹开一次）——旧版「左栏入口 + 右缘显示」
+ *      的分工在规划页完整落地；宿主未挂载时回退组内明细框，行为不回退。
  */
 (function (root) {
   'use strict';
@@ -52,15 +59,21 @@
   }
 
   /* ---- 写库（validate + revision 库内+1；patch 语义同 online-map patchTrunkParams） ---- */
-  function writeTrunk(mutator, tipText) {
+  function writeTrunk(mutator, tipText, expectedTrunk) {
     var S = root.RyTrunkSchema, store = root.RyPlotLibraryStore;
-    if (!S || !store || typeof store.update !== 'function') return { ok: false, error: 'no_store' };
-    var plot = currentPlot();
+    if (!S || !store || typeof store.replace !== 'function') return { ok: false, error: 'no_store' };
+    var snapshot = store.read(), pid = String(root.currentPlotId || '');
+    if (!snapshot || !snapshot.ok) return { ok: false, error: 'plot-library-read-failed' };
+    var matches = snapshot.plots.filter(function (p) { return p && String(p.id) === pid; });
+    var plot = matches.length === 1 ? matches[0] : null;
     if (!plot) return { ok: false, error: 'no_plot' };
+    if (expectedTrunk !== undefined && JSON.stringify(plot.trunk) !== JSON.stringify(expectedTrunk))
+      return { ok: false, error: 'trunk-changed-before-rollback' };
     var doc = S.normalize(plot.trunk) ||
       { schema: S.VERSION, source: 'pp', coordinateSystem: 'GCJ-02', revision: 0, trunks: [] };
     doc = JSON.parse(JSON.stringify(doc));
-    var r = mutator(doc, plot);
+    var r;
+    try { r = mutator(doc, plot); } catch (e) { return { ok: false, error: e.message || 'trunk-mutation-failed' }; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || '编辑未生效' };
     var out = Object.prototype.hasOwnProperty.call(r, 'trunk') ? r.trunk : doc;
     var empty = !out || !Array.isArray(out.trunks) || !out.trunks.length;
@@ -70,15 +83,13 @@
       if (!chk.ok) return { ok: false, error: '总管数据校验未通过：' + chk.errors.join('；') };
       out.revision = (Number(plot.trunk && plot.trunk.revision) || 0) + 1;
     }
-    var pid = String(root.currentPlotId);
-    var wr = store.update(function (plots) {
-      return plots.map(function (p) {
+    var nextPlots = snapshot.plots.map(function (p) {
         if (!p || String(p.id) !== pid) return p;
         var copy = JSON.parse(JSON.stringify(p));
         copy.trunk = empty ? null : out;
         return copy;
-      });
     });
+    var wr = store.replace(nextPlots, snapshot.revision);
     if (!wr || !wr.ok) return { ok: false, error: (wr && wr.error) || '地块库写入失败' };
     /* 同步导入态（三级页总管输入判断 + ppRender 常驻显示）。 */
     try {
@@ -112,7 +123,10 @@
         container: host,
         getEntry: function () { return mainEntry(); },
         getLayout: function () { return null; },
-        getActiveHydraulics: function () { return null; },
+        getActiveHydraulics: function () {
+          var demo=root.RyMapFlowDemo;
+          return demo && demo.getPublishedCard ? demo.getPublishedCard(root.__tlDemoGroup==null?0:root.__tlDemoGroup,root.currentPlotId).hydraulics : null;
+        },
         getOdAdvice: function () {
           try { return typeof root.tlTrunkOdAdvice === 'function' ? root.tlTrunkOdAdvice() : null; }
           catch (e) { return null; }
@@ -156,7 +170,9 @@
         if (!host.querySelector('.tp-empty-hint')) {
           var hint = document.createElement('div');
           hint.className = 'tp-empty-hint';
-          hint.style.cssText = 'padding:8px 10px;font-size:11.5px;color:#64748b;line-height:1.7';
+          /* [v1268] 左右 padding 归零：与右侧「管径 → 反推扬程」标题左缘对齐
+             （容器 #ppTrunkPanelBody 已有 8px 内边距，再加 10px 会多缩进一截）。 */
+          hint.style.cssText = 'padding:8px 0;font-size:11px;color:#475569;line-height:1.7';
           hint.textContent = '当前地块还没有总管：先用上方工具栏「手绘总管」画一条，或到在线地图绘制；保存后这里显示编号/管材/管径/设计流量与水力派生量。';
           host.insertBefore(hint, host.firstChild);
         }
@@ -209,42 +225,155 @@
     return out.length ? out.sort(function (a, b) { return a - b; }) : null;
   }
   function fmt(v, d) { return isFinite(v) ? Number(v).toFixed(d) : '—'; }
+  /* ---- [v1259] 右缘「管径反推」显示面板（抽屉语义）----
+     旧版分工：在线地图左栏卡 = 启动入口，右缘抽屉 = 显示面板；迁规划页后两半都要在。
+     与「图层控制」抽屉同一套做法：右缘竖排标签 + ry-float-card 面板（默认收起，
+     点击展开 / 再点收起），标签排在图层控制正下方（样式见 style-01.css v1259 段）。
+     反推成功后自动弹开一次（用户实测「没见到右侧面板」，自动开一次解决可见性）。
+     宿主尚未挂载（标签容器不存在）时退回组内明细框，行为不回退。 */
+  function ensureEconDrawer() {
+    var tab = document.getElementById('ppEconDrawerTab');
+    if (tab) return tab.__ppEconDrawer;
+    var layerTab = document.getElementById('tlWsLayerDrawerTab');
+    var host = layerTab && layerTab.parentNode ? layerTab.parentNode : null;
+    if (!host) return null;
+    tab = document.createElement('button');
+    tab.type = 'button';
+    tab.id = 'ppEconDrawerTab';
+    tab.title = '管径反推明细：点击展开 / 收起（逐组口径 / 扬程 / 总损 / 流速）';
+    tab.textContent = '管径反推';
+    tab.setAttribute('aria-controls', 'ppEconPanel');
+    tab.setAttribute('aria-expanded', 'false');
+    host.appendChild(tab);
+    var panel = document.createElement('div');
+    panel.id = 'ppEconPanel';
+    panel.hidden = true;
+    panel.style.cssText = 'position:absolute;top:8px;right:300px;z-index:9994;width:330px;max-height:70vh;overflow:auto';
+    panel.innerHTML = '<div class="ry-float-head"><b class="ry-float-title">管径反推明细</b></div>' +
+      '<div class="ry-float-body" id="ppEconPanelBody"></div>';
+    host.appendChild(panel);
+    function sync() {
+      var open = !panel.hidden;
+      tab.setAttribute('aria-expanded', String(open));
+      tab.classList.toggle('open', open);
+    }
+    function align() {
+      try {
+        var wrap = document.getElementById('ppCanvasWrap');
+        if (!wrap) return;
+        var pr = host.getBoundingClientRect(), cr = wrap.getBoundingClientRect();
+        if (cr.width < 40) return;
+        panel.style.right = Math.max(26, (pr.right - cr.right) + 8) + 'px';
+        panel.style.top = Math.max(8, (cr.top - pr.top) + 8) + 'px';
+      } catch (e) { }
+    }
+    tab.addEventListener('click', function () {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) {
+        if (!panel.__hasData) renderDetail(null);
+        align();
+      }
+      sync();
+    });
+    window.addEventListener('resize', align);
+    /* 明细表行「用」+ 空态跳转：事件委托挂面板体（表每次整块重建）。 */
+    wireDetailBox(panel.querySelector('#ppEconPanelBody'));
+    sync();
+    tab.__ppEconDrawer = { tab: tab, panel: panel, align: align, sync: sync };
+    return tab.__ppEconDrawer;
+  }
+  /* 明细容器的共用事件委托：行内「用」写回口径；空态里的跳转按钮把视线带回反推主按钮。 */
+  function wireDetailBox(box) {
+    if (!box || box.__ppBound) return;
+    box.__ppBound = true;
+    box.addEventListener('click', function (ev) {
+      var jump = ev.target && ev.target.closest ? ev.target.closest('#mapEconJump') : null;
+      if (jump) {
+        var runBtn = $('mapOdProbeRun');
+        if (!runBtn) return;
+        try { runBtn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (eS) { }
+        runBtn.classList.add('is-flash');
+        setTimeout(function () { runBtn.classList.remove('is-flash'); }, 1600);
+        return;
+      }
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-od-apply]') : null;
+      if (!btn) return;
+      var parts = String(btn.getAttribute('data-od-apply') || '').split('/').map(Number);
+      if (parts.length !== 3 || !isFinite(parts[0]) || !isFinite(parts[1]) || !isFinite(parts[2])) return;
+      applyCombo({ front: parts[0], main: parts[1], branch: parts[2] }, $('mapOdProbeResult'));
+    });
+  }
+  /* [v1258] 逐组明细卡：旧版右缘抽屉第三张卡的完整复刻——标题带组数、汇总行、
+     口径说明、组合表（当前口径行蓝字 / 超速行橙字，文字色不用底色块）、完整脚注、
+     空态提示与跳转按钮。[v1259] 落点改右缘抽屉面板体；宿主未挂载时回退组内明细框。 */
   function renderDetail(result) {
-    var box = $('mapOdDetailBox');
+    var dr = ensureEconDrawer();
+    var box = (dr && dr.panel) ? dr.panel.querySelector('#ppEconPanelBody') : $('mapOdDetailBox');
     if (!box) return;
+    if (box === $('mapOdDetailBox')) wireDetailBox(box);
     var byHead = !!(result && result.ok && result.orderBy === 'head');
-    if (!byHead) { box.innerHTML = ''; return; }
+    if (!byHead) {
+      box.innerHTML = '<div style="padding:6px 0;color:#475569;line-height:1.6;font-size:11px">还没有明细。先点「反推扬程」，算完把逐组的口径 / 扬程 / 总损 / 流速列在这里。</div>' +
+        '<div style="margin-top:6px"><button type="button" id="mapEconJump" style="height:24px;padding:0 10px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-family:inherit;font-size:10.5px;font-weight:500;line-height:1;cursor:pointer">去点「反推扬程」</button></div>';
+      return;
+    }
     var list = Array.isArray(result.rows) ? result.rows : [];
     var bestRow = result.best || list[0] || {};
     var design = result.design || {};
     var lim = 60;
     var shown = list.slice(0, lim);
     var overN = list.filter(function (r) { return Number(r.maxFrontMainV) > (result.velocityCap || 2) + 1e-3; }).length;
-    var h = '<table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-top:6px">' +
-      '<thead><tr>' + ['口径', '扬程', '总损', '总/主流速', 'kW', ''].map(function (t) {
-        return '<th style="text-align:left;padding:2px 4px;border-bottom:1px solid #cbd5e1;color:#475569;font-weight:600">' + t + '</th>';
+    var td = 'padding:2px 0;border-top:1px solid #e2e8f0;white-space:nowrap;';
+    /* [v1276] 用户要求明细表文字缩小：给表/单元格/「用」按钮挂专用类，
+       用类级规则压过 runye-typography 的 th/td/button 裸元素 13px 默认字号。 */
+    var h = '<div style="font-size:11px;font-weight:700;color:#24443a;margin-top:6px">管径反推 · ' + list.length + ' 组</div>' +
+      '<div style="font-size:11px;color:#085041;font-weight:600;overflow-wrap:anywhere">扬程最低 Ø' + bestRow.front + '/' + bestRow.main + '/' + bestRow.branch +
+      ' · ' + fmt(bestRow.head, 2) + ' m' + (bestRow.lossM == null ? '' : '（管损 ' + fmt(bestRow.lossM, 1) + ' m）') +
+      ' · ' + fmt(bestRow.kw, 2) + ' kW</div>' +
+      '<div style="margin-top:3px;font-size:10.5px;color:#475569;overflow-wrap:anywhere">按你填的三档口径逐组算（与轮灌演示同一套逐区路径），扬程升序；组合强制 支 ≤ 主 ≤ 总。点「用」把这组写回图面。</div>' +
+      '<table class="pp-econ-table" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:10.5px"><thead><tr>' +
+      ['口径', '扬程', '总损', '总/主流速', 'kW', ''].map(function (t, i) {
+        return '<th style="text-align:' + (i ? 'right' : 'left') + ';padding:2px 0;color:#475569;font-weight:400;white-space:nowrap">' + t + '</th>';
       }).join('') + '</tr></thead><tbody>';
     shown.forEach(function (r) {
       var isDesign = design && r.front === design.front && r.main === design.main && r.branch === design.branch;
       var fast = Number(r.maxFrontMainV) > (result.velocityCap || 2) + 1e-3;
-      h += '<tr' + (isDesign ? ' style="background:#dbeafe"' : (fast ? ' style="background:#fef3c7"' : '')) + '>' +
-        '<td style="padding:2px 4px">Ø' + r.front + '/' + r.main + '/' + r.branch + '</td>' +
-        '<td style="padding:2px 4px">' + fmt(r.head, 2) + '</td>' +
-        '<td style="padding:2px 4px">' + fmt(r.lossM, 2) + '</td>' +
-        '<td style="padding:2px 4px">' + fmt(r.maxFrontMainV, 2) + '</td>' +
-        '<td style="padding:2px 4px">' + fmt(r.kw, 2) + '</td>' +
-        '<td style="padding:2px 4px"><button type="button" data-od-apply="' + r.front + '/' + r.main + '/' + r.branch +
-        '" style="font-size:10px;padding:1px 6px;cursor:pointer" title="把这组口径写回图面（应用后水泵扬程按新口径重算）">用</button></td></tr>';
+      var color = isDesign ? 'color:#1d4ed8' : (fast ? 'color:#b45309' : 'color:#1e293b');
+      h += '<tr>' +
+        '<td style="' + td + 'text-align:left;' + color + '">Ø' + r.front + '/' + r.main + '/' + r.branch + '</td>' +
+        '<td style="' + td + 'text-align:right;' + color + '">' + fmt(r.head, 2) + '</td>' +
+        '<td style="' + td + 'text-align:right;' + color + '">' + fmt(r.lossM, 2) + '</td>' +
+        '<td style="' + td + 'text-align:right;' + color + '">' + fmt(r.maxFrontMainV, 2) + '</td>' +
+        '<td style="' + td + 'text-align:right;' + color + '">' + fmt(r.kw, 2) + '</td>' +
+        '<td style="' + td + 'text-align:right;padding-left:4px"><button type="button" class="pp-econ-use" data-od-apply="' + r.front + '/' + r.main + '/' + r.branch +
+        '" style="height:17px;padding:0 4px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-family:inherit;font-size:10.5px;font-weight:500;line-height:1;cursor:pointer" title="把这组口径写回图面（应用后水泵扬程按新口径重算）">用</button></td></tr>';
     });
-    h += '</tbody></table><div style="font-size:10.5px;color:#64748b;margin-top:4px">扬程最低 Ø' + bestRow.front + '/' +
-      bestRow.main + '/' + bestRow.branch + ' · ' + fmt(bestRow.head, 2) + ' m · 共 ' + list.length + ' 组' +
-      (overN ? ' · ' + overN + ' 组总/主流速超 ' + (result.velocityCap || 2) + ' m/s（橙行）' : '') +
-      (design && design.front ? ' · 蓝行＝当前口径 Ø' + design.front + '/' + design.main + '/' + design.branch : '') + '</div>';
+    h += '</tbody></table><div style="font-size:10.5px;color:#475569;margin-top:3px;overflow-wrap:anywhere">共 ' + list.length + ' 组';
+    if (list.length > lim) h += '（表内列前 ' + lim + ' 组，其余按同一规则算好未列出）';
+    if (overN) h += ' · ' + overN + ' 组总/主流速超 ' + (result.velocityCap || 2) + ' m/s（橙色，施工需复核）';
+    if (design && design.front) {
+      var inList = list.some(function (r) {
+        return r.front === design.front && r.main === design.main && r.branch === design.branch;
+      });
+      h += inList
+        ? ' · 蓝色行＝当前图面 Ø' + design.front + '/' + design.main + '/' + design.branch
+        : ' · 当前图面 Ø' + design.front + '/' + design.main + '/' + design.branch + ' 不在本次档位内';
+    }
+    h += '</div>';
     box.innerHTML = h;
+    /* 反推成功 → 面板自动弹开一次（可见性兜底；之后开关由用户掌控）。 */
+    if (dr && dr.panel) {
+      dr.panel.__hasData = true;
+      if (dr.panel.hidden) {
+        dr.panel.hidden = false;
+        try { dr.align(); } catch (eA) { }
+        dr.sync();
+      }
+    }
   }
 
   /* ---- 总管口径写入（给 inline-09 的应用回滚用；同 online-map setTrunkOd 语义） ---- */
-  function setTrunkOd(od, rollback) {
+  function setTrunkOd(od, rollback, expectedTrunk) {
     if (typeof od !== 'object' && (!Number.isFinite(Number(od)) || Number(od) <= 0)) return { ok: false, error: 'invalid_od' };
     return writeTrunk(function (doc) {
       if (!doc.trunks || !doc.trunks.length) return { ok: false, error: '没有已保存的总管' };
@@ -257,27 +386,51 @@
         } else entry.params.dn = Number(od);
       });
       return { ok: true, trunk: doc };
-    }, rollback ? null : '手绘总管已更新为 Ø' + Number(od) + ' mm');
+    }, rollback ? null : '手绘总管已更新为 Ø' + Number(od) + ' mm', expectedTrunk);
   }
   root.RyPpTrunkOdWrite = { setTrunkOd: setTrunkOd };
   /* [v1252] 宿主标记：online-map ensureTrunkPanel 见到它就早退——
      总管参数面板由本模块（规划页）独家持有，地图页不再挂第二份。 */
   root.__ppTrunkPanelOwnsPanel = true;
 
+  /* ---- 应用口径后重建发布快照（v1275） ----
+     轮灌演示卡读的是 flowPresentation.results（冻结结果），不是实时现算；口径写在
+     RyTlAutoEdits / tlPipeOdOverride 里，若不重建快照，卡还是上一版口径的扬程/流速，
+     用户就会看到「点了用但卡片不动」。这里按当前口径重算并发布，且 stay:true 保持用户
+     留在规划页明细面板（tlAutoGenerate 默认会跳三级工作区）。 */
+  function refreshPublishedHead(out, okText) {
+    var rebuilt = false, err = null;
+    try {
+      if (typeof root.tlAutoGenerate === 'function') {
+        rebuilt = root.tlAutoGenerate({ scroll: false, stay: true, publishToMap: true, rethrowError: true }) === true;
+      }
+    } catch (eR) { err = eR; }
+    /* 新快照提交后主动刷新规划卡片，保留轮灌组和播放状态；不能等轮询清空选中组。 */
+    try { if (root.RyMapFlowDemo && typeof root.RyMapFlowDemo.refresh === 'function') root.RyMapFlowDemo.refresh(); } catch (eD) { }
+    if (root.RyFlowPublication && typeof root.RyFlowPublication.refreshPlanning === 'function') root.RyFlowPublication.refreshPlanning();
+    if (out) {
+      out.textContent = rebuilt ? okText
+        : '口径已写入图面，但演示快照重建未成功（' + ((err && err.message) || '水路未闭环或生成模块未就绪') + '）；请检查管线连通后重试，演示卡暂为上一版结果';
+    }
+    return rebuilt;
+  }
+
   /* ---- 应用一组口径（tlApplyEconCombo 规划页版：AE 图面 + 总管写库 + 校验回滚） ---- */
   function applyCombo(combo, out) {
     var advice = st.advice;
     if (!advice || !advice.ok || !combo || !Array.isArray(advice.groups) || !advice.groups.length ||
         !Array.isArray(advice.pids) || !advice.baseCalibers) {
-      if (out) out.textContent = '比选数据不完整，请重新反推';
+      if (out) out.textContent = '未应用：比选数据不完整，请重新反推';
       return;
     }
     var AE = root.RyTlAutoEdits, data = root.tlDiagramData;
-    if (!AE || !data) { if (out) out.textContent = '图面数据不可用'; return; }
-    if (AE.geometryKey(data) !== advice.geometryKey) { if (out) out.textContent = '管网已变化，请重新反推'; return; }
+    if (!AE || !data) { if (out) out.textContent = '未应用：图面数据不可用'; return; }
+    if (AE.geometryKey(data) !== advice.geometryKey) { if (out) out.textContent = '未应用：管网已变化，请重新反推'; return; }
+    var baseResult;
     try {
-      if (JSON.stringify(root.computeThreeLevel().zoneAreas) !== advice.areasKey) {
-        if (out) out.textContent = '分区面积已变化，请重新反推'; return;
+      baseResult = root.computeThreeLevel();
+      if (JSON.stringify(baseResult.zoneAreas) !== advice.areasKey) {
+        if (out) out.textContent = '未应用：分区面积已变化，请重新反推'; return;
       }
     } catch (eCk) { }
     function tierOf(pid) { return pid === 'front' ? 'front' : (pid.indexOf('main-') === 0 ? 'main' : 'branch'); }
@@ -287,6 +440,15 @@
       var from = Number(advice.baseCalibers[pid] || advice.design[tier] || 0);
       if (to > 0 && to !== from) changes.push({ pid: pid, tier: tier, from: from, to: to });
     });
+    /* [v1275 用户实测] 明细表点「用」选的那行恰好是当前口径（蓝行）时，过去没有一处
+       要改就直接跳过，水泵与轮灌卡一个都没重算 ⇒ 看起来「点了没反应」。口径没变 ≠
+       什么都不用做：仍要按当前口径重建发布快照并刷新演示卡（库里可能被别处改过，
+       正好校准）。与地图版 tlApplyEconCombo 同口径。 */
+    if (!changes.length) {
+      refreshPublishedHead(out, '当前已是 Ø' + combo.front + '/' + combo.main + '/' + combo.branch +
+        '，口径无需改动；水泵扬程与演示已按它重算');
+      return;
+    }
     var trunkChange = changes.filter(function (c) { return c.pid === 'front'; })[0];
     var trunkIsStored = !!(advice.frontFromMapTrunk);
     var trunkBefore = (trunkChange && trunkIsStored) ? root.tlMapTrunkLen() : null;
@@ -310,10 +472,15 @@
       changes.forEach(function (c) {
         if (c.pid !== 'front' && !AE.setCaliber(c.pid, c.to, data, 'pp-od-probe')) applied = false;
       });
-    } finally { AE.endBatch(); }
+    } catch (eApply) { applied = false; } finally { AE.endBatch(); }
     try { if (typeof root.tlBuildPipeOverride === 'function') root.tlBuildPipeOverride(); } catch (eB) { }
+    /* 改径会使已发布快照失效；几何未变，复用写入前已校验的路径，按新口径复算。
+       不能在此从过期发布重新寻路，否则真实路径退成估算、每次应用都被误回滚。 */
+    var verifyCalibers = Object.assign({}, advice.baseCalibers);
+    changes.forEach(function (c) { verifyCalibers[c.pid] = c.to; });
+    var overVelocity = false;
     var verify = applied && advice.groups.every(function (group) {
-      var x = root.tlMapGroupHydraulicsOf(group, { groups: advice.groups });
+      var x = root.tlMapGroupHydraulicsOf(group, { groups: advice.groups, baseResult: baseResult, calibers: verifyCalibers });
       if (!x || x.estimated || !isFinite(x.head)) return false;
       var pipes = x.pipes || {};
       var detailed = pipes.velocitiesByPipe;
@@ -324,7 +491,9 @@
       return keys.every(function (key) {
         if (values[key] == null) return true;
         var v = Number(values[key]);
-        return isFinite(v) && v <= 2.001;
+        if (v > 2.001) overVelocity = true;
+        /* 明细橙色行也是可应用的试算组合；超速提示复核，不把试算当作验收。 */
+        return isFinite(v) && v >= 0;
       });
     });
     if (!verify) {
@@ -337,21 +506,53 @@
         });
       } finally { AE.endBatch(); }
       if (trunkChange && trunkIsStored && trunkBefore) {
-        setTrunkOd(trunkBefore.dnById, true);
-        root.tlManualCals.front = manualFrontBefore;
+        var rollback = setTrunkOd(trunkBefore.dnById, true, r1.trunk);
+        var actualEntry=mainEntry();
+        root.tlManualCals.front = rollback.ok ? manualFrontBefore : (actualEntry && actualEntry.params && actualEntry.params.dn);
       } else if (trunkChange) {
         root.tlManualCals.front = manualFrontBefore;
       }
       try { if (typeof root.tlBuildPipeOverride === 'function') root.tlBuildPipeOverride(); } catch (eB2) { }
-      if (out) out.textContent = '应用后校验未通过（流速超限），已全量回滚';
+      if (out) out.textContent = rollback && !rollback.ok
+        ? '应用校验失败，且总管回滚未完成（' + rollback.error + '）；请保留当前工程并重新核对管径，勿继续应用旧建议。'
+        : '应用后校验未通过，已回滚本次修改';
+      /* 回滚后按旧口径重建一次快照，避免演示卡停在被回滚的新口径结果上。 */
+      try {
+        if (typeof root.tlAutoGenerate === 'function') root.tlAutoGenerate({ scroll: false, stay: true, publishToMap: true });
+        if (root.RyMapFlowDemo && typeof root.RyMapFlowDemo.refresh === 'function') root.RyMapFlowDemo.refresh();
+        if (root.RyFlowPublication && typeof root.RyFlowPublication.refreshPlanning === 'function') root.RyFlowPublication.refreshPlanning();
+      } catch (eRebuildRollback) { }
+      /* 回滚也会推进总管修订；保留明细供改选另一组，更新已恢复的基线。 */
+      if (rollback && !rollback.ok) {
+        st.advice = null; st.chosen = null;
+        renderDetail(null);
+      } else if (trunkIsStored && typeof root.tlMapTrunkLen === 'function') {
+        var restoredTrunk = root.tlMapTrunkLen();
+        if (restoredTrunk && restoredTrunk.plotId === advice.trunkPlotId) advice.trunkRevision = restoredTrunk.revision;
+      }
+      if (out) tip(out.textContent);
       return;
     }
     try { if (typeof root.tlPumpUpdateRun === 'function') root.tlPumpUpdateRun(); } catch (eP) { }
-    if (out) {
-      out.textContent = changes.length
-        ? '已应用 Ø' + combo.front + '/' + combo.main + '/' + combo.branch + '，扬程按新口径重算'
-        : '口径与当前一致，已按当前口径重算校核';
+    /* 同步基线：几何没变但手绘总管 revision +1、各 pid 的 from 已变；不同步的话
+       用户「这行用、那行用」连着比时，第二次会被修订校验误判成「总管已变化」。 */
+    if (advice.baseCalibers) changes.forEach(function (c) { advice.baseCalibers[c.pid] = c.to; });
+    if (trunkIsStored) {
+      var nowTrunk = typeof root.tlMapTrunkLen === 'function' ? root.tlMapTrunkLen() : null;
+      if (nowTrunk && nowTrunk.plotId === advice.trunkPlotId && isFinite(Number(nowTrunk.revision))) {
+        advice.trunkRevision = Number(nowTrunk.revision);
+      }
     }
+    if (advice.design) changes.forEach(function (c) { advice.design[c.tier] = c.to; });
+    st.chosen = combo;
+    /* 用新口径重建发布快照——演示卡的扬程/流速/管损来自冻结结果，不重建就不会跟着变。 */
+    refreshPublishedHead(out, '已应用 Ø' + combo.front + '/' + combo.main + '/' + combo.branch +
+      '（改了 ' + changes.length + ' 处口径）；水泵扬程与流速已按新口径重算，轮灌演示卡已更新');
+    if (overVelocity && out) {
+      out.textContent += '；注意：总管/主管流速超过 2 m/s，仅作试算，施工需复核';
+      tip(out.textContent);
+    }
+    renderDetail(advice);
   }
 
   /* ---- 绑定（守卫标记占用，地图页同名绑定自动空跑） ---- */
@@ -372,7 +573,7 @@
       if (st.busy) return;
       var groups = groupsNow();
       if (!groups || typeof root.tlEconBalanceAdvice !== 'function') {
-        probeOut.textContent = '请先在规划页划出分区并生成施工图（无轮灌组可算）'; return;
+        probeOut.textContent = '请先生成施工图（无轮灌组可算）'; return;
       }
       st.busy = true;
       probeOut.textContent = '正在按你给的档位逐组反推扬程…';
@@ -413,8 +614,13 @@
           lines.push('当前 Ø' + cur.front + '/' + cur.main + '/' + cur.branch + ' = ' + curRow.head.toFixed(2) + ' m' +
             (Math.abs(diff) < 0.05 ? '（与最低档相同）' : '（高 ' + diff.toFixed(2) + ' m）'));
         } else if (cur && cur.front) {
-          lines.push('当前口径不在本次档位内（或违反 支≤主≤总）');
+          lines.push('当前 Ø' + cur.front + '/' + cur.main + '/' + cur.branch + ' 不在本次档位内（或违反 支≤主≤总）');
         }
+        /* [v1258→v1259] 旧版结果区还有两行：超速组数提示、逐组明细指引。规划页明细
+           就在右缘「管径反推」抽屉里（v1259 起与旧版同构），指引措辞与旧版一致。 */
+        var overN = result.rows.filter(function (r) { return Number(r.maxFrontMainV) > 2 + 1e-3; }).length;
+        if (overN) lines.push(overN + ' 组总/主流速超 2 m/s（明细表标橙，施工需复核）');
+        lines.push('逐组明细见右缘「管径反推」：口径 / 扬程 / 总损 / 流速');
         probeOut.textContent = lines.join('\n');
         renderDetail(result);
         if (probeApply) probeApply.disabled = !st.chosen;
@@ -424,18 +630,8 @@
       probeApply.__ppProbeBound = true;
       probeApply.addEventListener('click', function () { applyCombo(st.chosen, probeOut); });
     }
-    /* 明细表行「用」：事件委托（表每次整块重建）。 */
-    var box = $('mapOdDetailBox');
-    if (box && !box.__ppBound) {
-      box.__ppBound = true;
-      box.addEventListener('click', function (ev) {
-        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-od-apply]') : null;
-        if (!btn) return;
-        var parts = String(btn.getAttribute('data-od-apply') || '').split('/').map(Number);
-        if (parts.length !== 3 || !isFinite(parts[0]) || !isFinite(parts[1]) || !isFinite(parts[2])) return;
-        applyCombo({ front: parts[0], main: parts[1], branch: parts[2] }, probeOut);
-      });
-    }
+    /* [v1259] 明细容器的委托统一在 wireDetailBox（右缘面板体 / 回退明细框共用），
+       这里不再重复绑。 */
   }
   function setupHeadCap() {
     var input = $('mapHeadCap'), output = $('mapHeadCapResult'), button = $('mapHeadCapApply');
@@ -446,7 +642,7 @@
       advice = null; button.disabled = true;
       var groups = groupsNow();
       if (!groups || typeof root.tlHeadCapAdvice !== 'function') {
-        output.textContent = '请先在规划页划出分区并生成施工图'; return;
+        output.textContent = '请先生成施工图'; return;
       }
       output.textContent = '正在按当前管网反推…';
       setTimeout(function () {
@@ -479,7 +675,12 @@
     syncPanel();
     setupProbe();
     setupHeadCap();
-    if (!st.poll) st.poll = setInterval(function () { syncPanel(); }, 2000);
+    /* [v1259] 右缘抽屉宿主（共享绘图宿主）挂载可能晚于本模块——轮询兜底补建。 */
+    if (!document.getElementById('ppEconDrawerTab')) ensureEconDrawer();
+    if (!st.poll) st.poll = setInterval(function () {
+      syncPanel();
+      if (!document.getElementById('ppEconDrawerTab')) ensureEconDrawer();
+    }, 2000);
   }
   /* [v1252 实测坑] 绑定不能等 DOMContentLoaded：online-map.js 在**脚本求值期**就调
      RyMapFlowDemo.init → refresh → setupEcon/setupHeadCap，比 DOMContentLoaded 早。

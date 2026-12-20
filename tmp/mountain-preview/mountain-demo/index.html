@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山地规划演示页（独立运行 · 不接入主程序）</title>
+<link rel="stylesheet" href="mountain-demo.css">
+<!-- 装配顺序：样例数据 → 组装模块 → A（底图） → B（分区几何） → vendor 校验器 → 应用 -->
+<script src="sample-data.js"></script>
+<script src="mountain-demo-assembly.js"></script>
+<script src="../terrain/mountain-basemap.js"></script>
+<script src="../terrain/mountain-zone-geometry.js"></script>
+<script src="vendor/mountain-plan-contract.js"></script>
+</head>
+<body>
+<header class="mtn-head">
+  <div>
+    <h1>山地规划演示页</h1>
+    <p class="mtn-sub">独立目录运行，只依赖 A/B 两个纯函数模块；不读写主程序页面，不注册 Service Worker。
+       本地存储键 <code>runye_mountain_demo_v1</code>，与主站 <code>runye_terrain_module_v1</code> 互不相干。</p>
+  </div>
+  <div class="mtn-badges" id="mtn-badges"></div>
+</header>
+
+<div id="mtn-banners" class="mtn-banners" aria-live="polite"></div>
+
+<div class="mtn-toolbar" id="mtn-toolbar">
+  <span class="mtn-group">
+    <button type="button" data-act="import-sample" title="导入 terrain/mountain-zone-sample-g3.json（8 区 90 亩）">导入八区样本</button>
+    <button type="button" data-act="calibrate" title="用测绘样例控制点走 A 包 similarity 校准（EPSG:4525，含轴序换序）">载入测绘样例并校准</button>
+    <button type="button" data-act="uncalibrate" title="清掉 frame/basemap，回到未校准（用于验证导出被拦）">撤销校准</button>
+  </span>
+  <span class="mtn-group">
+    <button type="button" data-act="mode-select" data-mode="select" class="mtn-mode-on">选择/拖动</button>
+    <button type="button" data-act="mode-split" data-mode="split" title="先点一个分区，再点 2 个以上切点，最后点「执行切割」">切割</button>
+    <button type="button" data-act="mode-merge" data-mode="merge" title="依次点两个分区即尝试合并（先吸附再合）">合并</button>
+  </span>
+  <span class="mtn-group">
+    <button type="button" data-act="split-run" title="按预览结果提交切割（splitCommit）">执行切割</button>
+    <button type="button" data-act="split-cancel" title="清掉当前切线与选中">取消切线</button>
+  </span>
+  <span class="mtn-group">
+    <button type="button" data-act="undo" title="回退最近一次几何/锁定/改名操作（快照栈 30 条）">撤销</button>
+    <button type="button" data-act="redo" title="重做">重做</button>
+  </span>
+  <span class="mtn-group">
+    <button type="button" data-act="save" title="立即保存草稿到本机（平时每次操作自动保存）">保存</button>
+    <button type="button" data-act="export-plan" title="组装完整 runye-mountain-plan/v0.1 → planReadiness 门槛 → 契约校验器 → 下载">导出方案</button>
+    <button type="button" data-act="export-draft" title="不经门槛，直接下载草稿 JSON（报 bug 用）">导出草稿</button>
+    <button type="button" data-act="clear" title="清空草稿（需连点两次确认）">清空</button>
+  </span>
+</div>
+
+<div class="mtn-main">
+  <div class="mtn-canvas-wrap">
+    <canvas id="mtn-canvas" width="940" height="640">你的浏览器不支持 canvas。</canvas>
+    <p class="mtn-canvas-hint" id="mtn-canvas-hint">选择/拖动模式：点分区选中，拖白点改几何（松手自动吸附相邻边并复检）。</p>
+  </div>
+
+  <aside class="mtn-side">
+    <section class="mtn-card">
+      <h2>草稿状态</h2>
+      <dl class="mtn-kv">
+        <dt>projectId</dt><dd id="mtn-st-project">—</dd>
+        <dt>revision</dt><dd id="mtn-st-revision">—</dd>
+        <dt>分区数</dt><dd id="mtn-st-zones">—</dd>
+        <dt>面积</dt><dd id="mtn-st-area">—</dd>
+        <dt>底图校准</dt><dd id="mtn-st-cal">—</dd>
+        <dt>导出门槛</dt><dd id="mtn-st-ready">—</dd>
+      </dl>
+    </section>
+
+    <section class="mtn-card" id="mtn-sel-card" hidden>
+      <h2>选中分区</h2>
+      <label class="mtn-row">名称 <input id="mtn-sel-name" type="text" maxlength="24"></label>
+      <label class="mtn-row">目标面积(m²) <input id="mtn-sel-target" type="number" min="0" step="0.1"></label>
+      <label class="mtn-row"><input id="mtn-sel-lock" type="checkbox"> 锁定（锁定后几何不可改）</label>
+      <p class="mtn-sel-meta" id="mtn-sel-meta"></p>
+      <button type="button" class="mtn-danger" data-act="delete-zone">删除选中分区</button>
+    </section>
+
+    <section class="mtn-card">
+      <h2>导入 JSON（粘贴）</h2>
+      <p class="mtn-hint">支持：完整 runye-mountain-plan / 草稿（site.boundary）/ 八区样本（site.outer）。
+         任何一个分区不合法 ⇒ <strong>整份拒绝</strong>，草稿原样。</p>
+      <textarea id="mtn-import-text" rows="4" placeholder='把 JSON 粘到这里…（可试试先粘一段坏 JSON）'></textarea>
+      <button type="button" data-act="import-text">导入粘贴的 JSON</button>
+      <button type="button" data-act="import-file">从文件导入…</button>
+      <input type="file" id="mtn-import-file" accept=".json,application/json" hidden>
+    </section>
+
+    <section class="mtn-card">
+      <h2>导出面板</h2>
+      <pre id="mtn-export-view" class="mtn-export">（还没有导出过方案）</pre>
+    </section>
+
+    <section class="mtn-card">
+      <h2>说明</h2>
+      <p class="mtn-hint">几何全靠 <code>terrain/mountain-zone-geometry.js</code>（B 包 b0.2），
+        校准/园区校验靠 <code>terrain/mountain-basemap.js</code>（A 包 a1.1），
+        方案校验靠 <code>vendor/mountain-plan-contract.js</code>（主树 HEAD 副本）。
+        本页所有拒绝行为都来自这三个模块的真实返回值，不是演示假动作。</p>
+    </section>
+  </aside>
+</div>
+
+<script src="mountain-demo.js"></script>
+</body>
+</html>

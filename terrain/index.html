@@ -8,7 +8,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1252-pp-trunkpanel"/>
+<meta name="ry-app-version" content="v1276-od-row-apply"/>
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
@@ -19,7 +19,7 @@
 <!-- [v1248] 卫星底图垫层：与主页同一份本地 Leaflet（sw.js 已缓存），样式须先于 terrain.css 无所谓，
      但必须在画布 CSS 之后不冲突；这里按主页口径直接引入无 ?v= 版本参数。 -->
 <link rel="stylesheet" href="../pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="terrain.css?v=d0149df6">
+<link rel="stylesheet" href="terrain.css?v=e98e9df7">
 <style>
   /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
      ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
@@ -239,16 +239,16 @@
     </details>
 
     <!-- [v1164] 用户口径：每个分区由用户给喷灌/滴灌参数，系统按区算流量。放到分步向导第②步。
-         [v1212] 卡名「灌溉参数」；流量来源=按分区灌溉参数时显示（按末端流量时换支管末端流量卡）。 -->
+         [v1212] 卡名「灌溉参数」；流量来源=按分区灌溉参数时显示（按末端流量时换支管末端流量卡）。
+         [v1255] 用户拍板「彻底精简」：逐区覆盖输入与批量复制按钮取消，只留全局三项；
+                 保存时清空草稿里的逐区覆盖（zoneParams），流量一律按全局三项×分区面积计算。 -->
     <details class="t-card t-fold" id="mtnZoneParamsCard" data-mtn-step="2" open>
       <summary>灌溉参数 <small>按分区面积计算流量</small></summary>
       <div class="t-cardbody">
         <div class="t-sprow"><label for="mtnTapeSpacing">滴带距</label><input id="mtnTapeSpacing" type="number" min="0" step="any" placeholder="必填"><span>m</span></div>
         <div class="t-sprow"><label for="mtnEmitterSpacing">滴头距</label><input id="mtnEmitterSpacing" type="number" min="0" step="any" placeholder="必填"><span>m</span></div>
         <div class="t-sprow"><label for="mtnEmitterFlow">滴头流量</label><input id="mtnEmitterFlow" type="number" min="0" step="any" placeholder="必填"><span>L/h</span></div>
-        <div class="t-hintbox">这三项默认用于所有分区；个别分区不同时，再展开本区设置。分区流量由面积自动计算。</div>
-        <div id="mtnZoneParamList"></div>
-        <div class="t-btnrow"><button class="t-btn ghost" id="mtnBatchAll" type="button">全选／取消</button><button class="t-btn ghost" id="mtnBatchApply" type="button">复制所选区参数到勾选区</button></div>
+        <div class="t-hintbox">这三项用于所有分区；分区流量由分区面积自动计算。</div>
         <details><summary>轮灌组（可选）</summary>
           <div class="t-sprow"><label for="mtnGroupId">所选分区组别</label><input id="mtnGroupId" type="text" maxlength="24" placeholder="留空=单区"></div>
           <button class="t-btn ghost" id="mtnGroupApply" type="button">设置组别</button>
@@ -509,7 +509,7 @@
 <!-- [v1248] 卫星底图垫层依赖：本地 Leaflet（与主页同一份，sw.js 已缓存），须在 terrain-ui.js 之前就绪。 -->
 <script src="../pwa/vendor/leaflet.js"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=2cd3553a"></script>
+<script src="terrain-ui.js?v=b67caffa"></script>
 <!-- [v1213-task#34] 山地设置：与主页共用经济设置存储（单价覆盖层/造价假设） -->
 <script src="../core/economic-settings-store.js"></script>
 <script src="mountain-geotiff.js"></script>
@@ -517,7 +517,7 @@
 <!-- [v1185] 工具轨图标化：复用主站 RyIcons 线性 SVG（与「② 分区与布管」页同一支笔画）。
      decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
      本脚本在 body 末尾同步执行，工具轨 DOM 已就绪。 -->
-<script src="../mod/ry-icons.js?v=40452a5f"></script>
+<script src="../mod/ry-icons.js?v=27af3a88"></script>
 <script>
 (function () {
   try {

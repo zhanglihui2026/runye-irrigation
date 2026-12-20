@@ -164,7 +164,7 @@ test('⑦ 视觉一致：白圈/橡皮筋终点/段长提示全部按吸附结�
     'currentSnap 白圈未贴显示位（阀门有 gap/2≈10m 避让，圈错位置）');
   assert.ok(src.includes('var __hp=ppToCanvas(isFinite(ppState.hoverSnap.dx)'),
     'hover 高亮圈未贴显示位');
-  assert.ok(/var mw=\(ppState\.mode==='manualMain'&&ppState\.hoverSnap\)/.test(src),
+  assert.ok(/var mw=\(\(ppState\.mode==='manualMain'\|\|ppState\.mode==='trunk'\)&&ppState\.hoverSnap\)/.test(src),
     '段长/总长提示未按真实落点（吸附后设计位）计算');
   assert.ok(src.includes('PP_SNAP_CN[ppState.hoverSnap.kind]'), '提示未告诉用户吸到了什么');
 });

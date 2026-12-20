@@ -1,0 +1,124 @@
+{
+ "seeded": {
+  "write": true,
+  "plots": [
+   "econ-p1"
+  ]
+ },
+ "clicked": true,
+ "sel": {
+  "clickedBtn": true,
+  "hostPlotId": "econ-p1",
+  "trunkState": {
+   "mode": "idle",
+   "plotId": "econ-p1",
+   "ownerPlotId": "econ-p1",
+   "targetPlotId": null,
+   "draftPoints": 0,
+   "trunkCount": 0,
+   "schema": null,
+   "mainId": null,
+   "trunkIds": []
+  }
+ },
+ "valvePixels": 5,
+ "drawn": 3,
+ "dd": {
+  "maintCount": 1,
+  "branchCount": 5,
+  "wp": {
+   "fromFig": false,
+   "zones": 0
+  }
+ },
+ "trunkWrite": {
+  "write": true,
+  "points": 3
+ },
+ "whyNot": {
+  "gate": "pass",
+  "code": "connected"
+ },
+ "probe1": {
+  "result": "扬程最低 Ø180/Ø180/Ø140 · 扬程 33.4 m（管损 3.2 m） · 12.33 kW 档位 总140/160/180 · 主140/160/180 · 支110/125/140，共 18 组（扬程升序） 当前 Ø110/Ø160/Ø125 不在本次档位内（或违反 支≤主≤总） 9 组总/主流速超 2 m/s（右缘标橙，施工需复核） 逐组明细见右缘「管径反推」：口径 / 扬程 / 总损 / 流速",
+  "inputs": {
+   "front": "140,160,180",
+   "main": "140,160,180",
+   "branch": "110,125,140"
+  },
+  "applyDisabled": false,
+  "hasData": "1"
+ },
+ "probe2": {
+  "result": "扬程最低 Ø200/Ø160/Ø140 · 扬程 33.5 m（管损 3.3 m） · 12.36 kW 档位 总160/200 · 主140/160 · 支90/110/125/140，共 16 组（扬程升序） 当前 Ø110/Ø160/Ø125 不在本次档位内（或违反 支≤主≤总） 8 组总/主流速超 2 m/s（右缘标橙，施工需复核） 逐组明细见右缘「管径反推」：口径 / 扬程 / 总损 / 流速",
+  "inputs": {
+   "front": "160,200",
+   "main": "140,160",
+   "branch": "90,110,125,140"
+  },
+  "applyDisabled": false,
+  "hasData": "1"
+ },
+ "demoOpen": {
+  "clicked": 7,
+  "kind": "chip"
+ },
+ "applySeq": {
+  "nRows": 16,
+  "steps": [
+   {
+    "label": "current-row",
+    "skipped": "no is-design row"
+   },
+   {
+    "label": "other-row",
+    "key": "200/160/140",
+    "before": {
+     "card": "联合灌溉组 G1含 1 区 · 共 5 组管段管径长度流速总管Ø 11090.0 m3.54 m/s主管Ø 1600.0 m1.67 m/s支管Ø 12530.0 m1.37 m/s总管按最不利点 G3（88.00 m³/h）流量王定一次、各区共用；主管按最大区复核取大本轮流量88.00 m³/h需求扬程40.29 m需求扬程按损失最大组 G5（56.06 m）扬程王校核 · 损失由路径×流量共同决定，不只是远近管损 9.42 m = 总管 9.26 + 主管 0.00 + 支管 0.16 m · 另加富余 2.0",
+     "trunkOd": 110,
+     "manualFront": null,
+     "pumpHead": 36.12075601935784
+    },
+    "after": {
+     "card": "联合灌溉组 G1含 1 区 · 共 5 组管段管径长度流速总管Ø 20090.0 m1.07 m/s主管Ø 1600.0 m1.67 m/s支管Ø 14030.0 m1.09 m/s总管按最不利点 G3（88.00 m³/h）流量王定一次、各区共用；主管按最大区复核取大 —— 本轮流速低于目标属正常本轮流量88.00 m³/h需求扬程30.58 m需求扬程按损失最大组 G5（33.51 m）扬程王校核 · 损失由路径×流量共同决定，不只是远近管损 0.60 m = 总管 0.50 + 主管 0.00 + 支管 0.",
+     "trunkOd": 200,
+     "manualFront": 200,
+     "pumpHead": 33.50519751350423,
+     "receipt": "已应用 Ø200/Ø160/Ø140（改了 6 处口径）；水泵扬程与流速已按新口径重算"
+    },
+    "cardChanged": true,
+    "odChanged": true
+   }
+  ]
+ },
+ "rollback": {
+  "res": {
+   "ok": false,
+   "reason": "应用后校验未通过（各组扬程或总管/主管流速不合格），已全部回滚"
+  },
+  "before": {
+   "trunkOd": 200,
+   "manualFront": 200
+  },
+  "after": {
+   "trunkOd": 200,
+   "manualFront": 200
+  },
+  "restored": true
+ },
+ "drawer": {
+  "label": "管径反推",
+  "hidden": false,
+  "title": "管径反推 · 16 组",
+  "heads": [
+   "口径",
+   "扬程",
+   "总损",
+   "总/主流速",
+   "kW",
+   ""
+  ],
+  "nRows": 16
+ },
+ "errs": []
+}

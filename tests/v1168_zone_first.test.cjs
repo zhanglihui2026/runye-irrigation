@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* v1168-zone-first：主线口径「初始只是地块，先画曲线分区出面积，再按面积定灌溉方式」。
    ① 喷灌布置叠加（spOverlay）已随 v1211 山地简化整体退役（防回潮断言）；
-   ② 第②步分区参数表每区行显示面积（t-zp-area，MountainG.areaM2 同源）；
-   ③ 第②步提示文案对齐主线；④ 面积徽标样式。 */
+   ② [v1255] 灌溉参数「彻底精简」：逐区参数行/面积徽标/批量复制整批取消，
+      只留全局三项（滴带距/滴头距/滴头流量）——本文件原锁的 t-zp-area 徽标
+      与逐区渲染随之退役，改为防回潮断言。 */
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -13,8 +14,7 @@ function t(name, cond) {
 }
 
 /* ① [v1211 接手山地简化批次] 喷灌独立估算与布置叠加已整体退役（agent 批次拍板「Legacy standalone
-   sprinkler workflow is retired from this page」）：spOverlay 与 sprinklerLayout 叠加绘制撤出山地页。
-   防回潮：旧喷灌入口不再出现在分区参数表，只保留滴灌。 */
+   sprinkler workflow is retired from this page」）：spOverlay 与 sprinklerLayout 叠加绘制撤出山地页。 */
 const idx = fs.readFileSync(path.join(R, 'terrain/index.html'), 'utf8');
 t('spOverlay 输入框已退役（不得回流）', !idx.includes('id="spOverlay"'));
 t('spLegend 图例已退役（不得回流）', !idx.includes('id="spLegend"'));
@@ -22,23 +22,24 @@ const ui = fs.readFileSync(path.join(R, 'terrain/terrain-ui.js'), 'utf8');
 t('sprinklerLayout 叠加绘制已随退役删除（防止复活）',
   !/if \(\$\('spOverlay'\) && \$\('spOverlay'\)\.checked\) \{/.test(ui) && !ui.includes('D.sprinklerLayout(polys, spRead())'));
 
-/* ② 第②步参数表每区行显示面积 */
-t('mountainRenderZoneParams 行内加面积徽标 t-zp-area',
-  /data-zp-zone[\s\S]{0,400}t-zp-area/.test(ui) || /t-zp-area/.test(ui) && /areaMu/.test(ui));
-t('面积与地图标注同源：MountainG.areaM2(z.polygon)',
-  ui.includes('var area = MountainG && MountainG.irrigationArea(z.polygon, state.mountain.site)'));
-t('面积按亩显示（/666.67 + toFixed）',
-  ui.includes("(area / 666.67).toFixed(2) + ' 亩</span>'"));
-t('逐区喷灌模式与重复压力输入已取消', !ui.includes('data-zp-mode') && !ui.includes('data-zp-headflow') && !ui.includes('data-zp-pressure'));
+/* ② [v1255] 逐区参数行整批退役（用户拍板「彻底精简」：一般用不到每区独立参数） */
+t('逐区参数渲染/默认值/批量复制函数已删除（不得复活）',
+  !ui.includes('mountainRenderZoneParams') && !ui.includes('mountainZoneParamDefaults') &&
+  !ui.includes('mountainBatchZoneParams') && !ui.includes('mountainZoneParamsSig'));
+t('逐区参数行 DOM 挂点与批量按钮已删除（不得回流）',
+  !ui.includes('data-zp-') && !ui.includes('mtnZoneParamList') &&
+  !idx.includes('mtnZoneParamList') && !idx.includes('mtnBatchAll') && !idx.includes('mtnBatchApply'));
+t('保存链路清空逐区覆盖：zoneParams 恒为空对象',
+  ui.includes('return { ok: true, agronomy: globals, zoneParams: {}, flow: check };'));
 
-/* ③ 第②步提示文案对齐主线口径（[v1212] 提示改为滴灌参数保存口径） */
-t('第②步提示：填滴灌参数并保存计算分区流量',
-  ui.includes("第②步：填滴灌参数（三项默认 + 逐区可改），保存并计算分区流量"));
+/* ③ 第②步提示文案对齐主线口径（[v1255] 全局三项口径） */
+t('第②步提示：填滴灌参数并保存计算分区流量（无逐区可改）',
+  ui.includes("第②步：填滴灌参数（三项全局），保存并计算分区流量") && !ui.includes('逐区可改'));
 
-/* ④ 面积徽标样式 */
+/* ④ 逐区行样式已整块删除（防回潮） */
 const css = fs.readFileSync(path.join(R, 'terrain/terrain.css'), 'utf8');
-t('terrain.css 有 .t-zp-area 样式（无 border-radius）',
-  /\.t-zone-param-row \.t-zp-head \.t-zp-area\{/.test(css) && !/t-zp-area[^}]*border-radius/.test(css));
+t('terrain.css 无 .t-zone-param-row/.t-zp-* 规则（v1255 删除后不得回流）',
+  !css.includes('.t-zone-param-row') && !css.includes('.t-zp-'));
 
 /* ⑤ terrain-ui.js 必须能过 node 语法检查（v1168 开发中曾把拼接处截断出语法错误） */
 const { execFileSync } = require('child_process');

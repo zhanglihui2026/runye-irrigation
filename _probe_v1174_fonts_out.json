@@ -1,0 +1,748 @@
+{
+  "dist": {
+    "10.5px": 4,
+    "11px": 186,
+    "10px": 30,
+    "17px": 2
+  },
+  "samples": {
+    "10.5px": [
+      "地块 / 分区",
+      "灌溉参数",
+      "画管路",
+      "水力计算"
+    ],
+    "11px": [
+      "地块边界",
+      "📁 导入 shp 边界",
+      "🧭 上传 .prj 校验坐",
+      "📋 导入 RTK 边界 C"
+    ],
+    "10px": [
+      "多子多边形 · 梯田分层预留",
+      "底层统一平方米",
+      "仅上传/登记 · 采集由外部",
+      "每区滴灌 / 喷灌"
+    ],
+    "17px": [
+      "—",
+      "—"
+    ]
+  },
+  "key": {
+    "顶层卡头(分区灌溉参数)": "11px",
+    "顶层卡头small": "10px",
+    "嵌套卡头(全局滴灌默认值)": "11px",
+    "嵌套卡头(喷灌BOM)": "11px",
+    "sprow标签(滴带距)": "11px",
+    "sprow输入(滴带距)": "11px",
+    "sprow下拉(土壤)": "11px",
+    "分区流量摘要": "11px",
+    "水力摘要": "11px",
+    "面积行正文span": "11px",
+    "面积大数字(应17px)": "17px",
+    "Tab按钮(RTK)": "11px",
+    "单位按钮(㎡)": "11px",
+    "坐标系行": "11px",
+    "分区参数行数": 3,
+    "分区灌溉方式下拉(滴灌)": "11px",
+    "分区滴带距输入(默认)": "11px",
+    "分区名(分区1)": "11px",
+    "分区面积徽标": "10px",
+    "分区字段小注": "10px"
+  },
+  "controls": [
+    {
+      "el": "buttonbutton",
+      "fs": "10.5px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton.on",
+      "fs": "10.5px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton",
+      "fs": "10.5px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton",
+      "fs": "10.5px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button.t-btn",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#btnAddManual.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputfile#fileSHP",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "inputfile#filePRJ",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "inputfile#fileBoundaryCSV",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "button#unitSqm.on",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#unitMu",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#tabRtk.on",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#tabDtm",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#tabDsm",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button.t-btn",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputfile#fileElevCSV",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "button.t-btn",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputfile#fileDTM",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "button.t-btn.danger",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputfile#fileDSM",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "button#btnSendHome.t-btn",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#btnClear.t-btn.danger",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "select",
+      "fs": "11px",
+      "val": "drip",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "必填",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "必填",
+      "hidden": false
+    },
+    {
+      "el": "select",
+      "fs": "11px",
+      "val": "square",
+      "hidden": false
+    },
+    {
+      "el": "select",
+      "fs": "11px",
+      "val": "drip",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "必填",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "必填",
+      "hidden": false
+    },
+    {
+      "el": "select",
+      "fs": "11px",
+      "val": "square",
+      "hidden": false
+    },
+    {
+      "el": "select",
+      "fs": "11px",
+      "val": "drip",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "默认",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "必填",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber",
+      "fs": "11px",
+      "val": "必填",
+      "hidden": false
+    },
+    {
+      "el": "select",
+      "fs": "11px",
+      "val": "square",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnTapeSpacing",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnEmitterSpacing",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnEmitterFlow",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnFlowApply.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputtext#mtnGroupId",
+      "fs": "11px",
+      "val": "留空=单区",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnGroupApply.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnZoneParamApply.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnStep3Focus.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnImport.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputfile#mtnFile",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "buttonbutton#mtnInitSite.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnBasemapPick.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputfile#mtnBasemapFile",
+      "fs": "13px",
+      "val": "",
+      "hidden": true
+    },
+    {
+      "el": "buttonbutton#mtnBasemapCalibrate.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnTargetVelocity",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnSizeApply.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnSourcePressureHead",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnOutletPressureHead",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnLocalLossAllowance",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnHeadApply.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnPlantDensity",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnEmittersPerPlant",
+      "fs": "11px",
+      "val": "—",
+      "hidden": false
+    },
+    {
+      "el": "inputcheckbox#mtnAgronomyConfirm",
+      "fs": "11px",
+      "val": "on",
+      "hidden": false
+    },
+    {
+      "el": "inputtext#mtnPipeSeries",
+      "fs": "10.5px",
+      "val": "50,63,75,9",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnSdr",
+      "fs": "11px",
+      "val": "13.6",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnHazenC",
+      "fs": "11px",
+      "val": "150",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnMaxVelocity",
+      "fs": "11px",
+      "val": "2.0",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnSafetyFactor",
+      "fs": "11px",
+      "val": "1.1",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnSourceElevation",
+      "fs": "11px",
+      "val": "取水源节点",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#mtnSegmentLocalLoss",
+      "fs": "11px",
+      "val": "0",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#mtnHydraulicVerify.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputtext#spCrop",
+      "fs": "11px",
+      "val": "如果树/油茶/牧草",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spEtc",
+      "fs": "11px",
+      "val": "4.5",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spEta",
+      "fs": "11px",
+      "val": "0.7",
+      "hidden": false
+    },
+    {
+      "el": "select#spSoil",
+      "fs": "11px",
+      "val": "loam",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spSlope",
+      "fs": "11px",
+      "val": "8",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spRange",
+      "fs": "11px",
+      "val": "8.5",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spFlow",
+      "fs": "11px",
+      "val": "0.35",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spPressure",
+      "fs": "11px",
+      "val": "250",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spRatedFlow",
+      "fs": "11px",
+      "val": "按铭牌填写",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spRatedPressure",
+      "fs": "11px",
+      "val": "按铭牌填写",
+      "hidden": false
+    },
+    {
+      "el": "select#spLayout",
+      "fs": "11px",
+      "val": "square",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spK",
+      "fs": "11px",
+      "val": "1.1",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spSpacing",
+      "fs": "11px",
+      "val": "12",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spRiserOd",
+      "fs": "11px",
+      "val": "25",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spRiserH",
+      "fs": "11px",
+      "val": "3",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spZoneMin",
+      "fs": "11px",
+      "val": "50",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spZoneMax",
+      "fs": "11px",
+      "val": "60",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spMacroMin",
+      "fs": "11px",
+      "val": "200",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spMacroMax",
+      "fs": "11px",
+      "val": "250",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spHeads",
+      "fs": "11px",
+      "val": "255",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spSourceFlow",
+      "fs": "11px",
+      "val": "实测或水泵铭牌",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spTankV",
+      "fs": "11px",
+      "val": "手填或估算",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#spTankCalc.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spBoostQ",
+      "fs": "11px",
+      "val": "默认轮灌组流量",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spBoostH",
+      "fs": "11px",
+      "val": "至最不利喷头",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spBoostSplit",
+      "fs": "11px",
+      "val": "如主管末端处",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#spBoostCalc.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spTrenchD",
+      "fs": "11px",
+      "val": "0.5",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spTwMain",
+      "fs": "11px",
+      "val": "0.5",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spTwSub",
+      "fs": "11px",
+      "val": "0.4",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spTwLat",
+      "fs": "11px",
+      "val": "0.3",
+      "hidden": false
+    },
+    {
+      "el": "inputcheckbox#spFilterOn",
+      "fs": "11px",
+      "val": "on",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spFilterN",
+      "fs": "11px",
+      "val": "1",
+      "hidden": false
+    },
+    {
+      "el": "inputcheckbox#spFertOn",
+      "fs": "11px",
+      "val": "on",
+      "hidden": false
+    },
+    {
+      "el": "inputnumber#spFertN",
+      "fs": "11px",
+      "val": "1",
+      "hidden": false
+    },
+    {
+      "el": "button#spCalc.t-btn",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "button#spReset.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "buttonbutton#spDemo.t-btn.ghost",
+      "fs": "11px",
+      "val": "",
+      "hidden": false
+    },
+    {
+      "el": "inputcheckbox#spOverlay",
+      "fs": "11px",
+      "val": "on",
+      "hidden": false
+    }
+  ],
+  "fails": [],
+  "pageErrors": []
+}

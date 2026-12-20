@@ -1,0 +1,87 @@
+/* 山地规划演示页 · 样式（独立目录，不依赖 terrain.css） */
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 0 16px 32px;
+  font: 13px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  color: #24313a; background: #f4f6f5;
+}
+code { background: #e8ecea; padding: 0 4px; border-radius: 3px; font-size: 12px; }
+
+.mtn-head { display: flex; align-items: flex-start; gap: 16px; padding: 14px 0 8px; }
+.mtn-head h1 { font-size: 20px; margin: 0 0 2px; }
+.mtn-sub { margin: 0; color: #5b6b66; max-width: 860px; }
+.mtn-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.mtn-badge {
+  padding: 2px 10px; border-radius: 12px; font-size: 12px; white-space: nowrap;
+  background: #e6efe9; border: 1px solid #bcd4c6; color: #1c6b4f;
+}
+.mtn-badge.bad { background: #f7e8e6; border-color: #e0b4ae; color: #a03024; }
+.mtn-badge.warn { background: #f7f1e2; border-color: #ddcda1; color: #8a6d1f; }
+
+.mtn-banners { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.mtn-banner {
+  padding: 7px 12px; border-radius: 6px; border: 1px solid; position: relative;
+  max-width: 1100px; word-break: break-all;
+}
+.mtn-banner.ok { background: #e7f3ec; border-color: #b5d4c3; color: #175d43; }
+.mtn-banner.info { background: #e9f0f7; border-color: #b9cfe4; color: #24537f; }
+.mtn-banner.warn { background: #f8f2e0; border-color: #dfcda0; color: #7c6218; }
+.mtn-banner.danger { background: #f9e9e7; border-color: #e2b3ac; color: #992f23; }
+.mtn-banner button {
+  position: absolute; right: 6px; top: 4px; border: 0; background: none;
+  cursor: pointer; color: inherit; font-size: 14px; padding: 0 4px;
+}
+
+.mtn-toolbar {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  background: #fff; border: 1px solid #dde4e1; border-radius: 8px;
+  padding: 8px 10px; margin: 8px 0;
+}
+.mtn-group { display: flex; gap: 4px; padding-right: 10px; border-right: 1px solid #edf0ee; }
+.mtn-group:last-child { border-right: 0; }
+.mtn-toolbar button {
+  font: inherit; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid #c8d2cd; background: #fff; color: #24313a;
+}
+.mtn-toolbar button:hover { background: #eef2f6; }
+.mtn-toolbar button.mtn-mode-on { background: #e6f2ec; border-color: #1c6b4f; color: #1c6b4f; font-weight: 600; }
+.mtn-toolbar button:disabled { opacity: .45; cursor: not-allowed; }
+
+.mtn-main { display: flex; gap: 14px; align-items: flex-start; }
+.mtn-canvas-wrap { flex: 0 0 auto; }
+#mtn-canvas {
+  background: #fff; border: 1px solid #dde4e1; border-radius: 8px;
+  display: block; touch-action: none;
+}
+.mtn-canvas-hint { color: #5b6b66; margin: 6px 2px 0; max-width: 940px; }
+
+.mtn-side { flex: 1 1 300px; min-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+.mtn-card {
+  background: #fff; border: 1px solid #dde4e1; border-radius: 8px; padding: 10px 12px;
+}
+.mtn-card h2 { font-size: 14px; margin: 0 0 8px; color: #1c6b4f; }
+.mtn-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+.mtn-kv dt { color: #5b6b66; }
+.mtn-kv dd { margin: 0; word-break: break-all; }
+
+.mtn-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.mtn-row input[type="text"], .mtn-row input[type="number"] {
+  flex: 1; font: inherit; padding: 3px 6px; border: 1px solid #c8d2cd; border-radius: 5px;
+}
+.mtn-sel-meta { color: #5b6b66; margin: 4px 0; }
+.mtn-danger { background: #f9e9e7; border-color: #e2b3ac; color: #992f23; }
+.mtn-card > button {
+  font: inherit; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid #c8d2cd; background: #fff; margin-right: 6px;
+}
+.mtn-card > button:hover { background: #eef2f6; }
+#mtn-import-text {
+  width: 100%; font: 12px/1.5 Consolas, monospace; border: 1px solid #c8d2cd;
+  border-radius: 5px; padding: 6px; margin: 6px 0; resize: vertical;
+}
+.mtn-hint { color: #5b6b66; margin: 4px 0 8px; }
+.mtn-export {
+  background: #f7f9f8; border: 1px solid #e3e9e6; border-radius: 6px;
+  padding: 8px; font: 11px/1.5 Consolas, monospace; max-height: 320px;
+  overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 0;
+}

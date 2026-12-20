@@ -62,11 +62,17 @@ test('A3 [v1086] 进入格系后，分区尺寸按本格系包围盒取（不得
   assert.match(fin, /ppOwnDimOverride = keepOwn/, 'finally 必须还原（否则污染后续调用）');
 });
 
-test('A4 [v1086] 阀门入界判定必须与管段同格系', () => {
+test('A4 [v1086] 阀门入界判定必须与管段同格系（[v1253] 阀门改锚支管弧长中点）', () => {
   assert.match(pe, /function ppInPipePlot\(p\)/,
     '阀门若仍用世界系 ppPointInPlot 判 grid2 坐标，会整片误判');
-  const hits = pe.match(/if \(ppInPipePlot\(\{ x: centerX, y: centerY \}\)\) out\.valves\.push/g) || [];
-  assert.equal(hits.length, 2, '竖向/横向两个分支都必须走同格系判定');
+  /* [v1253 口径移交] 原锁 `ppInPipePlot({ x: centerX, y: centerY })` 两处直推；
+     阀门改锚支管弧长中点（branchMidpointOf）后，入界判定变成两段：
+     ① 中点入界判定 ppInPipePlot(vMidV/vMidH)——同一格系；
+     ② 回退形心落库判定 ppInPipePlot(valvePtV/valvePtH)——同一格系。 */
+  assert.ok(pe.includes('ppInPipePlot(vMidV)') && pe.includes('ppInPipePlot(vMidH)'),
+    '竖/横两个分支的中点入界判定都必须走同格系 ppInPipePlot');
+  const hits = pe.match(/if \(ppInPipePlot\(valvePt[VH]\)\) out\.valves\.push/g) || [];
+  assert.equal(hits.length, 2, '竖向/横向两个分支的落库判定都必须走同格系判定');
   assert.ok(!/ppPointInPlot\(\{ x: centerX, y: centerY \}\)/.test(pe), '不得残留世界系判定');
 });
 

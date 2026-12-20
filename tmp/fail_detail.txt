@@ -1,0 +1,184 @@
+[1] 49 - [v979] 扬程王必须逐组实算取 head 最大，且 isFinite 过滤
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\card_king_badges.test.cjs:28:1'
+    exp:expected: true act:actual: false
+    err:
+[2] 54 - [v979] 版本同抬：index 14 处主版本串动态等于 sw VERSION
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\card_king_badges.test.cjs:73:1'
+    exp:expected: 14 act:actual: 23
+    err:Expected values to be strictly equal: | 23 !== 14
+[3] 116 - [v914] buildTargets 收 mainCouplers：kind/label/非法坐标跳过
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\coupler_map_snap.test.cjs:31:1'
+    exp:expected: 4 act:actual: 0
+    err:
+[4] 119 - [v914] 宿主接线：online-map 采 dd.couplerNodes + edit 态 excludeTrunkId；设计页 ppCouplerLL
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\coupler_map_snap.test.cjs:86:1'
+    exp:expected: true act:actual: false
+    err:
+[5] 120 - [v917] 宿主接线：三级 N 节点按有效管线桩号投影为地图捕捉点
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\coupler_map_snap.test.cjs:110:1'
+    exp:expected: true act:actual: false
+    err:
+[6] 121 - [v918] 节点常显标记：地图上手绘总管前可见「节点在哪」（真机反馈缺口）
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\coupler_map_snap.test.cjs:120:1'
+    exp:expected: true act:actual: false
+    err:
+[7] 126 - [v913] undo 快照链与事务后重投影必须在位
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\coupler_nodes.test.cjs:74:1'
+    exp:expected: true act:actual: false
+    err:
+[8] 18 - tests\\demo_flow_revive.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\demo_flow_revive.test.cjs:1:1'
+    exp: act:
+    err:
+[9] 221 - [v978] inline-33 挂载在 index.html 所有脚本之后
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\input_persist.test.cjs:27:1'
+    exp:expected: '1105-nav-stable-id' act:actual: '1043-coupler-node-lifecycle'
+    err:挂载版本串必须与 sw VERSION 同抬（动态对齐，抬版本不再红） | + actual - expected | + '1043-coupler-node-lifecycle' | - '1105-nav-stable-id'
+[10] 225 - [v978] sw.js CORE 登记 inline-33 且不带 ?v=；版本同抬
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\input_persist.test.cjs:64:1'
+    exp:expected: 14 act:actual: 23
+    err:Expected values to be strictly equal: | 23 !== 14
+[11] 253 - ⑥ 宿主接线：collect 采 dd.couplerNodes + start 传逐组参数 + partial 文案
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\map_flow_connect.test.cjs:146:1'
+    exp:expected: true act:actual: false
+    err:
+[12] 305 - ⑩ 读方 m² 口径锁（亩折算 / 滴灌带米数 / 展示层）
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\measured_area_state.test.cjs:177:1'
+    exp:expected: true act:actual: false
+    err:
+[13] 61 - tests\\param_float.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\param_float.test.cjs:1:1'
+    exp: act:
+    err:
+[14] 73 - tests\\recipe_library.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\recipe_library.test.cjs:1:1'
+    exp: act:
+    err:
+[15] 90 - tests\\tl_workspace.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\tl_workspace.test.cjs:1:1'
+    exp: act:
+    err:
+[16] 625 - ⑤ 估算链与路径链都用共享口径（不是各自拿本组流量现选）
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\trunk_shared_od.test.cjs:131:1'
+    exp:expected: true act:actual: false
+    err:
+[17] 626 - ⑥ 地图卡片：声明统一口径、传全部组、不再按 groupIndex 算总管
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\trunk_shared_od.test.cjs:162:1'
+    exp:expected: true act:actual: false
+    err:
+[18] 635 - ⑧ 接线：inline-09 导出 tlTrunkOdAdvice 且注入站内唯一的选档器
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\trunk_size.test.cjs:147:1'
+    exp:expected: true act:actual: false
+    err:
+[19] 657 - ⑮ 在线地图接线：主管经 geoBridge 反算，地块守卫与 Leaflet 反投影保持闭合
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\trunk_snap.test.cjs:261:1'
+    exp:expected: act:actual: |-
+    err:
+[20] 686 - ⑤ v1056 图层统一：管路开关控制二级层 + 自动重算联动刷新三级层 + 一级管残留不上屏
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1054_partition_auto_regen.test.cjs:67:1'
+    exp:expected: act:actual: |-
+    err:
+[21] 116 - tests\\v1057_single_pipe_layer.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1057_single_pipe_layer.test.cjs:1:1'
+    exp: act:
+    err:
+[22] 692 - [v1058] 版本纪律：主串动态等于 sw VERSION
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1058_offset_pair_relax.test.cjs:62:1'
+    exp:expected: 17 act:actual: 23
+    err:Expected values to be strictly equal: | 23 !== 17
+[23] 701 - [v1059] 版本纪律：主串动态等于 sw VERSION；tl-nodes 独立串
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1059_node_display_shift.test.cjs:117:1'
+    exp:expected: 17 act:actual: 23
+    err:版本串必须恰好 17 处（主串 15 + map-enhance + trunk-snap） | 23 !== 17
+[24] 702 - [v1069] tl-nodes 新增 resyncGeometry：pid+atM 参数迁移，不丢节点
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1069_node_resync.test.cjs:36:1'
+    exp:expected: true act:actual: false
+    err:
+[25] 708 - [v1069] 版本纪律：主串动态等于 sw VERSION；tl-nodes 独立串
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1069_node_resync.test.cjs:87:1'
+    exp:expected: 17 act:actual: 23
+    err:版本串必须恰好 17 处 | 23 !== 17
+[26] 711 - [v1070] 版本纪律：版本串动态等于 sw VERSION
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1070_node_publish_bridge.test.cjs:38:1'
+    exp:expected: 17 act:actual: 23
+    err:版本串必须恰好 17 处（[v1071] 口径） | 23 !== 17
+[27] 121 - tests\\v1073_display_world.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1073_display_world.test.cjs:1:1'
+    exp: act:
+    err:
+[28] 122 - tests\\v1074_snap_reach.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1074_snap_reach.test.cjs:1:1'
+    exp: act:
+    err:
+[29] 123 - tests\\v1078_snap_priority.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1078_snap_priority.test.cjs:1:1'
+    exp: act:
+    err:
+[30] 124 - tests\\v1079_zone_line_align.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1079_zone_line_align.test.cjs:1:1'
+    exp: act:
+    err:
+[31] 125 - tests\\v1080_map_fresh_clear.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1080_map_fresh_clear.test.cjs:1:1'
+    exp: act:
+    err:
+[32] 126 - tests\\v1082_dual_world_projection.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1082_dual_world_projection.test.cjs:1:1'
+    exp: act:
+    err:
+[33] 127 - tests\\v1083_update_pipes_button.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1083_update_pipes_button.test.cjs:1:1'
+    exp: act:
+    err:
+[34] 128 - tests\\v1084_valve_ownership_publish.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1084_valve_ownership_publish.test.cjs:1:1'
+    exp: act:
+    err:
+[35] 129 - tests\\v1084b_demo_diag.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1084b_demo_diag.test.cjs:1:1'
+    exp: act:
+    err:
+[36] 130 - tests\\v1084c_demo_connect.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1084c_demo_connect.test.cjs:1:1'
+    exp: act:
+    err:
+[37] 131 - tests\\v1084e_coverage_single_source.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1084e_coverage_single_source.test.cjs:1:1'
+    exp: act:
+    err:
+[38] 132 - tests\\v1084f_flow_route_alignment.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v1084f_flow_route_alignment.test.cjs:1:1'
+    exp: act:
+    err:
+[39] 743 - [v981③] 逐区确认改径仍优先：calibers 入参原样传递
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v981_path_recheck_linkguard.test.cjs:86:1'
+    exp:expected: true act:actual: false
+    err:
+[40] 744 - [v1026] 设计页逐区面积统一口径：partitions 优先、离线回退 cells
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v981_path_recheck_linkguard.test.cjs:93:1'
+    exp:expected: true act:actual: false
+    err:
+[41] 745 - [v1057 M13] 接驳节点入口与面板回归 index.html（恢复 v982 预留路径）
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v982_coupler_entry_removed.test.cjs:22:1'
+    exp:expected: true act:actual: false
+    err:
+[42] 748 - [v982→M13] 版本同抬：14 处主版本串动态等于 sw VERSION
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v982_coupler_entry_removed.test.cjs:41:1'
+    exp:expected: 14 act:actual: 23
+    err:Expected values to be strictly equal: | 23 !== 14
+[43] 759 - [v994] 版本闸门：14 处 ?v= 与 sw.js VERSION 同步（动态，不写死版本号）
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\v993_trunk_owner_gc.test.cjs:115:1'
+    exp:expected: 14 act:actual: 23
+    err:index.html 必须正好 14 处当前版本串（动态版本锁口径） | 23 !== 14
+[44] 772 - ④ 标注几何（needGeom）：frontPts=锚点→串联点，endPt=主管远端，len 与扬程同源
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\worst_path_seg.test.cjs:129:1'
+    exp:expected: true act:
+    err:The expression evaluated to a falsy value: | assert.ok(wp.geom)
+[45] 144 - tests\\zone_angle_clamp.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\zone_angle_clamp.test.cjs:1:1'
+    exp: act:
+    err:
+[46] 147 - tests\\zone_default_one.test.cjs
+    location: 'C:\\Users\\AHS\\runye-irrigation\\tests\\zone_default_one.test.cjs:1:1'
+    exp: act:
+    err:

@@ -1,0 +1,87 @@
+{
+  "schema": "runye-mountain-zone-sample",
+  "version": "g3-8zones/1",
+  "note": "全部由 mountain-zone-geometry 的 splitCommit 递归切出，不是手算坐标。tests/mountain_zone_g3_sample.test.cjs 用同一套切割配方重跑并 deepEqual 比对，样本与算法不可能各走一边。",
+  "site": { "outer": [[0, 0], [300, 0], [300, 200], [0, 200]], "holes": [] },
+  "zones": [
+    {
+      "id": "z-01",
+      "name": "西坡一",
+      "polygon": { "outer": [[123.73795443493594, 200], [0, 200], [0, 113.40833882125415], [92.44556192439592, 103.69191873148476]], "holes": [] },
+      "targetAreaM2": 9961,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-02",
+      "name": "西坡二",
+      "polygon": { "outer": [[154.65054428923713, 97.15391163031323], [167.27845609029043, 200], [123.73795443493594, 200], [92.44556192439592, 103.69191873148476]], "holes": [] },
+      "targetAreaM2": 5337,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-03",
+      "name": "西坡三",
+      "polygon": { "outer": [[0, 0], [31.988192136178768, 0], [62.62025119526112, 106.82668520723166], [0, 113.40833882125415]], "holes": [] },
+      "targetAreaM2": 5259,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-04",
+      "name": "西坡四",
+      "polygon": { "outer": [[31.988192136178768, 0], [142.72154390970954, 0], [154.65054428923713, 97.15391163031323], [62.62025119526112, 106.82668520723166]], "holes": [] },
+      "targetAreaM2": 10443,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-05",
+      "name": "东坡一",
+      "polygon": { "outer": [[300, 181.45751437435018], [300, 200], [167.27845609029043, 200], [153.92852297275357, 91.27351990048871], [260.7307025327051, 104.3871786212305]], "holes": [] },
+      "targetAreaM2": 12428,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-06",
+      "name": "东坡二",
+      "polygon": { "outer": [[300, 109.20884206771784], [300, 181.45751437435018], [260.7307025327051, 104.3871786212305]], "holes": [] },
+      "targetAreaM2": 1419,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-07",
+      "name": "东坡三",
+      "polygon": { "outer": [[198.8429536293422, 0], [300, 0], [300, 109.20884206771784], [218.11670154088642, 99.15483722113412]], "holes": [] },
+      "targetAreaM2": 9486,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    },
+    {
+      "id": "z-08",
+      "name": "东坡四",
+      "polygon": { "outer": [[142.72154390970954, 0], [198.8429536293422, 0], [218.11670154088642, 99.15483722113412], [153.92852297275357, 91.27351990048871]], "holes": [] },
+      "targetAreaM2": 5668,
+      "locked": false,
+      "valveId": null,
+      "status": "geometry-valid"
+    }
+  ],
+  "totals": {
+    "siteAreaM2": 60000,
+    "assignedAreaM2": 60000,
+    "unassignedAreaM2": 0,
+    "areaMu": 90,
+    "zoneCount": 8
+  }
+}

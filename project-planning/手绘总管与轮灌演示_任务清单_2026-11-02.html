@@ -33,6 +33,7 @@
 </head>
 <body>
 <div class="wrap">
+<div class="card"><b>历史设计任务清单，不是当前施工指令。</b> 当前范围、优先级和待验项查看<a href="../TASK_软件化阶段1_20261219.md">专业软件总任务书</a>。原步骤、行号、版本串与代理安排只适用旧阶段；无须会员登录，不恢复多地块新建入口，也不按旧图示删改山地与大田工具。</div>
 
 <h1>手绘总管 × 参数化节点 × 轮灌动画演示</h1>
 <div class="meta">
@@ -200,7 +201,7 @@
 </table>
 
 <div class="card">
-<b>发布纪律提醒（每步都适用）</b>：涉及 CORE 名单文件必须三处同抬版本（sw.js VERSION / index.html 12 处 ?v= 串）；全闸 = <code>scripts/check.cjs</code> + <code>node --test tests/*.test.cjs</code> + <code>check_publish_refs.cjs</code>（仓库根）+ <code>npm run lint</code>；探针走真实用户路径（headless + <code>?full=1&rymock=L2</code>）；禁 <code>git add -A</code>。
+<b>现行发布纪律</b>：资源引用按 <code>scripts/version-hash.cjs</code> 内容哈希更新，SW 发布 VERSION 独立管理；原“三处同抬”撤销。运行现行检查及真实用户路径验收，旧 rymock 不作为恢复会员或绕过产品路径的要求。提交、发布遵循用户授权，不覆盖并行改动。
 </div>
 
 <div class="fig">
@@ -310,7 +311,7 @@
 
 <!-- ═══════════ 六、现状地基 ═══════════ -->
 <!-- ═══════════ 5.5 实现附录 ═══════════ -->
-<h3>5.5 步骤 1 实现附录（2026-11-03 设计方钉死落点 · 执行方照表施工，无需自行勘察）</h3>
+<h3>5.5 历史实现附录（2026-11-03 落点记录；现行代码须重新勘察，不照旧行号施工）</h3>
 
 <div class="card">
 <b>A0 参数结构（唯一新增 ppState 字段）</b>

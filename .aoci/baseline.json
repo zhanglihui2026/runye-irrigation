@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T13:33:09Z",
-  "updated_at": "2026-12-19T11:19:54Z",
+  "updated_at": "2026-12-20T05:11:29Z",
   "files": {
     ".gitattributes": {
       "role": "index",
@@ -17,9 +17,9 @@
     },
     ".gitignore": {
       "role": "index",
-      "sha256": "35f48a7660adaa9c828fd9ab54e8da2a69dd635ea0b366b8aae3b043dfa2649b",
-      "size": 7494,
-      "normalized_sha256": "35f48a7660adaa9c828fd9ab54e8da2a69dd635ea0b366b8aae3b043dfa2649b"
+      "sha256": "7bfeb0e915dc381b2f372829f5576a49ff4e331fcdf31cf4a9d5ff6f407769d4",
+      "size": 9119,
+      "normalized_sha256": "7bfeb0e915dc381b2f372829f5576a49ff4e331fcdf31cf4a9d5ff6f407769d4"
     },
     "2026-10-19.md": {
       "role": "index",
@@ -35,9 +35,9 @@
     },
     "AGENT_HANDOFF.md": {
       "role": "index",
-      "sha256": "9fc3d00446271d13c5c83a95722e33718a23ef58190aca8ca9b54e41c02a6410",
-      "size": 52141,
-      "normalized_sha256": "9fc3d00446271d13c5c83a95722e33718a23ef58190aca8ca9b54e41c02a6410"
+      "sha256": "cdf4d5bfa47f94674632185ab8613239b88c0c6273a875315526eb6c408f1f54",
+      "size": 52897,
+      "normalized_sha256": "cdf4d5bfa47f94674632185ab8613239b88c0c6273a875315526eb6c408f1f54"
     },
     "AI_ONLINE.md": {
       "role": "index",
@@ -101,39 +101,39 @@
     },
     "TASK_map_flow_demo_performance_20261106.md": {
       "role": "index",
-      "sha256": "51ffc4cbcb80061f69d379b8f6e625a43bafaa55d2f20cf08b794e78090052e5",
-      "size": 7180,
-      "normalized_sha256": "53d640c22127ae4115a25857274264a3fd443a91e83b1cdfea4d7856de7b9b49"
+      "sha256": "f787f78a690951a73b861ca46692c5e437491d8156e84461b7f3fa843de49ab8",
+      "size": 7623,
+      "normalized_sha256": "8de570e4ddedb90b30be0d0c1f00f59b1d3ca16dde3a2e83242e4fd19cc1857e"
     },
     "TASK_pump_head_mismatch_20261108.md": {
       "role": "index",
-      "sha256": "3722dcc9b2ccbaab7293ac102c49b82b259b5b13e5bfcdba936a054fc28af583",
-      "size": 16763,
-      "normalized_sha256": "3722dcc9b2ccbaab7293ac102c49b82b259b5b13e5bfcdba936a054fc28af583"
+      "sha256": "35afab69c189c296aae550d4c465168f958a072cbe55502375fae2bab1dea9b4",
+      "size": 17103,
+      "normalized_sha256": "35afab69c189c296aae550d4c465168f958a072cbe55502375fae2bab1dea9b4"
     },
     "TASK_工程卫生整改_20261218.md": {
       "role": "index",
-      "sha256": "5237ccfe0e6cba3874f145e19c2ff4d12562c60609e7a4ff782c18e1bc4d4f23",
-      "size": 28648,
-      "normalized_sha256": "5237ccfe0e6cba3874f145e19c2ff4d12562c60609e7a4ff782c18e1bc4d4f23"
+      "sha256": "2ca6d4b1c93caab59a845d8eb213001e76802717cef4c0e0ac7d7f0dad0b9c65",
+      "size": 29074,
+      "normalized_sha256": "2ca6d4b1c93caab59a845d8eb213001e76802717cef4c0e0ac7d7f0dad0b9c65"
     },
     "TASK_文档收口_20261219.md": {
       "role": "index",
-      "sha256": "fa55f2841f535cc3281992adeccc83fdee2ae705b43d0352bcbdd5f03a6aadc7",
-      "size": 31688,
-      "normalized_sha256": "fa55f2841f535cc3281992adeccc83fdee2ae705b43d0352bcbdd5f03a6aadc7"
+      "sha256": "595c8e967c20ad6b55b82b34ec802b3235d637c47129799c3710926048c4caa8",
+      "size": 31931,
+      "normalized_sha256": "595c8e967c20ad6b55b82b34ec802b3235d637c47129799c3710926048c4caa8"
     },
     "TASK_软件化阶段1_20261219.md": {
       "role": "index",
-      "sha256": "6b5d244e51b311765456891333e8de99c151ec959619ae6ff7ea3cbef07cf68c",
-      "size": 38190,
-      "normalized_sha256": "6b5d244e51b311765456891333e8de99c151ec959619ae6ff7ea3cbef07cf68c"
+      "sha256": "d6a19c17c6ce789e210831e3dba6cb7991bc63672664824120737b9df574342a",
+      "size": 14348,
+      "normalized_sha256": "d6a19c17c6ce789e210831e3dba6cb7991bc63672664824120737b9df574342a"
     },
     "TASK_首屏按需_20261219.md": {
       "role": "index",
-      "sha256": "ba7b4ca7fc1ec0b86cd4dd0445e0401ae784b880f672bb370971312334b296a8",
-      "size": 29396,
-      "normalized_sha256": "ba7b4ca7fc1ec0b86cd4dd0445e0401ae784b880f672bb370971312334b296a8"
+      "sha256": "bbe34181ee7681f1ac0ac3593700ff805ddfe005e62c1f47af8464fdfadc5e9c",
+      "size": 7199,
+      "normalized_sha256": "bbe34181ee7681f1ac0ac3593700ff805ddfe005e62c1f47af8464fdfadc5e9c"
     },
     "UI界面与控制面板地图.md": {
       "role": "index",
@@ -196,9 +196,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "f8b03afdc82e06a0790592712a16b1b789e35d72d4908debe5ed0d787c2c19f1",
-      "size": 153967,
-      "normalized_sha256": "f8b03afdc82e06a0790592712a16b1b789e35d72d4908debe5ed0d787c2c19f1"
+      "sha256": "8b3cc24f0747adaf9306000a2bc7f874dd3e7835d570e9853b121faaa2dffe68",
+      "size": 159213,
+      "normalized_sha256": "8b3cc24f0747adaf9306000a2bc7f874dd3e7835d570e9853b121faaa2dffe68"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -337,9 +337,9 @@
     },
     "core/data-service.js": {
       "role": "index",
-      "sha256": "fd49398d32e422bc2dd5d632ef3d07eb1698fd17e1d0efd9591e8c8a0ebd7034",
-      "size": 36755,
-      "normalized_sha256": "fd49398d32e422bc2dd5d632ef3d07eb1698fd17e1d0efd9591e8c8a0ebd7034"
+      "sha256": "8cf1e263ce2e1fcab8da42c5ca3aba55e53df21e866905f153f522f4794ed454",
+      "size": 37994,
+      "normalized_sha256": "8cf1e263ce2e1fcab8da42c5ca3aba55e53df21e866905f153f522f4794ed454"
     },
     "core/defer-manifest.js": {
       "role": "index",
@@ -409,9 +409,9 @@
     },
     "core/mountain-plan-assembly.js": {
       "role": "index",
-      "sha256": "7b63e8a78847bf0e3851ce57d3903c53d581d82112a7dcd09834d128bb3326e3",
-      "size": 14532,
-      "normalized_sha256": "7b63e8a78847bf0e3851ce57d3903c53d581d82112a7dcd09834d128bb3326e3"
+      "sha256": "4dfd6bad08287c0d171c291e6dd2810e3acb3fdf2cd4b8e5f76add320ddc11d6",
+      "size": 14679,
+      "normalized_sha256": "4dfd6bad08287c0d171c291e6dd2810e3acb3fdf2cd4b8e5f76add320ddc11d6"
     },
     "core/mountain-plan-contract.js": {
       "role": "index",
@@ -451,9 +451,9 @@
     },
     "core/terrain-bridge-store.js": {
       "role": "index",
-      "sha256": "506a1131e4cdcfa677e50fd89ccb161326a6a1f7986c03bbdfa97b151fd25076",
-      "size": 4157,
-      "normalized_sha256": "506a1131e4cdcfa677e50fd89ccb161326a6a1f7986c03bbdfa97b151fd25076"
+      "sha256": "52e6470f8a07367610180f194b9b9e73375021fbff73be975df627a3e18084aa",
+      "size": 5296,
+      "normalized_sha256": "52e6470f8a07367610180f194b9b9e73375021fbff73be975df627a3e18084aa"
     },
     "core/trunk-schema.js": {
       "role": "index",
@@ -601,6 +601,12 @@
       "sha256": "51f9017f9674556026837a8c682f85792988ae44382260134982e424b7435f94",
       "size": 1880,
       "normalized_sha256": "51f9017f9674556026837a8c682f85792988ae44382260134982e424b7435f94"
+    },
+    "docs/单位与精度契约.md": {
+      "role": "index",
+      "sha256": "cee970865871f4eaca629799e84cf79159dba993c7acfe54e0b1e2ade6ab52e1",
+      "size": 3897,
+      "normalized_sha256": "cee970865871f4eaca629799e84cf79159dba993c7acfe54e0b1e2ade6ab52e1"
     },
     "eslint.config.js": {
       "role": "index",
@@ -1016,9 +1022,9 @@
     },
     "index.html": {
       "role": "index",
-      "sha256": "ac732a0a4284a9f4501e572d55efd7a90832fba04145264503b2a0469364d903",
-      "size": 220337,
-      "normalized_sha256": "ac732a0a4284a9f4501e572d55efd7a90832fba04145264503b2a0469364d903"
+      "sha256": "50013e0b5057054f93fadc7f78f230ddbf70723e6c8841306b31506a08c41648",
+      "size": 217768,
+      "normalized_sha256": "50013e0b5057054f93fadc7f78f230ddbf70723e6c8841306b31506a08c41648"
     },
     "invite.html": {
       "role": "index",
@@ -1124,15 +1130,15 @@
     },
     "mod/inline-09.js": {
       "role": "index",
-      "sha256": "b28a445231e86ac1e43a5b17acc621d462e6d31c9fec863fc1279476d132b433",
-      "size": 537122,
-      "normalized_sha256": "b28a445231e86ac1e43a5b17acc621d462e6d31c9fec863fc1279476d132b433"
+      "sha256": "f7e9cd989927964e89e3886e32fe9393737e61aa8a88c2f20e6d4bfefbd9ebea",
+      "size": 537110,
+      "normalized_sha256": "f7e9cd989927964e89e3886e32fe9393737e61aa8a88c2f20e6d4bfefbd9ebea"
     },
     "mod/inline-10.js": {
       "role": "index",
-      "sha256": "164325ef6ee408477379f783223d7aef030afc921e5f1aad5a2609eed4e6bb75",
-      "size": 25665,
-      "normalized_sha256": "164325ef6ee408477379f783223d7aef030afc921e5f1aad5a2609eed4e6bb75"
+      "sha256": "10b7f325d8334e5cdb11cbe2d59f7f323024e00d5b73cba315d2408644a1bb67",
+      "size": 27346,
+      "normalized_sha256": "10b7f325d8334e5cdb11cbe2d59f7f323024e00d5b73cba315d2408644a1bb67"
     },
     "mod/inline-11.js": {
       "role": "index",
@@ -1148,9 +1154,9 @@
     },
     "mod/inline-13.js": {
       "role": "index",
-      "sha256": "80445fff31b9eeaa7323fb77a0f741009c3c24e0fc2d40664a426f117848b6ed",
-      "size": 36054,
-      "normalized_sha256": "80445fff31b9eeaa7323fb77a0f741009c3c24e0fc2d40664a426f117848b6ed"
+      "sha256": "1002d5c1d1abe0eb1f102f8d6aa79aa25d2bf02e5a7af16f319a8c2088150de4",
+      "size": 32174,
+      "normalized_sha256": "1002d5c1d1abe0eb1f102f8d6aa79aa25d2bf02e5a7af16f319a8c2088150de4"
     },
     "mod/inline-14.js": {
       "role": "index",
@@ -1178,9 +1184,9 @@
     },
     "mod/inline-18.js": {
       "role": "index",
-      "sha256": "f100ecebbbbaaad9a3f1928cca32964fc959ffa70141265ae270e137f3a12e62",
-      "size": 70150,
-      "normalized_sha256": "f100ecebbbbaaad9a3f1928cca32964fc959ffa70141265ae270e137f3a12e62"
+      "sha256": "c5d75e8d93b62c9f79bde0ba74712eeab35bdd4d45fe4c8f201a6ea75f357f54",
+      "size": 66533,
+      "normalized_sha256": "c5d75e8d93b62c9f79bde0ba74712eeab35bdd4d45fe4c8f201a6ea75f357f54"
     },
     "mod/inline-19.js": {
       "role": "index",
@@ -1226,15 +1232,15 @@
     },
     "mod/inline-27.js": {
       "role": "index",
-      "sha256": "0b683c5e0af58ea12826169f8374914eee83667e46e8466b841382e02a038b9c",
-      "size": 97664,
-      "normalized_sha256": "0b683c5e0af58ea12826169f8374914eee83667e46e8466b841382e02a038b9c"
+      "sha256": "55f20c2a1a60f5955a1a19cda3cb3d53eb7b6480004c5ee6722ba6dc8d71d15d",
+      "size": 97715,
+      "normalized_sha256": "55f20c2a1a60f5955a1a19cda3cb3d53eb7b6480004c5ee6722ba6dc8d71d15d"
     },
     "mod/inline-28.js": {
       "role": "index",
-      "sha256": "a2fba3cad8c31113ff821eb3ce318effd9f862177e6bf2224088ad84df8b2885",
-      "size": 27620,
-      "normalized_sha256": "231f00f1ba8068533468bd6f40c2c12ece779117f9d41abc42e55bac724af34c"
+      "sha256": "9a3de84cce836877e4303dee6f076f6fc0daf2a86113d526586df57a229a1e82",
+      "size": 27613,
+      "normalized_sha256": "8445c8b6a2801ddfa4abedf33da340f8728ac21cf92beadde51dd77305471516"
     },
     "mod/inline-29.js": {
       "role": "index",
@@ -1250,9 +1256,9 @@
     },
     "mod/inline-32.js": {
       "role": "index",
-      "sha256": "9c01d022749c894b7765c6bd2c083de76f2f87c5a88894bdf10401e3215b7d37",
-      "size": 14753,
-      "normalized_sha256": "9c01d022749c894b7765c6bd2c083de76f2f87c5a88894bdf10401e3215b7d37"
+      "sha256": "2a1fe5dd5432765c05530e483e902faa85b19f26d4cdb9d271baf803a5a77fd2",
+      "size": 15527,
+      "normalized_sha256": "2a1fe5dd5432765c05530e483e902faa85b19f26d4cdb9d271baf803a5a77fd2"
     },
     "mod/inline-33.js": {
       "role": "index",
@@ -1286,9 +1292,9 @@
     },
     "mod/online-map.css": {
       "role": "index",
-      "sha256": "cd77b428111fa55b47e5d9fadd2e6481e11cb269ce2631612f3aa8a045a76f43",
-      "size": 52248,
-      "normalized_sha256": "cd77b428111fa55b47e5d9fadd2e6481e11cb269ce2631612f3aa8a045a76f43"
+      "sha256": "1d18f364afbaaa49714b3d48940601313b6906cb5888f541d6576487b0748974",
+      "size": 52448,
+      "normalized_sha256": "1d18f364afbaaa49714b3d48940601313b6906cb5888f541d6576487b0748974"
     },
     "mod/online-map.js": {
       "role": "index",
@@ -1310,9 +1316,9 @@
     },
     "mod/ry-cad-toolbar.js": {
       "role": "index",
-      "sha256": "69a284ee9191430261f02a977bbf2e111a28487b6bf6245220a151f3daa7a91d",
-      "size": 14535,
-      "normalized_sha256": "69a284ee9191430261f02a977bbf2e111a28487b6bf6245220a151f3daa7a91d"
+      "sha256": "37eaa4223ad542f2bf24788986415ff1499504b094ac2c98767641b55959ec69",
+      "size": 14906,
+      "normalized_sha256": "37eaa4223ad542f2bf24788986415ff1499504b094ac2c98767641b55959ec69"
     },
     "mod/ry-diag.js": {
       "role": "index",
@@ -1322,9 +1328,9 @@
     },
     "mod/ry-icons.js": {
       "role": "index",
-      "sha256": "3d84f6a034b13465a65564dd98ecc1445cad120ab946534d867ada69de619b67",
-      "size": 23208,
-      "normalized_sha256": "3d84f6a034b13465a65564dd98ecc1445cad120ab946534d867ada69de619b67"
+      "sha256": "96d4e5d95286f0c7af8f70528ca81ee4f9f5a44332f493ce86dc7c7ac70fb7cd",
+      "size": 23678,
+      "normalized_sha256": "96d4e5d95286f0c7af8f70528ca81ee4f9f5a44332f493ce86dc7c7ac70fb7cd"
     },
     "mod/ry-panel.css": {
       "role": "index",
@@ -1340,9 +1346,9 @@
     },
     "mod/style-01.css": {
       "role": "index",
-      "sha256": "afcf267b308b60a8eedf0ff703124282171bb2816b6ea04d26a1bb657ab5b8c0",
-      "size": 336340,
-      "normalized_sha256": "afcf267b308b60a8eedf0ff703124282171bb2816b6ea04d26a1bb657ab5b8c0"
+      "sha256": "d370a13325e42bc594dabdf993443c265ef6412166ecbe19e2bf34ed545166f0",
+      "size": 334225,
+      "normalized_sha256": "d370a13325e42bc594dabdf993443c265ef6412166ecbe19e2bf34ed545166f0"
     },
     "mod/style-03.css": {
       "role": "index",
@@ -1640,9 +1646,9 @@
     },
     "plugins/archive/main.js": {
       "role": "index",
-      "sha256": "12826f409d515657ba08698fd6e2aee7cb73d6457d253a46193008984dbd754f",
-      "size": 14524,
-      "normalized_sha256": "12826f409d515657ba08698fd6e2aee7cb73d6457d253a46193008984dbd754f"
+      "sha256": "08134718b5ebcbdb5060bbd0164914a7362d3c6f3cf99ba6c7a920c471eed63f",
+      "size": 15467,
+      "normalized_sha256": "08134718b5ebcbdb5060bbd0164914a7362d3c6f3cf99ba6c7a920c471eed63f"
     },
     "plugins/archive/manifest.json": {
       "role": "index",
@@ -1658,9 +1664,9 @@
     },
     "plugins/bom/main.js": {
       "role": "index",
-      "sha256": "3ec3aa44e80f980fce53e3014d7678726ce735c4fc0c44724f67dee4f76ced5e",
-      "size": 9780,
-      "normalized_sha256": "3ec3aa44e80f980fce53e3014d7678726ce735c4fc0c44724f67dee4f76ced5e"
+      "sha256": "1ae0932d5945444bd5d1c082f3068eb3872b1cff162c11dda4a09d6115a84241",
+      "size": 9836,
+      "normalized_sha256": "1ae0932d5945444bd5d1c082f3068eb3872b1cff162c11dda4a09d6115a84241"
     },
     "plugins/bom/manifest.json": {
       "role": "index",
@@ -1676,9 +1682,9 @@
     },
     "plugins/calib/main.js": {
       "role": "index",
-      "sha256": "9e03cc73a0e3ce4de8f2b005af80b51dbc6f57234d780a83f340ef80ba7ef26a",
-      "size": 9661,
-      "normalized_sha256": "9e03cc73a0e3ce4de8f2b005af80b51dbc6f57234d780a83f340ef80ba7ef26a"
+      "sha256": "c69bbc0d30cc5125b45666c2f0f68ae02f627bf8b396d67d8c06ecaf1968663b",
+      "size": 9768,
+      "normalized_sha256": "c69bbc0d30cc5125b45666c2f0f68ae02f627bf8b396d67d8c06ecaf1968663b"
     },
     "plugins/calib/manifest.json": {
       "role": "index",
@@ -1848,41 +1854,53 @@
       "size": 712183,
       "normalized_sha256": "ebe05669e9e606ceda7de1983fde80da41610587b09c94a7b7547cd70d2d93a4"
     },
+    "project-planning/专题资料索引.md": {
+      "role": "index",
+      "sha256": "fa7087a874fca79ef5d981d64e42ead369afc5cf2a07f7e2118a99c9981699c6",
+      "size": 9927,
+      "normalized_sha256": "fa7087a874fca79ef5d981d64e42ead369afc5cf2a07f7e2118a99c9981699c6"
+    },
     "project-planning/二级三级职责边界与发布闸门数据流图_2026-11-14.md": {
       "role": "index",
-      "sha256": "cee3bc33842d0f942b6097fcbc061803ab43bd6ff0523bee36ce1e6585355474",
-      "size": 13423,
-      "normalized_sha256": "cee3bc33842d0f942b6097fcbc061803ab43bd6ff0523bee36ce1e6585355474"
+      "sha256": "dc009f220718c7191e2b14ddb4d46eebad255dc909c5cc9ad806dc6a4a64f441",
+      "size": 13832,
+      "normalized_sha256": "dc009f220718c7191e2b14ddb4d46eebad255dc909c5cc9ad806dc6a4a64f441"
     },
     "project-planning/任务书_地图总管交互层_四期实施_2026-10-31.md": {
       "role": "index",
-      "sha256": "31acf231b106310a7184a48585d514c610676db614b7bfd64d2241b347d58b7b",
-      "size": 38606,
-      "normalized_sha256": "31acf231b106310a7184a48585d514c610676db614b7bfd64d2241b347d58b7b"
+      "sha256": "f495adf7db65662621698d80c1cb66d20d519311b2131e95b994736bdbf3cb34",
+      "size": 38973,
+      "normalized_sha256": "f495adf7db65662621698d80c1cb66d20d519311b2131e95b994736bdbf3cb34"
     },
     "project-planning/任务书_山地手绘分区_方案C_2026-11-04.md": {
       "role": "index",
-      "sha256": "be6325bc7220aa18a9427aed0eaaa53a84c3484dc9e0276f873f57863528367b",
-      "size": 8117,
-      "normalized_sha256": "be6325bc7220aa18a9427aed0eaaa53a84c3484dc9e0276f873f57863528367b"
+      "sha256": "4d3a3d8a78c91d07a9b7c97af953667aa473045918082f64ce0fc22d2c381f90",
+      "size": 8540,
+      "normalized_sha256": "4d3a3d8a78c91d07a9b7c97af953667aa473045918082f64ce0fc22d2c381f90"
     },
     "project-planning/任务书_山地槟榔园灌溉规划图复刻_讨论稿_2026-11-04.md": {
       "role": "index",
-      "sha256": "83e0996143627395654caabe052d9fa6614a5aca621d7e1728dd172885fe958f",
-      "size": 13227,
-      "normalized_sha256": "83e0996143627395654caabe052d9fa6614a5aca621d7e1728dd172885fe958f"
+      "sha256": "21543a4bbce9c288793356401132a7ecdae58ac7068f1892461bdbc052252d31",
+      "size": 1114,
+      "normalized_sha256": "21543a4bbce9c288793356401132a7ecdae58ac7068f1892461bdbc052252d31"
+    },
+    "project-planning/任务书一致性审校记录.md": {
+      "role": "index",
+      "sha256": "95d822bc1cf4bc717780741d23d6069dbaf4ba49f64a931f705c4f797dd3d9d4",
+      "size": 10432,
+      "normalized_sha256": "95d822bc1cf4bc717780741d23d6069dbaf4ba49f64a931f705c4f797dd3d9d4"
     },
     "project-planning/任务清单_总管剥离改造_待审核_2026-10-31.md": {
       "role": "index",
-      "sha256": "c956a4e61e32405faa7db519bb4b48bf986a41fb0a792b941807a9fd324f18ae",
-      "size": 31358,
-      "normalized_sha256": "c956a4e61e32405faa7db519bb4b48bf986a41fb0a792b941807a9fd324f18ae"
+      "sha256": "4d55ae6ac7d908735a9bdb357d73203cb56459917b64b34ea6c1dd9751d782aa",
+      "size": 31871,
+      "normalized_sha256": "4d55ae6ac7d908735a9bdb357d73203cb56459917b64b34ea6c1dd9751d782aa"
     },
     "project-planning/任务清单_总管剥离改造_施工审核版_2026-10-31.md": {
       "role": "index",
-      "sha256": "799bd4315f6998ea904c3b68a3d35cc3924dc38650a0f652d48a06c9fc7bb52c",
-      "size": 9707,
-      "normalized_sha256": "d43ad36c837787911fef74fb1fabe59125e320c95eacc536ca3389aba29bc76b"
+      "sha256": "ffeee7932d7720e6fe151856bc22600b8aa64b6f454bb4929f34e33b3d5f282e",
+      "size": 10082,
+      "normalized_sha256": "ffeee7932d7720e6fe151856bc22600b8aa64b6f454bb4929f34e33b3d5f282e"
     },
     "project-planning/分区面积重划与地图回传稳定性总结_2026-11-13.md": {
       "role": "index",
@@ -1896,6 +1914,18 @@
       "size": 5784,
       "normalized_sha256": "2a5b5cf020bd405f6b37dc8da274711d5cf6bf55bb28378bb8ef62cd717f7401"
     },
+    "project-planning/历史记录/专业软件总任务书_v24.md": {
+      "role": "index",
+      "sha256": "82004e3788f687d996710c4b22b1aa8ca98e9e58ff704249b4ed6d73f9276690",
+      "size": 57864,
+      "normalized_sha256": "82004e3788f687d996710c4b22b1aa8ca98e9e58ff704249b4ed6d73f9276690"
+    },
+    "project-planning/历史记录/山地专项_精简主线对齐版.md": {
+      "role": "index",
+      "sha256": "0cce076a34dfb42ffe5cfaf55e8913a04e647e294a05b0fb2538aa1a698ce513",
+      "size": 16322,
+      "normalized_sha256": "0cce076a34dfb42ffe5cfaf55e8913a04e647e294a05b0fb2538aa1a698ce513"
+    },
     "project-planning/历史记录/项目定位与任务清单_2026-10-19_重排前.md": {
       "role": "index",
       "sha256": "258572b85e3265ac4ffd1c8c4505cc0dd6563f842c2e76c9b4680420afc04506",
@@ -1908,17 +1938,41 @@
       "size": 14800,
       "normalized_sha256": "34a752c03971f1ee7413ba679008b4573fd71ec937bfda38f2e21ba3403ab69a"
     },
+    "project-planning/审核记录/一事两套标准_源码排查.md": {
+      "role": "index",
+      "sha256": "6babdfe0c7bc0d60377f609894f636da66bebaedad6b169f3b5d3fb150a6a5a7",
+      "size": 25890,
+      "normalized_sha256": "6babdfe0c7bc0d60377f609894f636da66bebaedad6b169f3b5d3fb150a6a5a7"
+    },
     "project-planning/山地灌溉图_阶段0数据契约_v0.1_2026-11-04.md": {
       "role": "index",
-      "sha256": "b01bcc2a981b076aad0f39be524295f5949167c3f106bacfd4be89c2a76177a8",
-      "size": 12715,
-      "normalized_sha256": "b01bcc2a981b076aad0f39be524295f5949167c3f106bacfd4be89c2a76177a8"
+      "sha256": "b147e8bb677350e5a91381ddec13867544de27c0683e5d79d4988a39f6369148",
+      "size": 13406,
+      "normalized_sha256": "b147e8bb677350e5a91381ddec13867544de27c0683e5d79d4988a39f6369148"
     },
     "project-planning/山地灌溉图复刻_多Agent分工与阶段验收_2026-11-04.md": {
       "role": "index",
-      "sha256": "7e8561c37b03db35865d17c03c4331aef995b97e3e70fafdc03d63c25ad8bd02",
-      "size": 17056,
-      "normalized_sha256": "7e8561c37b03db35865d17c03c4331aef995b97e3e70fafdc03d63c25ad8bd02"
+      "sha256": "27f6dc43f768b84fd8e60adea31971b08395b882aa2cc37fbe78c71f6c98f377",
+      "size": 17506,
+      "normalized_sha256": "27f6dc43f768b84fd8e60adea31971b08395b882aa2cc37fbe78c71f6c98f377"
+    },
+    "project-planning/当前任务/01_地块分区与绘图.md": {
+      "role": "index",
+      "sha256": "e78ea76334952ff1143d183046a601215aa7742a622962602be30c9e92e449e7",
+      "size": 10103,
+      "normalized_sha256": "e78ea76334952ff1143d183046a601215aa7742a622962602be30c9e92e449e7"
+    },
+    "project-planning/当前任务/02_流量管网与水力计算.md": {
+      "role": "index",
+      "sha256": "e1289a0de271e36599784cdcb0b167751d1f1aec03a269cc8e271883ebbebcf7",
+      "size": 19113,
+      "normalized_sha256": "e1289a0de271e36599784cdcb0b167751d1f1aec03a269cc8e271883ebbebcf7"
+    },
+    "project-planning/当前任务/03_工程保存与可靠性.md": {
+      "role": "index",
+      "sha256": "3cd25aa19f239588242c55135dfcca3c29782aab77a13e3fb522d2f797362630",
+      "size": 22737,
+      "normalized_sha256": "3cd25aa19f239588242c55135dfcca3c29782aab77a13e3fb522d2f797362630"
     },
     "project-planning/总管剥离改造_依赖清单_2026-10-31.md": {
       "role": "index",
@@ -1928,15 +1982,15 @@
     },
     "project-planning/总管剥离改造_现状重评_2026-11-02.md": {
       "role": "index",
-      "sha256": "ebca16c0f25113252c48a4c10a83cc762d359e0101146264afb251fa25574155",
-      "size": 4671,
-      "normalized_sha256": "ebca16c0f25113252c48a4c10a83cc762d359e0101146264afb251fa25574155"
+      "sha256": "80ef0ed6e6873acea8bcfc695a2867605a81639d9d548d905d55d80ba408a29f",
+      "size": 5046,
+      "normalized_sha256": "80ef0ed6e6873acea8bcfc695a2867605a81639d9d548d905d55d80ba408a29f"
     },
     "project-planning/手绘总管与轮灌演示_任务清单_2026-11-02.html": {
       "role": "index",
-      "sha256": "b84c65aa581f3b96283356ea28783d1eb72dd6f4b68313a50f92422008e8b29d",
-      "size": 46292,
-      "normalized_sha256": "b84c65aa581f3b96283356ea28783d1eb72dd6f4b68313a50f92422008e8b29d"
+      "sha256": "af1601465353d71b5d7560a93ae4479fc0e6cd016d4252c790fe947c8a1d37a0",
+      "size": 46582,
+      "normalized_sha256": "af1601465353d71b5d7560a93ae4479fc0e6cd016d4252c790fe947c8a1d37a0"
     },
     "project-planning/扬程计算审核报告_2026-11-16.md": {
       "role": "index",
@@ -1982,9 +2036,9 @@
     },
     "project-planning/权威切换分批实施规划_2026-11-02.md": {
       "role": "index",
-      "sha256": "094891f8c2f758b21e619a70e48e7f5605db26408ad51104064af7648e26622f",
-      "size": 4334,
-      "normalized_sha256": "094891f8c2f758b21e619a70e48e7f5605db26408ad51104064af7648e26622f"
+      "sha256": "1758b82da8b0cc744813bf09e2adbdeea4b1af1e694ef76067897e616fbc4dec",
+      "size": 4715,
+      "normalized_sha256": "1758b82da8b0cc744813bf09e2adbdeea4b1af1e694ef76067897e616fbc4dec"
     },
     "project-planning/权威切换批次BC验收记录_2026-11-02.md": {
       "role": "index",
@@ -2006,15 +2060,15 @@
     },
     "project-planning/统一绘图设计模型迁移_阶段交接_2026-10-27.md": {
       "role": "index",
-      "sha256": "eeeac2b55ff8f3886d5af9409dd0ae705e6464869c8dd8dba499b87a2dfa581a",
-      "size": 112681,
-      "normalized_sha256": "eeeac2b55ff8f3886d5af9409dd0ae705e6464869c8dd8dba499b87a2dfa581a"
+      "sha256": "2cd78fac31594cb00a12983451580344cee034c2ac65f50b86eee987df90c63e",
+      "size": 113153,
+      "normalized_sha256": "2cd78fac31594cb00a12983451580344cee034c2ac65f50b86eee987df90c63e"
     },
     "project-planning/统一绘图设计模型迁移契约.md": {
       "role": "index",
-      "sha256": "b0f6bd4c02c4446fcba66412b3912a5d41cbf49daaa5a0380397d3cbe0cd72f1",
-      "size": 25181,
-      "normalized_sha256": "b0f6bd4c02c4446fcba66412b3912a5d41cbf49daaa5a0380397d3cbe0cd72f1"
+      "sha256": "fd55a7691655587a15cab8b07b5620769576c7f88a4ee840b1feb4c7bb90c116",
+      "size": 25604,
+      "normalized_sha256": "fd55a7691655587a15cab8b07b5620769576c7f88a4ee840b1feb4c7bb90c116"
     },
     "project-planning/自动管路入口删除_独立复核报告_20261102.md": {
       "role": "index",
@@ -2345,9 +2399,9 @@
     },
     "runye-mobile-map-preview.html": {
       "role": "index",
-      "sha256": "5d5a9dad2e5869990bf0f6b233806c5775f2fe4e21d912c3c2b237b50e09b32e",
-      "size": 15667,
-      "normalized_sha256": "5d5a9dad2e5869990bf0f6b233806c5775f2fe4e21d912c3c2b237b50e09b32e"
+      "sha256": "bc0181522d137faf2cb7883680d72199c1397e16688b9ec95337eead6a158c86",
+      "size": 15661,
+      "normalized_sha256": "bc0181522d137faf2cb7883680d72199c1397e16688b9ec95337eead6a158c86"
     },
     "runye-mobile-map-preview.js": {
       "role": "index",
@@ -2381,9 +2435,9 @@
     },
     "runye-nav.js": {
       "role": "index",
-      "sha256": "2cacdd6e981946ba70120a7639747959225fb0296093cba885d4a5d3eb75bf91",
-      "size": 30425,
-      "normalized_sha256": "2cacdd6e981946ba70120a7639747959225fb0296093cba885d4a5d3eb75bf91"
+      "sha256": "fb2bd1fe9d04d53ec2be2f3864bed0ba3c71419a1ae58a29151a44ce8c2b4ace",
+      "size": 31364,
+      "normalized_sha256": "fb2bd1fe9d04d53ec2be2f3864bed0ba3c71419a1ae58a29151a44ce8c2b4ace"
     },
     "runye-terrain.css": {
       "role": "index",
@@ -2411,9 +2465,9 @@
     },
     "runye-undo.js": {
       "role": "index",
-      "sha256": "fde3a6dea787b7f586349652c7c5af0de868c49209e01d2329c7d6f80abb303e",
-      "size": 24428,
-      "normalized_sha256": "fde3a6dea787b7f586349652c7c5af0de868c49209e01d2329c7d6f80abb303e"
+      "sha256": "277129163583d79d1be11d3f2c24a67a19cdb9472fc7661614bfece7c07cd49e",
+      "size": 33158,
+      "normalized_sha256": "277129163583d79d1be11d3f2c24a67a19cdb9472fc7661614bfece7c07cd49e"
     },
     "scripts/check.cjs": {
       "role": "index",
@@ -2513,9 +2567,9 @@
     },
     "scripts/version-hash.cjs": {
       "role": "index",
-      "sha256": "8bfd5b44ce7512601b1bea83314442526e62951df45f80fd7bff8235e44dba6a",
-      "size": 8339,
-      "normalized_sha256": "8bfd5b44ce7512601b1bea83314442526e62951df45f80fd7bff8235e44dba6a"
+      "sha256": "5c8c8e4e525911eede5f3e6f1b9a046e4f3abd558d251d00b07295a16cc43414",
+      "size": 9984,
+      "normalized_sha256": "5c8c8e4e525911eede5f3e6f1b9a046e4f3abd558d251d00b07295a16cc43414"
     },
     "sql/route_c_migration_v1.sql": {
       "role": "index",
@@ -2555,21 +2609,21 @@
     },
     "style-budget.json": {
       "role": "index",
-      "sha256": "5aaa696df7b06edd4680ad22254496f9e7ab319888bd0fabc3a29e362241bd0c",
+      "sha256": "6582da21183cc2aed91c46ce9eed32750376004424f211425eb5a55d86f9a6a8",
       "size": 1294,
-      "normalized_sha256": "5aaa696df7b06edd4680ad22254496f9e7ab319888bd0fabc3a29e362241bd0c"
+      "normalized_sha256": "6582da21183cc2aed91c46ce9eed32750376004424f211425eb5a55d86f9a6a8"
     },
     "sw.js": {
       "role": "index",
-      "sha256": "baee7f1efc152d307ee6ec144fb3a8a6a53b82958b98c1b4904c87aa45c5a9bc",
-      "size": 316466,
-      "normalized_sha256": "baee7f1efc152d307ee6ec144fb3a8a6a53b82958b98c1b4904c87aa45c5a9bc"
+      "sha256": "f6f12a59367ec454d0d5cf1145c3c0a72f06b9ed89016d9fcced7a3327dc2c30",
+      "size": 337604,
+      "normalized_sha256": "f6f12a59367ec454d0d5cf1145c3c0a72f06b9ed89016d9fcced7a3327dc2c30"
     },
     "terrain/index.html": {
       "role": "index",
-      "sha256": "bd354c4ab4720bd478ac4052e42886df25c014b9b3d3f50775c8f7474deb0cc3",
-      "size": 35402,
-      "normalized_sha256": "bd354c4ab4720bd478ac4052e42886df25c014b9b3d3f50775c8f7474deb0cc3"
+      "sha256": "2b81fca88f4d8dc75fe96d3ac548bd1bbc900ae58407893ada68f2eb3891d690",
+      "size": 41979,
+      "normalized_sha256": "2b81fca88f4d8dc75fe96d3ac548bd1bbc900ae58407893ada68f2eb3891d690"
     },
     "terrain/mountain-basemap.js": {
       "role": "index",
@@ -2585,9 +2639,9 @@
     },
     "terrain/mountain-drawing.js": {
       "role": "index",
-      "sha256": "16e80591479ac236a45a9e9451467c5dcf7fb6c04005cadfd52a22bd9b18c70c",
-      "size": 27906,
-      "normalized_sha256": "16e80591479ac236a45a9e9451467c5dcf7fb6c04005cadfd52a22bd9b18c70c"
+      "sha256": "88ded5568cadefea22cb81baedf9432e62cc066b64ab702558ca5791ed340d6c",
+      "size": 28422,
+      "normalized_sha256": "88ded5568cadefea22cb81baedf9432e62cc066b64ab702558ca5791ed340d6c"
     },
     "terrain/mountain-fittings.js": {
       "role": "index",
@@ -2651,9 +2705,9 @@
     },
     "terrain/mountain-zone-geometry.js": {
       "role": "index",
-      "sha256": "5f2780c34a3e40f27968aa918be1589910e5a7a47b4d044ec0a109d0de0783be",
-      "size": 90367,
-      "normalized_sha256": "5f2780c34a3e40f27968aa918be1589910e5a7a47b4d044ec0a109d0de0783be"
+      "sha256": "f15c557e1ac69042783f6567b2a5a973a25303cd51dcd3e122c42019e2dd4902",
+      "size": 90821,
+      "normalized_sha256": "f15c557e1ac69042783f6567b2a5a973a25303cd51dcd3e122c42019e2dd4902"
     },
     "terrain/plugins.json": {
       "role": "index",
@@ -2663,21 +2717,21 @@
     },
     "terrain/terrain-core.js": {
       "role": "index",
-      "sha256": "2968f92e3e64135c3150432e42fcf0db60ef05c97e97dd13a19629f2dc348cd7",
-      "size": 77526,
-      "normalized_sha256": "2968f92e3e64135c3150432e42fcf0db60ef05c97e97dd13a19629f2dc348cd7"
+      "sha256": "91b33ba90566c9f9ced3306d5650e8d65803f02a1a7d50bd0676dbb6a8fca9e3",
+      "size": 77520,
+      "normalized_sha256": "91b33ba90566c9f9ced3306d5650e8d65803f02a1a7d50bd0676dbb6a8fca9e3"
     },
     "terrain/terrain-ui.js": {
       "role": "index",
-      "sha256": "b74c10a9d0779bfb72a6b0bdda3f89d184146ed2df45c93886e51f5771cabdf3",
-      "size": 311463,
-      "normalized_sha256": "b74c10a9d0779bfb72a6b0bdda3f89d184146ed2df45c93886e51f5771cabdf3"
+      "sha256": "d98c71c0156723fda25cb24e109c754efd4dad2be02b68b0a65165d10c6de5ab",
+      "size": 339690,
+      "normalized_sha256": "d98c71c0156723fda25cb24e109c754efd4dad2be02b68b0a65165d10c6de5ab"
     },
     "terrain/terrain.css": {
       "role": "index",
-      "sha256": "fe978aca9b5e0c82427c7590d9a5a64f5d95a393b2a25bb5693875667d5e62b2",
-      "size": 48766,
-      "normalized_sha256": "fe978aca9b5e0c82427c7590d9a5a64f5d95a393b2a25bb5693875667d5e62b2"
+      "sha256": "b3dc708b6bb5b8f408b8a3ea7c6040ff2cb812bb6e396f1f678cb1534d501f9d",
+      "size": 57228,
+      "normalized_sha256": "b3dc708b6bb5b8f408b8a3ea7c6040ff2cb812bb6e396f1f678cb1534d501f9d"
     },
     "tests/_sprinkler_panel_check.png": {
       "role": "observe",
@@ -3310,9 +3364,9 @@
     },
     "tl-workspace/tl-auto-edits.js": {
       "role": "index",
-      "sha256": "bd3c3da030d04603d05bacbd07b41a1c159b8e6cea31ca7db7ffaca42537fd40",
-      "size": 28535,
-      "normalized_sha256": "bd3c3da030d04603d05bacbd07b41a1c159b8e6cea31ca7db7ffaca42537fd40"
+      "sha256": "cbff6795b2fe8f0b762c48894c3e1029ba3fde99fdbeb91c0e862f2e796289db",
+      "size": 28460,
+      "normalized_sha256": "cbff6795b2fe8f0b762c48894c3e1029ba3fde99fdbeb91c0e862f2e796289db"
     },
     "tl-workspace/tl-edit-pipes.js": {
       "role": "index",
@@ -3428,9 +3482,9 @@
     },
     "二级系统图.html": {
       "role": "index",
-      "sha256": "cf3c484802604895a4de51d17c22139d9e9a23b904dff5dfa3ff575bde94f561",
-      "size": 58961,
-      "normalized_sha256": "cf3c484802604895a4de51d17c22139d9e9a23b904dff5dfa3ff575bde94f561"
+      "sha256": "a0c04db8ad88a6704f05c09db5f62dc65b8aeadc265282b9682669d163542cc9",
+      "size": 58919,
+      "normalized_sha256": "a0c04db8ad88a6704f05c09db5f62dc65b8aeadc265282b9682669d163542cc9"
     },
     "发布与更新说明.md": {
       "role": "index",
@@ -3440,9 +3494,9 @@
     },
     "地块主链路架构规划.md": {
       "role": "index",
-      "sha256": "6fa55f85f24c593cded8be53a9cb3f8ec18ad358f9a124c0c844ba9cc0699d43",
-      "size": 6755,
-      "normalized_sha256": "6fa55f85f24c593cded8be53a9cb3f8ec18ad358f9a124c0c844ba9cc0699d43"
+      "sha256": "c59f755bf505370cb5468efa01d15bf48ee7c9487a3c88aaef8858a655dcd35d",
+      "size": 6953,
+      "normalized_sha256": "c59f755bf505370cb5468efa01d15bf48ee7c9487a3c88aaef8858a655dcd35d"
     },
     "地块分区_控件依赖表.md": {
       "role": "index",
@@ -3464,9 +3518,9 @@
     },
     "插件化与数据资产化实施方案.md": {
       "role": "index",
-      "sha256": "2a105a60e68e11c7396e4a871c5d4d983fddf908508e1a2494a19eed3a5daf59",
-      "size": 56760,
-      "normalized_sha256": "2a105a60e68e11c7396e4a871c5d4d983fddf908508e1a2494a19eed3a5daf59"
+      "sha256": "a73999d5b4f66d4761ac3b3f1b0991496a438e98e0c9f83041ef578b3f9f5e75",
+      "size": 57597,
+      "normalized_sha256": "a73999d5b4f66d4761ac3b3f1b0991496a438e98e0c9f83041ef578b3f9f5e75"
     },
     "操作指南.html": {
       "role": "index",
@@ -3482,15 +3536,15 @@
     },
     "数据资产化推进方案.md": {
       "role": "index",
-      "sha256": "8433c779974e61dd957ddd8a671b5ae1875987aebec4b886a1ac5d96541865f1",
-      "size": 9425,
-      "normalized_sha256": "8433c779974e61dd957ddd8a671b5ae1875987aebec4b886a1ac5d96541865f1"
+      "sha256": "131ecc3beddfd5e0bf353ec73c6cf945f7435eeddf2c5984d9a4071d2e89fdb3",
+      "size": 9830,
+      "normalized_sha256": "131ecc3beddfd5e0bf353ec73c6cf945f7435eeddf2c5984d9a4071d2e89fdb3"
     },
     "架构结构图.md": {
       "role": "index",
-      "sha256": "700a1a34b3a0e37e5aabff6a84dcd64b79cf86d384bd0e3897f6b05134c30c16",
-      "size": 19878,
-      "normalized_sha256": "700a1a34b3a0e37e5aabff6a84dcd64b79cf86d384bd0e3897f6b05134c30c16"
+      "sha256": "afc9dc57a9f327e4427596e32a5621631fe81763a4d646ea25702e6434f3965f",
+      "size": 19866,
+      "normalized_sha256": "afc9dc57a9f327e4427596e32a5621631fe81763a4d646ea25702e6434f3965f"
     },
     "清理记录_20261014.md": {
       "role": "index",
@@ -3512,33 +3566,33 @@
     },
     "管路接驳拼装.html": {
       "role": "index",
-      "sha256": "8758e48b0fe404ca6bd2a1ab1029f3bef9daa8ad51c0527a2bb2b9b1f5f8cffd",
+      "sha256": "c8793cc06f758449511cd0c0973199128aa973d772f82f499620590d0647b15b",
       "size": 130920,
-      "normalized_sha256": "8758e48b0fe404ca6bd2a1ab1029f3bef9daa8ad51c0527a2bb2b9b1f5f8cffd"
+      "normalized_sha256": "c8793cc06f758449511cd0c0973199128aa973d772f82f499620590d0647b15b"
     },
     "耐特菲姆滴灌带长度查询器.html": {
       "role": "index",
-      "sha256": "746df39a012e58c8ec7622df0ba3c5e50017f98395c833b6a4ceb09df2a85e72",
+      "sha256": "0a66054194872c81e1bfc4f9393cc021a1c8732bb98556958356b173ad18f9ed",
       "size": 36474,
-      "normalized_sha256": "746df39a012e58c8ec7622df0ba3c5e50017f98395c833b6a4ceb09df2a85e72"
+      "normalized_sha256": "0a66054194872c81e1bfc4f9393cc021a1c8732bb98556958356b173ad18f9ed"
     },
     "设备块库_实施方案.md": {
       "role": "index",
-      "sha256": "0d8185657808bf4df5fb9da9e931bc8989b2d2539ba7f111543ef6126f3d45d6",
-      "size": 6671,
-      "normalized_sha256": "0d8185657808bf4df5fb9da9e931bc8989b2d2539ba7f111543ef6126f3d45d6"
+      "sha256": "69d5c577f19e1d9d056a04db6da8b50c4a8625cc907021a09c2140942bbc4fa9",
+      "size": 7012,
+      "normalized_sha256": "69d5c577f19e1d9d056a04db6da8b50c4a8625cc907021a09c2140942bbc4fa9"
     },
     "阶段二_Vite接入方案.md": {
       "role": "index",
-      "sha256": "4828acbe68435e39bb5651180d9cab3dd2ed8dfd46e2d4b451ba6d6906717e0f",
-      "size": 6866,
-      "normalized_sha256": "4828acbe68435e39bb5651180d9cab3dd2ed8dfd46e2d4b451ba6d6906717e0f"
+      "sha256": "3f8be139fe499bde3896478b3b9760c5d34d9386db83d0e2dcd6dd8dfd4401ea",
+      "size": 2098,
+      "normalized_sha256": "3f8be139fe499bde3896478b3b9760c5d34d9386db83d0e2dcd6dd8dfd4401ea"
     },
     "项目定位与任务清单.md": {
       "role": "index",
-      "sha256": "b743aff8ae89bd0a77f66b5b978feb376233c67c237401002a838c4a937cf914",
-      "size": 23802,
-      "normalized_sha256": "b743aff8ae89bd0a77f66b5b978feb376233c67c237401002a838c4a937cf914"
+      "sha256": "9210d7c91778584d1bdf71643096d9ee25eb2169d79672fdbd03f753f09e351e",
+      "size": 24201,
+      "normalized_sha256": "9210d7c91778584d1bdf71643096d9ee25eb2169d79672fdbd03f753f09e351e"
     }
   },
   "managed_scope": {

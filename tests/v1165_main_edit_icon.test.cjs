@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /* v1165 —— 「主管编辑」按钮换专属图标（用户 2026-12-12「主管编辑的按钮图标换下」）
-   病根：工具轨「手绘主管」与「主管编辑」两钮并排，原先都按 BY_LABEL /主管/
-   落到 main（直管+箭头）——并排两个同图标等于没有图标。
-   修法：P 新增 mainedit（折线 + 顶点小圆，即编辑态顶点手柄的样子），
-   ppMainEditBtn 走 BY_ID 精确表拿 mainedit；「手绘主管」仍走标签规则拿 main。 */
+   ……
+   [v1267 口径移交] 用户指令改为文字钮「管道编辑」（主管+总管都编辑）⇒ BY_ID 映射撤下，
+   ry-icons/inline-18 两处循环加文字钮例外；ICON 库的 mainedit 笔画本身保留（可能他处复用）。 */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -32,11 +31,13 @@ test('① 图标库新增 mainedit，且与 main 是两个不同图标', () => {
   assert.match(svg, /<path d="M4 18.6h7.4V5.4H20"/, '折线主体缺失');
 });
 
-test('② ppMainEditBtn 走 BY_ID 精确表拿到 mainedit', () => {
-  assert.equal(I.nameFor('ppMainEditBtn', '主管编辑'), 'mainedit',
-    '主管编辑按钮没走 BY_ID 精确表');
-  /* 源码锁：BY_ID 里必须显式登记，防止将来表重排后回落到 /主管/ → main */
-  assert.match(iconSrc, /ppMainEditBtn:'mainedit'/, 'BY_ID 缺 ppMainEditBtn 登记');
+test('② ppMainEditBtn 已撤图标走文字钮「管道编辑」（v1267 口径移交）', () => {
+  assert.equal(iconSrc.includes("ppMainEditBtn:'mainedit'"), false, 'BY_ID 映射应已撤下');
+  assert.match(iconSrc, /if\(button\.id === 'ppMainEditBtn'\) return;/, 'ry-icons 文字钮例外缺失');
+  assert.match(read('mod/inline-18.js'), /if\(button\.id==='ppMainEditBtn'\)return;/, 'inline-18 文字钮例外缺失');
+  const html = read('index.html');
+  assert.match(html, /data-mode="editMain" id="ppMainEditBtn"[\s\S]{0,220}>管道编辑<\/button>/, '文案应改为管道编辑');
+  assert.match(read('mod/style-01.css'), /#pipePlanSection #ppMainEditBtn\{/, '文字钮样式缺失');
 });
 
 test('③ 「手绘主管」不受影响：仍拿 main，且 index.html 里两钮 id/文案未动', () => {

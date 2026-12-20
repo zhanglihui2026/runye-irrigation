@@ -112,7 +112,7 @@ test('quick-estimate UI renders results without asking for formal inputs or muta
 test('terminal editor accepts flow alone and marks omitted pressure as an estimate assumption', () => {
   const vm=require('node:vm'),fs=require('node:fs');
   const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
-  const code=source.slice(source.indexOf('  function mountainSaveInspectedObject()'),source.indexOf('  function mountainBatchZoneParams()'));
+  const code=source.slice(source.indexOf('  function mountainSaveInspectedObject()'),source.indexOf('  function mountainConnectionState('));
   const draft=outletDraft(),nodeId=draft.network.segments.find(s=>s.id==='b1').toNodeId;
   const values={flow:'15',pressure:'',elevation:'',group:''};
   const inputs=Object.entries(values).map(([k,v])=>({value:v,type:k==='group'?'text':'number',validity:{badInput:false},getAttribute:()=>k}));
@@ -180,7 +180,7 @@ test('pump settings save efficiency and recompute the new revision; failed saves
   assert.equal(controls.mtnPumpEff.value,.8);
 });
 
-test('pending water or zone edits block pump and old engineering output until saved and recalculated', () => {
+test('pending water or flow edits block pump and old engineering output until saved and recalculated', () => {
   const fs=require('node:fs'),vm=require('node:vm'),H=require('../terrain/mountain-network-hydraulics.js');
   const source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
   const code=source.slice(source.indexOf('  function mountainHydraulicFormChanged()'),source.indexOf('  function mountainDraftFromPlan('));
@@ -196,7 +196,8 @@ test('pending water or zone edits block pump and old engineering output until sa
   ctx.plan=plan;assert.equal(vm.runInContext('mountainHydraulicsForDrawing(plan)',ctx),null);
   ctx.mountainPendingInputs={water:false,flow:false,zones:false};
   draft.operation.flowMode='zones';
-  vm.runInContext("mountainTrackPendingInputs({target:{closest:()=>({})}});",ctx);
+  /* [v1255] 逐区参数行取消：第②步的待保存项只剩全局滴灌三输入 */
+  vm.runInContext("mountainTrackPendingInputs({target:{id:'mtnTapeSpacing'}});",ctx);
   const verify=source.slice(source.indexOf("    if ($('mtnHydraulicVerify'))"),source.indexOf('    /* [v1188 ④] 泵选型：显式动作'));
   let handler;boxes.mtnHydraulicVerify={addEventListener(type,fn){handler=fn;}};
   ctx.mountainStatus=m=>{status=m;};ctx.mountainSaveMutation=()=>{throw Error('must not save unsubmitted flow edits');};
@@ -207,7 +208,7 @@ test('pending water or zone edits block pump and old engineering output until sa
   assert.notEqual(vm.runInContext('mountainHydraulicsForDrawing(plan)',ctx),null);
   ctx.MountainH=null;status='';handler();
   assert.match(status,/未加载/);
-  assert.equal(ctx.mountainPendingInputs.zones,true,'inactive edits remain available when switching back');
+  assert.equal(ctx.mountainPendingInputs.flow,true,'inactive edits remain available when switching back');
   draft.operation.flowMode='zones';
   assert.equal(vm.runInContext('mountainHydraulicFormChanged()',ctx),true);
 });
@@ -282,34 +283,28 @@ test('invalid explicit drip inputs are rejected instead of treated as empty defa
   const vm=require('node:vm'),fs=require('node:fs'),source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
   const code=source.slice(source.indexOf('  function mountainZoneParamsFromUI()'),source.indexOf('  function mountainSyncGroupInput()'));
   const draft={zones:[{id:'z',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{groups:[]}};
-  for(const raw of ['0','-1','bad','Infinity','', '1']) {
-    const row={getAttribute:()=> 'z',querySelector:q=>({value:q==='[data-zp-mode]'?'drip':q==='[data-zp-pressure]'?'':raw})};
-    const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'0.5'},mtnEmitterFlow:{value:'2'},mtnZoneParamList:{querySelectorAll:()=>[row]}};
+  /* [v1255] 逐区覆盖取消：全局三项是唯一入口，非法值一律拒绝 */
+  for(const raw of ['0','-1','bad','Infinity']) {
+    const controls={mtnTapeSpacing:{value:raw},mtnEmitterSpacing:{value:'0.5'},mtnEmitterFlow:{value:'2'}};
     const ctx={state:{mountain:draft},$:id=>controls[id],MountainF:Demand};
-    const read=vm.runInNewContext(code+';mountainZoneParamsFromUI();',ctx);
-    assert.equal(read.ok,raw===''||raw==='1',raw);
-    if(raw==='') {assert.deepEqual(Object.keys(read.zoneParams),[]);assert.equal(read.flow.designFlowM3h,0.4);}
-    if(raw==='1') assert.equal(read.zoneParams.z.emitterFlowLh,1);
+    assert.equal(vm.runInNewContext(code+';mountainZoneParamsFromUI();',ctx).ok,false,raw);
   }
-  const badRow={getAttribute:()=> 'z',querySelector:q=>({value:q==='[data-zp-mode]'?'drip':'',validity:{badInput:q==='[data-zp-tape]'}})};
-  const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'.5'},mtnEmitterFlow:{value:'2'},mtnZoneParamList:{querySelectorAll:()=>[badRow]}};
-  assert.equal(vm.runInNewContext(code+';mountainZoneParamsFromUI();',{state:{mountain:draft},$:id=>controls[id],MountainF:Demand}).ok,false);
+  const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'0.5'},mtnEmitterFlow:{value:'2'}};
+  const read=vm.runInNewContext(code+';mountainZoneParamsFromUI();',{state:{mountain:draft},$:id=>controls[id],MountainF:Demand});
+  assert.equal(read.ok,true);assert.equal(read.flow.designFlowM3h,0.4);
+  assert.deepEqual(Object.keys(read.zoneParams),[],'v1255 精简：不再产出逐区覆盖');
 });
 
-test('step navigation preserves unsaved zone inputs but a changed plot rebuilds the form', () => {
+test('step navigation no longer rebuilds a per-zone form ([v1255] 彻底精简)', () => {
   const vm=require('node:vm'),fs=require('node:fs'),source=fs.readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
   const code=source.slice(source.indexOf('  function mountainGotoStep('),source.indexOf('  function mountainZoneParamsFromUI('));
-  const box={innerHTML:''},draft={boundPlotId:'A',zones:[{id:'z',name:'Z',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{agronomy:{emitterFlowLh:2}}};
-  const ctx={state:{mountain:draft},mountainStep:1,mountainZoneParamsSig:'',$:id=>id==='mtnZoneParamList'?box:null,
+  const draft={boundPlotId:'A',zones:[{id:'z',name:'Z',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{agronomy:{emitterFlowLh:2}}};
+  let outletRenders=0;
+  const ctx={state:{mountain:draft},mountainStep:1,$:()=>null,
     document:{querySelectorAll:()=>[]},MountainG:require('../terrain/mountain-zone-geometry.js'),esc:String,mountainStepSummary(){},mountainStatus(){},
-    mountainRenderOutletFlows(){}}; /* [v1212] 第②步同时刷新末端流量列表 */
-  vm.createContext(ctx);vm.runInContext(code+';mountainGotoStep(2);',ctx);
-  box.innerHTML='USER-UNSAVED-INPUT';
-  vm.runInContext('mountainGotoStep(3);mountainGotoStep(2);',ctx);
-  assert.equal(box.innerHTML,'USER-UNSAVED-INPUT');
-  draft.boundPlotId='B';vm.runInContext('mountainGotoStep(2);',ctx);
-  assert.notEqual(box.innerHTML,'USER-UNSAVED-INPUT');
-  assert.match(box.innerHTML,/data-zp-flow value=""/); // inherit the current global default rather than freezing it
+    mountainRenderOutletFlows(){outletRenders++;}}; /* [v1212] 第②步仍刷新末端流量列表 */
+  vm.createContext(ctx);vm.runInContext(code+';mountainGotoStep(2);mountainGotoStep(3);mountainGotoStep(2);',ctx);
+  assert.equal(outletRenders,2,'第②步往返不再重建逐区参数表（v1255 已取消），末端流量列表刷新保留');
 });
 
 test('splitting a pipe preserves fitting totals and requires placement review in both editors', () => {
@@ -771,24 +766,19 @@ test('unchecking confirmation and flat mode cannot preserve assumed engineering 
   assert.equal(read.designLimits.zoneElevationMById.z, 120);
 });
 
-test('drip-only form replaces retired sprinkler settings only after explicit save and rejects partial overrides', () => {
+test('drip-only globals replace retired sprinkler overrides only after explicit save ([v1255] 彻底精简)', () => {
   const vm=require('node:vm');
   const source=require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'),'utf8');
   const code=source.slice(source.indexOf('  function mountainZoneParamsFromUI()'),source.indexOf('  function mountainSyncGroupInput()'));
-  const fields={'[data-zp-tape]':'','[data-zp-emitter]':'','[data-zp-flow]':''};
-  const row={getAttribute:()=> 'a',querySelector:q=>({value:fields[q]||''})};
   const draft={zones:[{id:'a',polygon:{outer:[[0,0],[10,0],[10,10],[0,10]],holes:[]}}],operation:{groups:[],zoneParams:{a:{mode:'sprinkler',headCount:7,headFlowM3h:.3}}}};
   const before=JSON.stringify(draft);
-  const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'.5'},mtnEmitterFlow:{value:'2'},mtnZoneParamList:{querySelectorAll:()=>[row]}};
+  const controls={mtnTapeSpacing:{value:'1'},mtnEmitterSpacing:{value:'.5'},mtnEmitterFlow:{value:'2'}};
   const ctx={$:id=>controls[id],state:{mountain:draft},MountainF:Demand};
   vm.createContext(ctx);vm.runInContext(code,ctx);
-  let read=ctx.mountainZoneParamsFromUI();assert.equal(read.ok,true);assert.equal(read.flow.zoneFlows[0].mode,'drip');
+  const read=ctx.mountainZoneParamsFromUI();assert.equal(read.ok,true);assert.equal(read.flow.zoneFlows[0].mode,'drip');
   assert.equal(read.flow.zoneFlows[0].flowM3h,.4);assert.deepEqual(JSON.parse(JSON.stringify(read.zoneParams)),{});
   assert.equal(JSON.stringify(draft),before,'read alone must not erase legacy project data');
-  fields['[data-zp-tape]']='2';assert.equal(ctx.mountainZoneParamsFromUI().ok,false);
-  fields['[data-zp-emitter]']='.5';fields['[data-zp-flow]']='4';
-  read=ctx.mountainZoneParamsFromUI();assert.equal(read.ok,true);assert.equal(read.zoneParams.a.mode,'drip');
-  assert.equal(read.flow.zoneFlows[0].flowM3h,.4);
+  /* [v1255] 逐区覆盖输入已取消；mtnZoneParamApply 保存时 zoneParams 恒为 {}，旧喷灌覆盖一并抹平 */
 });
 
 test('100 mu cut into 60 and 32 automatically leaves an editable 8 mu zone', () => {
@@ -827,26 +817,14 @@ test('100 mu cut into 60 and 32 automatically leaves an editable 8 mu zone', () 
   assert(flows.zoneFlows.some(row => row.zoneId === remainder.id && row.flowM3h > 0));
 });
 
-test('parameter panel refreshes after geometry changes and restores saved zone settings', () => {
-  const vm = require('node:vm');
-  const source = require('node:fs').readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
-  const code = source.slice(source.indexOf('  function mountainZoneParamDefaults('), source.indexOf('  function mountainZoneParamsFromUI('));
-  const box = { innerHTML: '' };
-  const draft = { zones: [{ id: 'a', name: 'A', polygon: { outer: [[0,0],[100,0],[100,100],[0,100]], holes: [] } }],
-    operation: { zoneParams: { a: { mode: 'drip', tapeSpacingM: 1, emitterSpacingM: .5, emitterFlowLh: 2 } } } };
-  const context = { state: { mountain: draft }, mountainZoneParamsSig: '', $: () => box, esc: String,
-    MountainG: require('../terrain/mountain-zone-geometry.js') };
-  vm.runInNewContext(code + '\nmountainRenderZoneParams(false);', context);
-  assert.match(box.innerHTML, /15.00 亩/);
-  draft.zones[0].polygon.outer = [[0,0],[50,0],[50,100],[0,100]];
-  vm.runInNewContext('mountainRenderZoneParams(false);', context);
-  assert.match(box.innerHTML, /7.50 亩/);
-  draft.operation.zoneParams.a.emitterFlowLh = 4;
-  vm.runInNewContext('mountainRenderZoneParams(false);', context);
-  assert.match(box.innerHTML, /data-zp-flow value="4"/);
-  box.innerHTML = 'unsaved input';
-  vm.runInNewContext('mountainRenderZoneParams(false);', context);
-  assert.equal(box.innerHTML, 'unsaved input', 'selection-only refresh preserves unsubmitted inputs');
+test('per-zone parameter rendering is retired ([v1255] 彻底精简，UI 层不得复活)', () => {
+  const fs = require('node:fs');
+  const ui = fs.readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const page = fs.readFileSync(require.resolve('../terrain/index.html'), 'utf8');
+  ['mountainRenderZoneParams', 'mountainZoneParamDefaults', 'mountainZoneParamsSig']
+    .forEach(fn => assert.ok(!ui.includes(fn), '不得复活：' + fn));
+  ['mtnZoneParamList', 'mtnBatchAll', 'mtnBatchApply', 'data-zp-']
+    .forEach(id => assert.ok(!ui.includes(id) && !page.includes(id), '不得回流：' + id));
 });
 
 test('switching plots discards hydraulic results even when both revisions match', () => {
@@ -856,13 +834,12 @@ test('switching plots discards hydraulic results even when both revisions match'
   const end = source.indexOf('  /* [v512', start);
   const plan = { schema: 'runye-mountain-plan', version: '0.1', plotId: 'B', revision: 4, status:'draft' };
   const context = { state: {}, window:{}, mountainClone:p=>JSON.parse(JSON.stringify(p)), mountainStatus(){}, mountainHydraulicsResult: { revision: 4, result: { designRevision: 4 } },
-    mountainZoneParamsSig: 'old', MountainPlan: { validate: () => ({ ok: true }) },
+    MountainPlan: { validate: () => ({ ok: true }) },
     mountainDraftFromPlan: p => Object.assign({}, p), mountainImageUrl: null,
     mountainRestoreImage() {}, mountainSyncFlowInputs() {}, $: () => null };
   vm.runInNewContext(source.slice(start, end) + '\nloadMountainPlan(' + JSON.stringify(plan) + ', "B");', context);
   assert.equal(context.state.mountain.boundPlotId, 'B');
   assert.equal(context.mountainHydraulicsResult, null);
-  assert.equal(context.mountainZoneParamsSig, '');
 });
 
 test('drawn routes carry irregular zone demand through branch, main and trunk into a saved head trial', () => {
@@ -1071,18 +1048,12 @@ test('double click accepts small screen jitter but fast distinct vertices remain
   assert.equal(point([108, 0], 115, 11, 1000), false);
   assert.equal(d.points.length, 4);
 });
-test('batch copies only drip overrides, skips locked zones and preserves groups without saving', () => {
-  function row(id,checked,values) {
-    const fields=Object.fromEntries(['tape','emitter','flow','group'].map(k=>[k,{value:values[k]||'',validity:{badInput:false}}]));
-    fields.batch={checked};return {fields,getAttribute:()=>id,querySelector:q=>fields[q.slice(9,-1)],querySelectorAll:()=>Object.values(fields).filter(f=>f.validity)};
-  }
-  const a=row('a',false,{tape:'1',emitter:'.25',flow:'.8',group:'g1'}),b=row('b',true,{flow:'2',group:'g2'}),c=row('c',true,{flow:'3',group:'g3'});
-  const draft={revision:7,selectedZoneId:'a',zones:[{id:'a'},{id:'b'},{id:'c',locked:true}]},before=JSON.stringify(draft);
-  const ctx={state:{mountain:draft},root:{querySelectorAll:()=>[a,b,c]},mountainPendingInputs:{},mountainStatus(){},mountainHydraulicSummaryRefresh(){}};
-  vm.createContext(ctx);vm.runInContext(section('mountainBatchZoneParams()', 'mountainConnectionState('),ctx);
-  ctx.mountainBatchZoneParams();assert.equal(b.fields.flow.value,'.8');assert.equal(b.fields.tape.value,'1');assert.equal(b.fields.emitter.value,'.25');
-  assert.equal(b.fields.group.value,'g2');assert.equal(c.fields.flow.value,'3');assert.equal(JSON.stringify(draft),before);assert.equal(ctx.mountainPendingInputs.zones,true);
-  a.fields.flow.validity.badInput=true;a.fields.flow.value='bad';ctx.mountainBatchZoneParams();assert.equal(b.fields.flow.value,'.8');
+test('batch copy of zone overrides is retired ([v1255] 彻底精简，不得复活)', () => {
+  const fs = require('node:fs');
+  const ui = fs.readFileSync(require.resolve('../terrain/terrain-ui.js'), 'utf8');
+  const page = fs.readFileSync(require.resolve('../terrain/index.html'), 'utf8');
+  assert.ok(!ui.includes('mountainBatchZoneParams'), '批量复制函数不得复活');
+  assert.ok(!page.includes('mtnBatchApply') && !page.includes('mtnBatchAll'), '批量复制按钮不得回流');
 });
 
 test('visible outlet table saves all branch flows atomically, switches mode, and rejects empty or stale rows', () => {

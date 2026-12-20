@@ -82,6 +82,9 @@
   var matches=state.plots.filter(function(p){return p&&p.id===net.plotId;});
   if(matches.length!==1)return {ok:true,skipped:true,reason:'plot-library-identity-not-unique'};
   var p=matches[0],measuredArea=p.sqm!=null?Number(p.sqm):(p.areaM2!=null?Number(p.areaM2):NaN);
+  if(net.flowPresentation && JSON.stringify(p.trunk||null)!==JSON.stringify(net.flowPresentation.trunk))
+   return {ok:false,error:'published-trunk-conflict'};
+  if(net.sourcePos && Number.isFinite(net.sourcePos.lat) && Number.isFinite(net.sourcePos.lng))p.waterSource=copy(net.sourcePos);
   if(!Number.isFinite(measuredArea)||measuredArea<=0)return {ok:false,error:'map-measured-area-missing'};
   var dd=root.tlDiagramData,zones=dd&&dd.zones;
   var activeZoneIndices=Array.isArray(dd&&dd.activeZoneIndices)?dd.activeZoneIndices:null;

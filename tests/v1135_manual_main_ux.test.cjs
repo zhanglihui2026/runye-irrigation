@@ -32,7 +32,7 @@ console.log('[v1135_manual_main_ux]');
 /* [v1154 口径移交] 吸附函数 ppSnapValveAt(…,2) → ppSnapMainAt(…)（总管像素容差 + 四类目标）；
    「mousemove 预览与落点走同一个函数」这条红线不变。 */
 ok('吸附预览与落点同函数同容差：mousemove 算 hoverSnap=ppSnapMainAt(…)', () => {
-  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null"), 'mousemove 未走与落点同一个吸附函数');
+  assert.ok(pe.includes("(ppState.mode==='manualMain'||ppState.mode==='trunk'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null"), 'mousemove 未走与落点同一个吸附函数');
   assert.ok(pe.includes('hoverSnap:null,   /* [v1135]'), 'ppState 初值缺 hoverSnap');
   assert.ok(/ppState\.hoverCut=null;\s*\n?\s*ppState\.hoverSnap=null;/.test(pe), 'ppSetMode 未清 hoverSnap');
 });

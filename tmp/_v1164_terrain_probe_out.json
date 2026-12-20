@@ -1,0 +1,58 @@
+{
+  "initial": {
+    "navButtons": 4,
+    "visibleSteps": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    "step1On": true
+  },
+  "step2": {
+    "rows": 2,
+    "labels": [
+      "分区1",
+      "分区2"
+    ],
+    "modes": [
+      "drip",
+      "drip"
+    ],
+    "visibleSteps": [
+      "2"
+    ],
+    "summary": "滴灌 2 区 · 最大轮灌组 5000.00 m³/h"
+  },
+  "applied": {
+    "zoneParams": {
+      "z1": {
+        "mode": "drip",
+        "tapeSpacingM": 1,
+        "emitterSpacingM": 1,
+        "emitterFlowLh": 1000
+      },
+      "z2": {
+        "mode": "sprinkler",
+        "spacingM": 10,
+        "headFlowM3h": 2,
+        "layout": "square"
+      }
+    },
+    "summary": "滴灌 1 区 · 喷灌 1 区 · 最大轮灌组 5000.00 m³/h",
+    "status": "分区流量已按逐区参数重算：设计流量 5000.00 m³/h"
+  },
+  "step3": {
+    "visibleSteps": [
+      "3"
+    ],
+    "summary": "水路未连通：source-required",
+    "polygonBtn": true
+  },
+  "errors": [],
+  "screenshots": [
+    "tmp/_v1164_terrain_step2.png",
+    "tmp/_v1164_terrain_step3.png"
+  ]
+}

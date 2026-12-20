@@ -43,8 +43,8 @@
       fmb.classList.toggle('active', !!fm);
       try{ if(window.RyIcons&&window.RyIcons.setIcon) window.RyIcons.setIcon(fmb, fm||'fitmenu'); }catch(eIco){}
       fmb.title = fm
-        ? ('配件 ▾ · 当前「'+FIT_CN[fm]+'」插入中 —— 再点本按钮展开菜单可换项，Esc 退出')
-        : '配件 ▾ · 点本按钮向下展开菜单，选择三通/弯头/阀门/节点后再点管线即可插入';
+        ? ('配件 ▾ · 当前「'+FIT_CN[fm]+'」插入中 —— 点管线即在该处插入，Esc 退出')
+        : '配件 ▾ · 三通/弯头/阀门/节点，选中后点管线即在该处插入';
       /* 屏上文字被 font-size:0 隐藏，读屏只认 aria-label ⇒ 当前配件名要用它带出去 */
       fmb.setAttribute('aria-label', fm ? ('配件（当前 '+FIT_CN[fm]+' 插入中，点此换项）') : '配件');
       setBtnLabel(fmb, fm ? ('配件·'+FIT_CN[fm]+' ▾') : '配件 ▾');

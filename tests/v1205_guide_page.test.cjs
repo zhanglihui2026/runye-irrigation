@@ -17,8 +17,11 @@ test('guide page describes one plot with field or mountain workflow, without a n
     assert.ok(g.includes(s), '指南页应有 ' + s));
   assert.ok(!g.includes('<b>④ 多地块</b>'), '不再引导新建多地块联合规划');
   assert.ok(g.includes('<h3>顶栏为什么没有「管线编辑」？</h3>'), 'FAQ：管线编辑不在导航栏的说明');
-  assert.ok(g.includes('自动跳到第③步'), '② 生成后自动进入③');
-  assert.ok(g.includes('生成施工图'), '③ 定稿动作');
+  assert.ok(g.includes('自动进入'), '② 生成后自动进入③');
+  assert.ok(g.includes('轮灌动画演示'), '规划页演示入口');
+  assert.ok(g.includes('手绘总管') && g.includes('画管 ▾'), '现行口径：总管在规划页画');
+  assert.ok(!g.includes('点「生成施工图」定稿') && !g.includes('回在线地图画总管 · 看演示'), '不回流旧「生成施工图定稿/回地图画总管」口径');
+  assert.ok(!/不用回在线地图|不回在线地图|不跳转在线地图|不画管|只取地块/.test(g), '不写否定式旧流程对比：新手无需知道在线地图曾能画管/演示');
   assert.ok(g.includes('href="index.html"'), '指回主工具入口');
   assert.ok(!/src=|<link/.test(g), '自包含样式，无外部资源引用（离线可读）');
 });

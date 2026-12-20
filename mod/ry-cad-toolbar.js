@@ -173,7 +173,25 @@
     }
     return true;
   }
-  function syncVp(){ document.body.classList.toggle('ry-cad-vp', inVp()); }
+  function syncVp(){
+    document.body.classList.toggle('ry-cad-vp', inVp());
+    /* [v1254] 大田规划页取消左工具栏顶部「⚙ 工具栏」标题条（用户指令：文字/图标/
+       深绿填充条整体隐藏，让「灌溉参数」组标题贴导航栏）。标题条同时是收起/展开
+       开关 ⇒ 隐藏后折叠入口在本页不存在，必须强制展开——否则首屏 ryCadOpen='0'
+       直接落在本页时（syncAutoExpand 首跳不触发 ensureFor）会剩一条 40px 空条
+       且没有任何展开入口。body.ry-cad-pp-flat 由 CSS（ry-panel.css）消费：
+       #ryCadSideGrip{display:none}。其他页（三级管线规划等）标题条保留。 */
+    var flat = isTool() && inVp() && curSec()==='pipePlanSection';
+    document.body.classList.toggle('ry-cad-pp-flat', flat);
+    if (flat) {
+      var sFlat = $('ryCadSide');
+      if (sFlat && sFlat.getAttribute('data-ry-open') !== '1') {
+        sFlat.setAttribute('data-ry-open', '1');
+        try{ localStorage.setItem('ryCadOpen','1'); }catch(err){}
+        try{ applyWidth(); refit(); }catch(err){}
+      }
+    }
+  }
   function syncAll(){ if(isTool()&&inVp()){ moveIn(); } else { moveBack(); } syncVp(); syncAutoExpand(); }
 
   /* 切到某管路页 → 工具栏自动展开 + 对应分组互斥展开：

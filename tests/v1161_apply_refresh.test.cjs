@@ -32,12 +32,12 @@ test('① 口径相同也要重算：不许再 return 失败把水泵与演示�
   assert.match(block, /ok: true, unchanged: true, changes: \[\]/, '回执要如实标记「没改口径」而不是报失败');
 });
 
-test('② 演示卡的数据源就是当前口径：应用后必须走 updateGroupInfo 现算一次', () => {
+test('② 演示卡读取同版发布结果：修改后失效，重新生成才生效', () => {
   const demo = read('mod/map-flow-demo.js');
   /* 演示卡每次显示都重新调 tlMapGroupHydraulicsOf（吃当前口径）——这是「切换」能成立的
      前提；锁住它，防止将来改成缓存 activeHydraulics 后又不随口径变。 */
-  const upd = sliceFrom(demo, 'function updateGroupInfo(d,g){', 'var lines=');
-  assert.match(upd, /window\.tlMapGroupHydraulicsOf\(memberIndexes/, '演示卡必须现算，不能吃旧缓存');
+  const upd = sliceFrom(demo, 'function buildGroupCard(d,g){', 'var lines=');
+  assert.match(upd, /if\(d.flowPresentation\)loss=d.flowPresentation.results\[g\]/, '两页读取同一发布版本；旧格式才走兼容计算');
   assert.match(demo, /if \(active != null\) updateGroupInfo\(d, active\);/,
     'refresh 时若正在演示某组，必须重画这张卡');
   /* 回执要区分「改了口径」与「没改口径但已重算」，否则用户以为按钮失效 */

@@ -39,6 +39,10 @@
     mode:'main',
     mainPipes:[],branchPipes:[],subBranchPipes:[],source:null,valves:[],
     currentLine:[],polyPts:[],transform:null,hoverPt:null,mouseWorld:null,lastSVG:null,
+    /* [v1267] 管道编辑：总管顶点编辑草稿（世界米，与 __runyeImportedTrunk.points 同口径）。
+       进 editMain 时从库内主干克隆，拖动只改草稿，松手走 ppCommitPlotTrunk 写库；
+       与 currentLine（手绘总管模式草稿）严格分离，两套语义互不串线。 */
+    editTrunk:null,
     hoverSnap:null,   /* [v1135] manualMain 画线中：光标处的阀门吸附预览（与落点同函数同容差） */
     lineDrawMode:'free',
     pipeLevel:'two',
@@ -489,6 +493,49 @@
     var p=ppToMeters(Number(x),Number(y));
     return{x:p.x,y:p.y};
   };
+  /* Render the same published routes as the map, through the planning camera. */
+  var ppPublishedFlowGroup=null;
+  window.ppRenderPublishedFlow=function(g){
+    ppPublishedFlowGroup=g;
+    var layer=document.getElementById('ppPublishedFlow'),wrap=document.getElementById('ppCanvasWrap');
+    if(!wrap)return;
+    if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','svg');layer.id='ppPublishedFlow';
+      layer.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5';wrap.appendChild(layer);}
+    layer.innerHTML='';layer.hidden=g==null;
+    if(g==null)return;
+    var demo=window.RyMapFlowDemo,store=window.RyPlotLibraryStore,G=window.RyTrunkGeo;
+    var snap=store&&store.read(),owner=snap&&snap.ok&&snap.plots.filter(function(p){return p&&String(p.id)===String(window.currentPlotId);})[0];
+    var base=owner&&(owner.geo||window.__runyeGeoBase),sign=G&&owner&&G.autoSign(window.ppGetPolyPts(),owner.polyLatLng,base);
+    var routes=demo&&demo.getPublishedRoutes&&demo.getPublishedRoutes(g,window.currentPlotId);
+    if(!sign||!sign.ok||!routes){layer.hidden=true;return;}
+    layer.setAttribute('viewBox','0 0 '+ppCanvas.width+' '+ppCanvas.height);
+    var published=window.RyFlowPublication&&window.RyFlowPublication.read(window.currentPlotId);
+    if(published&&published.ok){
+      var activeZones=published.presentation.groups[g]||[];
+      (published.network.partitions||[]).forEach(function(zone){
+        if(activeZones.indexOf(Number(zone.zoneIndex))<0)return;
+        var pts=(zone.latLng||[]).map(function(ll){var m=G.ll2m(ll,base,sign.sign);return m&&window.ppMapToCanvas(m.x,m.y);});
+        if(pts.length<3||pts.some(function(p){return !p;}))return;
+        var shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+        shape.setAttribute('points',pts.map(function(p){return p.x+','+p.y;}).join(' '));
+        shape.setAttribute('fill','rgba(245,158,11,.30)');shape.setAttribute('stroke','#fff');
+        shape.setAttribute('stroke-width','2');shape.setAttribute('stroke-dasharray','6 4');
+        shape.setAttribute('data-planning-active-zone',zone.zoneIndex);layer.appendChild(shape);
+      });
+    }
+    var seen={};
+    routes.forEach(function(route){
+      (route.trunk||[]).concat(route.main||[],route.branch||[],route.zoneBranch||[]).forEach(function(seg){
+        var pts=(seg.points||[]).map(function(p){var m=G.ll2m([p.lat,p.lng],base,sign.sign);return m&&window.ppMapToCanvas(m.x,m.y);});
+        if(pts.length<2||pts.some(function(p){return !p;}))return;
+        var key=pts.map(function(p){return p.x.toFixed(2)+','+p.y.toFixed(2);}).join(' ');if(seen[key])return;seen[key]=true;
+        var line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        line.setAttribute('points',key);line.setAttribute('fill','none');line.setAttribute('stroke','#0284c7');
+        line.setAttribute('stroke-width','4');line.setAttribute('class','mapflow-anim');layer.appendChild(line);
+      });
+    });
+  };
+  window.ppRefreshPublishedFlow=function(){if(ppPublishedFlowGroup!=null)window.ppRenderPublishedFlow(ppPublishedFlowGroup);};
   window.ppSetView=function(view){
     if(!view||!isFinite(Number(view.zoom))||!isFinite(Number(view.panX))||!isFinite(Number(view.panY)))return false;
     ppState.zoom=Math.max(0.1,Math.min(10,Number(view.zoom)));
@@ -1487,7 +1534,7 @@
     }
     /* 整组态：把块级编辑按钮（主管/支管/一级管/水源/阀门/调网格）置灰禁用 ——
        与其点了再弹窗报错，不如根本点不动，从交互上杜绝「在整组态画了不知算哪块的管」。 */
-    document.querySelectorAll('#ppToolbar [data-mode]').forEach(function(b){
+    document.querySelectorAll('#ppToolbar [data-mode],#ppDrawMenuList [data-mode]').forEach(function(b){
       var m=b.getAttribute('data-mode');
       var blocked=on&&ge.mode==='whole'&&ppGroupEditBlocks(m);
       b.classList.toggle('pp-ge-disabled',!!blocked);
@@ -2252,6 +2299,106 @@
     if(typeof window.atShowToast==='function')window.atShowToast(msg);
     return before;
   };
+  /* ═══ [v1273 2026-12-20 用户拍板「加翻转方向按钮」] ═══
+     背景：节点/配件 atM 从管线**画线起点**沿折线累加（AE.pointAt/moveFitting 唯一口径）。
+     主管有的从左往右画、有的从右往左画 ⇒ 同填「距起点 60」落在相反侧，节点对不齐
+     （在线地图同口径，非显示层 bug）。本入口把选中主管的点序反转，同时把挂在该管上的
+     三级节点（RyTlNodes）与图面配件（AE.fits）atM 一并按 L−atM 翻转 —— 图上位置一格不动，
+     翻转后所有主管按同一方向填「距起点」即可对齐。手绘主管 manualMeta 的 points[].pi 与
+     首末 anchors 同步重映射（重锚跟随依据不变）；接驳节点 couplerNodes 的 s 同样翻转。
+     几何签名随点序变化 ⇒ AE 走 serialize→syncGeometry→restore 迁移；节点走
+     resyncGeometry（pid+atM 迁移，v1069 同款口径）。只支持主管：branch 由分区自动生成，
+     反转会被下一次 tlAutoGenerate 按分区几何覆写回去。 */
+  function ppFlipPipeDir(pid){
+    var m=/^main-(\d+)$/.exec(String(pid||''));
+    if(!m)return {ok:false,error:'只能翻转主管（main-N）；支管由分区自动生成，不支持翻转'};
+    var idx=Number(m[1]);
+    var line=(ppState.mainPipes||[])[idx];
+    if(!line||line.length<2)return {ok:false,error:'主管不存在或已失效'};
+    var AE=window.RyTlAutoEdits,TN=window.RyTlNodes,dd0=window.tlDiagramData;
+    function plen(pts){var L=0;for(var i=1;i<pts.length;i++)L+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return L;}
+    var L=plen(line);
+    if(!(L>0))return {ok:false,error:'主管长度为零'};
+    var pre=window.ppGetState?window.ppGetState():null;
+    var groupPre=ppGroupMemberPreimage();
+    if(groupPre&&groupPre.invalid)return {ok:false,error:'组态校验失败，请刷新后重试'};
+    if(ppPushHistory()===false)return {ok:false,error:'无法进入撤销栈'};
+    /* ① 先翻转挂管节点/配件桩号（旧几何签名内操作） */
+    var moved={nodes:0,fits:0};
+    try{
+      if(TN&&typeof TN.moveNode==='function'&&typeof TN.list==='function'){
+        (TN.list()||[]).forEach(function(nd){
+          if(nd&&nd.pid===pid&&isFinite(nd.atM)){
+            if(TN.moveNode(nd.id,Math.max(0,Math.round((L-(Number(nd.atM)||0))*10)/10))!=null)moved.nodes++;
+          }
+        });
+      }
+      if(AE&&dd0&&typeof AE.moveFitting==='function'){
+        (AE.fitsList()||[]).forEach(function(f){
+          if(f&&f.pid===pid&&isFinite(f.atM)){
+            AE.moveFitting(f.id,Math.max(0.01,Math.round((L-(Number(f.atM)||0))*100)/100),dd0,'flipdir');
+            moved.fits++;
+          }
+        });
+      }
+    }catch(eFlip){ return {ok:false,error:'翻转节点/配件失败：'+((eFlip&&eFlip.message)||eFlip)}; }
+    /* ② AE 快照（含翻转后的 fits）：几何换代后按新签名恢复 */
+    var aeSnap=(AE&&typeof AE.serialize==='function')?AE.serialize():null;
+    /* ③ 反转点序 + 手绘注册表重映射 + 接驳节点桩号翻转 */
+    line.reverse();
+    var pipeId=ppMainPipeIdAt(idx);
+    if(pipeId!=null){
+      var meta=ppManualMetaMap()[pipeId];
+      if(meta){
+        var n=line.length;
+        if(Array.isArray(meta.points)){
+          meta.points=meta.points.map(function(pt){
+            return pt?{pi:n-1-pt.pi,vi:pt.vi,x:pt.x,y:pt.y}:null;
+          }).filter(Boolean).sort(function(a,b){return a.pi-b.pi;});
+        }
+        if(Array.isArray(meta.anchors))meta.anchors=[meta.anchors[1]||null,meta.anchors[0]||null];
+      }
+    }
+    var pk='m'+(idx+1);
+    (ppState.couplerNodes||[]).forEach(function(cn){
+      if(cn&&cn.pipeKey===pk&&isFinite(cn.s))cn.s=Math.round((L-cn.s)*100)/100;
+    });
+    /* [v1273 探针实测修正] 三级工作区 dd（tlDiagramData.mainPipes）也要同步反转：
+       ⑤ 的 tlAutoGenerate 重建失败时（无 measuredPolygon / 简图异常被 try/catch 吞），
+       dd 还留着旧点序 ⇒ 节点渲染位置跳到镜像侧。ddLine===line（同引用）时跳过防双重反转。 */
+    try{
+      var ddLine=(window.tlDiagramData&&Array.isArray(window.tlDiagramData.mainPipes))?window.tlDiagramData.mainPipes[idx]:null;
+      if(ddLine&&ddLine!==line)ddLine.reverse();
+    }catch(eDdRev){}
+    /* ④ canonical 事务（写库 + 简图重建）；失败回滚 */
+    var ok=ppCommitSinglePlotEdit(pre,'flip-pipe-dir',true,true);
+    if(!ok){
+      ppDiscardLatestHistoryEntry();
+      /* 节点/配件桩号翻回去（再翻一次 = 原值；ppApplySlot 已回滚 ppState） */
+      try{
+        if(TN&&typeof TN.moveNode==='function')(TN.list()||[]).forEach(function(nd){ if(nd&&nd.pid===pid&&isFinite(nd.atM))TN.moveNode(nd.id,L-nd.atM); });
+        if(AE&&window.tlDiagramData)(AE.fitsList()||[]).forEach(function(f){ if(f&&f.pid===pid&&isFinite(f.atM))AE.moveFitting(f.id,L-f.atM,window.tlDiagramData,'flipdir-rollback'); });
+      }catch(eRoll){}
+      return {ok:false,error:'写库被拒，已回滚'};
+    }
+    /* ⑤ 三级几何换代同步：tlAutoGenerate 重建 dd（AE.syncGeometry 清空 + 节点 resync
+       迁移——节点桩号已在 ① 翻好，迁移后仍是翻转值）；再把 AE 快照按新签名恢复。 */
+    try{ ppRefreshTLAfterCuts(); }catch(eTL){}
+    var dd=window.tlDiagramData;
+    try{
+      if(AE&&dd&&typeof AE.syncGeometry==='function'){
+        AE.syncGeometry(dd);
+        if(aeSnap){ aeSnap.geoKey=AE.geometryKey(dd); AE.restore(aeSnap,false); }
+      }
+    }catch(eAe){}
+    try{
+      var wsCtn=document.getElementById('tlWsContent');
+      if(wsCtn&&window.RyTlWs&&dd)window.RyTlWs.render(wsCtn,dd);
+    }catch(eWs){}
+    try{ ppRender(); }catch(ePr){}
+    return {ok:true,nodes:moved.nodes,fits:moved.fits,len:Math.round(L*100)/100};
+  }
+  window.ppFlipPipeDir=ppFlipPipeDir;
   /* ═══ [v1143 需求 D 用户原话「顶部工具栏增加 主管编辑按钮，手绘的主管可以手动编辑」] ═══
      editMain 模式：每条手绘主管（注册表条目）显示顶点手柄，拖动手柄调整折线。
      · 命中：手柄圆心与鼠标的**显示像素**距离 ≤10px（缩放无关手势，与 trunkDistPx 同原则）。
@@ -2264,8 +2411,18 @@
      · stale 断链条目不可编辑（先重画再编辑）。 ═══ */
   function ppMainEditHitAt(world){
     if(!world||ppState.mode!=='editMain')return null;
-    var best=null;
     var wc=ppToCanvas(world.x,world.y);
+    var best=null;
+    /* [v1267] 总管顶点：editMain 且库内主干已载入草稿时一并命中（kind:'trunk'，
+       与主管顶点共用 10px 像素容差；距离更近者优先）。 */
+    var __et=ppState.editTrunk;
+    if(Array.isArray(__et)){
+      __et.forEach(function(q,tvi){
+        if(!q||!isFinite(q.x)||!isFinite(q.y))return;
+        var tc=ppToCanvas(q.x,q.y),td=Math.hypot(tc.x-wc.x,tc.y-wc.y);
+        if(!best||td<best.dpx)best={kind:'trunk',vi:tvi,dpx:td};
+      });
+    }
     (ppState.mainPipes||[]).forEach(function(l,idx){
       if(!(l&&ppIsManualMainAt(idx)))return;
       var __mm=ppMainPipeIdAt(idx)?(ppState.manualMeta||{})[ppMainPipeIdAt(idx)]:null;
@@ -2274,7 +2431,7 @@
         var p=l[vi];if(!p||!isFinite(p.x)||!isFinite(p.y))continue;
         var c=ppToCanvas(p.x,p.y);
         var dpx=Math.hypot(c.x-wc.x,c.y-wc.y);
-        if(!best||dpx<best.dpx)best={idx:idx,vi:vi,dpx:dpx};
+        if(!best||dpx<best.dpx)best={kind:'main',idx:idx,vi:vi,dpx:dpx};
       }
     });
     return (best&&best.dpx<=10)?best:null;
@@ -2398,6 +2555,8 @@
           if(!dp)return;
           var vp=ppArcPointAt(dispPts,nd.atM)||dp;
           hit('node',prio('main-coupler',0),dp.x,dp.y,vp.x,vp.y,null);
+          /* 总管连接真实节点；显示错开位置与真实位置都可捕捉，写入始终为真实坐标。 */
+          if(ppState.mode==='trunk')hit('node',prio('main-coupler',0),dp.x,dp.y,dp.x,dp.y,null);
         });
       }
     }catch(eN){}
@@ -3106,6 +3265,8 @@
     /* [M14] 旧 dd.couplerNodes 仅为存档兼容字段，不再绘制。
        可见/可编辑/可传地图的接驳点统一使用工作区 N-xx 节点，避免两套节点重影。 */
 
+    ppCtx.restore(); // 地块裁剪仅覆盖支管等静态管线，总管在上层完整显示
+
     // Current line being drawn
     if(ppState.currentLine.length>0){
       /* [v1251] trunk 草稿用深棕（区别主管蓝 #185FA5；总管在地图页是深色粗线的既有观感） */
@@ -3114,7 +3275,7 @@
       /* [v1135] manualMain 传副本引用：避开 ppDrawLine 对 currentLine 的「自动延伸到
          光标」内置行为（实线 draft）——延伸段由 v1135 橡皮筋虚线块负责（虚线=未落线，
          与手绘总管 v852 同语义；实线延伸会把虚线盖住，且用户分不清已落/预览）。 */
-      ppDrawLine(ppState.mode==='manualMain'?ppState.currentLine.slice():ppState.currentLine,c,w);
+      ppDrawLine((ppState.mode==='manualMain'||ppState.mode==='trunk')?ppState.currentLine.slice():ppState.currentLine,c,w);
       // Vertices
       ppCtx.fillStyle=c;
       ppState.currentLine.forEach(function(pt){
@@ -3139,11 +3300,14 @@
     /* [v1251] 手绘总管常驻显示：plot.trunk 主干经 setCurrent/回传投成 __runyeImportedTrunk
        （世界米，y 向南与画布同口径）。画线中（trunk 草稿）不重复画——草稿盖在已存线上方更直观。
        起点实心圆标进水口。 */
+    /* [v1267] 管道编辑态用 editTrunk 草稿替代库内线显示（拖动即时可见）；
+       非编辑态/手绘总管草稿态仍显示库内主干。 */
+    var __trunkDraft=(ppState.mode==='editMain'&&Array.isArray(ppState.editTrunk)&&ppState.editTrunk.length>=2)?ppState.editTrunk:null;
     if(window.__runyeImportedTrunk && String(window.__runyeImportedTrunk.plotId)===String(window.currentPlotId||'')
        && Array.isArray(window.__runyeImportedTrunk.points) && window.__runyeImportedTrunk.points.length>=2
        && !(ppState.mode==='trunk'&&ppState.currentLine.length>0)){
       var tk=[], tkOk=true;
-      window.__runyeImportedTrunk.points.forEach(function(q){
+      (__trunkDraft||window.__runyeImportedTrunk.points).forEach(function(q){
         if(q&&isFinite(q.x)&&isFinite(q.y)) tk.push({x:q.x,y:q.y}); else tkOk=false;
       });
       if(tkOk&&tk.length>=2){
@@ -3151,6 +3315,15 @@
         var tStart=ppToCanvas(tk[0].x,tk[0].y);
         ppCtx.fillStyle='#7c2d12';ppCtx.beginPath();ppCtx.arc(tStart.x,tStart.y,6,0,Math.PI*2);ppCtx.fill();
         ppCtx.strokeStyle='#fff';ppCtx.lineWidth=2;ppCtx.stroke();
+        /* [v1267] 总管顶点手柄（深棕描边，与主管蓝手柄区分）；宿主 10px 命中同径。 */
+        if(__trunkDraft)tk.forEach(function(q,tvi){
+          var hc=ppToCanvas(q.x,q.y);
+          var dragging=ppState.dragMainEdit&&ppState.dragMainEdit.kind==='trunk'&&ppState.dragMainEdit.vi===tvi;
+          var snapped=dragging&&ppState.mainEditSnap;
+          ppCtx.beginPath();ppCtx.arc(hc.x,hc.y,dragging?6:5,0,Math.PI*2);
+          ppCtx.fillStyle=snapped?'#7c2d12':'#fff';ppCtx.fill();
+          ppCtx.lineWidth=2;ppCtx.strokeStyle=dragging?'#4a1c0c':'#7c2d12';ppCtx.stroke();
+        });
       }
     }
 
@@ -3183,7 +3356,7 @@
          必须走同一个 snap 函数，两边各写一份迟早漂移）；
        · 吸附高亮：光标靠近阀门（≤2m）时在该阀门处画大号白芯蓝环——画在阀门
          符号之上（本块在阀门 forEach 之后），画第一个点之前就有吸附感。 */
-    if(ppState.mode==='manualMain'&&ppState.hoverPt&&ppState.mouseWorld){
+    if((ppState.mode==='manualMain'||ppState.mode==='trunk')&&ppState.hoverPt&&ppState.mouseWorld){
       var __pvEnd=null;
       if(ppState.hoverSnap)__pvEnd={x:ppState.hoverSnap.x,y:ppState.hoverSnap.y};
       else __pvEnd=ppGetConstrainedPoint(ppState.mouseWorld);
@@ -3203,8 +3376,6 @@
         ppCtx.strokeStyle='rgba(24,95,165,.45)';ppCtx.lineWidth=1.5;ppCtx.stroke();
       }
     }
-    ppCtx.restore();
-
     /* [v251 2026-10-06 用户要求] 画布左上那行操作提示（模式 / 快捷键说明）已取消 ——
        原绘制语句整块移除；像素闸门 _v246b_pixels.py 的 A 项已同步反转为
        「快捷条下方该区域必须无文字」。 */
@@ -3215,14 +3386,14 @@
       var last=ppState.currentLine[ppState.currentLine.length-1];
       /* [v1154] 吸到目标时，段长/总长按**真实落点**（吸附后的设计位）算；
          旧口径 mw 一律走正交约束点 ⇒ 提示长度和松手落下的长度差一截。 */
-      var mw=(ppState.mode==='manualMain'&&ppState.hoverSnap)
+      var mw=((ppState.mode==='manualMain'||ppState.mode==='trunk')&&ppState.hoverSnap)
         ?{x:ppState.hoverSnap.x,y:ppState.hoverSnap.y}
         :ppGetConstrainedPoint(ppState.mouseWorld);
       var segLen=ppLineLen([last,mw]);
       var totalLen=ppLineLen(ppState.currentLine.concat([mw]));
       var txtSeg='段长: '+segLen.toFixed(1)+' m';
       /* [v1154] 吸到了什么，直接写在提示里（四类目标用 PP_SNAP_CN 的中文名） */
-      var snapTip=(ppState.mode==='manualMain'&&ppState.hoverSnap)
+      var snapTip=((ppState.mode==='manualMain'||ppState.mode==='trunk')&&ppState.hoverSnap)
         ?(' · 吸附「'+(PP_SNAP_CN[ppState.hoverSnap.kind]||ppState.hoverSnap.kind)+'」'):'';
       var txtTotal='总长: '+totalLen.toFixed(1)+' m'+snapTip;
       ppCtx.font='bold 14px sans-serif';
@@ -3452,7 +3623,7 @@
     toggle:function(){ return this.isOpen()?this.close():this.open(); }
   };
   var ppRenderBase=ppRender;
-  ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} /* [v1250] 卫星底图跟随：画布任何重绘（缩放/平移/重分区）后影像同步 */ try{if(window.RyPpSatbase)window.RyPpSatbase.sync();}catch(eSat){} };
+  ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} /* [v1250] 卫星底图跟随：画布任何重绘（缩放/平移/重分区）后影像同步 */ try{if(window.RyPpSatbase)window.RyPpSatbase.sync();if(window.ppRefreshPublishedFlow)window.ppRefreshPublishedFlow();}catch(eSat){} };
   window.ppRender=ppRender;
 
   var ppSpacePressed=false;
@@ -3685,7 +3856,7 @@
     /* [v1143 需求 D] Esc 退出主管编辑（输入框聚焦时不抢） */
     if(e.code==='Escape'&&ppState.mode==='editMain'&&(!document.activeElement||document.activeElement.tagName!=='INPUT')){
       ppSetMode('main');
-      if(typeof tip==='function')tip('已退出主管编辑。');
+      if(typeof tip==='function')tip('已退出管道编辑。');
       ppRender();
     }
     /* [v1135 手绘主管] 回车收线（对齐手绘总管「双击/回车完成」） */
@@ -3696,8 +3867,7 @@
     }
     /* [v1251 手绘总管] 回车收线 = 反投 GCJ-02 → v2 → 写 plot.trunk（与在线地图互通）。 */
     if(e.code==='Enter'&&ppState.mode==='trunk'&&ppState.currentLine.length>=2&&(!document.activeElement||document.activeElement.tagName!=='INPUT')){
-      ppCommitPlotTrunk();
-      ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
+      ppFinishPlotTrunk();
     }
     // Arrow keys for fine-tune in adjustCut mode
     if(ppState.mode==='adjustCut'&&!ppSpacePressed&&document.activeElement===document.body){
@@ -3733,6 +3903,14 @@
       if(ppState.mode==='editMain'){
         var __meh=ppMainEditHitAt(ppToMeters(pos.x,pos.y));
         if(__meh){
+          /* [v1267] 总管顶点：不进 ppUndo/manualMeta 事务（v1251 口径总管自有
+             revision 栈），只起草稿拖拽，mouseup 走 ppCommitPlotTrunk 写库。 */
+          if(__meh.kind==='trunk'){
+            ppState.dragMainEdit={kind:'trunk',vi:__meh.vi};
+            ppState.mainEditSnap=null;
+            ppCanvas.style.cursor='move';
+            e.preventDefault();return;
+          }
           var __mPre=ppGroupMemberPreimage();
           if(__mPre&&__mPre.invalid)return;
           ppPushHistory();
@@ -3811,7 +3989,9 @@
       /* [v1154] 拖顶点同一套吸附（像素口径：总管 SNAP_PX=14，节点/阀门 ×2） */
       var __ms=ppSnapMainAt(__mw);
       var __np=__ms?{x:__ms.x,y:__ms.y}:{x:__mw.x,y:__mw.y};
-      var __mline=ppState.mainPipes[ppState.dragMainEdit.idx];
+      /* [v1267] kind 分流：trunk 改 editTrunk 草稿；main 沿用原 mainPipes 路径 */
+      var __mline=(ppState.dragMainEdit.kind==='trunk')?ppState.editTrunk
+        :ppState.mainPipes[ppState.dragMainEdit.idx];
       if(__mline&&__mline[ppState.dragMainEdit.vi])__mline[ppState.dragMainEdit.vi]=__np;
       ppState.mainEditSnap=__ms;
       ppRender();return;
@@ -3861,7 +4041,7 @@
        [v1143 需求 D] 主管编辑模式同口径：拖拽中吸附预览同函数。
        [v1154 用户「手绘主管的捕捉似乎不那么灵敏，按照手绘总管的相关参数来要求手绘主管的节点参数」]
        函数换成 ppSnapMainAt：像素口径（总管 SNAP_PX=14 / 节点类 ×2）+ 节点/端点/阀门/支管起点四类目标。 */
-    ppState.hoverSnap=(ppState.mode==='manualMain'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null;
+    ppState.hoverSnap=(ppState.mode==='manualMain'||ppState.mode==='trunk'||ppState.mode==='editMain')?ppSnapMainAt(ppState.mouseWorld):null;
     // 网格线悬停命中（调网格模式 / 未画线时的直接拖动）→ 光标提示
     if(ppCutDragReady()){
       var hit=ppHitTestCutLine(ppState.mouseWorld);
@@ -3888,7 +4068,15 @@
       ppState.mainEditSnap=null;
       ppCanvas.style.cursor=ppState.mode==='editMain'?'default':'grab';
       ppMouseDownPos=null;
-      ppMainEditCommit(__de.idx,__de.vi,__meSnap);
+      /* [v1267] 总管顶点落定：草稿写库（替换主干点、保留编号/参数、revision+1），
+         成功以库内最新点续作草稿，失败回滚本次拖动。 */
+      if(__de.kind==='trunk'){
+        var __ok=ppCommitPlotTrunk(ppState.editTrunk);
+        var __it=window.__runyeImportedTrunk;
+        ppState.editTrunk=(__it&&Array.isArray(__it.points))?__it.points.map(function(p){return {x:p.x,y:p.y};}):null;
+        if(!__ok&&typeof tip==='function')tip('总管顶点未保存（已回滚）：请检查地块库/经纬度基准后再试');
+        else if(__ok&&typeof tip==='function')tip('总管顶点已更新并保存（Rev '+((__it&&__it.revision)||'?')+'）；继续拖动其它手柄，或按 Esc 退出编辑');
+      }else ppMainEditCommit(__de.idx,__de.vi,__meSnap);
       ppRender();
       e.preventDefault();return;
     }
@@ -4016,7 +4204,9 @@
           if(window.__runyeGroupEdit&&window.__runyeGroupEdit.active){ppMouseDownPos=null;return;}   /* 跨块总管仅单块态 */
           if(ppCouplerPlacing){ppMouseDownPos=null;return;}
           if(!ppState.currentLine){ppState.currentLine=[];}
-          var tLinePt=ppGetConstrainedPoint(ppToMeters(pos.x,pos.y));
+          var tRaw=ppToMeters(pos.x,pos.y),tSnap=ppSnapMainAt(tRaw);
+          var tLinePt=tSnap?{x:tSnap.x,y:tSnap.y}:ppGetConstrainedPoint(tRaw);
+          ppState.currentSnap=ppState.currentSnap||[];ppState.currentSnap.push(tSnap);
           ppState.currentLine.push(tLinePt);
           ppRender();ppUpdateAutoPipeButton();
           ppMouseDownPos=null;return;
@@ -4099,8 +4289,7 @@
     if(ppState.currentLine.length<2){ppState.currentLine=[];ppRender();return;}
     /* [v1251] trunk 双击收线 = 写地块库（Enter 同一口径），不进 ppFinishCurrentLine。 */
     if(ppState.mode==='trunk'){
-      ppCommitPlotTrunk();
-      ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
+      ppFinishPlotTrunk();
       return;
     }
     ppFinishCurrentLine();   /* [v193] 统一入口（含新增的「总管」），不再在这里单列三种 */
@@ -4180,19 +4369,45 @@
      写库成功后同步 __runyeImportedTrunk（三级页 tlAutoGenerate 的总管输入判断 +
      本页 ppRender 常驻显示），points 用画布米原值（反投/读回自洽）。
      ★ 不进 ppUndo：总管在地图页有自己的 trunkHistory 撤销栈，两栈混一线会互相吃步。 */
-  function ppCommitPlotTrunk(){
-    var pts=ppState.currentLine;
+  function ppFinishPlotTrunk(){
+    if(ppCommitPlotTrunk()!==true)return false;
+    ppState.currentLine=[];ppState.hoverPt=null;
+    ppSetMode('main');ppRender();ppUpdateAutoPipeButton();
+    return true;
+  }
+  window.ppFinishPlotTrunk=ppFinishPlotTrunk;
+  /* [v1261] 「完成绘制」按钮（#ppTrunkFinish，原「完成总管」）按模式分派：
+     trunk → ppFinishPlotTrunk（写地块库）；manualMain → ppFinishCurrentLine
+     （主管入库，收线清理序列与 dblclick 路径完全一致）。两模式共用一枚文字钮，
+     用户指令：不用图标，「完成绘制」四字，绘制总管/主管时点它都能完成。 */
+  function ppFinishDrawBtn(){
+    if(ppState.mode==='trunk')return ppFinishPlotTrunk();
+    if(ppState.mode==='manualMain'){
+      if(!ppState.currentLine||ppState.currentLine.length<2)return false;
+      ppFinishCurrentLine();
+      ppUpdatePickResult(null);
+      ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
+      ppRefreshMaterials();
+      return true;
+    }
+    return false;
+  }
+  window.ppFinishDrawBtn=ppFinishDrawBtn;
+  function ppCommitPlotTrunk(ptsOverride){
+    /* [v1267] ptsOverride = 管道编辑的总管草稿（与手绘收线共用一套写库口径） */
+    var ptsSrc=ptsOverride||ppState.currentLine;
+    var pts=ptsSrc;
     if(!pts||pts.length<2){ if(typeof tip==='function')tip('总管至少需要 2 个点（右键撤点，Enter 收线）。'); return false; }
     /* [v1251] 双击收线时第二击会先经 mouseup 落进 currentLine（v242 已知行为），
        写库前把相邻近重合点（<0.5m）去掉，避免总管里攒零长度段。 */
     pts=[pts[0]];
-    for(var d=1;d<ppState.currentLine.length;d++){
-      var q=ppState.currentLine[d],prev=pts[pts.length-1];
+    for(var d=1;d<ptsSrc.length;d++){
+      var q=ptsSrc[d],prev=pts[pts.length-1];
       if(Math.hypot(q.x-prev.x,q.y-prev.y)>=0.5) pts.push(q);
     }
     if(pts.length<2){ if(typeof tip==='function')tip('总管至少需要 2 个不同的点。'); return false; }
     var S=window.RyTrunkSchema,G=window.RyTrunkGeo,store=window.RyPlotLibraryStore;
-    if(!S||!G||!G.autoSign||!G.m2ll||!store||typeof store.update!=='function'){
+    if(!S||!G||!G.autoSign||!G.m2ll||!store||typeof store.replace!=='function'){
       if(typeof tip==='function')tip('坐标/契约模块未加载，请刷新页面重试。'); return false;
     }
     var state=store.read();
@@ -4240,14 +4455,13 @@
     var chk=S.validate(out);
     if(!chk.ok){ if(typeof tip==='function')tip('总管数据校验未通过：'+chk.errors.join('；')); return false; }
     var pid=String(window.currentPlotId);
-    var wr=store.update(function(plots){
-      return plots.map(function(p){
+    var nextPlots=state.plots.map(function(p){
         if(!p||String(p.id)!==pid) return p;
         var copy=JSON.parse(JSON.stringify(p));
         copy.trunk=out;
         return copy;
-      });
     });
+    var wr=store.replace(nextPlots,state.revision);
     if(!wr||!wr.ok){
       if(typeof tip==='function')tip('总管保存失败：'+((wr&&wr.error)||'地块库写入失败')); return false;
     }
@@ -4255,7 +4469,7 @@
     window.__runyeImportedTrunk={plotId:pid,revision:out.revision,
       trunkId:(mainEntry&&mainEntry.id)||'T1',
       points:pts.map(function(p){return {x:p.x,y:p.y};})};
-    if(typeof tip==='function')tip('总管已保存：'+llPts.length+' 点 · Rev '+out.revision+' · 在线地图「编辑总管」可继续调整。');
+    if(typeof tip==='function')tip('总管已保存：'+llPts.length+' 点 · Rev '+out.revision+'；请生成并同步管网后到在线地图演示。');
     return true;
   }
   /* [v1133 二期·手绘主管] manualMain 模式下统一工作区的三级管线层（#tlWsContent，
@@ -4300,12 +4514,12 @@
   document.addEventListener('click',function(e){
     var t=e.target&&e.target.closest?e.target.closest('#tlWsFitValve,#tlWsFitTee,#tlWsFitElbow,#tlWsFitNode'):null;
     if(!t)return;
-    if(ppState.mode==='manualMain')ppSetMode('main');   /* 手绘按钮自动停止（清草稿/关穿透） */
+    if(ppState.mode==='manualMain'||ppState.mode==='trunk')ppSetMode('main');   /* 手绘按钮自动停止（清草稿/关穿透） */
     if(ppCouplerPlacing)ppCouplerSetPlacing(false);
   },true);   /* capture：先于工具轨自身绑定执行，穿透先关闭，随后点画布必达管线层 */
 
   /* [v193] 模式切换的统一入口（原为模式按钮点击里的内联逻辑）。
-     「总管」按钮是 .pp-btn-ghost.pp-ge-mode，不在 '#ppToolbar .pp-btn[data-mode]' 选择器里，
+     「总管」按钮是 .pp-btn-ghost.pp-ge-mode，不在 '#ppToolbar .pp-btn[data-mode],#ppDrawMenuList .pp-btn[data-mode]' 选择器里，
      原来的委托抓不到它 —— 抽成本函数后两条路径共用同一口径。 */
   function ppSetMode(mode){
     if(ppGroupEditBlocks(mode)){
@@ -4315,7 +4529,16 @@
     }
     ppFinishCurrentLine();
     ppState.currentLine=[];ppState.currentSnap=[];ppState.mode=mode;
-    ppManualMainWsPassthrough(mode==='manualMain');
+    /* [v1267] 管道编辑：进 editMain 时从库内主干克隆总管草稿；离模式即丢弃草稿
+       （未拖动/已写库都不留残影；Esc 走 ppSetMode('main') 同一条清理路径）。 */
+    ppState.editTrunk=null;
+    if(mode==='editMain'){
+      var __it=window.__runyeImportedTrunk;
+      if(__it&&String(__it.plotId)===String(window.currentPlotId||'')&&Array.isArray(__it.points)&&__it.points.length>=2){
+        ppState.editTrunk=__it.points.map(function(p){return {x:p.x,y:p.y};});
+      }
+    }
+    ppManualMainWsPassthrough(mode==='manualMain'||mode==='trunk');
     ppState.hoverCut=null;
     ppState.hoverSnap=null;
     /* [v1136] 模式互斥：切换任何工具栏模式都退出接驳节点放置态（放置态与 ppState.mode
@@ -4329,17 +4552,19 @@
     if(mode==='manualMain'&&typeof tip==='function')tip('手绘主管：依次点击画布落点（靠近阀门白圈亮起即自动吸附）· 双击收线 · 右键撤点 · Esc 取消；手绘主管参与水力计算与材料清单。');
     /* [v1251] 手绘总管模式提示（对齐 manualMain 语义） */
     if(mode==='trunk'&&typeof tip==='function')tip('手绘总管：依次点击画布落点（可先开「卫星底图」对照影像）· 右键撤点 · Enter 收线保存 · Esc 取消；总管写地块库与在线地图互通，地图页「编辑总管」可继续调整。');
-    /* [v1143 需求 D] 主管编辑模式提示 */
+    /* [v1143→v1267] 管道编辑模式提示（主管 + 总管顶点都可拖） */
     if(mode==='editMain'&&typeof tip==='function'){
-      var __n=ppManualCount();
-      tip(__n>0?'主管编辑：拖动手绘主管上的顶点手柄调整走向（靠近阀门自动吸附，松手保存）· 再点一次按钮或按 Esc 退出':'主管编辑：当前没有手绘主管可编辑，请先用「手绘主管」绘制；Esc 退出');
+      var __n=ppManualCount(),__tk=ppState.editTrunk?ppState.editTrunk.length:0;
+      tip((__n>0||__tk>0)
+        ?'管道编辑：拖动手绘主管或总管上的顶点手柄调整走向（靠近阀门自动吸附，松手保存）· 再点一次按钮或按 Esc 退出'
+        :'管道编辑：当前没有可编辑的主管或总管，请先用「画管 ▾」绘制；Esc 退出');
     }
     ppUpdateAutoPipeButton();
     ppRefreshMaterials();
     if(ppState.mode!=='pickPipe'&&ppState.mode!=='maskPipe'&&ppState.mode!=='adjustCut')ppUpdatePickResult(null);
     /* 高亮：原来只扫 .pp-btn[data-mode]，总管按钮扫不到 ⇒ 点总管后主管仍亮着。
        改成扫全部 [data-mode]，一次 toggle 到位。 */
-    document.querySelectorAll('#ppToolbar [data-mode]').forEach(function(b){
+    document.querySelectorAll('#ppToolbar [data-mode],#ppDrawMenuList [data-mode]').forEach(function(b){
       b.classList.toggle('active', b.getAttribute('data-mode')===mode);
     });
     // Show fine-tune group only in adjustCut mode
@@ -4351,7 +4576,7 @@
   }
 
   // Mode buttons
-  document.querySelectorAll('#ppToolbar .pp-btn[data-mode]').forEach(function(btn){
+  document.querySelectorAll('#ppToolbar .pp-btn[data-mode],#ppDrawMenuList .pp-btn[data-mode]').forEach(function(btn){
     btn.addEventListener('click',function(){ ppSetMode(btn.dataset.mode); });
   });
 
@@ -4440,6 +4665,10 @@
   }
 
   function ppUpdateAutoPipeButton(){
+    var finish=document.getElementById('ppTrunkFinish');
+    /* [v1261] 「完成绘制」两模式通用：trunk 与 manualMain 画线中（≥2 点）都亮。
+       显隐由 ppSetMode → 本函数联动刷新。 */
+    if(finish){finish.hidden=(ppState.mode!=='trunk'&&ppState.mode!=='manualMain');finish.disabled=!ppState.currentLine||ppState.currentLine.length<2;}
     var btn=document.getElementById('ppAutoPipe');
     if(!btn)return;
     var has=ppHasPipeContent();
@@ -4613,6 +4842,32 @@
         return pushed > 0;
       }
 
+      /* [v1253 用户指令「阀门位置不对，应该是位于支管中心的」] 支管折线（pushSeg
+         已裁到地块内，可能是多段）的弧长中点：从 from 起累计长度走到一半。
+         旧的「锚分区形心」在斜边裁剪的分区里会横向偏离支管线（形心 x ≠ 本列
+         统一线 colLineX）或纵向偏向一端（形心 y ≠ 跨度中点）——截图实测红圈
+         忽高忽低、不在绿线上。中点口径两条都治：恒在支管线上、沿程居中。 */
+      function branchMidpointOf(list, from) {
+        var L = 0, i, a, b, seg, acc = 0, half, t;
+        for (i = from; i < list.length; i++) {
+          a = list[i][0]; b = list[i][list[i].length - 1];
+          if (a && b) L += Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+        }
+        if (!(L > 0)) return null;
+        half = L / 2;
+        for (i = from; i < list.length; i++) {
+          a = list[i][0]; b = list[i][list[i].length - 1];
+          if (!a || !b) continue;
+          seg = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+          if (acc + seg >= half) {
+            t = seg > 1e-9 ? (half - acc) / seg : 0;
+            return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+          }
+          acc += seg;
+        }
+        return b ? { x: b.x, y: b.y } : null;
+      }
+
       /* 布管方向单一事实来源，与三级页共用 RyZoneGeometry.tapeAxisOf。
          优先级（硬约束在前，冲突时牺牲后者）：
            ① 滴灌带 ∥ tapeAxis，主管 ∥ 支管 ⊥ tapeAxis（同一函数一次算出，不可能被违反）；
@@ -4693,7 +4948,8 @@
             : (cuts.xPlan[zc] >= cuts.yPlan[zr]);
           if (fixedSideIsHorizontal) {
             /* 滴灌带沿 x 向时，支管与主管均沿 y 向；[v1079] 走本列统一中心线
-               （全列一根线），本分区裁剪后过短才回退本分区形心线。阀门仍锚分区中心。 */
+               （全列一根线），本分区裁剪后过短才回退本分区形心线。[v1253] 阀门
+               改锚支管弧长中点（见 branchMidpointOf），不再是分区形心。 */
             var branchX = (colLineX[zc] != null) ? colLineX[zc] : centerX;
             var branchStart = out.branch.length;
             /* 主管/支管均延伸至分区边缘；地块外缘仍由地块多边形裁切。 */
@@ -4713,7 +4969,8 @@
                mainDirRot=false（默认）：主管与支管同线（主干线=支管克隆口径不变）；
                mainDirRot=true：主管旋转 90° ⇒ 与支管垂直（∥ 滴灌带），走本行统一
                中心线（rowLineY，跨分区自然连成一条横向主管）；本分区裁剪后过短
-               才回退本分区形心横线。阀门仍在分区中心（主管×支管交汇处）。 */
+               才回退本分区形心横线。[v1253] 阀门锚支管弧长中点（主管旋转时阀门
+               仍在支管线上，主管×支管交汇点若偏离中点以支管中点为准）。 */
             if (ppState.mainDirRot) {
               var mainYv = (rowLineY[zr] != null) ? rowLineY[zr] : centerY;
               var mainStartV = out.main.length;
@@ -4732,7 +4989,11 @@
                 out.main.push(out.branch[bm].map(function (p) { return { x: p.x, y: p.y }; }));
               }
             }
-            if (ppInPipePlot({ x: centerX, y: centerY })) out.valves.push({ x: centerX, y: centerY });
+            /* [v1253] 阀门=支管弧长中点（恒在支管线上、沿程居中）；中点出界
+               （斜裁分区）才回退分区形心，形心也出界则照旧跳过。 */
+            var vMidV = branchMidpointOf(out.branch, branchStart);
+            var valvePtV = (vMidV && ppInPipePlot(vMidV)) ? vMidV : { x: centerX, y: centerY };
+            if (ppInPipePlot(valvePtV)) out.valves.push(valvePtV);
             // Three-level: sub-branch pipes perpendicular to branch (horizontal)
             if (isThree) {
               var nSub = Math.max(2, Math.floor(zoneH / 15));
@@ -4777,7 +5038,10 @@
                 out.main.push(out.branch[bmH].map(function (p) { return { x: p.x, y: p.y }; }));
               }
             }
-            if (ppInPipePlot({ x: centerX, y: centerY })) out.valves.push({ x: centerX, y: centerY });
+            /* [v1253] 同上：阀门=支管弧长中点，出界回退分区形心。 */
+            var vMidH = branchMidpointOf(out.branch, branchStartH);
+            var valvePtH = (vMidH && ppInPipePlot(vMidH)) ? vMidH : { x: centerX, y: centerY };
+            if (ppInPipePlot(valvePtH)) out.valves.push(valvePtH);
             // Three-level: sub-branch pipes perpendicular to branch (vertical)
             if (isThree) {
               var nSub2 = Math.max(2, Math.floor(zoneW / 15));
@@ -4818,7 +5082,7 @@
     var mainShift={},branchShift={},valveShift={};
     var amount=Number(gap);
     if(!(amount>0&&isFinite(amount)))amount=PP_MAIN_BRANCH_GAP_M;
-    function center(line){if(!line||line.length<2)return null;var a=line[0],b=line[line.length-1];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
+    function center(line){if(!line||line.length<2)return null;var len=0,i;for(i=1;i<line.length;i++)len+=Math.hypot(line[i].x-line[i-1].x,line[i].y-line[i-1].y);var at=len/2;for(i=1;i<line.length;i++){var a=line[i-1],b=line[i],d=Math.hypot(b.x-a.x,b.y-a.y);if(d>0&&at<=d)return{x:a.x+(b.x-a.x)*at/d,y:a.y+(b.y-a.y)*at/d};at-=d;}return line[line.length-1];}
     function axis(line){if(!line||line.length<2)return null;var a=line[0],b=line[line.length-1],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(L<1e-8)return null;var n={x:-dy/L,y:dx/L};if(Math.abs(n.x)>=Math.abs(n.y)){if(n.x<0){n.x=-n.x;n.y=-n.y;}}else if(n.y<0){n.x=-n.x;n.y=-n.y;}return{n:n,dx:dx/L,dy:dy/L,length:L};}
     function projectedRange(line,ax){var p0=line[0].x*ax.dx+line[0].y*ax.dy,p1=line[line.length-1].x*ax.dx+line[line.length-1].y*ax.dy;return{min:Math.min(p0,p1),max:Math.max(p0,p1)};}
     branches.forEach(function(bl,bi){
@@ -4866,7 +5130,9 @@
        三级简图/二级画布画的线体是 main/branch 的显示副本（整线刚性平移 ±safeGap/2），
        但本函数过去只返回**实体坐标**的 valves，`valveAnchors` 又只在
        「阀门距**支管**中心线 ≤0.5m 且 t∈[-0.25,1.25]」时才给 —— 两个判据都与现实不符：
-         · 阀门锚的是**分区形心**（ppBuildAutoPipes: out.valves.push({x:centerX,y:centerY})）；
+         · 阀门锚的是**分区形心**（ppBuildAutoPipes 旧口径）——[v1253] 已改锚
+           **支管弧长中点**，自动生成的阀门从此恒在支管中心线上；
+           本处判据保留是为了兜手绘/历史数据里不在支管上的阀门；
          · 支管走**本列统一中心线** colLineX[zc]（v1079 定线，全列一根），
            旋转地块里形心逐行滑动，两者横向差实测 0~5.4m；
         ⇒ 27 个阀门里 18 个拿不到锚点，调用方退回实体锚点 v.ax/ay（tlValveConnPt 投影
@@ -4891,10 +5157,14 @@
     }
     var displayValves=[],valveAnchors=[];
     valvePoints.forEach(function(v,vi){
+      /* 分区阀门属于支管：按有效支管弧长中点显示，不能跟着主管避让位移。 */
+      var branch=branches[vi];
+      if(branch&&branch.length>=2)v=center(branch)||v;
       var hit=nearestMainOn(v);
       var d=(hit&&mainShift[hit.mi])?mainShift[hit.mi]:null;
-      valveShift[vi]=d?{x:d.x,y:d.y,main:hit.mi}:null;
-      displayValves.push({x:v.x+(d?d.x:0),y:v.y+(d?d.y:0)});
+      var bd=branchShift[vi];
+      valveShift[vi]=bd?{x:bd.x,y:bd.y,main:hit&&hit.mi}:null;
+      displayValves.push({x:v.x+(bd?bd.x:0),y:v.y+(bd?bd.y:0)});
       /* 该主管没有显示位移（未与支管配对）：锚点等价于实体垂足，返回 null 让调用方
          沿用 v.ax/ay —— 此时实体线与显示线重合，兜底口径正确。 */
       valveAnchors.push((d&&hit)?{x:hit.proj.x+d.x,y:hit.proj.y+d.y}:null);
@@ -5951,7 +6221,7 @@
       if(ppState.mode==='adjustCut' && !on){
         /* 关闭划分后「调网格」失去意义（没有内部线可拖）⇒ 退出该模式，避免残留按钮高亮。 */
         ppState.mode='main';
-        document.querySelectorAll('#ppToolbar .pp-btn[data-mode]').forEach(function(b){
+        document.querySelectorAll('#ppToolbar .pp-btn[data-mode],#ppDrawMenuList .pp-btn[data-mode]').forEach(function(b){
           b.classList.toggle('active', b.getAttribute('data-mode')==='main');
         });
         ppSyncFineGroup();
@@ -7283,5 +7553,49 @@
       e.preventDefault();e.stopPropagation();
       ppFitView();
     });
+  })();
+  /* [v1260] 「画管 ▾」下拉开合（手绘总管/手绘主管折叠，照搬 terrain 页 v1235 同款做法）：
+     点触发钮开/关、点菜单项选完即收、点外部或 Esc 收；任一画管模式激活时触发钮同步
+     点亮（MutationObserver 监听菜单项 .active——模式高亮由 ppSetMode 既有扫描写入，
+     菜单留在 #ppToolbar 树内 ⇒ 既有链路零改动）。定位口径同 #tlWsFitMenuList 实测：
+     菜单 fixed，开启时按触发钮 rect 定位（left=rect.left、top=rect.bottom+4）。 */
+  (function(){
+    var btn=document.getElementById('ppDrawMenuBtn'),menu=document.getElementById('ppDrawMenuList');
+    if(!btn||!menu)return;
+    /* 与配件菜单同样逃离绘图宿主的堆叠上下文，避免重排回执遮住菜单。 */
+    document.body.appendChild(menu);
+    function close(){menu.hidden=true;btn.setAttribute('aria-expanded','false');}
+    function open(){
+      if(!btn.getClientRects().length)return;
+      var r=btn.getBoundingClientRect();
+      menu.style.left=Math.round(r.left)+'px';
+      menu.style.top=Math.round(r.bottom+4)+'px';
+      menu.hidden=false;
+      btn.setAttribute('aria-expanded','true');
+    }
+    btn.addEventListener('click',function(e){
+      e.stopPropagation();
+      if(menu.hidden)open();else close();
+    });
+    menu.addEventListener('click',function(e){e.stopPropagation();});
+    Array.prototype.forEach.call(menu.querySelectorAll('button'),function(item){
+      item.addEventListener('click',function(){close();});
+    });
+    document.addEventListener('click',close);
+    window.addEventListener('hashchange',close);
+    document.addEventListener('keydown',function(e){
+      if((e.key==='Escape'||e.key==='Esc')&&!menu.hidden){close();e.stopPropagation();}
+    });
+    function syncTrigger(){
+      var active=menu.querySelector('.pp-btn.active');
+      btn.classList.toggle('on',!!active);
+    }
+    if(typeof MutationObserver==='function'){
+      var mo=new MutationObserver(syncTrigger);
+      Array.prototype.forEach.call(menu.querySelectorAll('button'),function(item){
+        mo.observe(item,{attributes:true,attributeFilter:['class']});
+      });
+      syncTrigger();
+    }
   })();
 })();

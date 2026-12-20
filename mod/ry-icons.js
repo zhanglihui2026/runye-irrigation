@@ -34,11 +34,12 @@
     tee:       '<path d="M3 8h18"/><path d="M12 8v13"/><path d="M8.6 21h6.8"/>',
     elbow:     '<path d="M4 21V10a6 6 0 0 1 6-6h11"/><path d="M9 21v-9.5A2.5 2.5 0 0 1 11.5 9H21"/>',
     node:      '<path d="M12 3.4v4.2M12 16.4v4.2M3.4 12h4.2M16.4 12h4.2"/><circle cx="12" cy="12" r="3"/>',
-    /* [v1152] 「配件 ▾」入口图标：三条递减的行（清单/配件箱）+ 右下展开折角，
-       与 valve/tee/elbow/node 四个具体管件图标明确区分（那是菜单项里的，不进工具栏）。
-       该按钮在工具栏是 32×32 图标钮（font-size:0），必须挂 SVG，否则是空白方块
-       （v1111 改径按钮同款坑）。 */
-    fitmenu:   '<path d="M4 6.4h11"/><path d="M4 11h8"/><path d="M4 15.6h5"/><path d="M15 13.6l3 3 3-3"/>',
+    /* [v1269] 「配件 ▾」入口图标改六角螺母（用户指令：原来三横线+箭头像清单菜单，
+       不像配件）。螺母是配件/管件的通用符号，与 valve/tee/elbow/node 四个具体管件
+       图标（菜单项里，不进工具栏）明确区分；图标名 fitmenu 保留不改名（v1152 测试锁
+       与 setIcon 回退口径依赖）。该按钮在工具栏是 32×32 图标钮（font-size:0），
+       必须挂 SVG，否则是空白方块（v1111 改径按钮同款坑）。 */
+    fitmenu:   '<path d="M8.6 4.2h6.8l4.4 7.8-4.4 7.8H8.6L4.2 12z"/><circle cx="12" cy="12" r="3.2"/>',
     line:      '<path d="M7.2 16.8L16.8 7.2"/><circle cx="5.6" cy="18.4" r="1.5"/><circle cx="18.4" cy="5.6" r="1.5"/>',
     mask:      '<path d="M3 9.5h18M3 14.5h18"/><path d="M4.6 20.2L19.4 3.8"/>',
     diameter:  '<circle cx="12" cy="12" r="8"/><path d="M7 17L17 7"/><path d="M7 17l.6-3.7M7 17l3.7-.6M17 7l-.6 3.7M17 7l-3.7.6"/>',
@@ -127,7 +128,12 @@
     /* 工程模式（成果用于工程放样）：安全帽 */
     eng:       '<path d="M4.4 15.6a7.6 7.6 0 0 1 15.2 0"/><path d="M2.8 15.6h18.4"/><path d="M10 6.4v3.6"/><path d="M14 6.4v3.6"/>',
     /* 重做：undo 的镜像 */
-    redo:      '<path d="M19.5 9.5H9.9a4.9 4.9 0 0 0 0 9.8h5.9"/><path d="M15.9 5.4L20 9.5l-4.1 4.1"/>'
+    redo:      '<path d="M19.5 9.5H9.9a4.9 4.9 0 0 0 0 9.8h5.9"/><path d="M15.9 5.4L20 9.5l-4.1 4.1"/>',
+    /* [v1253] 卫星底图：星体 + 两侧太阳翼 + 顶部天线信号点。
+       为什么必须新图标：v1250 加「卫星底图」按钮时没登记图标，工具栏其他按钮
+       都是同笔画的 32×32 图标钮，唯独它落成文字钮（用户实测「图标补齐」）。
+       与 water（水滴）区分：这是航天器语义，直接对应「卫星影像底图」。 */
+    sat:       '<rect x="9.6" y="9.6" width="4.8" height="4.8" rx="0.9"/><rect x="2.6" y="10" width="5.4" height="4" rx="0.7"/><rect x="16" y="10" width="5.4" height="4" rx="0.7"/><path d="M8 12h1.6M14.4 12H16"/><path d="M12 9.6V6.9"/><circle cx="12" cy="5.7" r="1.2"/>'
   };
 
   /* 按钮 id → 图标名（精确表，优先于标签正则）。
@@ -143,9 +149,17 @@
     ppFitViewBtn:'fit',
     ppRotateZones:'rotate', ppUpdatePipes:'pipenet', ppGenerate:'sheet', ppAiPlan:'autopipe', ppZoneAutoBtn:'grid',
     ppFineUp:'up', ppFineDown:'down', ppFineLeft:'left', ppFineRight:'right',
-    /* [v1165] 主管编辑按钮走精确表拿 mainedit（折线+顶点手柄），
-       不再跟「手绘主管」共用 BY_LABEL /主管/ → main 的同款图标。 */
-    ppMainEditBtn:'mainedit',
+    /* [v1165→v1267 口径移交] 主管编辑按钮原走精确表拿 mainedit（折线+顶点手柄）；
+       v1267 用户指令图标改文字「管道编辑」⇒ BY_ID 映射撤下，两处循环加文字钮例外。 */
+    /* [v1253] v1250/v1251 新增的两枚工作流按钮补登记（用户实测「图标补齐」——
+       之前没登记，工具栏里落成两个文字钮，与整条图标轨不齐）。
+       ppTrunkDrawBtn 是 v1253 给「手绘总管」按钮补的 id（原按钮无 id 走不进精确表，
+       标签「手绘总管」在 BY_LABEL 里也没有 /总管/ 规则——加泛词会波及「完成总管」
+       等别的按钮，精确表最稳）；trunk 图标 v1185 已有（山地页画管用）。 */
+    ppSatToggle:'sat', ppTrunkDrawBtn:'trunk',
+    /* [v1265] 「画管 ▾」触发钮图标化（用户指令：工具栏上就用线段图标）。
+       照搬 terrain 页 mtnPipeMenuBtn:'line' 同款——线段+两端节点，语义=逐点画折线。 */
+    ppDrawMenuBtn:'line',
 
     tlWsFitValve:'valve', tlWsFitTee:'tee', tlWsFitElbow:'elbow', tlWsFitNode:'node',
     /* [v1152] 配件下拉入口。★ 必须在这里登记：工具栏按钮被 inline-18 写上 data-ry-icon
@@ -241,6 +255,18 @@
          32×32 / font-size:0 !important 压成四个空白图标方块（首轮实测）。
          菜单项由 CSS 自己排版，不进图标系统。 */
       if(button.closest && button.closest('.tl-ws-fitmenu')) return;
+      /* [v1265] 「画管 ▾」下拉菜单项（#ppDrawMenuList）例外（同 v1152 配件菜单口径）：
+         用户指令菜单项只要文字不要图标——原 BY_LABEL /主管/ 与 BY_ID ppTrunkDrawBtn
+         会给两枚菜单项插 SVG，现在跳过图标系统，菜单项保留纯文字行。 */
+      if(button.closest && button.closest('#ppDrawMenuList')) return;
+      /* [v1261] 「完成绘制」(#ppTrunkFinish) 文字钮例外（同 v1152 口径）：用户指令
+         不要图标改文字——SVG 精确表/标签正则都无匹配（BY_LABEL 曾误伤风险在
+         inline-18 字形表，那边已有同款例外），这里兜住未来新增规则误配。 */
+      if(button.id === 'ppTrunkFinish') return;
+      /* [v1267] 「管道编辑」文字钮例外：用户指令图标改文字，跳过图标系统。 */
+      if(button.id === 'ppMainEditBtn') return;
+      /* [v1273] 「⇄ 翻转方向」文字钮例外（同 v1267 口径）：title 含「起点/终点/方向」会被 rules 错配成图标，32×32/font-size:0 把文字藏掉（探针实测）。 */
+      if(button.id === 'tlWsFlipBtn') return;
       var label = (button.textContent || '').trim();
       var name = nameFor(button.id, label);
       /* 图层开关（分区 / 管路）是就地 new 出来的无文字按钮，只能按 data 属性取值，

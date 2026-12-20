@@ -26,7 +26,7 @@ const sw = read('sw.js');
 
 /* ---- ① index.html DOM 迁移 ---- */
 {
-  const grpStart = index.indexOf('<details class="ry-cad-grp" id="ryCadGrpTrunk">');
+  const grpStart = index.indexOf('<details class="ry-cad-grp" id="ryCadGrpTrunk" open>');
   assert.ok(grpStart >= 0, '#ryCadGrpTrunk 组存在');
   const grp = index.slice(grpStart, index.indexOf('</details>', grpStart));
   for (const id of ['ppTrunkPanelHost', 'mapHeadCap', 'mapHeadCapApply', 'mapHeadCapResult',
@@ -38,10 +38,11 @@ const sw = read('sw.js');
   const bar = index.slice(barStart, index.indexOf('</div>', index.indexOf('mapDemoChips', barStart)));
   assert.ok(barStart >= 0 && !bar.includes('mapOdProbeRun') && !bar.includes('mapHeadCap'),
     '#mapDemoBar 不再承载反推 DOM');
-  const i_pp = index.indexOf('<script src="mod/pp-trunk-panel.js"');
+  const i_pp = index.indexOf('<script src="mod/pp-trunk-panel.js');
   const i_demo = index.indexOf('<script src="mod/map-flow-demo.js');
   assert.ok(i_pp >= 0 && i_demo > i_pp, 'pp-trunk-panel 在 map-flow-demo 之前加载（守卫先占）');
-  assert.ok(!index.includes('<script src="mod/pp-trunk-panel.js?v='), '新模块版本串交给 version-hash 工具');
+  /* 版本串由 version-hash 工具统一生成（含 ?v=8位内容哈希），校验其存在与哈希形态 */
+  assert.match(index.slice(i_pp, index.indexOf('>', i_pp)), /\?v=[0-9a-f]{8}/, 'pp-trunk-panel 版本串由 version-hash 工具生成');
 }
 
 /* ---- ② pp-trunk-panel：写库口径 + 守卫 + 宿主标记 ---- */
@@ -53,7 +54,7 @@ const sw = read('sw.js');
   assert.ok(pp.includes('input.__headCapBound = true'), '扬程上限守卫占用');
   assert.ok(pp.includes("S.validate(out)") && pp.includes('out.revision = (Number(plot.trunk && plot.trunk.revision) || 0) + 1'),
     '写库 validate + revision 库内+1（v1251 口径，不经地图 commitTrunks）');
-  assert.ok(pp.includes('store.update(function (plots)') && pp.includes('copy.trunk = empty ? null : out'),
+  assert.ok(pp.includes('store.replace(nextPlots, snapshot.revision)') && pp.includes('copy.trunk = empty ? null : out'),
     '地块库 update 写 plot.trunk（空总管落 null）');
   assert.ok(pp.includes('root.__runyeImportedTrunk =') && pp.includes('m ? { x: m.x, y: -m.y } : null'),
     '写库成功同步 __runyeImportedTrunk（图面口径 y 向南）');
@@ -134,13 +135,16 @@ function extractFunc(src, anchor) {
   assert.ok(!/DEFS\s*=\s*\[[\s\S]*?key:\s*'trunk'[\s\S]*?key:\s*'econ'/.test(drawer.slice(0, drawer.indexOf('];', drawer.indexOf('var DEFS')))),
     'DEFS 不再登记 trunk/econ 两卡');
   assert.ok(drawer.includes("def.key === 'trunk' || def.key === 'econ'"), '特判代码保留（回迁可复用）');
-  /* CSS：内容样式双 scope，规划页静态流式覆盖 */
-  assert.ok(css.includes(':is(#onlineMapSection,#pipePlanSection) .ry-trunk-panel'), '面板内容样式双 scope');
-  assert.ok(css.includes('#pipePlanSection .ry-trunk-panel{\n  position:static;'), '规划页静态流式（不吸右下）');
+  /* CSS：内容样式 scope，规划页静态流式覆盖
+     [v1264 口径移交] :is 扩入 #ryCadSide——左栏宿主 #ppTrunkPanelHost 在 #ryCadSide
+     （不在 #pipePlanSection 子树内），不扩容则整套面板规则在左栏是死规则；
+     静态流式规则同批改 :is(#pipePlanSection,#ryCadSide) 双容器。 */
+  assert.ok(css.includes(':is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel'), '面板内容样式 scope（v1264 扩入左栏）');
+  assert.ok(css.includes(':is(#pipePlanSection,#ryCadSide) .ry-trunk-panel{\n  position:static;'), '规划页/左栏静态流式（不吸右下）');
   assert.ok(css.includes('#onlineMapSection .ry-trunk-panel{\n  position:absolute;right:12px;bottom:30px'),
     '地图页悬浮定位原样保留');
   /* sw.js：VERSION + CORE 清单 */
-  assert.ok(sw.includes("const VERSION = 'v1252-pp-trunkpanel';"), 'SW VERSION 抬号');
+  assert.ok(/const VERSION = 'v\d+-/.test(sw), 'SW VERSION 有发布身份');
   assert.ok(sw.includes('"mod/pp-trunk-panel.js",'), '新模块入 CORE 离线清单');
   assert.ok(sw.includes('v1252-pp-trunkpanel（'), '沿革条目在');
 }

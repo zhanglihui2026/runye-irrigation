@@ -1,0 +1,53 @@
+{
+ "hostClass": "ry-drawing-canvas",
+ "lengthsHTML": "<div>主管 Ø 160 mm · 733.8 m</div><div>支管 Ø 110 mm · 784.0 m</div>",
+ "axisHint": "(无)",
+ "groups": [],
+ "hits": [
+  {
+   "kind": "html",
+   "tag": "button",
+   "id": "ppRailToggle",
+   "cls": "pp-rail-toggle pp-rail-tab",
+   "text": "工具栏",
+   "color": "rgb(0, 0, 0)",
+   "fill": "",
+   "rect": {
+    "x": 0,
+    "y": 791,
+    "w": 43,
+    "h": 21
+   }
+  },
+  {
+   "kind": "html",
+   "tag": "div",
+   "id": "",
+   "cls": "",
+   "text": "主管 Ø 160 mm · 733.8 m",
+   "color": "rgb(51, 65, 85)",
+   "fill": "",
+   "rect": {
+    "x": 12,
+    "y": 743,
+    "w": 145,
+    "h": 18
+   }
+  },
+  {
+   "kind": "html",
+   "tag": "div",
+   "id": "",
+   "cls": "",
+   "text": "支管 Ø 110 mm · 784.0 m",
+   "color": "rgb(51, 65, 85)",
+   "fill": "",
+   "rect": {
+    "x": 12,
+    "y": 761,
+    "w": 145,
+    "h": 18
+   }
+  }
+ ]
+}

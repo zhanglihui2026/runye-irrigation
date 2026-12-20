@@ -83,19 +83,20 @@ test('④ 老口径逐字节兼容：无 zoneParams 时仍走全局滴灌，错�
   assert.equal(bad.zoneId, 'z1');
 });
 
-test('⑤ 左栏四步向导 + 逐区参数控件都接上了（[v1175] 多边形入口已取消不得复活）', () => {
+test('⑤ 左栏四步向导 + 灌溉参数控件都接上了（[v1175] 多边形入口 / [v1255] 逐区参数表均已取消不得复活）', () => {
   ['data-mtn-goto="1"', 'data-mtn-goto="2"', 'data-mtn-goto="3"', 'data-mtn-goto="4"'].forEach((s) => assert.ok(page.includes(s), '缺步骤按钮 ' + s));
   ['data-mtn-step="1"', 'data-mtn-step="2"', 'data-mtn-step="3"', 'data-mtn-step="4"'].forEach((s) => assert.ok(page.includes(s), '缺步骤卡片 ' + s));
   assert.ok(!page.includes('id="mtnPolygonMode"'), '画多边形分区按钮必须已取消（用户拍板：折线分区好用，功能少而精）');
   assert.ok(!ui.includes('function mountainFinishPolygon('), 'polygon 提交链路不得复活');
-  assert.ok(page.includes('id="mtnZoneParamList"') && page.includes('id="mtnZoneParamApply"'), '缺逐区参数表/应用按钮');
+  assert.ok(page.includes('id="mtnZoneParamApply"'), '缺灌溉参数应用按钮');
+  assert.ok(!page.includes('id="mtnZoneParamList"'), '逐区参数表已随 [v1255] 彻底精简取消不得回流');
   assert.match(ui, /function mountainGotoStep\(/);
-  assert.match(ui, /function mountainRenderZoneParams\(/);
+  assert.ok(!ui.includes('function mountainRenderZoneParams('), '逐区渲染已随 [v1255] 精简取消不得复活');
   assert.match(ui, /function mountainZoneParamsFromUI\(/);
   /* 几何模块保留 splitByRing（纯计算层，几何行为锁继续守护）；UI 层不再调用。 */
   assert.match(ui, /MountainG\.splitCommit\(target\.polygon/, '折线分区必须仍走 splitCommit');
   const netFlow = read('terrain/mountain-network-flow.js');
   assert.match(netFlow, /Demand\.calculate\(draft\.zones, operation\.agronomy, operation\.groups, operation\.zoneParams, draft\.site\)/, '网络流量必须同时读取逐区参数与扣除区域');
   assert.match(css, /\.t-stepnav button[^{]*\{[^}]*font-size:11px!important/, '步骤按钮字号必须自带 !important（[v1220] 10.5px 收敛进 11px 统一口径）');
-  assert.match(css, /\.t-zp-fields\[hidden\]\{display:none!important\}/, '灌溉方式切换必须真隐藏另一组字段');
+  assert.ok(!css.includes('t-zp-fields'), '逐区参数样式已随 [v1255] 删除不得回流');
 });

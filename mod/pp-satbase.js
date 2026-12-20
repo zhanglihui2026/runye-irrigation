@@ -49,8 +49,7 @@
     if (!plot || !Array.isArray(plot.polyLatLng) || plot.polyLatLng.length < 3) return { ok: false, why: 'no-plot-ll' };
     if (!poly || poly.length < 3) return { ok: false, why: 'no-plot' };
     if (poly.length !== plot.polyLatLng.length) return { ok: false, why: 'ring-mismatch' };
-    var sig = [window.currentPlotId, poly.length, plot.polyLatLng.length,
-      base.refLat, base.refLng].join('|');
+    var sig = JSON.stringify([window.currentPlotId, poly, plot.polyLatLng, base]);
     if (st.alignMemo && st.alignSig === sig) return st.alignMemo;
     var r = G.autoSign(poly, plot.polyLatLng, base);
     st.alignSig = sig;

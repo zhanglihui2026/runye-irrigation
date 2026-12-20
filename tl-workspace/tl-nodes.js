@@ -306,11 +306,37 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { closePanel(); closeLinkPanel(); linkFrom = null; }
     });
+    /* 先保留输入焦点，避免 blur/change 重建面板吃掉紧随其后的翻转点击。 */
+    panelEl.addEventListener('mousedown', function (e) {
+      if (e.target.closest && e.target.closest('button[data-np="flip"]')) e.preventDefault();
+    });
     panelEl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-np]') : null;
       if (!b) return;
       var act = b.getAttribute('data-np');
       if (act === 'close') { closePanel(); }
+      else if (act === 'flip' && panelNodeId) {
+        var nd = nodeById(panelNodeId);
+        if (!nd || !/^main-\d+$/.test(nd.pid) || typeof window.ppFlipPipeDir !== 'function') return;
+        var id = nd.id;
+        var inp = panelEl.querySelector('input[data-npat]');
+        if (inp && document.activeElement === inp) {
+          var at = parseFloat(inp.value);
+          if (!isFinite(at) || at < 0) {
+            if (typeof window.atShowToast === 'function') window.atShowToast('请输入有效桩号后再翻转');
+            return;
+          }
+          if (Math.abs(at - nd.atM) > 1e-6) moveNode(id, at);
+          /* 在翻转前结束本次编辑；否则替换输入框时延迟的 change 会把旧桩号写回。 */
+          inp.blur();
+        }
+        var r = window.ppFlipPipeDir(nd.pid);
+        panelNodeId = id;
+        renderPanel();
+        if (typeof window.atShowToast === 'function') {
+          window.atShowToast(r && r.ok ? '已翻转主管方向，节点和配件位置保持不动，桩号从另一端起算' : '翻转失败：' + (r && r.error || '未知原因'));
+        }
+      }
       else if (act === 'delnode' && panelNodeId) { removeNode(panelNodeId); closePanel(); }
       else if (act === 'linkstart' && panelNodeId) { setLinkStart(panelNodeId); renderPanel(); }
       else if (act === 'linkcancel') { setLinkStart(null); renderPanel(); }
@@ -363,6 +389,7 @@
     var degR = degreeOf(nd.id), roleR = roleOf(nd.id);
     var roleTxt = roleR === 'middle' ? '中间节点（' + degR + ' 连）' : (roleR === 'endpoint' ? '端点（' + degR + ' 连）' : '未连接');
     h += '<div style="color:#7c3aed;font-size:11px;margin:2px 0">🔗 ' + esc(roleTxt) + '</div>';
+    if(degR===0)h+='<div style="color:#64748b;font-size:11px">尚未配置节点间连线；总管是否接通，以轮灌水路校验为准。</div>';
     if (linkFrom === nd.id) {
       /* 本节点即起点：提示点第二个节点自动连接 */
       h += '<div style="background:#f5f3ff;border:1px dashed #a78bfa;border-radius:6px;padding:3px 8px;margin:4px 0;color:#5b21b6">已设为连接起点：点选<b>同管</b>上另一节点即自动连接（Esc 取消）'
@@ -374,8 +401,12 @@
         + '<span style="color:#94a3b8;font-size:11px">（点另一节点即自动连线；跨管自动平面直连）</span></div>';
     }
     if (stakeVal != null) {
-      h += '<div style="display:flex;align-items:center;gap:6px;margin:4px 0;color:#334155"><span>桩号（距管起点，可输入精确定位）</span>'
-        + '<input type="number" data-npat min="0" step="0.1" value="' + stakeVal.toFixed(1) + '" style="width:72px;padding:1px 4px;font:inherit;border:1px solid #cbd5e1;border-radius:4px"><span>m</span></div>';
+      h += '<div style="display:flex;align-items:center;gap:6px;margin:4px 0;color:#334155"><span style="white-space:nowrap">桩号（距管起点）</span>'
+        + '<input type="number" data-npat min="0" step="0.1" value="' + stakeVal.toFixed(1) + '" style="width:60px;min-width:0;padding:1px 4px;font:inherit;border:1px solid #cbd5e1;border-radius:4px"><span>m</span>';
+      if (/^main-\d+$/.test(nd.pid) && typeof window.ppFlipPipeDir === 'function') {
+        h += '<button type="button" data-np="flip" title="翻转本主管起终点，节点和配件位置保持不动，桩号从另一端起算" style="flex-shrink:0;border:1px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:4px;padding:1px 8px;cursor:pointer;font:inherit">翻转</button>';
+      }
+      h += '</div>';
     }
     h += '<div style="border-top:1px dashed #e2e8f0;padding-top:5px;color:#334155">管内配件（工程量按数量统计）</div>';
     FITS.forEach(function (f) {

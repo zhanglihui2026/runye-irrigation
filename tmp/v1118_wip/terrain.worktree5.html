@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>if(window.self!==window.top)document.documentElement.classList.add('ry-embedded-page');</script>
+<title>地形模块·测试中 · 润野灌溉设计软件</title>
+<!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
+     + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
+     + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
+     布局（2026-10-07 用户要求）：跟「地块分区」页同款 —— 顶部功能区导航 + 左侧工具栏
+     （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
+     卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
+<link rel="stylesheet" href="../runye-nav.css?v=346">
+<link rel="stylesheet" href="terrain.css?v=mountain-stage2-5">
+<style>
+  /* [v535] 页面级样式（页面专用）：原先写在 terrain/terrain.css 里，而该文件现在也被主页加载
+     ⇒ 全局 body / * / button / input / a 规则会外泄到主页。移到本页内联后：
+     · 独立页照旧（同一特异性、同一先后顺序，视觉零变化）
+     · terrain.css 只留组件规则，可安全被主页复用 */
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);color:var(--u-ink);line-height:1.6;
+    -webkit-font-smoothing:antialiased;background:var(--u-bg);font-size:14px}
+  button{cursor:pointer;font-family:inherit}
+  input{font-family:inherit;font-size:inherit}
+  a{color:inherit;text-decoration:none}
+  /* 页面骨架（仅本页）：复刻「地块分区」pp-body 版式 ——
+     三列 grid：左工具栏(var --t-side-w，可拖拽) ｜ 拖拽条 10px ｜ 右制图区 1fr；
+     高度 = 视口减导航与模式条；拖拽条样式/行为见 terrain.css + terrain-ui.js */
+  .t-body{
+    height:calc(100vh - var(--fn-nav-h,48px) - 42px); /* 42px = 模式条 */
+    min-height:480px;box-sizing:border-box;
+    display:grid;
+    grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) var(--t-grip-w,10px) minmax(0,1fr);
+    column-gap:0;row-gap:0;padding:8px 10px 8px 8px;
+  }
+  /* 主程序 iframe 已提供全站主导航；嵌入时隐藏本页导航，并把工作区高度补回导航高度。 */
+  html.ry-embedded-page .fn-nav{display:none!important}
+  html.ry-embedded-page .t-body{height:calc(100vh - 42px)}
+  .t-body>.t-side{grid-column:1;grid-row:1}
+  .t-body>.t-grip{grid-column:2;grid-row:1}
+  .t-body>.t-stage{grid-column:3;grid-row:1}
+  .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
+  .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
+  .t-mountain-label{font-size:3px;font-weight:700;fill:#172b23;stroke:#fff;stroke-width:.65px;paint-order:stroke;pointer-events:none}
+  .t-mountain-cut{fill:none;stroke:#dc2626;stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
+  .t-panel{display:none;border-top:1px dashed #ddd;padding-top:8px;margin-top:4px;}
+  .t-panel.on{display:block;}
+  .t-hintbox{font-size:11px;color:#888;background:#fafafa;border:1px dashed #ddd;border-radius:0;padding:8px 10px;margin-top:8px;line-height:1.7;}
+  @media (max-width:1100px){
+    .t-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr);height:auto;}
+    .t-body>.t-side{grid-column:1;grid-row:1;max-height:none!important}
+    .t-body>.t-grip{display:none}
+    .t-body>.t-stage{grid-column:1;grid-row:2}
+  }
+</style>
+    <link rel="stylesheet" href="../runye-theme.css?v=1">
+  <link rel="stylesheet" href="../runye-typography.css?v=530-h1-scope">
+</head>
+<body class="t-page">
+
+<!-- 顶部功能区导航（与主页/在线地图页同一份清单：runye-nav.js 唯一出处）
+     data-root="../"：本页在 terrain/ 子目录 —— [v286g] 站内相对链接统一上跳一级，
+     否则锚点项跳回本页、跨页项 404（act 项还会被误判成主页内按钮）。 -->
+<nav class="fn-nav" aria-label="功能区导航">
+  <div class="fn-inner" data-ry-fnnav data-base="index.html#" data-root="../"></div>
+</nav>
+<script src="../runye-nav.js?v=1123-float-title"></script>
+
+<!-- 模式条：标题 + 预览/工程切换（全宽细条，位于导航与工作区之间） -->
+<header class="t-top">
+  <h1>地形模块·测试中</h1>
+  <span class="t-sub">阶段1 · 边界导入 / 坐标系校验 / 面积 / 高程数据登记</span>
+  <span class="t-spacer"></span>
+  <button class="t-modebtn on" id="modePreview" title="成果不用于工程放样与水力计算">预览模式</button>
+  <button class="t-modebtn" id="modeEng" title="成果用于工程：无高程数据时将给出风险提示">工程模式</button>
+</header>
+
+<div class="t-banner t-warn" id="tBanner" hidden></div>
+
+<main class="t-body">
+
+  <!-- 左：工具栏（[v287] 现有内容包进 <details> 默认全部折叠；底部新增山地喷灌设计参数区） -->
+  <aside class="t-side">
+    <div class="t-side-head">⚙ 工具栏</div>
+    <details class="t-card t-fold">
+      <summary>地块边界 <small>多子多边形 · 梯田分层预留</small></summary>
+      <div class="t-cardbody">
+        <div class="t-btncol">
+          <button class="t-btn" onclick="document.getElementById('fileSHP').click()">📁 导入 shp 边界</button>
+          <button class="t-btn ghost" onclick="document.getElementById('filePRJ').click()">🧭 上传 .prj 校验坐标系</button>
+          <button class="t-btn ghost" onclick="document.getElementById('fileBoundaryCSV').click()">📋 导入 RTK 边界 CSV (X,Y)</button>
+          <button class="t-btn ghost" id="btnAddManual">✍ 手动粘贴顶点</button>
+        </div>
+        <input type="file" id="fileSHP" hidden>
+        <input type="file" id="filePRJ" hidden>
+        <input type="file" id="fileBoundaryCSV" hidden>
+        <div class="t-cs">坐标系：<b id="csResult">未校验</b><br><span style="font-size:var(--ry-fs-tiny)">导入 shp 后请一并上传同名 .prj；无 prj 时按坐标数值启发式判断</span></div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold">
+      <summary>面积 <small>底层统一平方米</small></summary>
+      <div class="t-cardbody">
+        <div class="t-unit">
+          <button id="unitSqm" class="on">㎡</button>
+          <button id="unitMu">亩</button>
+        </div>
+        <div class="t-arearow">
+          <span>水平投影</span>
+          <span class="t-big" id="areaProj">—</span>
+        </div>
+        <div class="t-note" id="areaProjNote" style="margin:-4px 0 8px">鞋带公式 · 水平投影</div>
+        <div class="t-arearow t-locked" id="areaSurfCard" title="需要上传高程数据才可计算">
+          <span>地表斜面</span>
+          <span class="t-big" id="areaSurf">—</span>
+        </div>
+        <div class="t-note" id="areaSurfNote" style="margin:-4px 0 2px">需要上传高程数据才可计算</div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold">
+      <summary>高程数据 <small>仅上传/登记 · 采集由外部设备完成</small></summary>
+      <div class="t-cardbody">
+        <div class="t-tabs">
+          <button id="tabRtk" class="on">RTK 点 (X,Y,Z)</button>
+          <button id="tabDtm">DTM (tif)</button>
+          <button id="tabDsm">DSM（仅预览）</button>
+        </div>
+        <div class="t-panel on" id="panelRtk">
+          <button class="t-btn" onclick="document.getElementById('fileElevCSV').click()">⬆ 上传 RTK 高程 CSV</button>
+          <input type="file" id="fileElevCSV" hidden>
+          <div class="t-hintbox">由 RTK 手簿导出的 X,Y,Z 点列（逗号/分号/Tab），软件不做现场采集与 RTK 驱动。</div>
+        </div>
+        <div class="t-panel" id="panelDtm">
+          <button class="t-btn" onclick="document.getElementById('fileDTM').click()">⬆ 上传 DTM 栅格 tif</button>
+          <input type="file" id="fileDTM" hidden>
+          <div class="t-hintbox">无人机航测 DTM（数字地形模型 = 纯地面）。tif 边界约束（shp）配套上传属阶段2；本阶段仅登记元信息。</div>
+        </div>
+        <div class="t-panel" id="panelDsm">
+          <button class="t-btn danger" onclick="document.getElementById('fileDSM').click()">⬆ 上传 DSM 栅格 tif（仅预览）</button>
+          <input type="file" id="fileDSM" hidden>
+          <div class="t-hintbox"><b style="color:#a31515">DSM 含树冠/建筑高程，仅可预览，禁止用于工程水力计算。</b>识别到 DSM 会自动标记低置信度并警示。</div>
+        </div>
+        <div id="elevList" style="margin-top:10px"></div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold">
+      <summary>地块清单</summary>
+      <div class="t-cardbody">
+        <div id="plotList"></div>
+        <div class="t-btnrow" style="margin-top:8px">
+          <button class="t-btn" id="btnSendHome">↩ 回传主页参与计算</button>
+          <button class="t-btn danger" id="btnClear">🗑 清空</button>
+        </div>
+        <div class="t-hintbox">回传 = 写入与地图测量页相同的 localStorage 契约，主页「地块分区」自动接住面积与轮廓。</div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold" id="mtnSetupCard" open>
+      <summary>山地方案与底图 <small>导入 · 建园区 · 配准</small></summary>
+      <div class="t-cardbody t-btncol">
+        <button class="t-btn ghost" id="mtnImport" type="button">导入山地草稿/方案</button>
+        <input id="mtnFile" type="file" accept=".json,application/json" hidden>
+        <button class="t-btn ghost" id="mtnInitSite" type="button">当前地块设为园区</button>
+        <button class="t-btn ghost" id="mtnBasemapPick" type="button">上传底图</button>
+        <input id="mtnBasemapFile" type="file" accept="image/*" hidden>
+        <button class="t-btn ghost" id="mtnBasemapCalibrate" type="button" disabled>配准底图</button>
+      </div>
+    </details>
+
+    <details class="t-card t-fold" id="mtnDesignCard" open>
+      <summary>山地分区与管网参数 <small>按实际分区计算</small></summary>
+      <div class="t-cardbody">
+        <div class="t-spgroup">分区流量</div>
+        <div class="t-sprow"><label for="mtnTapeSpacing">滴带距</label><input id="mtnTapeSpacing" type="number" min="0" step="0.01" placeholder="—" aria-label="滴灌带间距，米"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnEmitterSpacing">滴头距</label><input id="mtnEmitterSpacing" type="number" min="0" step="0.01" placeholder="—" aria-label="滴头间距，米"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnEmitterFlow">滴头流量</label><input id="mtnEmitterFlow" type="number" min="0" step="0.01" placeholder="—" aria-label="单滴头流量，升每小时"><span>L/h</span></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnFlowApply" type="button">计算分区流量</button></div>
+        <div id="mtnFlowSummary" aria-live="polite">流量待计算</div>
+        <div class="t-spgroup">轮灌组</div>
+        <div class="t-sprow"><label for="mtnGroupId">所选分区组别</label><input id="mtnGroupId" type="text" maxlength="24" placeholder="留空=单区" aria-label="所选分区的轮灌组编号"></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnGroupApply" type="button">设置组别</button></div>
+        <div class="t-spgroup">管径与供水压头</div>
+        <div class="t-sprow"><label for="mtnTargetVelocity">目标流速</label><input id="mtnTargetVelocity" type="number" min="0" step="0.1" placeholder="—" aria-label="目标流速，米每秒"><span>m/s</span></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnSizeApply" type="button">初选管径</button></div>
+        <div class="t-sprow"><label for="mtnSourcePressureHead">水源可用压头</label><input id="mtnSourcePressureHead" type="number" min="0" step="0.1" placeholder="—" aria-label="水源出口可用压头，米"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnOutletPressureHead">分区所需压头</label><input id="mtnOutletPressureHead" type="number" min="0" step="0.1" placeholder="—" aria-label="分区入口所需压头，米"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnLocalLossAllowance">局部损失预留</label><input id="mtnLocalLossAllowance" type="number" min="0" step="0.1" placeholder="—" aria-label="局部损失预留，米"><span>m</span></div>
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnHeadApply" type="button">试算供水压头</button></div>
+      </div>
+    </details>
+
+    <!-- 独立喷灌估算保留，参数不参与上方山地分区管网计算。 -->
+    <details class="t-card t-fold" id="spCard">
+      <summary>喷灌估算（独立） <small>喷头布置 · 不参与分区管网计算</small></summary>
+      <div class="t-cardbody">
+        <div class="t-spgroup">作物与需水</div>
+        <div class="t-sprow"><label>作物</label><input id="spCrop" type="text" placeholder="如果树/油茶/牧草"></div>
+        <div class="t-sprow"><label>设计日耗水 ETc</label><input id="spEtc" type="number" value="4.5" min="0" max="15" step="0.1"><span>mm/d</span></div>
+        <div class="t-sprow"><label>灌溉水利用系数 η</label><input id="spEta" type="number" value="0.7" min="0.4" max="1" step="0.05"></div>
+        <div class="t-spgroup">土壤与地形</div>
+        <div class="t-sprow"><label>土壤质地</label><select id="spSoil">
+          <option value="sand">沙土（允许 20 mm/h）</option>
+          <option value="sandyloam">沙壤土（15）</option>
+          <option value="loam" selected>壤土（12）</option>
+          <option value="clayloam">黏壤土（10）</option>
+          <option value="clay">黏土（8）</option>
+        </select></div>
+        <div class="t-sprow"><label>地块平均坡度</label><input id="spSlope" type="number" value="8" min="0" max="45" step="0.5"><span>°</span></div>
+        <div class="t-spgroup">喷头与布置</div>
+        <div class="t-sprow"><label>喷头射程 R（任务书 7–10）</label><input id="spRange" type="number" value="8.5" min="1" max="60" step="0.5"><span>m</span></div>
+        <div class="t-sprow"><label>喷头流量 q（任务书 350）</label><input id="spFlow" type="number" value="0.35" min="0.01" max="30" step="0.01"><span>m³/h</span></div>
+        <div class="t-sprow"><label>喷头工作压力（已确认 2–3 bar）</label><input id="spPressure" type="number" value="250" min="100" max="3000" step="10"><span>kPa</span></div>
+        <div class="t-hintbox">任务书压力范围 2–3 bar = 200–300 kPa；当前以 250 kPa 中值估算。喷头最终流量与工作压力请按具体型号厂家曲线复核。</div>
+        <div class="t-sprow"><label>喷嘴额定流量（可选）</label><input id="spRatedFlow" type="number" min="0.01" max="30" step="0.01" placeholder="按铭牌填写"><span>m³/h</span></div>
+        <div class="t-sprow"><label>喷嘴额定压力（可选）</label><input id="spRatedPressure" type="number" min="10" max="1000" step="1" placeholder="按铭牌填写"><span>kPa</span></div>
+        <div class="t-sprow"><label>布置方式</label><select id="spLayout">
+          <option value="tri">正三角形（坡地推荐）</option>
+          <option value="square" selected>正方形（任务书 12×12）</option>
+        </select></div>
+        <div class="t-sprow"><label>间距系数 k（×R）</label><input id="spK" type="number" value="1.1" min="0.4" max="1.6" step="0.05"></div>
+        <div class="t-sprow"><label>直接填间距（任务书 12×12）</label><input id="spSpacing" type="number" value="12" min="1" max="60" step="0.5" placeholder="如 12，留空用 k"><span>m</span></div>
+        <div class="t-sprow"><label>立管口径（任务书 25）</label><input id="spRiserOd" type="number" value="25" min="10" max="110" step="1"><span>mm</span></div>
+        <div class="t-sprow"><label>立管高度</label><input id="spRiserH" type="number" value="3" min="1" max="10" step="0.5"><span>m</span></div>
+        <div class="t-spgroup">地理分区与轮灌</div>
+        <div class="t-sprow"><label>单灌溉小区面积</label><input id="spZoneMin" type="number" value="50" min="1" max="10000" step="1"><span>–</span><input id="spZoneMax" type="number" value="60" min="1" max="10000" step="1"><span>亩</span></div>
+        <div class="t-sprow"><label>大灌溉区面积</label><input id="spMacroMin" type="number" value="200" min="1" max="100000" step="10"><span>–</span><input id="spMacroMax" type="number" value="250" min="1" max="100000" step="10"><span>亩</span></div>
+        <div class="t-sprow"><label>同时工作喷头数</label><input id="spHeads" type="number" value="255" min="1" max="4000" step="1"><span>个</span></div>
+        <div class="t-sprow"><label>水源可用流量（可选）</label><input id="spSourceFlow" type="number" min="0.1" max="10000" step="0.1" placeholder="实测或水泵铭牌"><span>m³/h</span></div>
+        <div class="t-spgroup">蓄水池与二次加压</div>
+        <div class="t-sprow"><label>蓄水池容积（m³）</label><input id="spTankV" type="number" min="0" max="100000" step="10" placeholder="手填或估算"><span><button class="t-btn ghost" id="spTankCalc" type="button">按参数估算</button></span></div>
+        <div class="t-sprow"><label>泵流量（可选）</label><input id="spBoostQ" type="number" min="0.1" max="10000" step="0.1" placeholder="默认轮灌组流量"><span>m³/h</span></div>
+        <div class="t-sprow"><label>泵总扬程</label><input id="spBoostH" type="number" min="1" max="500" step="1" placeholder="至最不利喷头"><span>m</span></div>
+        <div class="t-sprow"><label>二级起点扬程</label><input id="spBoostSplit" type="number" min="0.1" max="500" step="1" placeholder="如主管末端处"><span>m</span></div>
+        <div class="t-btnrow" style="margin-top:4px">
+          <button class="t-btn ghost" id="spBoostCalc" type="button">算两段泵</button>
+        </div>
+        <div id="spBoostResult" class="t-spresult" hidden></div>
+        <div class="t-spgroup">沟槽施工</div>
+        <div class="t-sprow"><label>沟深（固定）</label><input id="spTrenchD" type="number" value="0.5" min="0.2" max="2" step="0.1"><span>m</span></div>
+        <div class="t-sprow"><label>沟宽·主管（外线）</label><input id="spTwMain" type="number" value="0.5" min="0.2" max="2" step="0.1"><span>m</span></div>
+        <div class="t-sprow"><label>沟宽·干管</label><input id="spTwSub" type="number" value="0.4" min="0.2" max="2" step="0.1"><span>m</span></div>
+        <div class="t-sprow"><label>沟宽·支管</label><input id="spTwLat" type="number" value="0.3" min="0.2" max="2" step="0.1"><span>m</span></div>
+        <div class="t-spgroup">肥液与过滤</div>
+        <label class="t-sprow t-sp-overlay" style="cursor:pointer"><input type="checkbox" id="spFilterOn" checked> 板框过滤器（茶枯肥液防堵）</label>
+        <div class="t-sprow"><label>过滤器数量</label><input id="spFilterN" type="number" value="1" min="1" max="20" step="1"><span>套</span></div>
+        <label class="t-sprow t-sp-overlay" style="cursor:pointer"><input type="checkbox" id="spFertOn" checked> 溶肥容器 + 肥液中转池</label>
+        <div class="t-sprow"><label>溶肥设施数量</label><input id="spFertN" type="number" value="1" min="1" max="20" step="1"><span>套</span></div>
+        <div class="t-btnrow" style="margin-top:6px">
+          <button class="t-btn" id="spCalc">估算</button>
+          <button class="t-btn ghost" id="spReset">载入任务书参数</button>
+          <button class="t-btn ghost" id="spDemo" type="button">▶ 轮灌演示</button>
+        </div>
+        <label class="t-sprow t-sp-overlay" style="cursor:pointer"><input type="checkbox" id="spOverlay" checked> 图上显示喷灌布置</label>
+        <div id="spResult" class="t-spresult" hidden></div>
+        <div id="spWarn" hidden></div>
+        <!-- [v384 任务书 P0] 喷灌材料清单：估算后自动生成 BOM 并写入数据桥（localStorage.runyeSprinklerResult） -->
+        <details class="t-card t-fold" id="spBomCard" hidden>
+          <summary>喷灌材料清单（BOM）</summary>
+          <div class="t-cardbody" id="spBom"></div>
+        </details>
+        <div class="t-hintbox">参数依据：GB/T 50085《喷灌工程技术规范》+ 坡地喷灌实测研究（间距 0.8~1.2R、三角形布置、300kPa）+ IRRICAD/OpenCAD 输入范式。山地惯例：支管沿等高线布置、主管垂直等高线。详细水力计算属后续阶段。</div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- 拖拽条（复刻 .pp-grip：拖动调左栏宽度，双击恢复默认；JS 在 terrain-ui.js） -->
+  <div class="t-grip" id="tGrip" role="separator" aria-orientation="vertical" title="拖动调整工具栏宽度 · 双击恢复默认"></div>
+
+  <!-- 右：制图区（SVG 画布，绘制已导入地块轮廓 / RTK 高程点；空态给引导提示） -->
+  <section class="t-stage">
+    <div class="t-canvas-head">
+      <b>制图区</b><span id="canvasMeta">暂无地块数据</span>
+      <span class="t-navhint">滚轮缩放 · 拖拽平移</span>
+      <span id="elevTools" hidden>
+        <label class="t-chk" id="elevDotWrap"><input type="checkbox" id="elevDots" checked> 显示高程点</label>
+        <label class="t-chk"><input type="checkbox" id="elevShade" checked> 高程着色</label>
+        <label class="t-chk"><input type="checkbox" id="elevContours"> 等高线</label>
+      </span>
+    </div>
+    <div class="t-mountain-tools" aria-label="山地分区规划工具">
+      <b>画图与编辑</b>
+      <button class="t-btn ghost" id="mtnRoadMode" type="button">绘制道路</button>
+      <button class="t-btn ghost" id="mtnSplitMode" type="button">折线分区</button>
+      <button class="t-btn ghost" id="mtnMergeMode" type="button">合并分区</button>
+      <button class="t-btn ghost" id="mtnBranchMode" type="button">画支管</button>
+      <button class="t-btn ghost" id="mtnMainMode" type="button">画主管</button>
+      <button class="t-btn ghost" id="mtnTrunkMode" type="button">画总管</button>
+      <button class="t-btn ghost" id="mtnDeletePipeMode" type="button">删除管段</button>
+      <button class="t-btn ghost" id="mtnInletMode" type="button">连接分区支管</button>
+      <button class="t-btn ghost" id="mtnSourceMode" type="button">标记水源</button>
+      <button class="t-btn ghost" id="mtnElevationMode" type="button">填写节点高程</button>
+      <button class="t-btn ghost" id="mtnRename" type="button">分区命名</button>
+      <button class="t-btn ghost" id="mtnLock" type="button">锁定/解锁</button>
+      <button class="t-btn ghost" id="mtnSnap" type="button">共享边吸附</button>
+      <button class="t-btn ghost" id="mtnUndo" type="button">撤销</button>
+      <button class="t-btn ghost" id="mtnRedo" type="button">重做</button>
+      <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
+    </div>
+    <section id="mtnCalPanel" class="t-mtn-cal-panel" hidden aria-label="底图控制点配准">
+      <div class="t-mtn-cal-head"><b>底图配准</b><span>依次在图片上点选明显位置，再输入该点的工程局部坐标（米）；至少 3 点</span><button id="mtnCalClose" type="button">关闭</button></div>
+      <div class="t-mtn-cal-body">
+        <div class="t-mtn-cal-preview"><img id="mtnCalPreview" alt="待配准底图预览"><div id="mtnCalImagePoint">尚未选择图片点</div></div>
+        <div class="t-mtn-cal-controls"><label>局部 X（m）<input id="mtnCalX" type="number" step="0.001"></label><label>局部 Y（m）<input id="mtnCalY" type="number" step="0.001"></label>
+          <button id="mtnCalAddPoint" type="button">添加控制点</button><button id="mtnCalUndoPoint" type="button">撤回一点</button>
+          <div id="mtnCalPointList">控制点：0</div><button id="mtnCalSolve" type="button">计算并应用配准</button>
+          <small>建议点位分布在图片四周，避开一条直线。误差超过 0.5 m 将拒绝应用。</small></div>
+      </div>
+    </section>
+    <div class="t-canvas-wrap" id="canvasWrap">
+      <svg id="tCanvas" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" hidden></svg>
+      <!-- 地形页只展示真实坐标；设计方向由分区网格控制。 -->
+      <div class="t-canvas-nav" id="tCanvasNav">
+        <button id="zoomIn" title="放大">＋</button>
+        <button id="zoomOut" title="缩小">－</button>
+        <button id="zoomReset" title="复位全览">⌂</button>
+      </div>
+      <div class="t-empty" id="canvasEmpty">暂无地块。请在左侧工具栏「导入 shp 边界」「导入 RTK 边界 CSV」或「手动粘贴顶点」。<br>导入后此处按 CGCS2000 平面坐标绘制地块轮廓。</div>
+    <!-- 喷灌布置图例（v289c）：浮动钉在制图区底部内侧，确保任何布局下可见 -->
+    <div class="t-sp-legend" id="spLegend" hidden></div>
+    <!-- [v410] 高程图例（高程着色/等高线） -->
+    <div class="t-elev-legend" id="elevLegend" hidden></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="../core/terrain-bridge-store.js?v=601-terrain-bridge-isolation"></script>
+<script src="../core/sprinkler-bridge-store.js?v=1"></script>
+<script src="../core/measured-area-bridge-store.js?v=1"></script>
+<script src="../hydraulic-calc/hc-core.js?v=520-shared-boost-power"></script>
+<script src="../hydraulic-calc/design-core.js?v=mountain-pipe-sizing-1"></script>
+<script src="terrain-core.js?v=mountain-stage2-1"></script>
+<script src="mountain-basemap.js?v=a1.1-stage2"></script>
+<script src="mountain-zone-geometry.js?v=b0.2-stage2"></script>
+<script src="mountain-network-draft.js?v=stage2-route-1"></script>
+<script src="mountain-flow-demand.js?v=stage2-flow-1"></script>
+<script src="mountain-network-flow.js?v=stage2-network-flow-1"></script>
+<script src="mountain-pipe-sizing.js?v=stage2-pipe-sizing-1"></script>
+<script src="mountain-head-loss.js?v=stage2-head-loss-1"></script>
+<script src="../core/mountain-plan-contract.js?v=mountain-plan-v0.1"></script>
+<script src="../core/mountain-plan-assembly.js?v=mountain-stage2-1"></script>
+<!-- 独立地形页与主页使用同一开放使用口径。 -->
+<script>window.RY_MEMBERSHIP_PAUSED = true;</script>
+<script src="../runye-entitle.js?v=621-invite-l2"></script>
+<script src="terrain-ui.js?v=mountain-stage2-1"></script>
+</body>
+</html>

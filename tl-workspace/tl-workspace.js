@@ -144,6 +144,7 @@
     return (v == null) ? '' : ('<b style="color:#dc2626;">本轮合灌流量 ≈ ' + v.toFixed(2) + ' m³/h</b>');
   }
   function buildGroupInfo(g) {
+    if(global.RyMapFlowDemo&&typeof global.RyMapFlowDemo.getPublishedCard==='function')return global.RyMapFlowDemo.getPublishedCard(g,global.currentPlotId).html;
     var d = lastDataRef; if (!d || !d.zones) return '';
     /* [v215] 手动分组模式下成员表以 window.tlManualGroups 为准 —— 原实现无论什么模式都按
        N 均分算成员，手动合并（如 6 区并 1 组）时会显示错误成员（演示面板直读，必须正确）。 */
@@ -233,8 +234,44 @@
       }
     } catch (eFlow) { }
   }
+  /* [v1259] 演示浮卡交互升级：可拖动（指针拖 left/top，双击回默认位）、大小不随画布缩放。
+     缩放问题的根因在共享绘图宿主（inline-18 syncCamera 对 #tlWsContent 整层加仿射矩阵
+     对齐底图）——浮卡被宿主搬出该层（homeGroupCard 进 canvasStack 覆盖层），本模块只需
+     把卡片改成可交互并挂拖拽；重建（render）后重挂一次。 */
   function groupInfoHtml() {
-    return '<div id="tlWsGroupInfo" style="display:none;position:absolute;bottom:10px;left:10px;max-width:42%;background:rgba(255,255,255,.96);border:1px solid #1f2937;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 11px;font:11.5px/1.55 system-ui,sans-serif;color:#1f2937;pointer-events:none;text-align:left;z-index:6"></div>';
+    return '<div id="tlWsGroupInfo" class="map-flow-group-info" style="display:none;position:absolute;left:10px;max-width:42%;background:rgba(255,255,255,.96);border:1px solid #1f2937;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:6px 11px;font:11.5px/1.55 system-ui,sans-serif;color:#1f2937;pointer-events:auto;text-align:left;z-index:6;cursor:move;touch-action:none;user-select:none"></div>';
+  }
+  function wireGroupInfoDrag(card) {
+    if (!card || card.__gInfoDrag) return;
+    card.__gInfoDrag = true;
+    var drag = null;
+    card.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var host = card.parentNode; if (!host) return;
+      var cr = card.getBoundingClientRect();
+      drag = { id: e.pointerId, dx: e.clientX - cr.left, dy: e.clientY - cr.top };
+      try { card.setPointerCapture(e.pointerId); } catch (eC) { }
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    card.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var host = card.parentNode; if (!host) { drag = null; return; }
+      var hr = host.getBoundingClientRect();
+      var x = Math.min(Math.max(e.clientX - drag.dx - hr.left, 4), Math.max(4, hr.width - card.offsetWidth - 4));
+      var y = Math.min(Math.max(e.clientY - drag.dy - hr.top, 4), Math.max(4, hr.height - card.offsetHeight - 4));
+      card.style.left = x + 'px'; card.style.top = y + 'px';
+      card.style.right = 'auto'; card.style.bottom = 'auto';
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    function endDrag(e) { if (drag && e.pointerId === drag.id) { drag = null; e.stopPropagation(); } }
+    card.addEventListener('pointerup', endDrag);
+    card.addEventListener('pointercancel', endDrag);
+    /* 双击回默认位（左下角），与浮面板「双击标题栏回默认」同一习惯 */
+    card.addEventListener('dblclick', function () {
+      card.style.left = ''; card.style.top = ''; card.style.right = ''; card.style.bottom = '';
+    });
   }
   var KIND_LABEL = { main: '主管', branch: '支管' };
   /* 图面/手工配件类型 → 中文名（2026-09-18 第七十轮）：阀门进入手工层后，原「非三通即弯头」的
@@ -3228,7 +3265,7 @@
     selGroup = (typeof window !== 'undefined' && window.__tlDemoGroup != null) ? window.__tlDemoGroup : null;
     if (!ctn) return false;
     if (!data || data.version !== 1) {
-      ctn.innerHTML = '<div class="tl-ws-empty">请先在「② 分区与布管」页点击「生成施工图」</div>';
+      ctn.innerHTML = '<div class="tl-ws-empty">请先在「大田规划」页点击「生成施工图」</div>';
       viewState = null; lastDataRef = null;
       return false;
     }
@@ -3243,7 +3280,12 @@
        （文字 + 标注线：改径套壳/节点连线/命中带/最不利路径；底图克隆与自绘两条路径一次性覆盖），
        图面只剩管线/节点/配件/底图，点周边图形更顺手。 */
     var __wsSvgAll = wsStripLabels(renderSVG(data));
-    ctn.innerHTML = '<div class="tl-ws-canvas" id="tlWsCanvas">' + __wsSvgAll + calChipHtml('tlWsCalChip') + groupInfoHtml() + '</div>';
+    /* [v1259] 桩兼容：纯逻辑单测无 document，探浮卡需守卫（先例：wireCalChipDrag） */
+    var existingInfo = (typeof document !== 'undefined') ? document.getElementById('tlWsGroupInfo') : null;
+    var keepFloating = existingInfo && ctn.contains && !ctn.contains(existingInfo);
+    ctn.innerHTML = '<div class="tl-ws-canvas" id="tlWsCanvas">' + __wsSvgAll + calChipHtml('tlWsCalChip') + (keepFloating?'':groupInfoHtml()) + '</div>';
+    /* [v1259] 重建后重挂浮卡拖拽（共享宿主随后会把卡片搬出变换层，节点不换、监听仍在） */
+    wireGroupInfoDrag(ctn.querySelector ? ctn.querySelector('#tlWsGroupInfo') : null);
     /* 第四十九轮：汇总条重建后重挂拖拽。
        ⚠ 必须守卫 querySelector：纯逻辑单测（tests/tl_workspace.test.cjs）传的是最小桩容器
        `{ innerHTML: '' }`，直接调用会 TypeError（2026-09-17 实测踩到，单测 20/22 报红）。 */

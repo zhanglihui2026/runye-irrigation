@@ -52,9 +52,16 @@ ok(pe.includes('pushSeg(out.branch, { x: centerX, y: zy }, { x: centerX, y: zy +
 ok(pe.includes('pushSeg(out.branch, { x: zx, y: centerY }, { x: zx + zoneW, y: centerY });'),
   '[v1079] 横管回退本分区形心线');
 
-/* 锁3：阀门仍锚分区中心（不随统一线移动） */
-ok(pe.includes('out.valves.push({ x: centerX, y: centerY })'),
-  '[v1079] 阀门仍锚本分区有效中心');
+/* 锁3：[v1253 口径移交] 阀门从「本分区有效中心（形心）」改锚**支管弧长中点**
+   （branchMidpointOf：恒在支管统一线上、沿程居中；中点出界才回退形心）。
+   旧断言 `out.valves.push({ x: centerX, y: centerY })` 已随直推形心一起退役。 */
+ok(pe.includes('function branchMidpointOf(list, from) {'),
+  '[v1253] 阀门锚点=支管弧长中点（branchMidpointOf 助手在位）');
+ok(pe.includes('var valvePtV = (vMidV && ppInPipePlot(vMidV)) ? vMidV : { x: centerX, y: centerY };') &&
+   pe.includes('var valvePtH = (vMidH && ppInPipePlot(vMidH)) ? vMidH : { x: centerX, y: centerY };'),
+  '[v1253] 竖/横两个阀门落点都走 中点→出界回退形心 口径');
+ok(!pe.includes('out.valves.push({ x: centerX, y: centerY })'),
+  '[v1253] 直推形心的旧阀门落点不许残留');
 
 /* 锁4：三级兜底自布管同口径 */
 ok(i09.includes('tlCentersPre.push({r:zrP,c:zcP,p:tlActualCellCenter(xPos[zcP],yPos[zrP],xSrc[zcP],ySrc[zrP])});'),

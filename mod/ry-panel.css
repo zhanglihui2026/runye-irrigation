@@ -1142,6 +1142,14 @@ body.ry-tool.ry-cad-vp #ryCadSide[data-ry-open="0"]{width:40px}
 #ryCadSide[data-ry-open="0"] #ryCadSideGrip .ry-cad-grip-i{
   writing-mode:horizontal-tb;margin-bottom:10px;font-size:17px;opacity:1;
 }
+/* [v1254] 大田规划页（用户指令）：取消左工具栏顶部「⚙ 工具栏」标题条——
+   文字/图标/深绿填充条整体隐藏，「灌溉参数」组标题直接贴导航栏
+   （#ryCadSide 本就 top:var(--fn-nav-h) 贴顶）。
+   标题条同时是收起/展开开关，隐藏后折叠入口在本页不存在 ⇒
+   body.ry-cad-pp-flat（ry-cad-toolbar.js syncVp 维护）只在大田规划页挂出，
+   且挂出时同步强制 data-ry-open='1'（含首屏 localStorage='0' 的场景），
+   收起态样式在本页永远不会命中。三级管线规划等其他页标题条保留。 */
+body.ry-cad-pp-flat #ryCadSideGrip{display:none}
 .ry-cad-set-btn{margin-left:auto;padding:2px 8px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-weight:500;cursor:pointer;line-height:1.5} /* [v1183] 字号=单源块 */
 .ry-cad-set-btn:hover{border-color:#173e32;color:#14532d}
 #ryCadSide .ry-cad-grps{flex:1 1 auto;overflow-y:auto;overflow-x:hidden}

@@ -21,7 +21,7 @@
      顺序契约登记在 ci_check_static.cjs 的 scriptOrderRules 里。 -->
 <script src="core/coord-frame.js?v=c7b919ca"></script>
 <script src="runye-material-audit.js?v=a3fd9bfc"></script>
-<script src="runye-map-partition.js?v=d5d6b533"></script>
+<script src="runye-map-partition.js?v=c073102c"></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>润野灌溉设计优化版｜滴灌管径与水泵选型</title>
@@ -29,8 +29,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1252-pp-trunkpanel"/>
-<link rel="stylesheet" href="mod/style-01.css?v=704a80b1">
+<meta name="ry-app-version" content="v1276-od-row-apply"/>
+<link rel="stylesheet" href="mod/style-01.css?v=167d2659">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="runye-case-library.css?v=7d769547">
 <script src="runye-case-library.js?v=4da18544"></script>
 <script src="runye-geo.js"></script>
-<script src="runye-map-enhance.js?v=1311849a"></script>
+<script src="runye-map-enhance.js?v=905a7eb5"></script>
 <script src="hydraulic-calc/hydraulics-wasm.js"></script>
 <script src="hydraulic-calc/native-bridge.js"></script>
 <script src="hydraulic-calc/hc-core.js"></script>
@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="mod/online-map.css?v=58a1d5bf">
+<link rel="stylesheet" href="mod/online-map.css?v=6a54acd4">
 <link rel="stylesheet" href="hydraulics-main.css?v=7c5c688d">
 <style id="ryCadTwinCss">
 /* --- CAD global toolbar · generated selector twins ---
@@ -253,7 +253,7 @@
 <link rel="stylesheet" href="pwa/pwa.css?v=ef2ef4c2">
 <script defer src="pwa/pwa.js?v=82170a2e"></script>
     <link rel="stylesheet" href="runye-theme.css?v=13046282">
-    <link rel="stylesheet" href="mod/ry-panel.css?v=bbc15964">
+    <link rel="stylesheet" href="mod/ry-panel.css?v=57b18108">
     <!-- Shoelace 2.15.1（与紧凑分组样板一致）；Shoelace 不可用时保留原生输入控件。 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/themes/light.css">
   <link rel="stylesheet" href="runye-typography.css?v=d6843e04">
@@ -273,12 +273,12 @@
     </div>
     <p style="margin:4px 0 12px;font-size:13px;color:#5b6b60">先读一遍再上手，每一步的产出自动交给下一步：</p>
     <ol style="margin:0 0 14px;padding-left:22px;font-size:13.5px">
-      <li><b>① 在线地图</b>：卫星图上画地块、量亩、存地块库 → 回传。</li>
-      <li><b>② 分区与布管</b>：划分区，自动生成支管、滴灌带、阀门。</li>
-      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（导航栏无此入口）；用「手绘主管」画主管、插节点配件，点「生成施工图」传给在线地图。</li>
-      <li><b>回① 画总管</b>：在在线地图用「绘制」画手绘总管；水路闭环后点「分组组合 · 轮灌演示」看各分区流量与扬程。</li>
-      <li><b>单地块规划</b>：在一个大地块内划分灌溉分区，道路、池塘等在山地页绘制扣除区域。</li>
-      <li><b>⑤ 山地</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
+      <li><b>① 在线地图</b>：卫星图上画地块、量亩、存地块库 → 回传，开始灌溉设计。</li>
+      <li><b>② 大田规划</b>：划分区，自动生成支管/滴灌带/阀门；用「画管 ▾」在规划页画主管与总管，「完成绘制」收线，「更新管路」重排。</li>
+      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（导航栏无此入口）；插节点配件、改径，左栏「轮灌动画演示」直接看流量扬程。</li>
+      <li><b>规划页闭环</b>：分区、管线、节点改动后成果自动生成并校验，直接看演示与校核结果。</li>
+      <li><b>单地块规划</b>：在一个大地块内划分灌溉分区，道路、池塘等在多地形规划页绘制扣除区域。</li>
+      <li><b>⑤ 多地形规划</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
     </ol>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button id="guideGateStart" type="button" style="background:#166534;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-weight:800;font-size:14px;cursor:pointer">我已了解，开始使用 →</button>
@@ -684,7 +684,7 @@
 
 
 <!-- ===== 二级管路 · 管路规划与施工简图 ===== -->
-<section id="onlineMapSection" class="ry-sec ry-active" aria-label="在线地图">
+<section id="onlineMapSection" class="ry-sec ry-active" aria-label="在线地图" data-planning-owned data-parcel-only>
   <!-- [v1219-guide-nav] 顶部流程指引条（原第①步层级条）按用户指令整条取消：提示文字太吵。
        如需恢复：从 git 历史 v1218 的 689-696 行取回该块（v1203 ③ 有防回流锁）。 -->
   <div id="onlineMapApp">
@@ -776,12 +776,11 @@
            兄弟节点 ⇒ 地图容器脱离 .main 的 flex 行布局（高度塌成 97px）＝用户看到的
            「dock 搬进左栏后地图看不到了」。与 JS 无关（MOVES 探针为空、禁 JS 复现）。
            本 aside 内标签必须严格配对（tests/html_map_section.test.cjs 静态锁）。 ===== -->
-      <!-- ===== [v864 用户要求] 「分组组合 · 轮灌演示」组常驻地图左栏：在线地图激活时
-           mod/map-flow-demo.js 把 #tlPlanBar（联合灌溉/分组组合/轮灌演示 chips）与
-           #mapDemoBar（实际地块演示条）搬进本栏末尾动态创建的卡片（section/sec-t 与
-           本栏其他卡片完全同款，不新增样式）；离开地图原样搬回并隐藏卡片。
-           dock 由 JS 运行时创建（map-flow-demo.js ensureDock）——静态 DOM 会被工作区
-           重排挪位（实测 dock 祖先链漂移到 MAIN 直下），动态注入可绕开。 ===== -->
+      <!-- ===== [v864→v1257] 「分组组合 · 轮灌演示」组常驻地图左栏的 dock 卡已下线
+           （用户拍板：规划页演示已够用，地图页不再提供演示入口）——map-flow-demo.js 的
+           ensureDock/dockDockIn/dockDockBack 搬移机制删除，#tlPlanBar 与 #mapDemoBar
+           留在原属容器，随所属页签显隐。#mapDemoBar 元素保留（refresh 经它接线
+           规划页「反推扬程」等输入），显示恒为隐藏。 ===== -->
     </aside>
     <!-- 左侧工具栏宽度拖拽条（2026-09-20）：拖动调宽、双击恢复默认 -->
     <div class="side-grip" id="mapSideGrip" title="拖动调节工具栏宽度；双击恢复默认"></div>
@@ -805,7 +804,7 @@
            全部保持原样 —— CSS 兜底态本来就是文字钮（11px 自适应宽），观感与
            「② 分区与布管」那条文字工具栏一致。online-map.js 里的第二次 decorate 已同步移除。 -->
       <div class="map-draw-tools" id="mapDrawTools" role="toolbar" aria-label="地图绘制工具">
-        <div class="mdt-group" role="group" aria-label="总管绘制">
+        <div class="mdt-group" role="group" aria-label="总管绘制" data-planning-only hidden>
           <button class="mdt-btn" id="btnDrawTrunk" aria-pressed="false"
                   title="绘制：从头重绘当前地块的输水总管；完成保存前旧线路保留。快捷键 M">绘制</button>
           <button class="mdt-btn" id="btnFinishTrunk"
@@ -832,10 +831,10 @@
                   title="撤销：删掉地块框最后一个顶点">撤销</button>
         </div>
         <div class="mdt-group" role="group" aria-label="工具">
-          <button class="mdt-btn" id="btnPlaceReservoir" type="button" aria-pressed="false"
+          <button class="mdt-btn" id="btnPlaceReservoir" type="button" aria-pressed="false" data-planning-only hidden
                   title="蓄水池：点击后在地图中放置蓄水池；放置后可拖动调整，开启捕捉时会吸附到附近节点">蓄水池</button>
-          <button class="mdt-btn" id="btnPlaceNode" type="button" aria-pressed="false"
-                  title="绘制节点：点按钮弹出下拉菜单，选「节点」或配件（三通/弯头90°/45°弯头/阀门/变径）后再点主管或支管，节点会吸附到管线上并同步到② 分区与布管页，配件计数自动进材料清单；按 Esc 退出">绘制节点</button>
+          <button class="mdt-btn" id="btnPlaceNode" type="button" aria-pressed="false" data-planning-only hidden
+                  title="绘制节点：点按钮弹出下拉菜单，选「节点」或配件（三通/弯头90°/45°弯头/阀门/变径）后再点主管或支管，节点会吸附到管线上并同步到大田规划页，配件计数自动进材料清单；按 Esc 退出">绘制节点</button>
           <button class="mdt-btn" id="btnMeasure" aria-pressed="false"
                   title="测距：点击地图逐点打点，紫色虚线显示累计距离，双击结束（只量不存）">测距</button>
           <button class="mdt-btn" id="btnClear"
@@ -843,7 +842,7 @@
           <!-- [v1080 用户拍板「刷新即清空 + 清空按钮」] 一键清空在线地图的管网发布快照
                与手绘总管，杜绝新旧几何叠加；地块边界/分区划分/设计数据保留。 -->
           <button class="mdt-btn" id="btnClearLayers"
-                  title="清空管网：清除发布到地图的分区/管线/阀门/节点快照与各地块手绘总管（地块边界与设计数据保留）；清空后请回「② 分区与布管」点「生成施工图」重新发布">清空管网</button>
+                  title="清空管网：清除发布到地图的分区/管线/阀门/节点快照与各地块手绘总管（地块边界与设计数据保留）；清空后请回「大田规划」点「生成施工图」重新发布">清空管网</button>
         </div>
       </div>
       <!-- ===== [v832] 总管绘制状态栏 + 常驻提示条（二期；v847 提示条挪到底部）=====
@@ -996,18 +995,48 @@
            它不是回到**独立常驻按钮**（那才是 v824 说的重复），而是收进配件菜单由用户显式点选，
            与分区组 data-mode=valve 并存：分区组阀门=在分区图上落阀门，配件菜单阀门=在施工图管线上插入阀门，
            两条路径作用于不同的图，不再构成并排重复。 -->
-    <button class="pp-btn" data-mode="valve">阀门</button>
-    <button class="pp-btn" data-mode="maskPipe">遮蔽管线</button>
+    <!-- [v1260 用户截图指令] 「顶部工具栏第三个按钮 阀门那个取消吧，我们配件那个按钮囊括了，
+         这里还有就重复了」——分区图落阀门的独立入口退场（配件 ▾ 菜单里的阀门项承接，
+         语义=在施工图管线上插阀）。做法沿 v96/v824 先例：只加行内隐藏不删 DOM/绑定。
+         要恢复：去掉本按钮的 style 即可。 -->
+    <button class="pp-btn" data-mode="valve" style="display:none">阀门</button>
+    <!-- [v1262] 「遮蔽管线」按钮整节点搬到工具栏最末尾（用户指令：现在看没啥用了，
+         放最右侧，将来根据情况再决定是否取消）。整节点搬移 ⇒ data-mode 绑定 /
+         高亮扫描 / 整组态禁用全链零改动（绑定随节点走）。原位不再保留。 -->
+
     <!-- 主管由用户手绘；分区只自动生成支管、滴灌带与阀门。
          [v1143 需求 D 用户原话「手绘主管的按钮换一个样式，顶部工具栏增加 主管编辑按钮，
          手绘的主管可以手动编辑」] ① 手绘主管按钮换专属强调样式（.pp-btn-main-draw，
          蓝底描边、与主管线 #185FA5 同色系，一眼可辨主管绘制入口）；
          ② 新增「主管编辑」按钮（data-mode="editMain"）：进入编辑态后手绘主管显示顶点
          手柄，拖动手柄调整折线（靠近阀门自动吸附），落定即存并保持重锚/材料/水力同步。 -->
-    <button class="pp-btn pp-btn-main-draw" data-mode="manualMain" id="ppManualMainBtn"
-            title="手绘主管：点击画布落点绘制主管折线（靠近阀门自动吸附），双击/右键收线；手绘主管参与水力计算与材料清单，并随「生成施工图」发布到在线地图">手绘主管</button>
+    <!-- [v1260 用户指令] 「手绘总管跟手绘主管折叠起来，做法跟多地形规划的画总管 画主管
+         画支管的做法一样，图例都照搬」——两钮收进「画管 ▾」下拉（照搬 terrain 页 v1235
+         同款：触发钮 + fixed 菜单 + 点项即收 + 点外/Esc 收 + 模式激活触发钮点亮）。
+         ★ 两枚原按钮**节点原样**迁入菜单（id/data-mode/类名/title/图标全部不动）：
+           plot-editor 求值期的绑定循环与高亮扫描都走 #ppToolbar [data-mode]，菜单
+           保持在树内 ⇒ 绑定/高亮/整组态禁用全链零改动；接线在 mod/plot-editor.js
+           v1260 段，样式 .pp-draw-menu 在 style-01.css v1260 段。
+           要恢复平铺：把两枚按钮放回触发钮位置、删掉触发钮与菜单壳即可。 -->
+    <span class="pp-draw-menuwrap">
+      <button class="pp-btn-ghost" id="ppDrawMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
+              title="画管 ▾：选择手绘总管/手绘主管后，在图上逐点画折线">画管 ▾</button>
+    </span>
+    <!-- [v1263] 「配件 ▾」「组件」两钮整节点搬到画管按钮后面（用户指令：组件跟配件
+         挨着，位于绘制管道按钮后面）。★ 两钮原在管路组 #tlWsToolbar，搬进分区组
+         #ppToolbar 后样式零变化（尺寸/图标/墨色规则全锚 .ry-drawing-toolbar 级），
+         绑定随节点走（inline-24 配件菜单接线 id 锚定 + rect 定位；组件 onclick 内联）；
+         菜单浮层 #tlWsFitMenuList 仍留管路组原处（v1152 起挂 document.body，
+         DOM 位置不影响显示）。唯一行为差：组级点击委托把档位记为 partition（v777 后
+         仅内部上下文，无可见性切换）。 -->
+    <span class="tl-ws-fitmenu-wrap">
+      <button class="tl-ws-btn" id="tlWsFitMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="配件 ▾ · 三通/弯头/阀门/节点，选中后点管线即在该处插入（弯头自动吸附最近拐角/端头）">配件 ▾</button>
+    </span>
+    <button class="tl-ws-btn" id="ryComponentBtn" type="button" aria-label="组件" onclick="window.ryComponentPanel&amp;&amp;window.ryComponentPanel.toggle()" title="调出「组件」面板：选择主管×支管连接阀门等组件的样式，画布/简图/地图三处同步，材料清单行名跟随">组件</button>
+    <!-- [v1267] 「主管编辑」图标钮改文字钮「管道编辑」（用户指令）：主管 + 总管
+         两类管线顶点都可拖动编辑。data-mode="editMain"/id 原样保留（接线/高亮零改动）。 -->
     <button class="pp-btn" data-mode="editMain" id="ppMainEditBtn"
-            title="主管编辑：进入后每条手绘主管显示顶点手柄，拖动手柄调整主管走向（靠近阀门自动吸附，松手保存）；再点一次或按 Esc 退出">主管编辑</button>
+            title="管道编辑：拖动主管或总管的顶点手柄调整走向（靠近阀门自动吸附，松手保存）；再点一次或按 Esc 退出">管道编辑</button>
     <!-- [v1250 工作流跟进] 大田页承接在线地图「取地块」之后的全部工作：卫星底图对照 +
          标水源（旧 data-mode=source 机制在 plot-editor 里完整可用，v96 起入口被藏；
          本按钮是新可见入口，旧隐藏按钮被 verify_ry_tool 锁 display:none 不动）。
@@ -1020,8 +1049,13 @@
          RyTrunkGeo.m2ll(autoSign 实测符号) 反投 GCJ-02 → RyTrunkSchema v2 写回 plot.trunk
          （唯一权威存储，在线地图「编辑总管」读同一字段，两页一份真相）；
          与在线地图手绘总管完全互通。整组态被 ppGroupEditBlocks 自动禁用（跨块总管去成组页）。 -->
-    <button class="pp-btn" data-mode="trunk"
-            title="手绘总管：依次点击画布落点画输水总管（可先开「卫星底图」对照影像落点）· 右键撤点 · Enter 或双击收线保存 · Esc 取消；总管与在线地图互通（保存后地图页可继续编辑），参与轮灌演示水路闭环">手绘总管</button>
+    <!-- [v1261] 「完成绘制」按钮（旧总管收线钮去图标改文字，用户指令）：trunk/manualMain 两模式
+         通用收线钮，按模式分派 window.ppFinishDrawBtn（总管写地块库 / 主管走 ppFinishCurrentLine
+         入库，均与 Enter/双击收线同口径）。显隐由 ppUpdateAutoPipeButton 按 mode 控制。 -->
+    <button class="pp-btn" id="ppTrunkFinish" type="button" hidden onclick="window.ppFinishDrawBtn()"
+            title="完成绘制：收线保存当前正在绘的总管或主管（与 Enter / 双击收线同效）">完成绘制</button>
+    <!-- [v1260] 「手绘总管」按钮已收进上方「画管 ▾」菜单（与手绘主管同批折叠），
+         节点在 #ppDrawMenuList 内，此处不再保留第二份。 -->
     <button class="pp-btn" data-mode="adjustCut" title="拖动分区线调整分区；把一条线拖到相邻线上松手即可合并分区（分区数随之减少），误操作可用「回退」撤销">调网格</button>
     <button class="pp-btn-ghost" id="ppResetCuts" title="恢复系统默认分区线位置（撤销所有拖动与合并）">重置网格</button>
     <!-- 任务K（2026-09-26）：分区面积锁定按钮。开启后拖动/微调网格线只整体平移分区，各区面积不变；合并/重置/重新分区/旋转会先自动解锁 -->
@@ -1044,6 +1078,11 @@
     </span>
     <span class="pp-sep"></span>
     <button class="pp-btn-ghost" id="ppUndo">↩ 回退</button>
+    <!-- [v1262] 工具栏最末尾：「遮蔽管线」从原位（v96 隐藏组之后）整节点搬来，
+         前加分隔线与主功能组隔开——用户指令「现在看没啥用了应该，你给它放在最右侧吧，
+         我将来根据情况再决定是否取消它」。 -->
+    <span class="pp-sep"></span>
+    <button class="pp-btn" data-mode="maskPipe">遮蔽管线</button>
     <!-- [M14] 单一节点源：接驳/连网节点在三级工作区以 N-xx 创建；
          二级页不再提供旧 ppState.couplerNodes 入口，旧字段只为历史工程存档兼容。 -->
     <!-- [2026-11-02 取消] 「自动管路」入口已删：与「生成施工图」重复（都调 ppAutoGeneratePipes）。
@@ -1080,6 +1119,14 @@
          （用户截图圈这两个：「下载跟打印放在工具栏最后」）。
          原位置就在本行（#ppToolbar 尾部，且带行内 display:none）；现整节点搬到管路组
          #tlDxfExport 之后，见下方「工具栏末尾」注释。 -->
+    <!-- [v1260] 「画管 ▾」菜单本体：fixed 定位（同 terrain 页画管菜单 v1235 口径），
+         两枚原按钮节点原样迁入 ⇒ plot-editor 的绑定/高亮/整组禁用全链零改动。 -->
+    <div class="pp-draw-menu" id="ppDrawMenuList" role="menu" aria-label="画管选择" hidden>
+      <button class="pp-btn pp-btn-main-draw" data-mode="manualMain" id="ppManualMainBtn"
+              title="手绘主管：点击画布落点绘制主管折线（靠近阀门自动吸附），双击/右键收线；手绘主管参与水力计算与材料清单，并随「生成施工图」发布到在线地图">手绘主管</button>
+      <button class="pp-btn" id="ppTrunkDrawBtn" data-mode="trunk"
+              title="手绘总管：依次点击画布落点画输水总管（可先开「卫星底图」对照影像落点）· 右键撤点 · Enter 或双击收线保存 · Esc 取消；总管与在线地图互通（保存后地图页可继续编辑），参与轮灌演示水路闭环">手绘总管</button>
+    </div>
   </div>
   <!-- [v1239 2026-12-20 用户指令] 「多地块规划功能取消了，大田规划页面里关于多地块的
        也没用了，也一并取消」——#ppPlotPanel「多地块编辑」抽屉面板整节点删除
@@ -1382,7 +1429,7 @@
     <span class="ry-step-tag">第③步</span>
     <strong>管线编辑</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">由第②步管线生成后自动进入（导航栏无此入口）：工具栏「手绘主管」画主管、插节点配件 → 点「生成施工图」传给在线地图；回在线地图画手绘总管，水路闭环后「轮灌演示」看各分区流量与扬程</span>
+    <span class="ry-step-flow">由第②步管线生成后自动进入（导航栏无此入口）：插节点配件、改径 → 左栏「轮灌动画演示」直接看各分区流量与扬程；分区/管线/节点改动后成果自动生成并校验</span>
   </div>
   <!-- [v194] 按块进入三级页时的返回条：只在「从成组管路页进来」时显示。
        ★ 必须有这条：三级页按单地块口径算，用户在这一页改的是**某一块**，
@@ -1516,7 +1563,14 @@
     <!-- [v216] 「分组：自动（按 N=2 均分）/ 手动分组表格」文字行已按用户要求取消
          （手动分组明细看右侧「联合灌溉分组」面板）；tlRefreshGroupStatus 保留，
          现在只负责「分组一变 → 轮灌演示 chips 重建」这一件事。 -->
-    <!-- ② 分区与布管页不提供轮灌动画；在线地图是唯一动画入口。 -->
+    <div id="tlDemoBar" style="width:100%;padding-top:8px">
+      <strong>轮灌动画演示</strong>
+      <div id="tlDemoChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div id="tlDemoHint" role="status" style="margin-top:6px">请生成并同步管网后演示</div>
+      <!-- [v1256] 面板内演示数字卡已删（用户拍板）：演示水力数字与简图画布左下角的
+           #tlWsGroupInfo 浮卡（tl-workspace buildGroupInfo，同一份 getPublishedCard html）完全重复，
+           面板不再显示第二份；数字只看画布卡片。 -->
+    </div>
     <!-- 2026-09-16 用户要求：左栏面板「总管长度」输入取消（总管长度仍可在下方水力参数卡
          「联合灌溉 总管选型」里调整，tl_frontPipeLen 保留；tlUpdatePlanBar 不再覆盖它） -->
     <!-- [v517] 「目标流速」输入已从三级取消（唯一入口在二级工具栏 #planTargetV）。 -->
@@ -1624,9 +1678,11 @@
          ★ 口径（tl-workspace.js 红线，别在文案里许愿）：四类配件插入都只写共享 AE/EP 层
            ——图面标注，不进水力计算、不进材料清单；进工程量的是「节点」面板里勾选的配件
            （RyMaterialAudit.nodeFittingBuckets 读 RyTlNodes）。 -->
-    <span class="tl-ws-fitmenu-wrap">
-      <button class="tl-ws-btn" id="tlWsFitMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="配件 ▾ · 点本按钮向下展开菜单，选择三通/弯头/阀门/节点后再点管线即在该处插入（弯头自动吸附最近拐角/端头）">配件 ▾</button>
-    </span>
+    <!-- [v1263] 「配件 ▾」按钮已整节点搬到分区组 #ppToolbar 的「画管 ▾」后面
+         （用户指令：组件跟配件挨着，位于绘制管道按钮后面）。菜单浮层 #tlWsFitMenuList
+         本节点仍在此处（v1152 起由 inline-24 挂到 document.body，DOM 位置不影响显示；
+         开合接线按 #tlWsFitMenuBtn 的 rect 定位，按钮搬走后照常工作）。
+         要恢复：git 历史取 v1262 的本段。 -->
     <div class="tl-ws-fitmenu" id="tlWsFitMenuList" role="menu" aria-label="配件选择" hidden>
       <button class="tl-ws-fitmenu-item" id="tlWsFitTee" type="button" role="menuitem" aria-pressed="false" data-fit="tee" title="三通：选择后点管线上的位置即插入（自动/手工管线都支持）">三通</button>
       <button class="tl-ws-fitmenu-item" id="tlWsFitElbow" type="button" role="menuitem" aria-pressed="false" data-fit="elbow" title="弯头：选择后点击管线，自动吸附到最近的拐角/端头">弯头</button>
@@ -1665,7 +1721,10 @@
          原两段画布文字互相重叠（用户截图），v1118 合并进一个可关闭面板，样式对齐改径结果。 -->
     <button class="tl-ws-btn" id="ppStatusBtn" type="button" aria-label="重排状态" onclick="window.ppStatusPanel&amp;&amp;window.ppStatusPanel.toggle()" title="调出「重排状态」：管线重排回执与「管线为旧分区布局」警示合并显示；关闭后可从这里再打开">重排状态</button>
     <!-- [v1124] 组件面板：主管×支管连接阀门组件的样式调出（将来扩展更多组件） -->
-    <button class="tl-ws-btn" id="ryComponentBtn" type="button" aria-label="组件" onclick="window.ryComponentPanel&amp;&amp;window.ryComponentPanel.toggle()" title="调出「组件」面板：选择主管×支管连接阀门等组件的样式，画布/简图/地图三处同步，材料清单行名跟随">组件</button>
+    <!-- [v1263] 「组件」按钮已整节点搬到分区组 #ppToolbar 的「配件 ▾」旁边
+         （用户指令：组件跟配件挨着，位于绘制管道按钮后面）。
+         onclick 内联 + RyIcons.BY_ID 映射随节点走，零接线改动。
+         要恢复：git 历史取 v1262 的本段。 -->
     <span class="tl-ws-sep" id="tlWsMultiSep" style="display:none"></span>
     <span class="tl-ws-multi" id="tlWsMultiInfo" style="display:none"></span>
     <button class="tl-ws-btn" id="tlWsMultiCalBtn" type="button" style="display:none" title="对多选的同类型管线整体改径">🔧 整体改直径</button>
@@ -1695,7 +1754,6 @@
          管线自动生成），三级画完总管等所有信息后点本按钮 —— 强制刷新三级简图（与当前
          分区同代）+ 同步最新成果到在线地图 + 跳在线地图查看。绑定见 inline-09.js
          tlGenerateDiagramToMap()。 -->
-    <button class="tl-ws-btn" id="tlGenerateDiagram" type="button" style="background:#185FA5;color:#fff;font-weight:600;border-color:#0C447C" title="分区完成后管线自动生成；画完总管等所有信息后点此定稿：刷新施工简图并同步最新成果到在线地图">生成施工图</button>
     <button class="tl-ws-btn" id="tlWsMultiBtn" type="button" aria-pressed="false" onclick="tlMultiToggle()" title="多选：开启后点管身逐段加选管道（同类型），点尺寸线逐条加选标注；再点已选对象取消该段；点空白清空管道选择；Ctrl/⌘ + 点管身可直接加选（无需开启）">多选</button>
     <!-- v162（2026-09-29 用户要求「三级管线页面增加 管道遮蔽/隐藏功能，被遮蔽的管道不计入
          材料清单」）：点一下进入遮蔽模式 —— 之后点管身即切换该管「遮蔽/取消遮蔽」（不进入拖动）；
@@ -1753,7 +1811,7 @@
     <button class="pp-btn-ghost" id="ppPrint">🖨️ 打印A3</button>
     <span class="tl-ws-hint" id="tlWsHint">点「阀门/三通/弯头/节点」后再点管线即插入配件</span>
   </div>
-  <div id="tlWsContent"><div class="tl-ws-empty">请先在「② 分区与布管」页点击「生成施工图」</div></div>
+  <div id="tlWsContent"><div class="tl-ws-empty">请先在「大田规划」页点击「生成施工图」</div></div>
   <!-- 标注显隐勾选框（2026-09-28 用户要求：做图区右上角、勾选方式显示/隐藏）：
        勾=显示标注（文字：区号/尺寸/亩数 + 标注线：尺寸线/改径套壳/最不利路径；节点连线常显），
        取消勾选=隐藏（选管道不被标注干扰）。与工具栏 🖍 按钮双向同步；位置 JS 对齐画布右上角
@@ -2298,7 +2356,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=dbce8d1a"></script>
+<script src="mod/inline-09.js?v=5829cdba"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=4a92abdd"></script>
 
@@ -2308,8 +2366,8 @@
 <!-- ===== 实际地块规划 JS ===== -->
 <script src="mod/inline-11.js?v=dc164d9e"></script>
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
-<script src="mod/plot-editor.js?v=fd976d69"></script>
-<script src="mod/inline-12.js?v=4d301822"></script>
+<script src="mod/plot-editor.js?v=1d953d92"></script>
+<script src="mod/inline-12.js?v=5cc044d9"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
 <script src="mod/head-system-svg.js?v=eb943771"></script>
@@ -2333,8 +2391,8 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=40452a5f"></script>
-<script src="mod/inline-18.js?v=3449e596"></script>
+<script src="mod/ry-icons.js?v=27af3a88"></script>
+<script src="mod/inline-18.js?v=f2a4208d"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
 
@@ -2347,10 +2405,10 @@
 <script src="tl-workspace/tl-auto-edits.js?v=a6d65129"></script>
 
 <!-- ===== 三级设计工作区模块 + 页面接线（2026-09-13） ===== -->
-<script src="tl-workspace/tl-nodes.js?v=97f0ccf9"></script>
+<script src="tl-workspace/tl-nodes.js?v=ce99485c"></script>
 <!-- v180b（2026-10-02）：tl-nodes.js 就绪后再挂简图实时刷新订阅（见 tlHookTlNodesLiveSync 注释） -->
 <script src="mod/inline-22.js?v=3b50818d"></script>
-<script src="tl-workspace/tl-workspace.js?v=7e7006f4"></script>
+<script src="tl-workspace/tl-workspace.js?v=bd79227d"></script>
 <script src="tl-workspace/tl-path-measure.js"></script>
 <!-- 2026-09-23（用户指令）v135：水力计算器「入口预留」总闸——置 true 时界面不挂载
      （hydraulic-calc.js 的 mount/setConfig/importThreeLevel 直接空转），导航入口与占位文案保留，
@@ -2366,7 +2424,7 @@
      懒挂载（首次可见时建 DOM），与二级/三级计算双向融合。 -->
 <!-- defer: <script src="hydraulic-calc/hydraulic-calc.js"></script> -->
 <!-- defer: <script src="filter-system/filter-system.js"></script> -->
-<script src="mod/inline-24.js?v=9b5ef5c8"></script>
+<script src="mod/inline-24.js?v=500d8bfc"></script>
 <script src="mod/inline-25.js?v=362b0ee3"></script>
 <script src="mod/inline-27.js?v=aba877f9"></script>
 <!-- ═══ CAD 单一操作区：全局左工具栏（2026-09-14；右上角视口切换条已取消） ═══════════
@@ -2411,8 +2469,11 @@
          ③管径→反推扬程（#mapOdProbeRun，tlEconBalanceAdvice orderBy=head）。引擎（inline-09）
          本来就吃设计侧数据（computeThreeLevel + AE 图面管径），与地图页零耦合，搬 UI 即搬功能。
          id 全部保持不变（#mapOdProbeRun/#mapHeadCap/…），既有测试与探针兼容。
-         #mapOdDetailBox = 反推逐组明细表（原地图页右缘抽屉第三张卡，规划页改为组内展开）。 -->
-    <details class="ry-cad-grp" id="ryCadGrpTrunk">
+         #mapOdDetailBox = 反推逐组明细的回退容器（v1259 起明细显示面板在右缘抽屉
+         「管径反推」，由 pp-trunk-panel 动态创建；宿主未挂载时才落回本框）。
+         [v1258] 组默认展开：旧版地图页入口常驻左栏可见，规划页折叠默认态等于把入口藏起来
+         （用户实测「没看到这个面板」）——启动入口必须一进页面就看得见。 -->
+    <details class="ry-cad-grp" id="ryCadGrpTrunk" open>
       <summary>总管参数 · 管径反推</summary>
       <div class="ry-cad-grp-body" id="ppTrunkPanelBody">
         <div id="ppTrunkPanelHost"></div>
@@ -2469,7 +2530,7 @@
 
   </div>
 </aside>
-<script src="mod/ry-cad-toolbar.js?v=f75935e5"></script>
+<script src="mod/ry-cad-toolbar.js?v=b3f74487"></script>
 
 <!-- ===== 设置（2026-09-27 用户要求）：顶栏齿轮打开，收纳「可调节的数据」=====
      参考 AutoCAD 的 Options：左侧分类 + 右侧参数 + 底部「恢复本页默认 / 取消 / 保存」。
@@ -2525,7 +2586,7 @@
 <script src="mod/ry-panel.js?v=1f2231d5"></script>
 <script src="pwa/vendor/leaflet.js"></script>
 <script src="mod/trunk-snap.js?v=59089d79"></script>
-<script src="mod/trunk-geo.js?v=ca1b91b6"></script>
+<script src="mod/trunk-geo.js?v=b53562e1"></script>
 <!-- [v1250] 大田页卫星底图（依赖 RyTrunkGeo / RyPlotLibraryStore / Leaflet，调用均惰性，加载顺序无硬约束）。 -->
 <script src="mod/pp-satbase.js"></script>
 <!-- [v945] 总管口径反推（纯函数）：由规划分区的面积/流量 + 下游主管支管管径推手绘总管外径。 -->
@@ -2536,10 +2597,11 @@
 <!-- [v1252] 规划页总管参数面板宿主：把 trunk-panel 挂到规划页左栏 #ppTrunkPanelHost +
      承接「分区扬程上限 / 管径→反推扬程」绑定（DOM 已迁入 #ryCadGrpTrunk）。
      依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
-<script src="mod/pp-trunk-panel.js"></script>
+<script src="mod/pp-trunk-panel.js?v=669665a3"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
-<script src="mod/map-flow-demo.js?v=b4445ede"></script>
-<script src="mod/online-map.js?v=386834cf"></script>
+<script src="mod/flow-publication.js?v=ef6832bc"></script>
+<script src="mod/map-flow-demo.js?v=7d19f9f5"></script>
+<script src="mod/online-map.js?v=9c254000"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
      之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->

@@ -1,0 +1,26 @@
+{
+  "ready": true,
+  "click1": "clicked",
+  "fsReady": true,
+  "clickHc": "NO-EL:3",
+  "hcReady": true,
+  "hcVia": "direct-ensure",
+  "ioProbe": "visible",
+  "hcReqsAfterIo": 1,
+  "initial": {
+    "filter": 0,
+    "hydraulic": 0
+  },
+  "after1": {
+    "filter": 1
+  },
+  "after5": {
+    "filter": 1
+  },
+  "afterHc": {
+    "hydraulic": 1
+  },
+  "exceptionCount": 0,
+  "exceptions": [],
+  "deferErrors": []
+}

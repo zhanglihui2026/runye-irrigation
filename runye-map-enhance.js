@@ -659,7 +659,8 @@
           if (console && console.warn) console.warn('[map-enhance] 地块「' + (p.name || p.id) + '」经纬度含 ' + (rawLL.length - ll.length) + ' 个非法/重复顶点，已剔除后绘制并回写地块库。');
         }
         if(typeof p.sqm!=='number' || !isFinite(p.sqm) || p.sqm<=0 || typeof p.mu!=='number' || !isFinite(p.mu) || p.mu<=0){
-          p.sqm=Math.round(RunyeGeo.geodesicArea(ll)); p.mu=+(p.sqm/666.67).toFixed(2); healed++;
+          if(typeof p.sqm!=='number'||!isFinite(p.sqm)||p.sqm<=0)p.sqm=Math.round(RunyeGeo.geodesicArea(ll));
+          p.mu=+(p.sqm/666.67).toFixed(2); healed++;
         }
         /* ★ v190 2026-10-03 成组地块面积自愈（用户截图反馈：「单独计算面积」「不要自动填充」）：
          * 老版本（v185 拼接）存进地块库的成组记录，sqm/mu 是**凸包口径** —— 把块间空隙
@@ -1018,6 +1019,7 @@
     state.networkGroup.clearLayers();
     state.dripGroup.clearLayers();
     state.deviceGroup.clearLayers();
+    if(opts&&opts.showNetwork===false)return {drawn:0,suppressed:true,reason:'parcel-only'};
     var net = (opts && opts.network) ? opts.network : readNetwork();
     if (!net) return { drawn: 0 };
     if (!networkMatchesCurrentPlot(net)) {

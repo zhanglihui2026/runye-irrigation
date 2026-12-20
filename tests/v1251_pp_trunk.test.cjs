@@ -31,15 +31,19 @@ assert.ok(html.includes('id="btnDrawTrunk"') && html.includes('id="btnEditTrunk"
 /* ---------- ② 落点分支：currentLine 草稿，无吸附、不进 ppUndo ---------- */
 assert.ok(/if\(ppState\.mode==='trunk'\)\{\s*\n\s*if\(window\.__runyeGroupEdit&&window\.__runyeGroupEdit\.active\)\{ppMouseDownPos=null;return;\}/.test(js),
   'trunk 落点必须拒绝整组态（跨块总管仍走成组页，v844 口径不变）');
-assert.ok(/if\(ppState\.mode==='trunk'\)\{[\s\S]{0,400}?ppGetConstrainedPoint\(ppToMeters\(pos\.x,pos\.y\)\)[\s\S]{0,120}?ppState\.currentLine\.push\(tLinePt\)/.test(js),
-  'trunk 落点应进 currentLine 草稿（正交约束后）');
+assert.ok(/if\(ppState\.mode==='trunk'\)\{[\s\S]{0,400}?tSnap=ppSnapMainAt\(tRaw\)[\s\S]{0,260}?ppState\.currentLine\.push\(tLinePt\)/.test(js),
+  'trunk 落点应进 currentLine 草稿（优先节点捕捉，否则正交约束）');
 assert.ok(!/mode==='trunk'\)\{[\s\S]{0,400}\}[\s\S]{0,20}ppPushHistory/.test(js.slice(js.indexOf("ppState.mode==='trunk'){\n          if(window.__runyeGroupEdit"), js.indexOf("ppState.mode==='trunk'){\n          if(window.__runyeGroupEdit") + 600)),
   'trunk 落点不得进 ppPushHistory（总管撤销走地图页 trunkHistory，不混 ppUndo 线）');
 
 /* ---------- ③ 收线写库口径 ---------- */
-assert.ok(js.includes('function ppCommitPlotTrunk()'), 'ppCommitPlotTrunk 必须存在');
-const commit = js.slice(js.indexOf('function ppCommitPlotTrunk()'),
-  js.indexOf('function ppCommitPlotTrunk()') + 6200);
+/* v1267：管道编辑复用同一写库口径，签名扩为 (ptsOverride)；原手绘收线路径不变。 */
+assert.ok(js.includes('function ppCommitPlotTrunk(ptsOverride)'),
+  'ppCommitPlotTrunk 必须存在（v1267 支持总管草稿覆盖）');
+assert.ok(/var ptsSrc=ptsOverride\|\|ppState\.currentLine;/.test(js),
+  'v1267：无 override 时仍走 ppState.currentLine（手绘收线路径不变）');
+const commit = js.slice(js.indexOf('function ppCommitPlotTrunk(ptsOverride)'),
+  js.indexOf('function ppCommitPlotTrunk(ptsOverride)') + 6200);
 assert.ok(commit.includes('G.autoSign(poly,plot.polyLatLng,base)'),
   '反投前必须 autoSign 实测 ±y 符号（与 v1250 底图同一对齐链，绝不硬编码方向）');
 assert.ok(commit.includes('G.m2ll(pts[k].x,pts[k].y,base,asr.sign)'),
@@ -47,7 +51,7 @@ assert.ok(commit.includes('G.m2ll(pts[k].x,pts[k].y,base,asr.sign)'),
 assert.ok(commit.includes('S.validate(out)'), '写库前必须 RyTrunkSchema.validate 自查');
 assert.ok(commit.includes("out.revision=(Number(plot.trunk&&plot.trunk.revision)||0)+1"),
   'revision 必须从库里当前那份 +1（对齐 commitTrunks，防「号没变内容变了」静默故障）');
-assert.ok(commit.includes('store.update('), '写库必须走 RyPlotLibraryStore.update（内置 revision 冲突检查）');
+assert.ok(commit.includes('store.replace(nextPlots,state.revision)'), '写库必须走 RyPlotLibraryStore.update（内置 revision 冲突检查）');
 assert.ok(commit.includes('window.__runyeImportedTrunk={plotId:pid'),
   '写库成功后必须同步 __runyeImportedTrunk（三级页 tlAutoGenerate 总管输入判断 + 本页常驻显示）');
 assert.ok(commit.includes('Math.hypot(q.x-prev.x,q.y-prev.y)>=0.5'),
@@ -57,10 +61,10 @@ assert.ok(commit.includes("if(!base)"), '无 geo 基准必须拒绝（提示先�
 
 /* ---------- ④ 交互：Esc / Enter / dblclick / 右键 ---------- */
 assert.ok(/if\(e\.code==='Escape'&&ppState\.mode==='trunk'/.test(js), 'Esc 必须处理 trunk（草稿丢弃/退出）');
-assert.ok(/if\(e\.code==='Enter'&&ppState\.mode==='trunk'&&ppState\.currentLine\.length>=2[\s\S]{0,80}ppCommitPlotTrunk\(\)/.test(js),
-  'Enter 收线必须走 ppCommitPlotTrunk');
-assert.ok(/if\(ppState\.mode==='trunk'\)\{\s*\n\s*ppCommitPlotTrunk\(\);/.test(js.slice(js.indexOf("ppCanvas.addEventListener('dblclick'"), js.indexOf("ppCanvas.addEventListener('dblclick'") + 700)),
-  'dblclick 收线必须走 ppCommitPlotTrunk（与 Enter 同口径）');
+assert.ok(/if\(e\.code==='Enter'&&ppState\.mode==='trunk'&&ppState\.currentLine\.length>=2[\s\S]{0,80}ppFinishPlotTrunk\(\)/.test(js),
+  'Enter 经成功检查后才清线');
+assert.ok(/if\(ppState\.mode==='trunk'\)\{\s*\n\s*ppFinishPlotTrunk\(\);/.test(js.slice(js.indexOf("ppCanvas.addEventListener('dblclick'"), js.indexOf("ppCanvas.addEventListener('dblclick'") + 700)),
+  'dblclick 与 Enter 共用失败保留入口');
 assert.ok(js.includes("if(ppState.mode==='trunk')return;\n    ppPushHistory();"),
   'ppFinishCurrentLine 必须对 trunk 提前 return（切模式=丢草稿，不产生空 undo 点）');
 

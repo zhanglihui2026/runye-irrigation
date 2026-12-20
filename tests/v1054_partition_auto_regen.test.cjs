@@ -46,15 +46,15 @@ test('② 自动重算：签名比对 + 防抖 400ms + 重入标志 + 逐块态�
   assert.match(render, /ppAutoRegenFailSig=cur/, '失败时记录冷却签名');
 });
 
-test('③ 三级「生成施工图」：刷新简图 → 同步地图 → 跳地图查看', () => {
+test('③ 独立生成按钮取消，内部生成仍校验成果且不切页', () => {
   const m = html.match(/<button[^>]*id="tlGenerateDiagram"[^>]*>[\s\S]*?<\/button>/);
-  assert.ok(m, '#tlGenerateDiagram 按钮必须在三级工具栏');
+  assert.equal(m,null,'生成由计算和播放入口内部执行');
   const fn = i09.slice(i09.indexOf('function tlGenerateDiagramToMap()'), i09.indexOf('window.tlGenerateDiagramToMap=tlGenerateDiagramToMap'));
   assert.match(fn, /measuredPolygon\|\|\[\]/, '先校验地块存在');
   assert.match(fn, /ppShare\.mainPipes&&ppShare\.mainPipes\.length/, '先校验二级管线成果存在（分区先于定稿）');
   assert.match(fn, /tlAutoGenerate\(\{scroll:false,rethrowError:true,publishToMap:true\}\)/, '强制刷新简图保同代');
   assert.match(fn, /window\.tlSyncGeneratedMapSnapshot\(\)!==true/, '同步在线地图快照');
-  assert.match(fn, /onlineMapSection/, '成功后跳在线地图');
+  assert.doesNotMatch(fn,/ryJumpToSection\('onlineMapSection'\)|rySetTab\('onlineMapSection'\)/,'不跳地图');
 });
 
 test('④ 旧二级回传按钮 #tlAutoPipe 不得复活（v1054 收编既存红）', () => {

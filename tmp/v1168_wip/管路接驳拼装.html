@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>润野灌溉 · 管路接驳拼装子模块</title>
+<link rel="stylesheet" href="runye-nav.css?v=346" />
+<!-- [v203] 不引 runye-typography.css：全站其他页面（index/在线地图/查询器/系统图）都不引它，
+     且它带全局 `input,select,button,td…{font-size:13px !important}`，会把本页按主站口径
+     写的 11/11.5px 侧栏字号整体顶掉 —— 正是「两侧工具栏文字大小与其他页不统一」的元凶。 -->
+<style>
+  /* ===== 模块专属样式（v203 与全站设计语言统一） =====
+     基准 = index.html 二级/成组/三级管路页的侧栏口径（用户要求：
+     「页面风格跟其他页面统一，两侧工具栏文字大小这些都统一」）：
+     · 侧栏底 linear-gradient(180deg,#f8fbf9,#f2f7f4) + 边 #dde8e1 + 圆角 12
+     · 分组标题 11px/700 #2f6d43（字距 .05em，分隔线 #eaf1ec）
+     · 正文 11~11.5px；标签 var(--ry-s-500)；数值 700 var(--ry-teal-700)
+     · 输入框高 24px/11.5px（数字右对齐）；按钮高 24px 幽灵款
+     · 表头浅绿 #f2f7f4 + 字 var(--ry-s-600)（不用实心绿底白字——非本站语言）
+     顶部导航皮肤 = runye-nav.css（与其他页同一份），本块只管页内组件。 */
+  :root{
+    --pa-bg:#f4f8f6; --pa-panel:#fff;
+    --pa-line:#dde8e1; --pa-line2:#e4ece7; --pa-line3:#eaf1ec;
+    --pa-ink:#1f2937; --pa-sub:var(--ry-s-500); --pa-head:#2f6d43;
+    --pa-ok:var(--ry-green-600); --pa-warn:#a16207; --pa-bad:var(--ry-danger);
+    --pa-accent:var(--ry-green-600); --pa-accent2:var(--ry-teal-700);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    color:var(--pa-ink); background:var(--pa-bg); overflow:hidden;
+    display:flex;flex-direction:column;   /* 导航 auto + 主区 flex:1，不写死导航高度 */
+  }
+  /* —— [v204] 品牌标题条已按用户要求整行撤掉（fn-nav 已标明当前页，重复占高度）。
+     状态徽标挪进画布工具条右端（见 .pa-toolbar 内 #paStatus），规则保留在此。 —— */
+  /* [v214] 状态徽标：原为 999px 纯胶囊，与工具条里一排直角按钮同框时最扎眼 ⇒ 一并改直角。
+     （内部的 .dot 是 50% 圆点指示灯，不是按钮，保留圆形。） */
+  .pa-status{
+    font-size:11px;font-weight:700;padding:3px 10px;border-radius:0;
+    background:var(--ry-green-50);color:var(--ry-green-700);border:1px solid var(--ry-green-200);display:flex;align-items:center;gap:6px;
+    flex:none;
+  }
+  .pa-status.off{background:#fef2f2;color:var(--ry-danger);border-color:#fecaca;}
+  .pa-status .dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+
+  /* [v205] 三列 → 五列：左栏 ｜ 左拖拽条 ｜ 画布 ｜ 右拖拽条 ｜ 右栏。
+     列宽走 CSS 变量（与主站二级管路页 --pp-side-w/--pp-tool-w 同一套机制）：
+     拖动改变量即可改宽，双击拖拽条恢复默认；持久化 localStorage。 */
+  .pa-main{flex:1;display:grid;
+    grid-template-columns:var(--pa-left-w,236px) 10px minmax(0,1fr) 10px var(--pa-right-w,340px);
+    min-height:0;}
+  /* 拖拽条 = 主站 .pp-grip 同款：整条 10px 都是热区，平时 2px 浅灰线，
+     悬停/拖动变 4px 品牌绿；拖拽中锁定全局光标与选中。 */
+  .pa-grip{
+    position:relative;align-self:stretch;min-width:0;
+    cursor:col-resize;touch-action:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  .pa-grip::before{
+    content:"";position:absolute;top:0;bottom:0;left:50%;
+    width:2px;margin-left:-1px;background:var(--pa-line);
+  }
+  .pa-grip:hover::before,.pa-grip.dragging::before{background:var(--ry-green-600);width:4px;margin-left:-2px}
+  body.pa-col-resizing,
+  body.pa-col-resizing *{cursor:col-resize!important;-webkit-user-select:none!important;user-select:none!important}
+  .pa-col{min-height:0;display:flex;flex-direction:column;}
+  /* 侧栏底色 = 主站参数栏同款浅绿渐变（原为纯白，现与其他页统一） */
+  .pa-left,.pa-right{
+    background:linear-gradient(180deg,#f8fbf9 0%,#f2f7f4 100%);
+  }
+  .pa-left{border-right:1px solid var(--pa-line);}
+  .pa-right{border-left:1px solid var(--pa-line);}
+
+  /* 分组小标题：与主站「地块与灌溉参数」同一口径（11px/700/#2f6d43/#eaf1ec 分隔线） */
+  .pa-pane-h{
+    font-size:11px;font-weight:700;color:var(--pa-head);letter-spacing:.05em;
+    padding:10px 12px 7px;border-bottom:1px solid var(--pa-line3);
+    display:flex;align-items:center;gap:8px;flex:none;
+  }
+  .pa-pane-h small{font-weight:600;color:var(--ry-s-400);margin-left:auto;font-size:10.5px;letter-spacing:0;}
+
+  /* 左侧素材库 */
+  .pa-lib{overflow-y:auto;padding:9px;flex:1;}
+  /* [v212] 素材库顶部的「载入示例管路」：固定在标题下方不随列表滚动，占满栏宽 */
+  .pa-lib-top{padding:9px 9px 0;flex:none;}
+  .pa-lib-top .pa-cta{width:100%;justify-content:center;height:28px;font-size:12px;}
+  .pa-lib-group{font-size:10.5px;font-weight:700;color:var(--ry-s-400);letter-spacing:1px;margin:8px 3px 5px;}
+  .pa-item{
+    display:flex;align-items:center;gap:8px;padding:7px 8px;margin-bottom:6px;
+    border:1px solid rgba(31,41,55,.14);border-radius:8px;background:#fff;cursor:grab;
+    transition:all .15s ease;user-select:none;
+  }
+  .pa-item:hover{border-color:var(--ry-green-600);background:var(--ry-green-50);box-shadow:0 2px 8px rgba(22,163,74,.12);}
+  .pa-item:active{cursor:grabbing;}
+  .pa-item .ic{width:26px;height:26px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;}
+  .pa-item .nm{font-size:11.5px;font-weight:700;color:var(--pa-ink);}
+  .pa-item .ds{font-size:10.5px;color:var(--pa-sub);}
+  .pa-legend{margin-top:6px;padding:9px 3px 3px;border-top:1px dashed var(--pa-line2);}
+  .pa-legend .row{display:flex;align-items:center;gap:8px;font-size:10.5px;margin:4px 0;color:var(--pa-sub);}
+  .pa-legend .sw{width:20px;height:7px;border-radius:3px;}
+
+  /* 中间画布 */
+  .pa-canvas-wrap{flex:1;position:relative;overflow:hidden;background:
+     radial-gradient(circle at 1px 1px,#dbe4ee 1px,transparent 0) 0 0/22px 22px,#eef3f8;}
+  #paSvg{width:100%;height:100%;display:block;cursor:default;}
+  /* 工具条 = 成组管路页工具轨同款（#f4f8f6 底 + #e4ece7 边 + 8px 圆角） */
+  .pa-toolbar{
+    position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;align-items:center;
+    /* [v210] 按钮变多（复制/旋转/移动 + 四视图）⇒ 允许换行，窄屏也不会挤出容器 */
+    flex-wrap:wrap;row-gap:6px;
+    background:#f4f8f6;border:1px solid var(--pa-line2);
+    border-radius:8px;padding:6px 8px;box-shadow:0 2px 8px rgba(15,23,42,.06);z-index:5;
+  }
+  .pa-toolbar .seg{display:flex;gap:5px;flex:0 0 auto;}
+  /* [v214] 按钮形状与其他页统一：以前 8px 圆角配 24px 高度 ⇒ 圆角/半高 = 0.67，看着就是胶囊；
+     实测二级系统图 / 主站 index 的按钮 border-radius **全是 0**（直角方钮）⇒ 本页跟随改 0。
+     ★ 只改「按钮族」（.pa-btn / .pa-chip / .pa-menu-i / .pa-status）：
+       面板容器（.pa-menu/.pa-toolbar/.pa-mat/.pa-item）与输入框各页本就各有取值，不在此列。 */
+  .pa-btn{
+    height:24px;border:1px solid rgba(31,41,55,.22);background:#fff;color:var(--pa-ink);
+    font-size:11.5px;font-weight:600;padding:0 8px;border-radius:0;cursor:pointer;
+    transition:all .15s;font-family:inherit;display:inline-flex;align-items:center;line-height:1;
+  }
+  .pa-btn:hover{border-color:var(--ry-green-600);color:var(--ry-green-700);background:#eef4f1;}
+  .pa-btn.primary{
+    background:linear-gradient(135deg,var(--ry-green-600),var(--ry-green-700));color:#fff;border-color:var(--ry-green-600);
+    box-shadow:0 2px 8px rgba(22,163,74,.25);height:26px;font-weight:700;padding:0 12px;
+  }
+  .pa-btn.primary:hover{background:linear-gradient(135deg,var(--ry-green-700),var(--ry-green-800));color:#fff;}
+  .pa-btn.warn{color:var(--ry-danger);border-color:#fecaca;}
+  .pa-btn.warn:hover{background:#fef2f2;}
+  .pa-btn:disabled{opacity:.45;cursor:not-allowed;}
+  /* [v210] 分段控件的当前项（四视图切换用）：浅绿底 + 绿边 + 加粗，与侧栏选中态同一语言 */
+  .pa-btn.on{background:#e7f4ec;border-color:var(--ry-green-600);color:var(--ry-green-700);font-weight:700;}
+  .pa-btn.on:hover{background:#dcefe3;}
+  .pa-toolbar .spacer{flex:1;}
+  .pa-hint{position:absolute;left:10px;bottom:10px;font-size:10.5px;color:#5f6b7a;
+    background:rgba(255,255,255,.88);padding:5px 9px;border-radius:8px;border:1px solid var(--pa-line2);max-width:60%;}
+  .pa-zoom{position:absolute;right:10px;bottom:10px;font-size:10.5px;color:var(--pa-sub);
+    background:rgba(255,255,255,.88);padding:5px 9px;border-radius:8px;border:1px solid var(--pa-line2);}
+
+  /* 右侧面板 */
+  .pa-r-top{flex:0 0 42%;border-bottom:1px solid var(--pa-line);display:flex;flex-direction:column;min-height:0;}
+  .pa-r-bot{flex:1;display:flex;flex-direction:column;min-height:0;}
+  .pa-r-scroll{overflow-y:auto;flex:1;padding:10px 12px;}
+  /* [v210] 侧栏滚动条改最窄（与 hydraulic-calc / filter-system 同一套 5px 口径）：
+     默认的系统滚动条又宽又灰，在 236px 窄栏里占掉一大条，视觉上很突兀。
+     ★ 只写 ::-webkit-scrollbar、刻意不写 scrollbar-width/scrollbar-color ——
+       Firefox 一旦支持 scrollbar-width 反而会变宽，保持与其他页一致的实测口径。 */
+  .pa-lib::-webkit-scrollbar,.pa-r-scroll::-webkit-scrollbar{width:4px;height:4px}
+  .pa-lib::-webkit-scrollbar-track,.pa-r-scroll::-webkit-scrollbar-track,
+  .pa-lib::-webkit-scrollbar-corner,.pa-r-scroll::-webkit-scrollbar-corner{background:transparent}
+  .pa-lib::-webkit-scrollbar-thumb,.pa-r-scroll::-webkit-scrollbar-thumb{background:rgba(188,211,198,.25);border-radius:2px}
+  .pa-lib::-webkit-scrollbar-thumb:hover,.pa-r-scroll::-webkit-scrollbar-thumb:hover{background:#9db8a7}
+  .pa-empty{color:var(--pa-sub);font-size:11.5px;text-align:center;padding:26px 10px;line-height:1.8;}
+
+  .pa-field{margin-bottom:9px;}
+  .pa-field label{display:block;font-size:11px;font-weight:600;color:var(--pa-sub);margin-bottom:3px;}
+  .pa-field input,.pa-field select{
+    width:100%;height:24px;padding:2px 6px;border:1px solid var(--pa-line2);border-radius:6px;
+    font-size:11.5px;font-family:inherit;color:var(--pa-ink);background:#fff;box-sizing:border-box;
+  }
+  .pa-field input[type="number"]{text-align:right;}   /* 数字右对齐 = 主站参数栏口径 */
+  .pa-field input:focus,.pa-field select:focus{outline:none;border-color:var(--ry-green-600);box-shadow:0 0 0 3px rgba(22,163,74,.10);}
+  .pa-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .pa-chips{display:flex;flex-wrap:wrap;gap:5px;}
+  .pa-chip{
+    border:1px solid rgba(31,41,55,.22);background:#fff;border-radius:0;padding:3px 8px;font-size:11px;
+    font-weight:600;color:var(--pa-ink);cursor:pointer;transition:all .15s;
+  }
+  .pa-chip:hover{border-color:var(--ry-green-600);color:var(--ry-green-700);background:var(--ry-green-50);}
+  .pa-chip.on{background:var(--ry-green-600);color:#fff;border-color:var(--ry-green-600);}
+
+  .pa-kv{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px dashed #eef3f0;}
+  .pa-kv>span:first-child{color:var(--pa-sub);}
+  .pa-kv b{color:var(--pa-ink);}
+  .pa-kv .v{font-weight:700;color:var(--pa-accent2);font-variant-numeric:tabular-nums;}
+  .pa-kv .v.ok{color:var(--pa-ok);} .pa-kv .v.bad{color:var(--pa-bad);} .pa-kv .v.warn{color:var(--pa-warn);}
+
+  .pa-mini-h{font-size:11px;font-weight:700;color:var(--pa-head);letter-spacing:.05em;
+    margin:11px 0 5px;padding-bottom:4px;border-bottom:1px solid var(--pa-line3);
+    display:flex;align-items:center;gap:6px;}
+  .pa-mat{border:1px solid var(--pa-line2);border-radius:8px;overflow:hidden;}
+  .pa-mat table{width:100%;border-collapse:collapse;font-size:11px;}
+  /* 表头 = 主站表格口径（浅绿底 + 深灰字），不用实心绿底白字 */
+  .pa-mat th{background:#f2f7f4;color:var(--ry-s-600);font-weight:600;font-size:10.5px;padding:5px 8px;text-align:left;border-bottom:1px solid var(--pa-line2);}
+  .pa-mat td{padding:4px 8px;border-top:1px solid #eef2f7;color:var(--ry-s-700);}
+  .pa-mat tr:nth-child(even) td{background:#f8fbf9;}
+
+  .pa-alert{font-size:11px;padding:7px 9px;border-radius:8px;margin-bottom:6px;display:flex;gap:7px;align-items:flex-start;line-height:1.5;}
+  .pa-alert.bad{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;}
+  .pa-alert.warn{background:#fefce8;color:#a16207;border:1px solid #fde68a;}
+  .pa-alert.ok{background:var(--ry-green-50);color:var(--ry-green-700);border:1px solid var(--ry-green-200);}
+  .pa-alert .mk{font-weight:900;flex:none;}
+
+  .pa-json{
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;background:var(--ry-s-900);color:#a5f3fc;
+    border-radius:8px;padding:10px;max-height:200px;overflow:auto;white-space:pre;line-height:1.45;
+  }
+  .pa-collapse{font-size:10.5px;color:var(--pa-accent2);cursor:pointer;user-select:none;font-weight:700;}
+  .pa-toast{
+    position:absolute;top:60px;left:50%;transform:translateX(-50%);background:var(--ry-danger);color:#fff;
+    padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(220,38,38,.35);
+    z-index:30;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;
+  }
+  .pa-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .pa-toast.warn{background:#a16207;box-shadow:0 6px 20px rgba(161,98,7,.35);}
+
+  /* [v207] 画布右键菜单（管道改管径 / 配件换选型）——与右栏同一套 11.5px 口径 */
+  .pa-menu{
+    position:absolute;z-index:40;min-width:176px;max-width:250px;background:#fff;
+    border:1px solid var(--pa-line2);border-radius:10px;padding:7px 8px;
+    box-shadow:0 10px 28px rgba(15,23,42,.18);display:none;
+  }
+  .pa-menu.show{display:block;}
+  .pa-menu-h{font-size:11.5px;font-weight:800;color:var(--ry-green-900);padding:1px 3px 5px;display:flex;align-items:center;gap:6px;}
+  .pa-menu-h small{margin-left:auto;font-weight:600;color:var(--ry-s-400);font-size:10.5px;}
+  .pa-menu-t{font-size:10.5px;font-weight:700;color:var(--ry-s-400);letter-spacing:.06em;margin:8px 3px 4px;}
+  .pa-menu .pa-chip{padding:2px 7px;}
+  .pa-menu-list{display:flex;flex-direction:column;gap:1px;}
+  .pa-menu-i{
+    display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:0;cursor:pointer;
+    font-size:11.5px;font-weight:600;color:var(--pa-ink);user-select:none;
+  }
+  .pa-menu-i small{margin-left:auto;font-weight:600;color:var(--ry-s-400);font-size:10.5px;}
+  .pa-menu-i:hover{background:var(--ry-green-50);color:var(--ry-green-700);}
+  .pa-menu-i.danger{color:var(--ry-danger);}
+  .pa-menu-i.danger:hover{background:#fef2f2;}
+  .pa-menu-sep{height:1px;background:var(--pa-line2);margin:8px 0 5px;}
+  .pa-glyph{font-size:14px;font-weight:800;}
+  /* [v322 2026-10-09 用户要求] 全站扁平化：滚动条隐形（轨道透明、滑块常态极淡、悬停显形）。
+     [v533] 此处原有一份 `*::-webkit-scrollbar*` 全局副本 —— 本页在 <style> 之后才加载
+     runye-theme.css，theme 的 `*::-webkit-scrollbar{width:var(--ry-scroll-w)}` 把它整条压掉；
+     实测本页通用滚动条恒为 4px + rgba(100,116,139,.45) + 圆角 999px，该块从未生效，已删。
+     **唯一出处 = runye-theme.css，禁止再写 `*::` 版本。** */
+  /* [v322] 左右栏线融合 */
+  .pa-left{border-right-color:transparent}
+  .pa-right{border-left-color:transparent}
+</style>
+    <link rel="stylesheet" href="runye-theme.css?v=1">
+  <link rel="stylesheet" href="runye-typography.css?v=1">
+</head>
+<body>
+  <!-- [v203] 顶部功能区导航：与其他工具页（在线地图等）完全同源 ——
+       皮肤 = runye-nav.css、按钮清单 = runye-nav.js（唯一出处）；
+       当前页「管路拼装」由 runye-nav.js 按 href 自动高亮，无需本页写 active。 -->
+  <nav class="fn-nav" aria-label="功能区导航">
+    <div class="fn-inner" data-ry-fnnav data-base="index.html#"></div>
+  </nav>
+  <script src="runye-nav.js?v=1167-edge-hug"></script>
+  <!-- [v1099] 与 terrain/index.html 同款：本页 packingAccess() 取不到 RyEntitle 就 fail-closed
+       ⇒ 独立打开时所有人都被拦。补上权益层后本页听同一个总闸（MEMBER_GATE_ENABLED）；
+       恢复会员限制时本页同样缺 cloud-sync，需一并处理「取不到状态」的降级。 -->
+  <script src="runye-entitle.js?v=1106-member-free"></script>
+
+  <!-- [v204] 用户原话：「红框的标题 没啥用取消吧」—— 品牌标题条（润 logo +
+       「管路接驳拼装 / 面板·绘图区·单向水力计算」）整行撤掉：顶部 fn-nav 已写明当前页，
+       再挂一行大标题纯占高度。唯一有功能的是右侧状态徽标（paStatus/paStatusTxt，
+       JS 在写）⇒ 原位挪进画布工具条右端，id 不变、JS 零改动。 -->
+
+  <div class="pa-main">
+    <!-- 左：素材库 -->
+    <div class="pa-col pa-left">
+      <div class="pa-pane-h">管件素材库 <small>点击或拖入画布</small></div>
+      <!-- [v212] 用户原话：「载入示例管路放在左侧工具栏顶部」—— 从画布工具条挪到素材库顶部。
+           一键出示例对新用户最友好，而画布工具条少一个高亮大按钮后不再喧宾夺主。
+           id 保持 btnExample，JS 与验证脚本零改动。 -->
+      <div class="pa-lib-top">
+        <button class="pa-btn primary pa-cta" id="btnExample" title="载入一条示例管路（直管→弯头→直管→变径→直管）">⚡ 载入示例管路</button>
+      </div>
+      <div class="pa-lib" id="paLib">
+        <div class="pa-lib-group">直管（可设长度）</div>
+        <div class="pa-item" data-add="straight"><div class="ic" id="ic_straight"></div><div><div class="nm">直管</div><div class="ds">管径 32–110mm</div></div></div>
+        <div class="pa-lib-group">管件（绑定局部阻力系数）</div>
+        <div class="pa-item" data-add="elbow90"><div class="ic" id="ic_elbow90"></div><div><div class="nm">90°弯头</div><div class="ds">ζ=0.5</div></div></div>
+        <div class="pa-item" data-add="elbow45"><div class="ic" id="ic_elbow45"></div><div><div class="nm">45°弯头</div><div class="ds">ζ=0.3</div></div></div>
+        <div class="pa-item" data-add="reducer"><div class="ic" id="ic_reducer"></div><div><div class="nm">同心变径</div><div class="ds">110→90（可调）</div></div></div>
+        <div class="pa-item" data-add="tee"><div class="ic" id="ic_tee"></div><div><div class="nm">异径三通</div><div class="ds">ζ=1.0</div></div></div>
+        <div class="pa-item" data-add="couple"><div class="ic" id="ic_couple"></div><div><div class="nm">直通</div><div class="ds">ζ=0.1</div></div></div>
+        <div class="pa-item" data-add="cap"><div class="ic" id="ic_cap"></div><div><div class="nm">堵头</div><div class="ds">封闭端口</div></div></div>
+        <div class="pa-legend" id="paLegend"></div>
+      </div>
+    </div>
+
+    <!-- [v205] 左拖拽条：拖动调左栏宽度，双击恢复默认 -->
+    <div class="pa-grip" id="paGripL" title="拖动调整素材库宽度 · 双击恢复默认" role="separator" aria-orientation="vertical"></div>
+
+    <!-- 中：画布 -->
+    <div class="pa-col">
+      <div class="pa-canvas-wrap" id="paWrap">
+        <div class="pa-toolbar">
+          <div class="seg">
+            <button class="pa-btn" id="btnUndo" title="撤销">↶ 撤销</button>
+            <button class="pa-btn" id="btnRedo" title="重做">↷ 重做</button>
+          </div>
+          <div class="seg">
+            <button class="pa-btn" id="btnFit" title="适应画布">⤢ 适应</button>
+            <button class="pa-btn" id="btnZoomIn">＋</button>
+            <button class="pa-btn" id="btnZoomOut">－</button>
+          </div>
+          <!-- [v210] 编辑：复制 / 旋转 / 移动（选中一个管件后可用；快捷键 Ctrl+D / R / 方向键） -->
+          <div class="seg">
+            <button class="pa-btn" id="btnDup" title="复制选中管件（Ctrl+D）：连口径/管长一起复制，错开落位便于再拖动">⧉ 复制</button>
+            <button class="pa-btn" id="btnRot" title="旋转选中管件：弹出三轴旋转（绕 Z=平面方向轴 X+/Y+/X−/Y− · 绕 X=出口朝天/朝地 · 绕 Y=主轴立起；箭头=当前视图下的实际走向，轴测图里也一样）；另有 ±90° 步进。快捷键 R / Shift+R（Z 轴）">↻ 旋转</button>
+            <button class="pa-btn" id="btnMove" title="自由移动模式：打开后拖动不会被邻近端口吸住（用于把已接好的管件挪开）；关闭时拖到附近会自动接驳">✥ 移动</button>
+          </div>
+          <!-- [v212] 「⚡ 载入示例管路」已挪到左侧素材库顶部（用户要求），此处移除 -->
+          <!-- [v210] 四视图切换：俯视 / 前视 / 侧视 / 轴测。
+               同一份拼装几何的四种画法（组件坐标/管长/管径/连接/水力一点不变），只换投影。 -->
+          <div class="seg" id="segView">
+            <button class="pa-btn vw on" data-view="plan" title="俯视图（平面布置）：X / Y 等比，原始尺寸">▤ 俯视</button>
+            <button class="pa-btn vw" data-view="front" title="前视图：沿纵深按 cos70° 压缩 —— 相当于从正前方低角度看地面">▭ 前视</button>
+            <button class="pa-btn vw" data-view="side" title="侧视图：沿横向按 cos70° 压缩 —— 相当于从正侧方低角度看地面">▯ 侧视</button>
+            <button class="pa-btn vw" data-view="iso" title="轴测图：等轴测 30° 投影，圆管带厚度与端面">⛶ 轴测</button>
+          </div>
+          <div class="spacer"></div>
+          <button class="pa-btn warn" id="btnClear">清空画布</button>
+          <div class="pa-status" id="paStatus" title="拼装/水力状态"><span class="dot"></span><span id="paStatusTxt">待拼装</span></div>
+        </div>
+        <svg id="paSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="pa-hint">操作：左侧点击/拖入管件，靠近即自动吸附 → 选中可改参数 → ★右键管道直接改管径 · 右键配件直接换选型 → 拖直管右端「⇔」手柄自由调管长 → ★复制 Ctrl+D · 旋转 ↻ 三轴选择（绕 Z 方向轴 / 绕 X 出口朝天 · 绕 Y 主轴立起，箭头随视图变；R = Z 轴 ±90°）· 方向键微调移动（Shift 加速）→ 俯视/前视/侧视/轴测四种画法随时切换 → Delete 删除 · 滚轮缩放。</div>
+        <div class="pa-zoom" id="paZoomTxt">缩放 100%</div>
+        <div class="pa-toast" id="paToast"></div>
+        <!-- [v207] 画布右键菜单：管道改管径 / 配件换选型（内容由 JS 按选中管件的类型构造） -->
+        <div class="pa-menu" id="paMenu"></div>
+      </div>
+    </div>
+
+    <!-- [v205] 右拖拽条：拖动调右栏宽度，双击恢复默认 -->
+    <div class="pa-grip" id="paGripR" title="拖动调整右侧面板宽度 · 双击恢复默认" role="separator" aria-orientation="vertical"></div>
+
+    <!-- 右：双面板 -->
+    <div class="pa-col pa-right">
+      <div class="pa-r-top">
+        <div class="pa-pane-h">选中管件属性 <small id="paSelKind">未选中</small></div>
+        <div class="pa-r-scroll" id="paProps">
+          <div class="pa-empty">在画布中选中一个管件<br>即可在此编辑管径 / 长度 / 阻力系数</div>
+        </div>
+      </div>
+      <div class="pa-r-bot">
+        <div class="pa-pane-h">水力计算 · 材料清单 <small>实时</small></div>
+        <div class="pa-r-scroll" id="paResults">
+          <!-- 水力输入 -->
+          <div class="pa-field"><label>设计流量 Q（m³/h）</label><input type="number" id="inFlow" value="25" min="0" step="1"></div>
+          <div class="pa-row2">
+            <div class="pa-field"><label>海曾系数 C</label><input type="number" id="inC" value="150" min="80" step="5"></div>
+            <div class="pa-field"><label>管材 SDR</label>
+              <select id="inSDR"><option value="11">SDR11</option><option value="13.6" selected>SDR13.6</option><option value="17">SDR17</option><option value="21">SDR21</option></select>
+            </div>
+          </div>
+          <div class="pa-field" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="inLocal" checked style="width:auto;"> <label style="margin:0;">计入管件局部水头损失</label>
+          </div>
+
+          <div class="pa-mini-h">▣ 整条管路压力损失</div>
+          <div class="pa-kv"><span>沿程水头损失 hf</span><span class="v" id="rHf">—</span></div>
+          <div class="pa-kv"><span>局部水头损失 hξ</span><span class="v" id="rHl">—</span></div>
+          <div class="pa-kv"><span>合计损失 ΔH</span><span class="v" id="rTot">—</span></div>
+          <div class="pa-kv"><span>最不利流速 v</span><span class="v" id="rV">—</span></div>
+          <div class="pa-kv"><span>设计流量 Q</span><span class="v" id="rQ">—</span></div>
+
+          <div class="pa-mini-h">▣ 材料清单（自动同步）</div>
+          <div class="pa-mat"><table id="matTable"><thead><tr><th>规格</th><th>数量</th><th>总长(m)</th></tr></thead><tbody><tr><td colspan="3" style="color:var(--ry-s-400);text-align:center;">暂无管件</td></tr></tbody></table></div>
+
+          <div class="pa-mini-h">▣ 校验结果 <span class="pa-collapse" id="btnJson">展开拓扑JSON ▾</span></div>
+          <div id="paAlerts"><div class="pa-alert ok"><span class="mk">✓</span><span>画布为空，等待拼装。</span></div></div>
+          <pre class="pa-json" id="paJson" style="display:none;"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============================================================================
+ * 润野灌溉 · 管路接驳拼装子模块  (第一版)
+ *  - 纯前端、单文件、零构建；数据不落外部文件，拼装结果以拓扑JSON直接送入
+ *    本系统水力计算内核（此处复用与 hc-core.js 完全一致的 Hazen-Williams 口径）。
+ *  - 与水力内核接口：window.RyPipeAssembler.pushTopology(json) → 内核消费；
+ *    内核返回口径见 hc-core：hf=1.113e9·L·Q^1.852/(C^1.852·D^4.87)，D 为内径(mm)。
+ * ========================================================================== */
+(function(){
+  'use strict';
+
+  /* ---------- 口径 / 水力（与 hc-core.js 同式同常数） ---------- */
+  var G2 = 19.62;            // 2g
+  function innerDiam(od, sdr){ var s = parseFloat(sdr)||13.6; return s>0 ? od*(1-2/s) : od; }
+  function hazen(L,Q,d,C){    // L:m, Q:m³/h, d:内径mm, C
+    L=+L||0; Q=+Q||0; d=+d||0; C=+C||150;
+    if(L<=0||Q<=0||d<=0||C<=0) return 0;
+    return 1.113e9*L*Math.pow(Q,1.852)/(Math.pow(C,1.852)*Math.pow(d,4.87));
+  }
+  function velocity(Q,d){ Q=+Q||0; d=+d||0; if(Q<=0||d<=0) return 0;
+    return Q/3600/(Math.PI*Math.pow(d/1000,2)/4); }
+  function localLoss(v,z){ v=+v||0; z=+z||0; if(v<=0||z<=0) return 0; return z*v*v/G2; }
+  function statusOf(v){ if(v>=0.8&&v<=2.0) return '可选'; if(v>2.0) return '流速偏高'; return '流速偏低'; }
+
+  /* ---------- 管径配色 ---------- */
+  var DN_LIST=[110,90,75,63,50,40,32];
+  var DN_COLOR={110:'#e11d48',90:'#ea580c',75:'#ca8a04',63:'#16a34a',50:'#0891b2',40:'#2563eb',32:'#7c3aed'};
+  function dnColor(d){ return DN_COLOR[d]||'#64748b'; }
+  function dnWidth(d){ return Math.max(7, Math.min(17, (+d||32)/7)); }
+  /* [v209] 明暗派生：amt>0 提亮、amt<0 压暗（管身的暗部描边/阴影用它，不必再维护第二套色表） */
+  function shade(hex, amt){
+    var s=String(hex||'');
+    if(s.charAt(0)!=='#') return s;                 // 已经是 rgb() 之类就直接放过
+    var n=parseInt(s.slice(1),16); if(isNaN(n)) return s;
+    var r=(n>>16)&255, gg=(n>>8)&255, b=n&255;
+    var f=function(v){ return amt>=0? Math.round(v+(255-v)*amt) : Math.round(v*(1+amt)); };
+    return 'rgb('+f(r)+','+f(gg)+','+f(b)+')';
+  }
+
+  /* ---------- 管件库定义 ---------- */
+  var LIB={
+    straight:{label:'直管',cat:'pipe',ports:['L','R'],hasLen:true,zeta:0,
+      dns:DN_LIST, defDn:110},
+    elbow90:{label:'90°弯头',cat:'fitting',ports:['L','R'],zeta:0.5,dns:DN_LIST,defDn:110},
+    elbow45:{label:'45°弯头',cat:'fitting',ports:['L','R'],zeta:0.3,dns:DN_LIST,defDn:110},
+    reducer:{label:'同心变径',cat:'fitting',ports:['L','R'],zeta:0.2,adjust:true,bigDn:110,smallDn:90},
+    tee:{label:'异径三通',cat:'fitting',ports:['L','R','B'],zeta:1.0,mainDn:110,branchDn:90},
+    couple:{label:'直通',cat:'fitting',ports:['L','R'],zeta:0.1,dns:DN_LIST,defDn:110},
+    cap:{label:'堵头',cat:'fitting',ports:['L'],zeta:0,dns:DN_LIST,defDn:110}
+  };
+
+  /* ---------- 端口几何（组件局部坐标，原点=左侧L口锚点） ---------- */
+  var SCALE=12;              // px / m（直管长度）
+
+  /* [v211] 管件画廓尺寸（px）＝ 弯头/三通的**接口间距**。
+     以前弯头两段各 64px、三通主管 96px / 支管 60px，和管径（DN90 管身只有 ~13px 粗）
+     完全无关，画出来比例很夸张（用户反馈：「三通跟弯头的样式 比例有点夸张了，缩小一些吧」）
+     ⇒ 统一收到约 62%（弯头 40 / 三通 56×36）。
+     ★ 必须抽成常量：baseLocal（接口几何）与 drawComp（画法）、localHull（选中框/包围盒）
+       都要引用同一份数字 —— 同一事实存两份记录、靠人记住同步，必然漂移。 */
+  var ELBOW_A=40;      // 弯头：L→R 的两条直角边长
+  var TEE_MAIN=56;     // 三通：主管 L→R 长度
+  var TEE_BR=36;       // 三通：支管长度（朝 -y）
+
+  /* [v210] 组件朝向 rot（度，0/90/180/270），绕 L 口（局部原点）旋转。
+     ★ 关键取舍：把旋转**统一收在 portLocal 里**。所有上层逻辑（连接、吸附、对位、
+       包围盒、适应画布）都只依赖 portPos ⇒ 旋转自动生效，一处都不用改；
+       若改成在各绘制处各自处理，就会变成「画是转了、接口没转」。 */
+  /* [v210→v222] rotPt（平面 2D 旋转）已并入 rot3（三轴），勿再新增 2D 旋转路径 */
+  /* ===================================================================
+   *  [v222] 三轴朝向：绕 X / Y / Z 轴分别旋转（用户原话：
+   *    「配件旋转要能沿着X Y Z轴分别旋转才行」）
+   *  ------------------------------------------------------------------
+   *  以前只有 c.rot（绕 Z 轴 = 俯视平面内旋转），弯头/三通的端口永远躺在
+   *  地面里 —— 没法表达「立管朝上 / 朝下」。现在组件增加三个朝向分量：
+   *    · c.rot  绕 **Z 轴**（竖直轴，俯视平面内，= 原 rot，完全兼容）；
+   *    · c.rx   绕 **X 轴**（把局部 +y 翻进/出地面 —— 弯头出口朝天/朝地）；
+   *    · c.ry   绕 **Y 轴**（把主轴 L→R 翻出地面 —— 立管）；
+   *    · c.z    组件原点（L 口）高程（mm 级无所谓，单位与坐标一致 = px）。
+   *  旋转次序（固定，外旋式）：先 Rx(rx) → 再 Ry(ry) → 再 Rz(rot)。
+   *  90° 倍数下该次序能覆盖全部 24 个轴向，且点同一颗芯片增量可预测。
+   *  ★ 仍然坚持「单一路径」铁律：3D 旋转只发生在 portLocal3 / PR 这一个入口，
+   *    连接 / 吸附 / 对位 / 包围盒 / 适应画布拿到的都是旋转后的结果，一处不用改。
+   *  ★ 连接是显式拓扑（S.connections），不按平面距离匹配 ⇒ 端口翻出平面后
+   *    拓扑依旧成立；只有「就近吸附」的距离判断改为走投影（P3）—— 高度差
+   *    自然计入屏幕距离，不同高度的端口不会在轴测/前/侧视里误吸。
+   * =================================================================== */
+  function rot3(x,y,z,rx,ry,rz){
+    var ax=(+rx||0)*Math.PI/180, ay=(+ry||0)*Math.PI/180, az=(+rz||0)*Math.PI/180, t;
+    if(ax){ var ca=Math.cos(ax), sa=Math.sin(ax); t=y*ca-z*sa; z=y*sa+z*ca; y=t; }
+    if(ay){ var cb=Math.cos(ay), sb=Math.sin(ay); t=x*cb+z*sb; z=z*cb-x*sb; x=t; }
+    if(az){ var cc=Math.cos(az), sc=Math.sin(az); t=x*cc-y*sc; y=x*sc+y*cc; x=t; }
+    return {x:x,y:y,z:z};
+  }
+  function baseLocal(c,side){
+    switch(c.kind){
+      case 'straight': return side==='L'?{x:0,y:0}:{x:c.len*SCALE,y:0};
+      case 'elbow90':  return side==='L'?{x:0,y:0}:{x:ELBOW_A,y:ELBOW_A};
+      case 'elbow45':  return side==='L'?{x:0,y:0}:{x:ELBOW_A,y:ELBOW_A};
+      case 'reducer':  return side==='L'?{x:0,y:0}:{x:56,y:0};
+      case 'tee':      return side==='L'?{x:0,y:0}: side==='R'?{x:TEE_MAIN,y:0}:{x:TEE_MAIN/2,y:-TEE_BR};
+      case 'couple':   return side==='L'?{x:0,y:0}:{x:28,y:0};
+      case 'cap':      return {x:0,y:0};
+    }
+    return {x:0,y:0};
+  }
+  /* 端口局部坐标（三轴全旋）→ 3D */
+  function portLocal3(c,side){
+    var p=baseLocal(c,side);
+    return rot3(p.x,p.y,0,c.rx,c.ry,c.rot||0);
+  }
+  /* 兼容口径：平面投影（俯视布局/历史调用方），z 丢弃 */
+  function portLocal(c,side){
+    var p=portLocal3(c,side); return {x:p.x,y:p.y};
+  }
+  /* 组件局部坐标（三轴全旋）→ 规划坐标（平面） */
+  function localToPlan(c,lx,ly){
+    var q=rot3(lx,ly,0,c.rx,c.ry,c.rot||0); return {x:c.x+q.x, y:c.y+q.y};
+  }
+  /* 端口世界坐标（3D：含高程） */
+  function portPos3(c,side){
+    var p=portLocal3(c,side);
+    return {x:c.x+p.x, y:c.y+p.y, z:(+c.z||0)+p.z};
+  }
+  /* 端口平面坐标（俯视口径，兼容既有调用方） */
+  function portPos(c,side){ var p=portPos3(c,side); return {x:p.x,y:p.y}; }
+  function portDn(c,side){
+    switch(c.kind){
+      case 'straight': case 'elbow90': case 'elbow45': case 'couple': case 'cap': return c.dn;
+      case 'reducer': return side==='L'?c.bigDn:c.smallDn;
+      case 'tee': return side==='L'||side==='R'?c.mainDn:c.branchDn;
+    }
+    return c.dn;
+  }
+
+  /* ===================================================================
+   *  [v207] 口径联动：管道改直径之后，相邻配件随之改变
+   *  ------------------------------------------------------------------
+   *  用户原话：「管道改变直径之后 配件随之改变」。
+   *  做法是把某个管件的端口当作「新口径的源头」，沿连接关系向邻居扩散，
+   *  **边界**是「本来就该异径」的两种管件（否则会把用户有意保留的大小头拉平）：
+   *    · 同心变径 reducer：只改迎面那一侧（大口 / 小口），**不跨过去**；
+   *    · 异径三通 tee：只改迎面那一段 —— 从 L/R 进只改主管并继续走另一个主管口，
+   *                     从支管 B 进只改支管，不再往外扩散；
+   *    · 其余单口径件（直管 / 弯头 / 直通 / 堵头）：整件口径改为新值，
+   *      并继续向**它的其余端口**扩散（所以整段同口径管路会一起改到位，不会出现
+   *      「管件改了、下一段管子没改」的假一致性）。
+   * =================================================================== */
+  function applyDnToPort(c, side, dn){
+    if(!c) return false;
+    switch(c.kind){
+      case 'straight': case 'elbow90': case 'elbow45': case 'couple': case 'cap':
+        if(c.dn===dn) return false; c.dn=dn; return true;
+      case 'reducer':
+        if(side==='L'){ if(c.bigDn===dn) return false; c.bigDn=dn; return true; }
+        if(c.smallDn===dn) return false; c.smallDn=dn; return true;
+      case 'tee': {
+        var key=(side==='L'||side==='R')?'mainDn':'branchDn';
+        if(c[key]===dn) return false; c[key]=dn; return true;
+      }
+    }
+    return false;
+  }
+  /* 从入口侧进入后，还应从哪些端口继续往外扩散（空数组 = 到此为止） */
+  function exitSides(c, entrySide){
+    switch(c.kind){
+      case 'reducer': return [];
+      case 'tee': return entrySide==='B'? [] : (entrySide==='L'?['R']:['L']);
+      default: return LIB[c.kind].ports.filter(function(s){ return s!==entrySide; });
+    }
+  }
+  /* 返回被改动口径的管件个数（不含自身） */
+  function propagateDn(compId, sides){
+    var src=findComp(compId); if(!src) return 0;
+    var visited={}, queue=[], n=0;
+    (sides||LIB[src.kind].ports).forEach(function(s){
+      visited[connKey(compId,s)]=true; queue.push({id:compId,side:s});
+    });
+    while(queue.length){
+      var cur=queue.shift();
+      var pt=partnerOf(cur.id,cur.side); if(!pt) continue;
+      var pc=findComp(pt.id); if(!pc) continue;
+      if(applyDnToPort(pc, pt.side, portDn(findComp(cur.id),cur.side))) n++;
+      exitSides(pc,pt.side).forEach(function(s){
+        var key=connKey(pc.id,s); if(visited[key]) return;
+        visited[key]=true; queue.push({id:pc.id,side:s});
+      });
+    }
+    return n;
+  }
+
+  /* ---------- 状态 ---------- */
+  var S={components:[],connections:[],selected:null,
+    flow:25,C:150,sdr:13.6,includeLocal:true,
+    zoom:1,panX:0,panY:0,
+    /* [v206] 视图：'plan'=俯视（默认，与以往完全一致）；'iso'=轴测（同一套几何，只换投影画法）
+       [v210] 增加 'front' 前视 / 'side' 侧视 —— 四视图共用同一份数据。 */
+    view:'plan',
+    /* [v210] 自由移动模式：打开后拖动**不自动吸附**（用于把已接好的管件挪开），
+       关闭时拖到附近会自动接驳（v208 行为）。默认关闭，保持既有手感。 */
+    moveMode:false,
+    history:[],future:[], seq:1};
+
+  function uid(p){ return (p||'c')+(S.seq++); }
+
+  function addComp(kind, x, y, props){
+    var L=LIB[kind]; var c={id:uid('c'),kind:kind,x:x,y:y};
+    if(L.dns) c.dn=L.defDn;
+    if(L.hasLen) c.len=(props&&props.len)||5;
+    if(L.adjust){ c.bigDn=L.bigDn; c.smallDn=L.smallDn; }
+    if(kind==='tee'){ c.mainDn=L.mainDn; c.branchDn=L.branchDn; }
+    if(props) Object.assign(c,props);
+    S.components.push(c); return c;
+  }
+
+  /* ---------- 连接 / 端口图 ---------- */
+  function connKey(id,side){ return id+':'+side; }
+  function partnerOf(compId,side){
+    for(var i=0;i<S.connections.length;i++){
+      var k=S.connections[i];
+      if(k.a.id===compId&&k.a.side===side) return k.b;
+      if(k.b.id===compId&&k.b.side===side) return k.a;
+    }
+    return null;
+  }
+  function isPortConnected(compId,side){ return !!partnerOf(compId,side); }
+  function allPorts(c){
+    return LIB[c.kind].ports.map(function(s){ return {side:s,dn:portDn(c,s),pos:portPos(c,s)}; });
+  }
+  function findComp(id){ for(var i=0;i<S.components.length;i++) if(S.components[i].id===id) return S.components[i]; return null; }
+
+  function tryConnect(aId,aSide,bId,bSide){
+    if(aId===bId) return {ok:false,msg:'不能自接'};
+    var ca=findComp(aId), cb=findComp(bId); if(!ca||!cb) return {ok:false};
+    var da=portDn(ca,aSide), db=portDn(cb,bSide);
+    if(da!==db) return {ok:false,msg:'异径端口('+da+'≠'+db+')禁止硬接，请加同心变径过渡'};
+    if(isPortConnected(aId,aSide)||isPortConnected(bId,bSide)) return {ok:false,msg:'端口已占用'};
+    // 闭环检测（组件连通性成环则警告，但仍允许）
+    S.connections.push({id:uid('k'),a:{id:aId,side:aSide},b:{id:bId,side:bSide}});
+    var loop=hasLoop();
+    if(loop) return {ok:true,loop:true};
+    return {ok:true};
+  }
+
+  /* 组件连通图成环检测（无向，节点=组件，边=连接） */
+  function hasLoop(){
+    var adj={}; S.components.forEach(function(c){adj[c.id]=[];});
+    S.connections.forEach(function(k){ if(adj[k.a.id]&&adj[k.b.id]){adj[k.a.id].push(k.b.id);adj[k.b.id].push(k.a.id);} });
+    var visited={},parent={};
+    var loop=false;
+    function dfs(u,p){
+      visited[u]=true; parent[u]=p;
+      for(var i=0;i<adj[u].length;i++){ var v=adj[u][i];
+        if(!visited[v]) dfs(v,u);
+        else if(v!==p) loop=true;
+      }
+    }
+    S.components.forEach(function(c){ if(!visited[c.id]) dfs(c.id,null); });
+    return loop;
+  }
+
+  /* ---------- 拓扑遍历：从任一悬空口出发，DFS 收集所有开路路径 ---------- */
+  function openPorts(){ // 未连接且未被堵头封闭的端口
+    var capped={};
+    S.connections.forEach(function(k){
+      var pa=findComp(k.a.id), pb=findComp(k.b.id);
+      if(pa&&pa.kind==='cap') capped[connKey(k.a.id,k.a.side)]=true;
+      if(pb&&pb.kind==='cap') capped[connKey(k.b.id,k.b.side)]=true;
+    });
+    var ops=[];
+    S.components.forEach(function(c){
+      LIB[c.kind].ports.forEach(function(s){
+        if(!isPortConnected(c.id,s) && !capped[connKey(c.id,s)]) ops.push({id:c.id,side:s});
+      });
+    });
+    return ops;
+  }
+
+  function buildPaths(){
+    // 兼容端口图：port(connect) → 另一端 port
+    var link={};
+    S.connections.forEach(function(k){ link[connKey(k.a.id,k.a.side)]=k.b; link[connKey(k.b.id,k.b.side)]=k.a; });
+    var starts=openPorts();
+    var paths=[];
+    starts.forEach(function(st){
+      // 从 st 出发，组件级 DFS，避免重复访问组件
+      (function walk(compId,entrySide,visited,acc){
+        var c=findComp(compId); if(!c) return;
+        acc.push({comp:c, inSide:entrySide});
+        // 收集该组件其它端口
+        var outs=LIB[c.kind].ports.filter(function(s){ return s!==entrySide || LIB[c.kind].ports.length===1; });
+        var progress=false;
+        outs.forEach(function(s){
+          if(visited[c.id]) return;
+          var nxt=link[connKey(c.id,s)];
+          if(!nxt) return; // 悬空（开路末端）→ 记录路径
+          if(visited[nxt.id]) return; // 防环
+          progress=true;
+          var nv=Object.assign({},visited); nv[c.id]=true;
+          walk(nxt.id,nxt.side,nv,acc.slice());
+        });
+        if(!progress){
+          // 到达开路末端（或只有单口组件）
+          paths.push(acc.slice());
+        }
+      })(st.id, st.side, {}, []);
+    });
+    // 去重（每条物理路径会被两端各生成一次；用组件 id 集合做集合级去重，避免反向重复导致损失翻倍）
+    var seen={}, uniq=[];
+    paths.forEach(function(p){
+      var key=p.map(function(e){return e.comp.id;}).sort().join('|');
+      if(!seen[key]){ seen[key]=true; uniq.push(p); }
+    });
+    return uniq;
+  }
+
+  /* ---------- 水力计算（复用内核口径） ---------- */
+  function computeHydraulic(){
+    var Q=S.flow, C=S.C, sdr=S.sdr;
+    var paths=buildPaths();
+    var pathResults=[];
+    var maxV=0, totalPipeLen=0, totalHf=0, totalLocal=0;
+    paths.forEach(function(p){
+      var hf=0, hl=0, vmax=0, plen=0, lastV=0;
+      for(var i=0;i<p.length;i++){
+        var e=p[i], c=e.comp;
+        if(LIB[c.kind].cat==='pipe'){
+          var d=innerDiam(c.dn,sdr), v=velocity(Q,d);
+          hf+=hazen(c.len,Q,d,C); plen+=c.len; lastV=v;
+          if(v>vmax)v=vmax=v; if(v>maxV)maxV=v;
+        } else if(LIB[c.kind].cat==='fitting' && c.kind!=='cap'){
+          var z=LIB[c.kind].zeta;
+          // 变径取出口侧（小口径）流速；其它取相邻管流速，无相邻则取 lastV
+          var useV=lastV;
+          if(c.kind==='reducer'){
+            var dout=innerDiam(c.smallDn,sdr); useV=velocity(Q,dout);
+          }
+          if(S.includeLocal) hl+=localLoss(useV,z);
+        }
+      }
+      totalHf+=hf; totalLocal+=hl; totalPipeLen+=plen;
+      pathResults.push({len:plen,hf:hf,hl:hl,total:hf+hl,vmax:vmax,comps:p.length});
+    });
+    var worst=pathResults.reduce(function(m,r){return (r.total>(m?m.total:-1))?r:m;},null);
+    return {Q:Q,C:C,sdr:sdr,paths:pathResults,worst:worst,
+      totalHf:totalHf,totalLocal:totalLocal,total:totalHf+totalLocal,
+      maxV:maxV,pipeLen:totalPipeLen,status:statusOf(maxV),
+      loop:hasLoop(), openCount:openPorts().length};
+  }
+
+  /* ---------- 材料清单 ---------- */
+  function computeMaterials(){
+    var pipes={}, fittings={};
+    S.components.forEach(function(c){
+      if(LIB[c.kind].cat==='pipe'){
+        var k='DN'+c.dn;
+        pipes[k]=pipes[k]||{dn:c.dn,count:0,len:0};
+        pipes[k].count++; pipes[k].len+=c.len;
+      } else {
+        var label=LIB[c.kind].label;
+        if(c.kind==='reducer') label='变径 '+c.bigDn+'→'+c.smallDn;
+        if(c.kind==='tee') label='三通 '+c.mainDn+'/'+c.branchDn;
+        fittings[label]=fittings[label]||{label:label,count:0};
+        fittings[label].count++;
+      }
+    });
+    return {pipes:pipes, fittings:fittings};
+  }
+
+  /* ---------- 拓扑JSON（送内核） ---------- */
+  function buildTopology(hyd){
+    var comps=S.components.map(function(c){
+      var o={id:c.id,kind:c.kind};
+      if(LIB[c.kind].cat==='pipe'){o.dn=c.dn;o.len=c.len;}
+      if(c.kind==='reducer'){o.bigDn=c.bigDn;o.smallDn=c.smallDn;}
+      if(c.kind==='tee'){o.mainDn=c.mainDn;o.branchDn=c.branchDn;}
+      o.zeta=LIB[c.kind].zeta; o.x=Math.round(c.x); o.y=Math.round(c.y);
+      return o;
+    });
+    var conns=S.connections.map(function(k){return {id:k.id,a:k.a,b:k.b};});
+    return {module:'runye-pipe-assembler',v:1,generatedAt:new Date().toISOString(),
+      flow_m3h:hyd.Q,C:hyd.C,sdr:hyd.sdr,
+      components:comps,connections:conns,
+      hydraulic:{total_hf:+hyd.totalHf.toFixed(4),total_local:+hyd.totalLocal.toFixed(4),
+        total:+hyd.total.toFixed(4),max_velocity:+hyd.maxV.toFixed(3),status:hyd.status,
+        paths:hyd.paths.length},
+      materials:computeMaterials()};
+  }
+
+  /* ===================================================================
+   *  渲染
+   * =================================================================== */
+  var svg=document.getElementById('paSvg');
+  var SVGNS='http://www.w3.org/2000/svg';
+  function el(name,attrs){ var e=document.createElementNS(SVGNS,name);
+    for(var k in attrs) e.setAttribute(k,attrs[k]); return e; }
+
+  /* ===================================================================
+   *  [v206] 轴测投影：规划坐标(x,y) → 屏幕坐标
+   *  等轴测（30°）：sx=(x-y)·cos30，sy=(x+y)·sin30（地面平面，z=0）。
+   *  ★ 为什么不用 SVG matrix 整个套一层：非等比矩阵会把 stroke 一起斜切，
+   *    圆管会变成扁带子（宽窄随方向变），完全不像管子 ⇒ 必须**逐点投影**，
+   *    线宽始终用屏幕像素，管子才是均匀粗细的圆柱。
+   *  ★ 数据是同一份（组件坐标/管长/管径/水力一点没变），只换画法。
+   */
+  var ISO_A=Math.cos(Math.PI/6), ISO_B=Math.sin(Math.PI/6);
+  function isoOn(){ return S.view==='iso'; }
+  /* [v210] 正交三视图：同一份 (x,y) 数据的四种画法。
+       plan  俯视（原平面图）：sx=x,        sy=y
+       front 前视：**沿纵深压缩** —— sx=x,          sy=FRONT_K·y（从正前方低角度看地面）
+       side  侧视：**沿横向压缩** —— sx=FRONT_K·x,  sy=y（从正侧方低角度看地面）
+       iso   轴测（v206 的等轴测 30°）
+     ★ 为什么前/侧视用「压缩」而不是把 y 抹平：本页数据是**平面布置**（没有高程 z），
+       真正的正交前视会把所有东西压成一条线，什么也看不出来；按 cos(70°)≈0.342 压缩
+       被投影的那个方向，既是标准正交投影（绕该轴倾斜 70°），又保留了管路走向与连接关系。
+     ★ 一样是数据零改动：只换画法，连接/吸附/拖长全部照旧（Pinv 反投影保证命中与拖拽）。 */
+  var FRONT_K=Math.cos(70*Math.PI/180);      // ≈0.342
+  function viewK(){
+    if(S.view==='front') return {kx:1, ky:FRONT_K};
+    if(S.view==='side')  return {kx:FRONT_K, ky:1};
+    return {kx:1, ky:1};
+  }
+  function P(x,y){
+    if(isoOn()) return {x:(x-y)*ISO_A, y:(x+y)*ISO_B};
+    var k=viewK(); return {x:x*k.kx, y:y*k.ky};
+  }
+  /* [v222] 含高程的投影：z 沿屏幕竖直方向抬升（四视图统一规则）——
+       plan  俯视：z 不画（俯视本来就是「往地上看」，高度不可见）；
+       front 前视：sy = FRONT_K·y − z（z=0 时与旧画法逐像素一致）；
+       side  侧视：sy = y − z（同上）；
+       iso   轴测：sy = (x+y)·sin30 − z（标准轴测立高）。
+     ★ z=0 的既有拼装在四种视图下的渲染与 v222 之前逐像素相同（零回归）。 */
+  function P3(x,y,z){
+    var p=P(x,y); p.y-=(+z||0); return p;
+  }
+  function Pinv(sx,sy){
+    if(isoOn()) return {x:(sx/ISO_A+sy/ISO_B)/2, y:(sy/ISO_B-sx/ISO_A)/2};
+    var k=viewK(); return {x:sx/k.kx, y:sy/k.ky};
+  }
+  /* 组件局部坐标 → 屏幕：三轴旋转（+高程）→ 当前视图投影（画法统一入口） */
+  function PR(c,lx,ly,lz){
+    var q=rot3(lx,ly,lz||0,c.rx,c.ry,c.rot||0);
+    return P3(c.x+q.x, c.y+q.y, (+c.z||0)+q.z);
+  }
+  /* 轴测管段：下移的阴影给厚度感 + 主体圆管 + 两端椭圆端面（圆柱封口） */
+  function isoStroke(g,pts,sw,col,dash){
+    var i,d='',d2='';
+    for(i=0;i<pts.length;i++){
+      d+=(i?' L ':'M ')+pts[i].x+' '+pts[i].y;
+      d2+=(i?' L ':'M ')+pts[i].x+' '+(pts[i].y+sw*0.42);
+    }
+    g.appendChild(el('path',{d:d2,fill:'none',stroke:'rgba(15,23,42,.20)','stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    /* class="pa-main"：主描边标记（阴影/高光都不带），验证脚本靠它精确量管身几何 */
+    g.appendChild(el('path',{d:d,fill:'none',stroke:col,'stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round',
+      'stroke-dasharray':dash||'',class:'pa-main'}));
+    /* [v209] 轴测管身也加一道高光（沿屏幕纵向上移一点），与平面视图的圆管质感一致 */
+    g.appendChild(el('path',{d:d,fill:'none',stroke:'rgba(255,255,255,.42)','stroke-width':Math.max(1.1,sw*0.28),
+      'stroke-linecap':'round','stroke-linejoin':'round',transform:'translate(0,'+(-sw*0.26)+')'}));
+    [pts[0],pts[pts.length-1]].forEach(function(p){
+      g.appendChild(el('ellipse',{cx:p.x,cy:p.y,rx:sw*0.5,ry:sw*0.33,fill:col,stroke:'rgba(255,255,255,.7)','stroke-width':1}));
+    });
+  }
+  /* ===================================================================
+   *  [v210] 统一画法：几何一律用**组件局部坐标**定义，经 PR()（旋转 → 视图投影）
+   *  到屏幕，再决定描边质感（平面圆管高光 / 轴测圆柱阴影+端面）。
+   *  ------------------------------------------------------------------
+   *  ★ 为什么必须统一：v206 起平面与轴测各写了一遍坐标（pipeLine vs isoStroke），
+   *    v210 引入「旋转 rot」和「前视/侧视」后就是 4 视图 × 2 套坐标 = 8 处要同步改，
+   *    任何一处漏改都会变成「画转了、接口没转」或「轴测下变形」。
+   *    统一成一条路径后：几何只有一份，画法差异只剩描边质感。
+   *  ★ 依然坚持**逐点投影**而不是给 <g> 套 SVG matrix：前/侧视是非等比压缩，
+   *    套矩阵会把 stroke 一起压扁（管子变扁带子），只有逐点投影能保证线宽恒定。
+   * =================================================================== */
+  function pathOf(pts){
+    var d=''; for(var i=0;i<pts.length;i++) d+=(i?' L ':'M ')+pts[i].x+' '+pts[i].y; return d;
+  }
+  /* 局部坐标数组 → 屏幕多边形（法兰、变径体、堵头端盖都用它，四种视图都不变形） */
+  function projPoly(g,c,localPts,fill,stroke,dash,sw){
+    var pts=localPts.map(function(p){ return PR(c,p.x,p.y); });
+    g.appendChild(el('path',{d:pathOf(pts)+' Z',fill:fill,stroke:stroke||'none',
+      'stroke-width':sw||1.5,'stroke-dasharray':dash||'','stroke-linejoin':'round'}));
+  }
+  /* 管段（两点）：轴测走圆柱画法，其余视图走圆管画法 */
+  function drawSeg(g,c,p1,p2,col,sw,dash){
+    var a=PR(c,p1.x,p1.y), b=PR(c,p2.x,p2.y);
+    if(isoOn()) isoStroke(g,[a,b],sw,col,dash);
+    else pipeLine(g,a.x,a.y,b.x,b.y,col,sw);
+  }
+  /* 折线管段（弯头） */
+  function drawSegs(g,c,pts,col,sw,dash){
+    var sp=pts.map(function(p){ return PR(c,p.x,p.y); });
+    if(isoOn()) isoStroke(g,sp,sw,col,dash);
+    else pipePath(g,pathOf(sp),col,sw);
+  }
+  /* 标签沿管子**法线**外移：管子转到任何角度，标签都在管子的同一侧（不会压在管身上） */
+  function lblOff(a,b,amt){
+    var dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
+    var nx=-dy/len, ny=dx/len;
+    if(ny>0){ nx=-nx; ny=-ny; }
+    return {x:nx*amt, y:ny*amt};
+  }
+
+  /* [v206] 轴测底纹：两组与轴平行的细线（沿 x 轴 / 沿 y 轴），给「立体平放」的方位参照。
+     范围跟随当前组件包围盒自动铺满，空画布也给一片默认范围，不至于空白得像坏了。 */
+  function drawIsoGrid(){
+    var minx=-400,miny=-400,maxx=900,maxy=900, n=0;
+    S.components.forEach(function(c){ LIB[c.kind].ports.forEach(function(s){
+      var p=portPos(c,s);
+      minx=Math.min(minx,p.x);miny=Math.min(miny,p.y);
+      maxx=Math.max(maxx,p.x);maxy=Math.max(maxy,p.y); n++; }); });
+    if(!n){ minx=-300;miny=-300;maxx=900;maxy=700; }
+    var step=100, pad=200, d='';
+    for(var x=Math.floor((minx-pad)/step)*step; x<=maxx+pad; x+=step){
+      var a=P(x,miny-pad), b=P(x,maxy+pad); d+='M '+a.x+' '+a.y+' L '+b.x+' '+b.y+' ';
+    }
+    for(var y=Math.floor((miny-pad)/step)*step; y<=maxy+pad; y+=step){
+      var c2=P(minx-pad,y), e2=P(maxx+pad,y); d+='M '+c2.x+' '+c2.y+' L '+e2.x+' '+e2.y+' ';
+    }
+    vp.appendChild(el('path',{d:d,fill:'none',stroke:'#cbd5e1','stroke-width':1,opacity:.55}));
+    /* 三根轴向指示：X 绿、Y 蓝、[v222] Z 红（竖直=高程方向，绕 X/Y 旋转的翻转基准） */
+    var o=P3(0,0,0), ax=P3(160,0,0), ay=P3(0,160,0), az=P3(0,0,160);
+    vp.appendChild(el('path',{d:'M '+o.x+' '+o.y+' L '+ax.x+' '+ax.y,fill:'none',stroke:'#16a34a','stroke-width':2,opacity:.7}));
+    vp.appendChild(el('path',{d:'M '+o.x+' '+o.y+' L '+ay.x+' '+ay.y,fill:'none',stroke:'#2563eb','stroke-width':2,opacity:.7}));
+    vp.appendChild(el('path',{d:'M '+o.x+' '+o.y+' L '+az.x+' '+az.y,fill:'none',stroke:'#dc2626','stroke-width':2,opacity:.7,'stroke-dasharray':'5 4'}));
+    var tx=el('text',{x:ax.x+8,y:ax.y,fill:'#16a34a','font-size':12,'font-weight':800,'font-family':'Microsoft YaHei,sans-serif'});
+    tx.textContent='X'; vp.appendChild(tx);
+    var ty=el('text',{x:ay.x+8,y:ay.y,fill:'#2563eb','font-size':12,'font-weight':800,'font-family':'Microsoft YaHei,sans-serif'});
+    ty.textContent='Y'; vp.appendChild(ty);
+    var tz=el('text',{x:az.x+8,y:az.y,fill:'#dc2626','font-size':12,'font-weight':800,'font-family':'Microsoft YaHei,sans-serif'});
+    tz.textContent='Z'; vp.appendChild(tz);
+  }
+
+  var vp=null; // viewport <g>
+  function ensureVp(){
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    vp=el('g',{id:'paVp',transform:'translate('+S.panX+','+S.panY+') scale('+S.zoom+')'});
+    svg.appendChild(vp);
+  }
+  function applyTransform(){ if(vp) vp.setAttribute('transform','translate('+S.panX+','+S.panY+') scale('+S.zoom+')'); }
+
+  function render(){
+    ensureVp();
+    /* 1) [v210] 非俯视（前视/侧视/轴测）都铺一层底纹网格：投影压缩后没有参照就看不出走向。
+          平面（俯视）保持原样不加，避免干扰既有观感。 */
+    if(S.view!=='plan') drawIsoGrid();
+    // 2) 连接处的接驳节点
+    S.connections.forEach(function(k){
+      var ca=findComp(k.a.id), cb=findComp(k.b.id); if(!ca||!cb) return;
+      var pa=portPos3(ca,k.a.side), pb=portPos3(cb,k.b.side);
+      var d=portDn(ca,k.a.side);
+      var A=P3(pa.x,pa.y,pa.z), B=P3(pb.x,pb.y,pb.z);
+      var cx=(A.x+B.x)/2, cy=(A.y+B.y)/2;
+      vp.appendChild(el('circle',{cx:cx,cy:cy,r:Math.max(5,dnWidth(d)/2+2),
+        fill:'#fff',stroke:dnColor(d),'stroke-width':2}));
+    });
+    // 3) 组件本体
+    S.components.forEach(function(c){ drawComp(c); });
+    // 4) 悬空端口标记（黄色）
+    openPorts().forEach(function(op){
+      var c=findComp(op.id); if(!c) return; var p=portPos3(c,op.side), q=P3(p.x,p.y,p.z);
+      vp.appendChild(el('circle',{cx:q.x,cy:q.y,r:7,fill:'none',stroke:'#eab308','stroke-width':2.5}));
+      vp.appendChild(el('circle',{cx:q.x,cy:q.y,r:2.5,fill:'#eab308'}));
+    });
+    // 5) 拖拽连线预览（轴测下同样走投影，预览线与被吸的端口才会重合）
+    if(drag.mode==='port' && drag.tmp){
+      var t1=P3(drag.tmp.x1,drag.tmp.y1,drag.tmp.z1||0), t2=P3(drag.tmp.x2,drag.tmp.y2,0);
+      vp.appendChild(el('line',{x1:t1.x,y1:t1.y,x2:t2.x,y2:t2.y,
+        stroke:'#16a34a','stroke-width':2.5,'stroke-dasharray':'6 5',opacity:.85}));
+    }
+    /* 6) [v207] 直管长度手柄 —— 顶层图层，保证在下游管件之上仍可命中 */
+    var lenLayer=el('g',{id:'paLenLayer'});
+    vp.appendChild(lenLayer);
+    S.components.forEach(function(c){
+      if(c.kind!=='straight') return;
+      var q=PR(c, c.len*SCALE+LH_OFF, 0);       /* [v210] 随 rot 与视图一起走 */
+      lenHandle(lenLayer,c.id,q.x,q.y);
+    });
+    /* 7) [v208] 拖动中的吸附提示（绿圈）：让「快要吸上了」在拖动全程可见 */
+    if(drag.mode==='move' && drag.snapHint){
+      var sh=P3(drag.snapHint.x,drag.snapHint.y,drag.snapHint.z||0);
+      vp.appendChild(el('circle',{cx:sh.x,cy:sh.y,r:11,fill:'none',stroke:'#16a34a','stroke-width':3,opacity:.9}));
+      vp.appendChild(el('circle',{cx:sh.x,cy:sh.y,r:3.5,fill:'#16a34a'}));
+    }
+  }
+
+  /* ===================================================================
+   *  [v209] 管身质感：把「一根扁平色条」画成「一根圆管」
+   *  ------------------------------------------------------------------
+   *  以前管身只有一条纯色 stroke，看起来像线条而不像管子。现在叠四层：
+   *    ① 暗色描边（sw+2.2）→ 让管子从背景和相邻管件里「立」出来；
+   *    ② 主色管身（sw）→ 仍是管径配色，DN 语义一眼可辨；
+   *    ③ 顶部高光（偏白、细）→ 圆柱受光面；
+   *    ④ 底部暗部（偏黑、更细）→ 圆柱背光面。
+   *  ★ 为什么不用 linearGradient：<line> 的 objectBoundingBox 高度为 0，
+   *    垂直渐变会直接失效；改成纯 stroke 叠加，任意缩放/轴测都不会变形。
+   *  ★ 高光/暗部沿**法线**偏移：水平管取上下、竖管取左右，光照方向始终正确。
+   * =================================================================== */
+  function pipeLine(g,x1,y1,x2,y2,col,sw){
+    var dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy)||1;
+    var nx=-dy/len, ny=dx/len;
+    if(ny>0){ nx=-nx; ny=-ny; }                    /* 统一让法线朝「上/左上」，光源在右上 */
+    var hi=sw*0.27, lo=sw*0.32;
+    g.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:shade(col,-0.5),'stroke-width':sw+2.2,'stroke-linecap':'round'}));
+    g.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:col,'stroke-width':sw,'stroke-linecap':'round',class:'pa-main'}));
+    g.appendChild(el('line',{x1:x1+nx*hi,y1:y1+ny*hi,x2:x2+nx*hi,y2:y2+ny*hi,
+      stroke:'rgba(255,255,255,.50)','stroke-width':Math.max(1.1,sw*0.32),'stroke-linecap':'round'}));
+    g.appendChild(el('line',{x1:x1-nx*lo,y1:y1-ny*lo,x2:x2-nx*lo,y2:y2-ny*lo,
+      stroke:'rgba(2,6,23,.22)','stroke-width':Math.max(1,sw*0.26),'stroke-linecap':'round'}));
+  }
+  /* 折线版（弯头）：同一条 path 叠三层，拐角处用 round join 保住圆润 */
+  function pipePath(g,d,col,sw){
+    g.appendChild(el('path',{d:d,fill:'none',stroke:shade(col,-0.5),'stroke-width':sw+2.2,'stroke-linecap':'round','stroke-linejoin':'round'}));
+    g.appendChild(el('path',{d:d,fill:'none',stroke:col,'stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round',class:'pa-main'}));
+    g.appendChild(el('path',{d:d,fill:'none',stroke:'rgba(255,255,255,.42)','stroke-width':Math.max(1.1,sw*0.28),
+      'stroke-linecap':'round','stroke-linejoin':'round',transform:'translate(0,'+(-sw*0.26)+')'}));
+  }
+
+  /* [v207] 直管右端的「调管长」手柄：拖动它 = 自由调节该段管长（下游跟着走）。
+     ★ 必须画在**所有组件之上**的独立图层（render 末尾统一追加），不能挂在各自的组件 <g> 里：
+       手柄位于管尾再往右 14px，而管尾通常接着下一段管子／弯头 —— 挂在组件里的话它会被
+       后画的下游管件盖住，pointerdown 命中的是下游管件 ⇒ 拖手柄变成「拖下游管件」（实测会把
+       整条链拖出 60px 错位缝且管长纹丝不动）。提到顶层后才有确定优先级。
+     平面与轴测都画：轴测下取投影后的点，但手柄本身仍是**屏幕正向**的小方块，不会被斜切。 */
+  var LH_OFF=14;   // 手柄相对右端口的外移量（px）
+  function lenHandle(g,id,sx,sy){
+    var hg=el('g',{class:'pa-lenhandle','data-id':id,style:'cursor:ew-resize;'});
+    var ti=el('title',{}); ti.textContent='拖动调节管长'; hg.appendChild(ti);
+    hg.appendChild(el('rect',{x:sx-7,y:sy-7,width:14,height:14,rx:4,fill:'#fff',stroke:'#16a34a','stroke-width':1.8}));
+    hg.appendChild(el('path',{d:'M '+(sx-4)+' '+sy+' L '+(sx-1)+' '+(sy-3)+' L '+(sx-1)+' '+(sy+3)+' Z',fill:'#16a34a'}));
+    hg.appendChild(el('path',{d:'M '+(sx+4)+' '+sy+' L '+(sx+1)+' '+(sy-3)+' L '+(sx+1)+' '+(sy+3)+' Z',fill:'#16a34a'}));
+    g.appendChild(hg);
+  }
+
+  /* 组件的局部外廓点（用于选中框 / 适应画布的包围盒）：随 rot 一起转、随视图一起投影 */
+  function localHull(c){
+    var pts=[{x:0,y:0}];
+    switch(c.kind){
+      case 'straight': pts.push({x:c.len*SCALE,y:0}); break;
+      case 'couple':   pts.push({x:28,y:0}); break;
+      case 'elbow90': case 'elbow45': pts.push({x:ELBOW_A,y:ELBOW_A}); break;
+      case 'reducer':  pts.push({x:56,y:0}); break;
+      case 'tee':      pts.push({x:TEE_MAIN,y:0},{x:TEE_MAIN/2,y:-TEE_BR}); break;
+      case 'cap':      pts.push({x:18,y:0}); break;
+    }
+    return pts;
+  }
+  /* 半圆采样（堵头端盖）：局部点集 → 逐点投影，任何角度/视图都不变形 */
+  function capArc(rr){
+    var pts=[], i;
+    for(i=0;i<=16;i++){ var th=-Math.PI/2+Math.PI*i/16; pts.push({x:18+rr*Math.cos(th)*0.8, y:rr*Math.sin(th)}); }
+    return pts;
+  }
+
+  function drawComp(c){
+    var g=el('g',{class:'pa-comp','data-id':c.id,style:'cursor:move;'});
+    if(S.selected===c.id) g.setAttribute('filter','drop-shadow(0 0 0 #16a34a)');
+    var sel = S.selected===c.id;
+    var col = LIB[c.kind].cat==='pipe'? dnColor(c.dn) : (c.kind==='reducer'? '#0d9488' : dnColor(c.dn||110));
+    var sw = LIB[c.kind].cat==='pipe'? dnWidth(c.dn) : dnWidth(c.dn||110);
+    var L=function(lx,ly){ return PR(c,lx,ly); };
+
+    if(c.kind==='straight'){
+      var LL=c.len*SCALE, a=L(0,0), b=L(LL,0);
+      drawSeg(g,c,{x:0,y:0},{x:LL,y:0},col,sw);
+      var o=lblOff(a,b,sw/2+8);
+      g.appendChild(labelMid((a.x+b.x)/2+o.x,(a.y+b.y)/2+o.y,c.dn+' · '+fmt1(c.len)+'m',col));
+    } else if(c.kind==='couple'){
+      drawSeg(g,c,{x:0,y:0},{x:28,y:0},col,sw);
+      projPoly(g,c,[{x:8,y:-sw/2-3},{x:20,y:-sw/2-3},{x:20,y:sw/2+3},{x:8,y:sw/2+3}],'#fff',shade(col,-0.35),'',1.6);
+    } else if(c.kind==='elbow90'){
+      drawSegs(g,c,[{x:0,y:0},{x:ELBOW_A,y:0},{x:ELBOW_A,y:ELBOW_A}],col,sw);
+      var e9=L(ELBOW_A,ELBOW_A); g.appendChild(labelMid(e9.x+10,e9.y+14,c.dn+'弯',col));
+    } else if(c.kind==='elbow45'){
+      drawSeg(g,c,{x:0,y:0},{x:ELBOW_A,y:ELBOW_A},col,sw);
+      var e4=L(ELBOW_A,ELBOW_A); g.appendChild(labelMid(e4.x+10,e4.y+14,c.dn+'弯',col));
+    } else if(c.kind==='reducer'){
+      var swb=dnWidth(c.bigDn), sws=dnWidth(c.smallDn);
+      var grad=el('linearGradient',{id:'rg_'+c.id,x1:'0',y1:'0',x2:'1',y2:'0'});
+      grad.appendChild(el('stop',{offset:'0',['stop-color']:dnColor(c.bigDn)}));
+      grad.appendChild(el('stop',{offset:'1',['stop-color']:dnColor(c.smallDn)}));
+      g.appendChild(grad);
+      projPoly(g,c,[{x:0,y:-swb/2},{x:0,y:swb/2},{x:56,y:sws/2},{x:56,y:-sws/2}],
+        'url(#rg_'+c.id+')','#0f766e','4 3',1.5);
+      var rp=L(28,-swb/2-8);
+      g.appendChild(labelMid(rp.x,rp.y,c.bigDn+'→'+c.smallDn,'#0f766e'));
+    } else if(c.kind==='tee'){
+      var mw=dnWidth(c.mainDn), bw=dnWidth(c.branchDn);
+      drawSeg(g,c,{x:0,y:0},{x:TEE_MAIN,y:0},col,mw);
+      drawSeg(g,c,{x:TEE_MAIN/2,y:0},{x:TEE_MAIN/2,y:-TEE_BR},dnColor(c.branchDn),bw);
+      var tp=L(TEE_MAIN/2,-TEE_BR); g.appendChild(labelMid(tp.x,tp.y-12,c.mainDn+'⊢'+c.branchDn,dnColor(c.branchDn)));
+    } else if(c.kind==='cap'){
+      drawSeg(g,c,{x:0,y:0},{x:18,y:0},col,sw);
+      projPoly(g,c,capArc(sw/2+5),'#fff',shade(col,-0.45),'',2.5);
+    }
+
+    /* 选中框：按**投影后的**外廓点取包围盒（旋转 / 前侧视 / 轴测都不会框错） */
+    if(sel){
+      var bb={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};
+      localHull(c).forEach(function(p){ var q=L(p.x,p.y);
+        bb.x0=Math.min(bb.x0,q.x); bb.y0=Math.min(bb.y0,q.y);
+        bb.x1=Math.max(bb.x1,q.x); bb.y1=Math.max(bb.y1,q.y); });
+      var pd=sw/2+14;
+      g.appendChild(el('rect',{x:bb.x0-pd,y:bb.y0-pd,width:Math.max(24,(bb.x1-bb.x0)+pd*2),
+        height:Math.max(24,(bb.y1-bb.y0)+pd*2),rx:8,
+        fill:'none',stroke:'#16a34a','stroke-width':1.5,'stroke-dasharray':'5 4',opacity:.7}));
+    }
+
+    /* 端口把手（可拖拽接驳）—— portPos3 已含三轴旋转与高程，再走一次视图投影即可 */
+    LIB[c.kind].ports.forEach(function(side){
+      var p=portPos3(c,side), q=P3(p.x,p.y,p.z);
+      g.appendChild(el('circle',{cx:q.x,cy:q.y,r:6,fill:'#fff',stroke:dnColor(portDn(c,side)),
+        'stroke-width':2.5,class:'pa-port','data-id':c.id,'data-side':side,style:'cursor:crosshair;'}));
+    });
+
+    vp.appendChild(g);
+  }
+  function labelMid(x,y,txt,col){
+    /* [v209] 白描边打底（paint-order:stroke 先描后填）：管件标签压在管子/网格上也读得清 */
+    var t=el('text',{x:x,y:y,fill:col||'#475569','font-size':11,'font-weight':700,'text-anchor':'middle',
+      'font-family':'Microsoft YaHei,sans-serif','paint-order':'stroke',
+      stroke:'rgba(255,255,255,.92)','stroke-width':3,'stroke-linejoin':'round'});
+    t.textContent=txt; return t;
+  }
+  function fmt1(v){ return (Math.round((+v||0)*10)/10); }
+
+  /* ===================================================================
+   *  交互：拖拽组件 / 端口接驳 / 平移 / 缩放
+   * =================================================================== */
+  var drag={mode:null,id:null,side:null,dx:0,dy:0,tmp:null,sx:0,sy:0,
+    snapHint:null,len0:0,px0:0,py0:0};   /* [v207] len0/px0=调管长；[v208] snapHint=拖动中的吸附提示；[v210] py0 */
+  /* [v206] 返回值一律是**规划坐标**（屏幕 → 反轴测投影），
+     这样命中判定、拖拽、吸附全部照旧按规划坐标算，轴测只是「画法」不影响数据。 */
+  function svgPoint(evt){
+    var pt=svg.createSVGPoint(); pt.x=evt.clientX; pt.y=evt.clientY;
+    var m=vp.getScreenCTM().inverse(); var p=pt.matrixTransform(m);
+    return Pinv(p.x,p.y);
+  }
+
+  svg.addEventListener('pointerdown',function(e){
+    closeMenu();
+    /* [v207] 只响应鼠标主键：右键的职责是「选中 + 弹菜单」，绝不能顺手进入拖拽状态
+       （否则松手会走 pointerup 的 move 分支再跑一次自动吸附，可能把邻近端口粘上）。 */
+    if(e.button!=null && e.button!==0) return;
+    var lenEl=e.target.closest('.pa-lenhandle');   // [v207] 直管右端：调管长
+    var portEl=e.target.closest('.pa-port');
+    var compEl=e.target.closest('.pa-comp');
+    var p=svgPoint(e);
+    if(lenEl){
+      var lc=findComp(lenEl.getAttribute('data-id')); if(!lc) return;
+      drag.mode='len'; drag.id=lc.id; drag.len0=lc.len; drag.px0=p.x; drag.py0=p.y;
+      selectComp(lc.id); svg.setPointerCapture(e.pointerId); return;
+    }
+    if(portEl){
+      drag.mode='port'; drag.id=portEl.getAttribute('data-id'); drag.side=portEl.getAttribute('data-side');
+      var c=findComp(drag.id); var pp=portPos3(c,drag.side);
+      drag.tmp={x1:pp.x,y1:pp.y,z1:pp.z,x2:p.x,y2:p.y};
+      svg.setPointerCapture(e.pointerId);
+    } else if(compEl){
+      drag.mode='move'; drag.id=compEl.getAttribute('data-id');
+      var c2=findComp(drag.id); drag.dx=p.x-c2.x; drag.dy=p.y-c2.y;
+      selectComp(drag.id);
+      svg.setPointerCapture(e.pointerId);
+    } else {
+      drag.mode='pan'; drag.sx=e.clientX; drag.sy=e.clientY; drag.panX0=S.panX; drag.panY0=S.panY;
+      selectComp(null);
+    }
+  });
+
+  svg.addEventListener('pointermove',function(e){
+    var p=svgPoint(e);
+    if(drag.mode==='len'){
+      /* [v207] 沿管道轴向拖动改管长；轴测/前/侧视下 svgPoint 已反投影回规划坐标，
+         [v210] 再把鼠标位移**投影到管子轴向**（rot 方向）—— 管子转到任意角度，
+         拖手柄都只改长度、不会把管子拽歪。 */
+      var lc=findComp(drag.id); if(!lc) return;
+      var ax=axisVec(lc);
+      var along=(p.x-drag.px0)*ax.x + (p.y-drag.py0)*ax.y;
+      var raw=(drag.len0*SCALE+along)/SCALE;
+      var nl=Math.max(0.1,Math.min(500,Math.round(raw*10)/10));
+      if(nl===lc.len) return;
+      setPipeLen(lc,nl);
+      render();
+    } else if(drag.mode==='move'){
+      var c=findComp(drag.id); if(!c) return;
+      moveWithBranch(c, p.x-drag.dx, p.y-drag.dy);
+      /* [v208] **拖动过程中就实时磁吸**：靠近可接驳端口时整串被“吸”过去对位并高亮提示。
+         以前只在松手那一刻判定、全程零反馈 ⇒ 用户拖过去压根不知道能不能吸上，
+         手一松就偏了（实测 24 屏幕px 之外就接不上），体感就是「不会自动吸附」。 */
+      drag.snapHint=null;
+      /* [v210] 自由移动模式下不吸附：已接好的管件要能干脆地挪开，而不是一放手又被粘回去 */
+      var hit=S.moveMode? null : snapCandidate(drag.id, snapRadiusPx());
+      if(hit){
+        var hc=findComp(hit.id), hp=portPos3(hc,hit.side), hl=portLocal3(c,hit.selfSide);
+        moveWithBranch(c, hp.x-hl.x, hp.y-hl.y, hit.selfSide, hp.z-hl.z);
+        drag.snapHint={x:hp.x,y:hp.y,z:hp.z};
+      }
+      render();
+    } else if(drag.mode==='port'){
+      drag.tmp.x2=p.x; drag.tmp.y2=p.y;
+      // 高亮最近兼容端口
+      var near=nearestPort(p, drag.id, drag.side, 26);
+      render();
+      if(near){ var nc=findComp(near.id); var np=portPos3(nc,near.side); var nq=P3(np.x,np.y,np.z);
+        vp.appendChild(el('circle',{cx:nq.x,cy:nq.y,r:9,fill:'none',stroke:'#16a34a','stroke-width':3})); }
+    } else if(drag.mode==='pan'){
+      S.panX=drag.panX0+(e.clientX-drag.sx); S.panY=drag.panY0+(e.clientY-drag.sy); applyTransform();
+    }
+  });
+
+  svg.addEventListener('pointerup',function(e){
+    if(drag.mode==='len'){
+      /* 实时画法已在 pointermove 完成，这里只补历史 + 水力/材料刷新 */
+      pushHistory(); recompute(); renderProps();
+    } else if(drag.mode==='port'){
+      var p=svgPoint(e);
+      var near=nearestPort(p, drag.id, drag.side, 26);
+      if(near){
+        var res=tryConnect(drag.id,drag.side,near.id,near.side);
+        if(res.ok){
+          if(res.loop) toast('已接驳（检测到管网闭环，请注意校验）','warn');
+          else toast('端口吸附接驳成功');
+          // 吸附对齐：移动被拖组件使其端口与对方重合（[v222] 含高程 z）
+          var mc=findComp(drag.id), oc=findComp(near.id);
+          var op=portPos3(oc,near.side);
+          var ml=portLocal3(mc,drag.side);
+          mc.x=op.x-ml.x; mc.y=op.y-ml.y; mc.z=(+op.z||0)-ml.z;
+          pushHistory(); recompute();
+        } else if(res.msg){ toast(res.msg); }
+      }
+      drag.tmp=null;
+    } else if(drag.mode==='move'){
+      // 落点接驳：拖动过程中已实时磁吸对位，这里正式建立连接
+      var made=S.moveMode? 0 : autoSnap(drag.id);
+      if(made) toast('已自动接驳 '+made+' 处');
+      pushHistory(); recompute();
+    }
+    drag.mode=null; drag.id=null; drag.snapHint=null;
+  });
+
+  /* anyDn=true 时不再要求口径相同（供 v207 的「就近自动吸附」使用：先把本侧端口
+     口径改成对面端口的口径再接 —— 否则默认 DN110 的新配件永远吸不上 DN90 的管子）。
+     不传第 5 参 = 保持原有「异径不吸附」口径，手工拉端口接驳的手感完全不变。 */
+  /* ★ [v208] radius 的语义 = **屏幕像素**（用户肉眼看到的距离，恒定手感）：
+       ① 先用 P() 投影 —— 轴测下必须这样（椭的 skew 会让规划距离严重失准）；
+       ② P() 出来的是 viewport 坐标，**不含缩放**（zoom 挂在 #paVp 的 transform 上），
+          所以还要 ×S.zoom 才是真正的屏幕像素 —— 漏乘就会 zoom=2 时实际半径翻倍。
+       以前写「26/S.zoom」在平面图恰好等价，但轴测下错得离谱，两边都不好维护。 */
+  function nearestPort(p, selfId, selfSide, radiusPx, anyDn){
+    var best=null, bd=radiusPx;
+    var ref=P3(p.x,p.y,p.z||0);                    /* [v222] 参考点也走含高程投影 */
+    S.components.forEach(function(c){
+      if(c.id===selfId) return;
+      LIB[c.kind].ports.forEach(function(side){
+        if(isPortConnected(c.id,side)) return;
+        if(!anyDn && portDn(c,side)!==portDn(findComp(selfId),selfSide)) return; // 异径不吸附
+        var pp=portPos3(c,side), pq=P3(pp.x,pp.y,pp.z);
+        var d=Math.hypot(pq.x-ref.x,pq.y-ref.y)*S.zoom;   /* viewport → 屏幕 */
+        if(d<bd){ bd=d; best={id:c.id,side:side,dist:d}; }
+      });
+    });
+    return best;
+  }
+  /* [v208] 吸附半径：以**屏幕像素**给一个恒定手感（以前的实际有效半径只有 ~24px，
+     用户根本感觉不到「会吸附」）。两个约束：
+       · 常量 SNAP_PX=56 屏幕px —— 约是端口黄圈直径的两倍，够「粘」不会误粘；
+       · 缩得很小（zoom→0.3）时，56 屏幕px 换算成模型距离会大到走到哪粘到哪，
+         所以再按模型距离夹到 [10,45] 个 viewport 单位。 */
+  var SNAP_PX=56;
+  function snapRadiusPx(){ return Math.max(10*S.zoom, Math.min(45*S.zoom, SNAP_PX)); }
+
+  /* ------------------------------------------------------------------
+   *  [v207] 几何联动小工具（换选型 / 改管长都要用）
+   * ------------------------------------------------------------------ */
+  function alignPortTo(compId, side, pos){        // 移动 comp，使其 side 端口落在 pos（[v222] 含高程）
+    var c=findComp(compId); if(!c) return;
+    var l=portLocal3(c,side); c.x=pos.x-l.x; c.y=pos.y-l.y; c.z=(+pos.z||0)-l.z;
+  }
+  /* 收集「除了 anchorSide 那一侧之外」与 comp 连通的所有组件（用于让下游跟着一起动） */
+  function collectBranch(compId, anchorSide){
+    var seen={}; seen[compId]=true; var out=[], q=[];
+    S.connections.forEach(function(k){
+      if(k.a.id===compId && k.a.side!==anchorSide) q.push(k.b.id);
+      if(k.b.id===compId && k.b.side!==anchorSide) q.push(k.a.id);
+    });
+    while(q.length){
+      var id=q.shift(); if(seen[id]) continue; seen[id]=true; out.push(id);
+      S.connections.forEach(function(k){
+        if(k.a.id===id&&!seen[k.b.id]) q.push(k.b.id);
+        if(k.b.id===id&&!seen[k.a.id]) q.push(k.a.id);
+      });
+    }
+    return out;
+  }
+  /* 以 root 为**不动**的锚点，把整条连通链重新对齐（宽松：只动每个刚被访问到的组件）。
+     用途：换选型后新件几何不同了（直通 28px vs 三通 96px），下游必须跟着重排，
+     否则会出现「逻辑已接、画面却在错位」的缝隙。 */
+  function cascadeAlign(rootId){
+    var visited={}; visited[rootId]=true; var order=[rootId], i=0;
+    while(i<order.length){
+      var id=order[i++];
+      /* 每条边只让「未访问的一端」去对齐「已访问的一端」⇒ 不会互相拉扯 */
+      S.connections.slice().forEach(function(k){
+        var va=visited[k.a.id], vb=visited[k.b.id];
+        if(va&&!vb){ alignPortTo(k.b.id,k.b.side,portPos3(findComp(k.a.id),k.a.side)); visited[k.b.id]=true; order.push(k.b.id); }
+        else if(!va&&vb){ alignPortTo(k.a.id,k.a.side,portPos3(findComp(k.b.id),k.b.side)); visited[k.a.id]=true; order.push(k.a.id); }
+      });
+    }
+  }
+  /* [v210] 管子轴向单位向量（沿 rot 方向）：改管长 / 拖手柄都要按**轴向**位移，
+     不能写死 x 方向 —— 否则管件旋转 90° 之后变成竖管，下游还被横向平移，接口直接拉开。
+     [v222] 升级为三轴全旋的 3D 轴向（绕 Y 转成竖管后 z 分量非零，下游要跟着升降）。 */
+  function axisVec3(c){
+    return rot3(1,0,0,c.rx,c.ry,c.rot||0);
+  }
+  function axisVec(c){ var a=axisVec3(c); return {x:a.x,y:a.y}; }
+  /* 改管长：以 L 口为锚，把下游整条链沿轴向平移同样距离，避免接口被拉开成缝 */
+  function setPipeLen(c, newLen){
+    if(!c) return;
+    newLen=Math.max(0.1, Math.min(500, Math.round((+newLen||0.1)*10)/10));
+    var dpx=(newLen-c.len)*SCALE;
+    c.len=newLen;
+    if(Math.abs(dpx)>1e-9){
+      var ax=axisVec3(c);
+      collectBranch(c.id,'L').forEach(function(id){ var b=findComp(id); if(b){
+        b.x+=dpx*ax.x; b.y+=dpx*ax.y; b.z=(+b.z||0)+dpx*ax.z; } });
+    }
+  }
+
+  /* 移动一个组件到 (nx,ny)，并把与它连通的**整条串**一起平移同样位移。
+     ★ 必要性：磁吸对位改的是这一件的位置，但它往往已经连着下游一串；只挪它会把
+       已接好的 A—B 拉出缝（视觉上像断开了）。所以必须整串一起走。
+     ★ anchorSide：给定则在 AnyAI 平移时**跳过这一侧的邻居**（含刚接上的目标件）。
+       不这么做会出现「永远差一个位移」的对不齐故障 —— 把 mc 对齐到对面端口时，
+       若把对面那串也一起平移，目标端口自己跟着跑了，两者始终相差 Δ。 */
+  function moveWithBranch(c, nx, ny, anchorSide, nz){
+    if(!c) return;
+    var dx=nx-c.x, dy=ny-c.y;
+    var dz=(nz==null)? 0 : (nz-(+c.z||0));
+    if(Math.abs(dx)<1e-9 && Math.abs(dy)<1e-9 && Math.abs(dz)<1e-9) return;
+    collectBranch(c.id, anchorSide||'').forEach(function(id){ var b=findComp(id); if(b){
+      b.x+=dx; b.y+=dy; if(dz) b.z=(+b.z||0)+dz; } });
+    c.x=nx; c.y=ny; if(nz!=null) c.z=nz;
+  }
+
+  /* [v208] 就近自动吸附（替代原 autoSnap）：
+     ① 半径按**屏幕像素**给（snapRadiusPx），平面/轴测手感一致；
+     ② 允许异径命中 —— 命中后先把本侧口径改成对面口径再连接，实现「配件随管道」
+        （否则素材库里默认 DN110 的配件永远吸不上 DN90 的管子）。 */
+  function snapCandidate(selfId, radiusPx){
+    var mc=findComp(selfId); if(!mc) return null;
+    var best=null, bd=1e9;
+    LIB[mc.kind].ports.forEach(function(side){
+      if(isPortConnected(mc.id,side)) return;
+      var near=nearestPort(portPos3(mc,side), mc.id, side, radiusPx, true);
+      if(near && near.dist<bd){ bd=near.dist; best={id:near.id,side:near.side,selfSide:side,dist:near.dist}; }
+    });
+    return best;
+  }
+  function smartSnapIt(selfId, radiusPx){
+    var mc=findComp(selfId); if(!mc) return 0;
+    var made=0;
+    LIB[mc.kind].ports.forEach(function(side){
+      if(isPortConnected(mc.id,side)) return;
+      var near=nearestPort(portPos3(mc,side), mc.id, side, radiusPx, true);
+      if(!near) return;
+      var nc=findComp(near.id); if(!nc) return;
+      /* 三通例外：L/R 共用一个 mainDn，别让后吸附的一侧把先接好的一侧改掉 */
+      var skip=(mc.kind==='tee' && side!=='B' && isPortConnected(mc.id, side==='L'?'R':'L'));
+      if(!skip) applyDnToPort(mc, side, portDn(nc,near.side));
+      var r=tryConnect(mc.id,side,near.id,near.side);
+      if(r.ok){
+        var op=portPos3(nc,near.side), ml=portLocal3(mc,side);
+        /* 带上「除刚接上这一侧之外」的旧串：目标那一侧必须留在原地，否则永远差一个位移
+           [v222] 第 5 参把高程也对齐 —— 端口翻出平面（绕 X/Y 旋转）后同样吸得上 */
+        moveWithBranch(mc, op.x-ml.x, op.y-ml.y, side, op.z-ml.z);
+        made++;
+        if(r.loop) toast('自动接驳（检测到管网闭环，请注意校验）','warn');
+      }
+    });
+    return made;
+  }
+  function autoSnap(selfId){ return smartSnapIt(selfId, snapRadiusPx()); }
+
+  /* [v207] 原位换选型：新件顶替旧件，尽量保住旧连接（按端口顺序一一对应），
+     并把新件几何变化引起的下游错位重新排齐。 */
+  function switchKind(oldId, newKind){
+    var oc=findComp(oldId);
+    if(!oc||!LIB[newKind]||oc.kind===newKind) return null;
+    var oldPorts=LIB[oc.kind].ports, newPorts=LIB[newKind].ports;
+    var links=[];
+    S.connections.forEach(function(k){
+      if(k.a.id===oldId) links.push({self:k.a.side,oId:k.b.id,oSide:k.b.side});
+      else if(k.b.id===oldId) links.push({self:k.b.side,oId:k.a.id,oSide:k.a.side});
+    });
+    var keep={x:oc.x,y:oc.y,z:oc.z,len:oc.len,dn:oc.dn,bigDn:oc.bigDn,smallDn:oc.smallDn,mainDn:oc.mainDn,branchDn:oc.branchDn,
+      rx:oc.rx,ry:oc.ry,rot:oc.rot};   /* [v222] 朝向与高程也跟着走 */
+    S.connections=S.connections.filter(function(k){return k.a.id!==oldId&&k.b.id!==oldId;});
+    S.components=S.components.filter(function(c){return c.id!==oldId;});
+    var nc=addComp(newKind,keep.x,keep.y);
+    if(keep.z!=null) nc.z=keep.z;                       /* [v222] 高程跟走 */
+    if(keep.rx) nc.rx=keep.rx;                          /* [v222] 三轴朝向跟走 */
+    if(keep.ry) nc.ry=keep.ry;
+    if(keep.rot) nc.rot=keep.rot;
+    if(LIB[newKind].dns && keep.dn) nc.dn=keep.dn;
+    if(LIB[newKind].hasLen && keep.len) nc.len=keep.len;
+    if(newKind==='reducer' && keep.bigDn){ nc.bigDn=keep.bigDn; nc.smallDn=keep.smallDn; }
+    if(newKind==='tee' && keep.mainDn){ nc.mainDn=keep.mainDn; nc.branchDn=keep.branchDn; }
+    if(S.selected===oldId) S.selected=nc.id;
+    var made=0, dropped=0;
+    links.forEach(function(lk){
+      var i=oldPorts.indexOf(lk.self);
+      var oc2=findComp(lk.oId);
+      if(i<0||i>=newPorts.length||!oc2){ dropped++; return; }
+      applyDnToPort(nc, newPorts[i], portDn(oc2,lk.oSide));   // 本侧口径跟随对面 ⇒ 一定接得上
+      if(tryConnect(nc.id,newPorts[i],lk.oId,lk.oSide).ok) made++; else dropped++;
+    });
+    cascadeAlign(nc.id);
+    pushHistory(); recompute(); render(); renderProps();
+    toast('已切换为「'+LIB[newKind].label+'」'+(dropped?'（'+dropped+' 处连接因端口数不同被移除）':''));
+    return nc;
+  }
+
+  /* ===================================================================
+   *  [v210] 复制 / 旋转 / 移动
+   *  ------------------------------------------------------------------
+   *  ① 复制 duplicateComp：深拷贝整件（口径 / 管长 / 变径与三通的分口径 / 朝向 rot
+   *     全带上），**复制体不继承连接**（否则两个组件共用同一条 connection，删一个会
+   *     把另一个的拓扑也弄乱，且两件重合看不出复制成功）⇒ 错开 36px 落位，拖到别处即可。
+   *  ② 旋转 rotateComp：绕**左端 L 口**（局部原点）转 rot 度。转完必须 cascadeAlign
+   *     重新排齐下游 —— 端口位置随旋转变了，不排齐就会在接口处拉开一道缝。
+   *  ③ 移动：拖动本体即移动（v208 已升级为整串联动 + 拖动中实时磁吸）；这里补
+   *     方向键微调（±1px / Shift ±10px）与「自由移动模式」（关掉吸附，专用于挪开已接件）。
+   * =================================================================== */
+  function duplicateComp(id){
+    var c=findComp(id); if(!c) return null;
+    var n=JSON.parse(JSON.stringify(c));
+    n.id=uid('c');
+    n.x=c.x+36; n.y=c.y+36;      /* 错开落位：原地重合的话既看不出复制成功，也抓不到底下那件 */
+    S.components.push(n);
+    S.selected=n.id;
+    pushHistory(); recompute(); render(); renderProps();
+    toast('已复制「'+LIB[c.kind].label+'」（Ctrl+D 可继续复制）');
+    return n;
+  }
+  /* rotateComp / setRot / commitRot 在 [v213] 方向轴一节（与视图投影一起定义，箭头要用 P()） */
+  /* 方向键微调：连续按一串只在**停手后**压一次历史，否则撤销要按几十次才退回去 */
+  var nudgeTimer=null;
+  function nudgeComp(id, dx, dy){
+    var c=findComp(id); if(!c) return false;
+    moveWithBranch(c, c.x+dx, c.y+dy);
+    recompute(); render();
+    clearTimeout(nudgeTimer);
+    nudgeTimer=setTimeout(function(){ pushHistory(); }, 450);
+    return true;
+  }
+  function setMoveMode(on){
+    S.moveMode=!!on;
+    var b=document.getElementById('btnMove');
+    if(b) b.classList.toggle('primary', S.moveMode);
+    toast(S.moveMode? '自由移动：已关闭自动吸附（可把已接好的管件挪开）'
+                    : '自动吸附已恢复：拖到附近会自动接驳');
+    return S.moveMode;
+  }
+
+  /* ===================================================================
+   *  [v213] 旋转的方向轴选择
+   *  ------------------------------------------------------------------
+   *  用户原话：「按钮旋转要有方向轴选择，我不单单是在平面图上旋转，
+   *             我想在轴测图上用方向轴选择。」
+   *  以前 ↻ 只会「+90°」，用户没法说清"我要这根管沿轴测图的 X 轴走 / 沿 Y 轴走"。
+   *  现在点 ↻ 弹出**方向轴选择**：
+   *    · 四个选项 X+ / Y+ / X− / Y−（= 绝对角度 0/90/180/270）；
+   *    · ★ 箭头不是写死的符号，而是把该方向的单位向量**用当前视图的投影 P() 算一遍**
+   *      再取最接近的箭头 —— 俯视里 X+ 是 →、Y+ 是 ↓；切到轴测后 X+ 变 ↘、Y+ 变 ↙，
+   *      正好和画布上那两根绿 X / 蓝 Y 轴向指示一致。用户在哪个视图里选，看到的就是
+   *      那个视图里的真实走向。
+   *  另保留「↻ +90° / ↺ −90°」步进，习惯顺手转的还是一下就转。
+   * =================================================================== */
+  function dirGlyph(vx,vy){
+    var l=Math.hypot(vx,vy)||1; vx/=l; vy/=l;
+    var arrows=[[1,0,'→'],[0.707,0.707,'↘'],[0,1,'↓'],[-0.707,0.707,'↙'],
+                [-1,0,'←'],[-0.707,-0.707,'↖'],[0,-1,'↑'],[0.707,-0.707,'↗']];
+    var best=0, bd=-2;
+    for(var i=0;i<arrows.length;i++){
+      var d=vx*arrows[i][0]+vy*arrows[i][1];
+      if(d>bd){ bd=d; best=i; }
+    }
+    return arrows[best][2];
+  }
+  /* 四个方向轴在**当前视图**下的样子（rot=deg 时组件局部 +x 轴指向 plan 方向 (cos,sin)）
+     [v222] 先做三轴全旋再投影 —— 已有 rx/ry 时箭头仍与真实走向一致 */
+  function rotAxisOptions(c){
+    var rx=(c&&c.rx)||0, ry=(c&&c.ry)||0;
+    return [[0,'X+ (向右)'],[90,'Y+ (向下)'],[180,'X− (向左)'],[270,'Y− (向上)']].map(function(d){
+      /* 「对齐到 d」= Rz(d)∘Ry(ry)∘Rx(rx) 施加在 +x 单位向量上。
+         ⚠ 不能写 rot3(cos d, sin d, 0, rx, ry, cur) —— (cos,sin) 已经是转过 d 的结果，
+         再乘一次 cur 就双重旋转（v210 ⑤n 回归抓出来的）。 */
+      var v=rot3(1,0,0,rx,ry,d[0]);
+      var p=P3(v.x,v.y,v.z);       // 投影后的屏幕方向（含高程抬升）
+      return { deg:d[0], name:d[1], glyph:dirGlyph(p.x,p.y) };
+    });
+  }
+  function commitRot(c, deg, msg){
+    c.rot=((+deg||0)%360+360)%360;
+    cascadeAlign(c.id);
+    pushHistory(); recompute(); render(); renderProps();
+    toast(msg);
+    return true;
+  }
+  /* 步进旋转（R / Shift+R / 菜单里的 ±90°）：在当前角度上加减 */
+  function rotateComp(id, delta){
+    var c=findComp(id); if(!c) return false;
+    var d=((+delta||0)%360+360)%360;
+    var next=(((+c.rot||0)+d)%360+360)%360;
+    return commitRot(c, next, '已旋转 '+d+'°（当前 '+next+'°，绕左端接口旋转）');
+  }
+  /* 直接转到某个方向轴（绝对角度） */
+  function setRot(id, deg){
+    var c=findComp(id); if(!c) return false;
+    var d=((+deg||0)%360+360)%360;
+    if(d===((+c.rot||0)%360+360)%360) return false;   // 已在该方向上，不动也不压历史
+    return commitRot(c, d, '已对齐方向轴 '+d+'°（绕左端接口旋转）');
+  }
+
+  /* ===================================================================
+   *  [v210] 四视图切换：俯视 / 前视 / 侧视 / 轴测
+   *  ------------------------------------------------------------------
+   *  与 v206 同一条铁律：只改 S.view + 重绘，组件坐标 / 管长 / 管径 / 连接 / 水力
+   *  一动不动 ⇒ 四种视图下拼装关系与计算结果完全相同（切换后自动「适应画布」，
+   *  因为前/侧视压缩后包围盒尺寸变了，不重新适应会被切边）。
+   * =================================================================== */
+  var VIEWS=['plan','front','side','iso'];
+  function setView(v){
+    if(VIEWS.indexOf(v)<0) v='plan';
+    S.view=v;
+    var segs=document.querySelectorAll('#segView .vw');
+    for(var i=0;i<segs.length;i++) segs[i].classList.toggle('on', segs[i].getAttribute('data-view')===v);
+    render();
+    document.getElementById('btnFit').click();
+    return S.view;
+  }
+  (function(){
+    var segs=document.querySelectorAll('#segView .vw');
+    for(var i=0;i<segs.length;i++){
+      segs[i].addEventListener('click',function(){ setView(this.getAttribute('data-view')); });
+    }
+  })();
+
+  /* ===================================================================
+   *  [v207] 画布右键菜单
+   *    · 管道（cat='pipe'）右键 → 直接选直径，改完相邻配件自动跟随
+   *    · 配件（cat='fitting'）右键 → 直接切换选型（原位替换，尽量保住原连接）
+   *    · [v210] 另加 复制 / 旋转，与工具条、快捷键共用同一条实现
+   *  菜单用鼠标坐标定位在 .pa-canvas-wrap 内；点到别处 / Esc / 再次操作画布都会关掉。
+   * =================================================================== */
+  var wrapEl=document.getElementById('paWrap');
+  var menuEl=document.getElementById('paMenu');
+  var ALL_KINDS=Object.keys(LIB);
+  var FIT_KINDS=ALL_KINDS.filter(function(k){ return LIB[k].cat==='fitting'; });
+  var KIND_GLYPH={straight:'━',elbow90:'┗',elbow45:'◣',reducer:'◗',tee:'┳',couple:'┃',cap:'⊣'};
+  function dnSum(c){ return LIB[c.kind].ports.map(function(s){ return portDn(c,s); }).join(' / '); }
+  function closeMenu(){ if(menuEl) menuEl.classList.remove('show'); }
+
+  /* 改管径：右键菜单与右栏口径 chip 共用同一条路径 ——
+     先改自身，再沿连通关系把相邻管件同步到位（遇同心变径 / 三通支管停止）。 */
+  function setPipeDn(c, dn){
+    if(!c) return 0;
+    if(LIB[c.kind].dns) c.dn=dn;
+    else if(c.kind==='reducer'){ c.bigDn=dn; c.smallDn=dn; }
+    else if(c.kind==='tee'){ c.mainDn=dn; c.branchDn=dn; }
+    var n=propagateDn(c.id);
+    pushHistory(); recompute(); render(); renderProps();
+    toast('管径改为 DN'+dn+(n?'，已同步 '+n+' 个相邻管件':''));
+    return n;
+  }
+
+  function menuChips(list,cur,act){
+    return '<div class="pa-chips">'+list.map(function(d){
+      return '<div class="pa-chip'+(cur===d?' on':'')+'" data-act="'+act+'" data-val="'+d+'">'+d+'</div>';
+    }).join('')+'</div>';
+  }
+  function menuKinds(list){
+    return '<div class="pa-menu-list">'+list.map(function(k){
+      return '<div class="pa-menu-i" data-act="kind" data-val="'+k+'"><span class="pa-glyph">'+(KIND_GLYPH[k]||'·')
+        +'</span>'+LIB[k].label+'<small>ζ='+LIB[k].zeta+'</small></div>';
+    }).join('')+'</div>';
+  }
+  function openMenu(clientX,clientY,c){
+    var L=LIB[c.kind], h='';
+    h+='<div class="pa-menu-h">'+L.label+'<small>DN '+dnSum(c)+'</small></div>';
+    if(L.cat==='pipe'){
+      h+='<div class="pa-menu-t">管径 DN（mm）</div>'+menuChips(DN_LIST,c.dn,'dn');
+      h+='<div class="pa-menu-t">切换为管件</div>'+menuKinds(FIT_KINDS.filter(function(k){return k!==c.kind;}));
+    } else {
+      h+='<div class="pa-menu-t">配件选型</div>'+menuKinds(ALL_KINDS.filter(function(k){return k!==c.kind;}));
+      if(L.dns) h+='<div class="pa-menu-t">口径 DN（mm）</div>'+menuChips(DN_LIST,c.dn,'dn');
+      if(c.kind==='reducer'){
+        h+='<div class="pa-menu-t">大口 DN（左）</div>'+menuChips(DN_LIST,c.bigDn,'bigdn');
+        h+='<div class="pa-menu-t">小口 DN（右）</div>'+menuChips(DN_LIST,c.smallDn,'smalldn');
+      }
+      if(c.kind==='tee'){
+        h+='<div class="pa-menu-t">主管 DN（左/右）</div>'+menuChips(DN_LIST,c.mainDn,'maindn');
+        h+='<div class="pa-menu-t">支管 DN（下）</div>'+menuChips(DN_LIST,c.branchDn,'branchdn');
+      }
+    }
+    /* [v210] 复制 / 旋转也放进右键菜单：手在画布上时不必绕去工具条
+       [v213] 旋转给「方向轴选择」，不再只有 +90° 一条路 */
+    h+='<div class="pa-menu-sep"></div>'
+      +'<div class="pa-menu-t">旋转方向轴（箭头=当前视图走向）</div>'
+      +rotAxisChips(c)
+      +'<div class="pa-menu-list">'
+      +'<div class="pa-menu-i" data-act="dup"><span class="pa-glyph">⧉</span>复制该管件<small>Ctrl+D</small></div>'
+      +'<div class="pa-menu-i danger" data-act="del"><span class="pa-glyph">🗑</span>删除该管件</div></div>';
+    menuEl.setAttribute('data-id',c.id);
+    menuEl.innerHTML=h;
+    menuEl.classList.add('show');
+    placeMenu(clientX,clientY);
+  }
+  /* 定位（相对画布容器），越界回夹，保证菜单不会被工具条/边缘裁掉 */
+  function placeMenu(clientX,clientY){
+    var r=wrapEl.getBoundingClientRect();
+    var x=clientX-r.left+4, y=clientY-r.top+4;
+    if(x+menuEl.offsetWidth>r.width-6) x=Math.max(6,r.width-menuEl.offsetWidth-6);
+    if(y+menuEl.offsetHeight>r.height-6) y=Math.max(6,r.height-menuEl.offsetHeight-6);
+    menuEl.style.left=x+'px'; menuEl.style.top=y+'px';
+  }
+  /* [v213] 方向轴 chips（右键菜单与 ↻ 按钮弹层共用同一份，箭头随当前视图变） */
+  function rotAxisChips(c){
+    var cur=((+c.rot||0)%360+360)%360;
+    return '<div class="pa-chips">'+rotAxisOptions(c).map(function(o){
+      return '<div class="pa-chip'+(cur===o.deg?' on':'')+'" data-act="rotaxis" data-val="'+o.deg
+        +'" title="转到 '+o.name+'，即 '+o.deg+'°">'+o.glyph+' '+o.deg+'°</div>';
+    }).join('')+'</div>';
+  }
+  /* [v222] 绕 X / Y 轴的 90° 倍数旋转芯片。
+     箭头不是写死的：X 轴旋转动的是「横向」（局部 +y，弯头的出口方向），
+     Y 轴旋转动的是「主轴」（局部 +x）—— 分别把假设旋转后的向量投影到当前视图，
+     用户在哪个视图里看，箭头就是那个视图里的真实走向。 */
+  function rotAxis3Chips(c,axis){
+    var cur=(((axis==='x')?c.rx:c.ry)||0)%360;
+    var curTxt=(cur===0)?'':(cur===180?'（当前 180°）':'（当前 '+((cur===90)?'+90°':'−90°')+'）');
+    function chip(delta,label,tt){
+      return '<div class="pa-chip" data-act="rot3" data-axis="'+axis+'" data-val="'+delta+'" title="'+tt+'">'+label+'</div>';
+    }
+    function glyphAfter(delta){
+      var rx=(+c.rx||0)+(axis==='x'?delta:0);
+      var ry=(+c.ry||0)+(axis==='y'?delta:0);
+      var v=(axis==='x')? rot3(0,1,0,rx,ry,c.rot||0) : rot3(1,0,0,rx,ry,c.rot||0);
+      var p=P(v.x,v.y);
+      return dirGlyph(p.x, p.y-v.z);            /* 方向向量的投影：屏幕 y 抬 −z */
+    }
+    return '<div class="pa-chips">'
+      + chip(90, glyphAfter(90)+' +90°', '绕 '+axis.toUpperCase()+' 轴正转 90°'+curTxt)
+      + chip(-90, glyphAfter(-90)+' −90°', '绕 '+axis.toUpperCase()+' 轴反转 90°'+curTxt)
+      + chip(180, glyphAfter(180)+' 180°', '绕 '+axis.toUpperCase()+' 轴翻转 180°'+curTxt)
+      + ((cur!==0)? '<div class="pa-chip" data-act="rot3" data-axis="'+axis+'" data-val="'+(-cur)+'" title="归零（回到底面）">⟲ 0°</div>' : '')
+      + '</div>';
+  }
+  /* [v222] 绕 X / Y 轴旋转的实现（绕 Z 走既有 rotateComp）。 */
+  function rotAxis3(id, axis, delta){
+    var c=findComp(id); if(!c) return false;
+    if(axis!=='x'&&axis!=='y') return rotateComp(id,delta);
+    var d=((+delta||0)%360+360)%360;
+    var key=(axis==='x')?'rx':'ry';
+    c[key]=(((+c[key]||0)+d)%360+360)%360;
+    cascadeAlign(c.id);
+    pushHistory(); recompute(); render(); renderProps();
+    var n=function(v){ v=((+v||0)%360+360)%360; return v; };
+    toast('已绕 '+axis.toUpperCase()+' 轴旋转 '+d+'°（朝向 X '+n(c.rx)+'° / Y '+n(c.ry)+'° / Z '+n(c.rot)+'°）');
+    return true;
+  }
+  /* [v213] ↻ 按钮弹出的「方向轴选择」层：四个绝对方向轴 + 两个步进
+     [v222] 增加「绕 X 轴 / 绕 Y 轴」两组（真三维朝向） */
+  function openRotAxisMenu(clientX,clientY,c){
+    var h='<div class="pa-menu-h">'+LIB[c.kind].label+'<small>绕左端接口旋转</small></div>'
+      +'<div class="pa-menu-t">绕 Z 轴 · 方向轴（箭头 = 当前视图下的实际走向）</div>'
+      +rotAxisChips(c)
+      +'<div class="pa-menu-t">绕 X 轴（出口朝天 / 朝地）</div>'
+      +rotAxis3Chips(c,'x')
+      +'<div class="pa-menu-t">绕 Y 轴（主轴立起 / 翻面）</div>'
+      +rotAxis3Chips(c,'y')
+      +'<div class="pa-menu-t">步进（绕 Z）</div><div class="pa-chips">'
+      +'<div class="pa-chip" data-act="rot" data-val="90" title="顺时针转 90°">↻ +90°</div>'
+      +'<div class="pa-chip" data-act="rot" data-val="-90" title="逆时针转 90°">↺ −90°</div>'
+      +'</div>';
+    menuEl.setAttribute('data-id',c.id);
+    menuEl.innerHTML=h;
+    menuEl.classList.add('show');
+    placeMenu(clientX,clientY);
+  }
+
+  menuEl.addEventListener('click',function(e){
+    var it=e.target.closest('[data-act]'); if(!it) return;
+    var act=it.getAttribute('data-act'), val=it.getAttribute('data-val');
+    var c=findComp(menuEl.getAttribute('data-id'));
+    closeMenu(); if(!c) return;
+    if(act==='del'){ deleteComp(c.id); return; }
+    if(act==='dup'){ duplicateComp(c.id); return; }
+    /* [v213] rot=步进（±90），rotaxis=直接对齐某个方向轴
+       [v222] rot3=绕 X / Y 轴旋转（真三维朝向） */
+    if(act==='rot'){ rotateComp(c.id, +val||90); return; }
+    if(act==='rotaxis'){ setRot(c.id, +val); return; }
+    if(act==='rot3'){ rotAxis3(c.id, it.getAttribute('data-axis'), +val); return; }
+    if(act==='kind'){ switchKind(c.id,val); return; }
+    if(act==='dn'){ setPipeDn(c,+val); return; }
+    /* 变径/三通的分口径：只改对应那一段的性质，不动其它端口 */
+    if(act==='bigdn') c.bigDn=+val;
+    else if(act==='smalldn') c.smallDn=+val;
+    else if(act==='maindn') c.mainDn=+val;
+    else if(act==='branchdn') c.branchDn=+val;
+    pushHistory(); recompute(); render(); renderProps();
+  });
+
+  svg.addEventListener('contextmenu',function(e){
+    e.preventDefault();
+    var compEl=e.target.closest('.pa-comp');
+    if(!compEl){ closeMenu(); return; }
+    var c=findComp(compEl.getAttribute('data-id')); if(!c){ closeMenu(); return; }
+    selectComp(c.id);              /* 顺带选中，右栏属性同步显示这一件 */
+    openMenu(e.clientX,e.clientY,c);
+  });
+  document.addEventListener('mousedown',function(e){ if(menuEl&&!menuEl.contains(e.target)) closeMenu(); });
+
+  svg.addEventListener('wheel',function(e){
+    e.preventDefault();
+    var f=e.deltaY<0?1.1:0.9;
+    S.zoom=Math.max(0.3,Math.min(3,S.zoom*f));
+    applyTransform(); document.getElementById('paZoomTxt').textContent='缩放 '+Math.round(S.zoom*100)+'%';
+  },{passive:false});
+
+  /* ===================================================================
+   *  选择与属性面板
+   * =================================================================== */
+  function selectComp(id){
+    S.selected=id; render(); renderProps();
+  }
+  function renderProps(){
+    var box=document.getElementById('paProps');
+    var kindTxt=document.getElementById('paSelKind');
+    if(!S.selected){ kindTxt.textContent='未选中';
+      box.innerHTML='<div class="pa-empty">在画布中选中一个管件<br>即可在此编辑管径 / 长度 / 阻力系数</div>'; return; }
+    var c=findComp(S.selected); var L=LIB[c.kind];
+    kindTxt.textContent=L.label+' · ζ='+L.zeta;
+    var h='';
+    h+='<div style="font-size:12.5px;font-weight:800;color:#14532d;margin-bottom:8px;">'+L.label+'</div>';
+    if(L.hasLen){
+      h+='<div class="pa-field"><label>管长（m）</label><input type="number" id="pLen" value="'+fmt1(c.len)+'" min="0.1" step="0.5"></div>';
+    }
+    if(L.dns){
+      h+='<div class="pa-field"><label>管径 DN（mm）</label><div class="pa-chips" id="pDn">';
+      L.dns.forEach(function(d){ h+='<div class="pa-chip'+(c.dn===d?' on':'')+'" data-dn="'+d+'">'+d+'</div>'; });
+      h+='</div></div>';
+    }
+    if(c.kind==='reducer'){
+      h+='<div class="pa-row2"><div class="pa-field"><label>大口 DN</label><select id="pBig">'+DN_LIST.map(function(d){return '<option'+(c.bigDn===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></div>'
+        +'<div class="pa-field"><label>小口 DN</label><select id="pSmall">'+DN_LIST.map(function(d){return '<option'+(c.smallDn===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></div></div>';
+    }
+    if(c.kind==='tee'){
+      h+='<div class="pa-row2"><div class="pa-field"><label>主管 DN</label><select id="pMain">'+DN_LIST.map(function(d){return '<option'+(c.mainDn===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></div>'
+        +'<div class="pa-field"><label>支管 DN</label><select id="pBranch">'+DN_LIST.map(function(d){return '<option'+(c.branchDn===d?' selected':'')+'>'+d+'</option>';}).join('')+'</select></div></div>';
+    }
+    h+='<div class="pa-kv"><span>局部阻力系数 ζ</span><span class="v">'+L.zeta+'</span></div>';
+    h+='<div class="pa-kv"><span>端口口径</span><span class="v">'+LIB[c.kind].ports.map(function(s){return portDn(c,s);}).join(' / ')+'</span></div>';
+    /* [v222] 三轴朝向（绕左端接口）：X=出口翻上/翻下 · Y=主轴立起 · Z=平面转向 */
+    (function(){
+      var n=function(v){ v=((+v||0)%360+360)%360; return v; };
+      h+='<div class="pa-kv"><span>朝向 X / Y / Z</span><span class="v">'
+        +n(c.rx)+'° / '+n(c.ry)+'° / '+n(c.rot)+'°</span></div>';
+      if((+c.z||0)!==0) h+='<div class="pa-kv"><span>接口高程</span><span class="v">'+fmt1(c.z)+'</span></div>';
+    })();
+    h+='<button class="pa-btn warn" id="pDel" style="width:100%;margin-top:10px;">🗑 删除该管件</button>';
+    box.innerHTML=h;
+
+    if(L.hasLen){ var lenI=document.getElementById('pLen');
+      /* [v207] 既有缺陷修复：原版改完只 recompute 不 render ⇒ 画布上的管长纹丝不动，
+         还要等用户拖一下才变（数据在、图不变）。改长还要把下游一起带走才不留缝。 */
+      lenI.addEventListener('change',function(){ setPipeLen(c,+lenI.value||0.1);
+        pushHistory(); recompute(); render(); }); }
+    if(L.dns){ document.getElementById('pDn').addEventListener('click',function(e){
+      var chip=e.target.closest('.pa-chip'); if(!chip) return;
+      /* [v207] 同上：改口径既不重绘也不刷新选中态；并接上「配件随之改变」的联动 */
+      setPipeDn(c,+chip.getAttribute('data-dn')); }); }
+    if(c.kind==='reducer'){
+      document.getElementById('pBig').addEventListener('change',function(e){ c.bigDn=+e.target.value; pushHistory(); recompute(); render(); });
+      document.getElementById('pSmall').addEventListener('change',function(e){ c.smallDn=+e.target.value; pushHistory(); recompute(); render(); });
+    }
+    if(c.kind==='tee'){
+      document.getElementById('pMain').addEventListener('change',function(e){ c.mainDn=+e.target.value; pushHistory(); recompute(); render(); });
+      document.getElementById('pBranch').addEventListener('change',function(e){ c.branchDn=+e.target.value; pushHistory(); recompute(); render(); });
+    }
+    document.getElementById('pDel').addEventListener('click',function(){ deleteComp(c.id); });
+  }
+
+  function deleteComp(id){
+    S.components=S.components.filter(function(c){return c.id!==id;});
+    S.connections=S.connections.filter(function(k){return k.a.id!==id&&k.b.id!==id;});
+    if(S.selected===id) S.selected=null;
+    pushHistory(); recompute();
+  }
+
+  /* ===================================================================
+   *  结果刷新（水力 / 材料 / 校验 / 拓扑）
+   * =================================================================== */
+  var MAX_LEN=1000, MAX_LOSS=30; // 阈值（m），超出红色告警
+  function recompute(){
+    var hyd=computeHydraulic();
+    // 头部状态
+    var st=document.getElementById('paStatus'), stt=document.getElementById('paStatusTxt');
+    if(S.components.length===0){ st.classList.add('off'); stt.textContent='待拼装'; }
+    else if(hyd.loop){ st.classList.add('off'); stt.textContent='检测到闭环'; }
+    else if(hyd.openCount===1){ st.classList.add('off'); stt.textContent='端口未封闭'; }
+    else if(hyd.openCount>2){ st.classList.add('off'); stt.textContent='存在悬空端口'; }
+    else { st.classList.remove('off'); stt.textContent='已送入水力内核 ✓'; }
+
+    // 结果面板
+    document.getElementById('rHf').textContent=fmt3(hyd.totalHf)+' m';
+    document.getElementById('rHl').textContent=fmt3(hyd.totalLocal)+' m';
+    var tot=document.getElementById('rTot');
+    tot.textContent=fmt3(hyd.total)+' m';
+    tot.className='v'+(hyd.total>MAX_LOSS?' bad':' ok');
+    var rv=document.getElementById('rV');
+    rv.textContent=hyd.maxV?fmt2(hyd.maxV)+' m/s ('+hyd.status+')':'—';
+    rv.className='v'+(hyd.maxV>2?' bad':(hyd.maxV&&hyd.maxV<0.8?' warn':' ok'));
+    document.getElementById('rQ').textContent=hyd.Q+' m³/h';
+
+    // 材料清单
+    var mat=computeMaterials(); var tb=document.getElementById('matTable').querySelector('tbody');
+    var rows='';
+    Object.keys(mat.pipes).forEach(function(k){ var p=mat.pipes[k];
+      rows+='<tr><td>直管 '+k+'</td><td>'+p.count+'</td><td>'+fmt1(p.len)+'</td></tr>'; });
+    Object.keys(mat.fittings).forEach(function(k){ var f=mat.fittings[k];
+      rows+='<tr><td>'+f.label+'</td><td>'+f.count+'</td><td>—</td></tr>'; });
+    tb.innerHTML=rows||'<tr><td colspan="3" style="color:#94a3b8;text-align:center;">暂无管件</td></tr>';
+
+    // 校验
+    var al=document.getElementById('paAlerts'); var html='';
+    if(S.components.length===0){
+      html='<div class="pa-alert ok"><span class="mk">✓</span><span>画布为空，等待拼装。</span></div>';
+    } else {
+      if(hyd.openCount===2)
+        html+='<div class="pa-alert ok"><span class="mk">✓</span><span>两端开放（进水口→出水口），黄色标记为待接水源 / 出水点，拓扑已送入内核。</span></div>';
+      else if(hyd.openCount===0)
+        html+='<div class="pa-alert ok"><span class="mk">✓</span><span>所有端口均已封闭（含堵头），系统闭合。</span></div>';
+      else
+        html+='<div class="pa-alert warn"><span class="mk">▲</span><span>存在 '+hyd.openCount+' 个未封闭端口（黄色标记），请接驳或加堵头封闭。</span></div>';
+      if(hyd.loop)
+        html+='<div class="pa-alert warn"><span class="mk">↻</span><span>检测到管网闭环（成环），请确认是否为有意的环网布置。</span></div>';
+      if(hyd.pipeLen>MAX_LEN)
+        html+='<div class="pa-alert bad"><span class="mk">✕</span><span>管材总长 '+fmt1(hyd.pipeLen)+'m 超出 '+MAX_LEN+'m 限值，建议分段或提管径。</span></div>';
+      if(hyd.total>MAX_LOSS)
+        html+='<div class="pa-alert bad"><span class="mk">✕</span><span>整条管路压力损失 '+fmt3(hyd.total)+'m 超出 '+MAX_LOSS+'m 限值，请校核管径/流量。</span></div>';
+      if(hyd.maxV>2)
+        html+='<div class="pa-alert warn"><span class="mk">▲</span><span>最不利流速 '+fmt2(hyd.maxV)+'m/s 偏高（&gt;2.0），建议放大管径。</span></div>';
+      if(hyd.paths.length>1)
+        html+='<div class="pa-alert ok"><span class="mk">✓</span><span>共 '+hyd.paths.length+' 条开路路径，已按各支管满流量保守估算（精确分流为 v2 功能）。</span></div>';
+      if(!html) html='<div class="pa-alert ok"><span class="mk">✓</span><span>校验通过，拓扑已送入水力内核。</span></div>';
+    }
+    al.innerHTML=html;
+
+    // 拓扑JSON
+    var json=buildTopology(hyd);
+    document.getElementById('paJson').textContent=JSON.stringify(json,null,2);
+    if(window.RyHcCoreBridge) window.RyHcCoreBridge(json); // 预留内核入口
+  }
+
+  function fmt2(v){ return (Math.round((+v||0)*100)/100).toFixed(2); }
+  function fmt3(v){ return (Math.round((+v||0)*1000)/1000).toFixed(3); }
+
+  /* ===================================================================
+   *  历史（撤销/重做）
+   * =================================================================== */
+  function snapshot(){ return JSON.stringify({components:S.components,connections:S.connections,flow:S.flow,C:S.C,sdr:S.sdr,includeLocal:S.includeLocal}); }
+  function pushHistory(){
+    S.history.push(snapshot()); if(S.history.length>80) S.history.shift(); S.future.length=0;
+    document.getElementById('btnUndo').disabled=S.history.length<=1;
+    document.getElementById('btnRedo').disabled=true;
+  }
+  function restore(s){
+    var o=JSON.parse(s);
+    S.components=o.components; S.connections=o.connections; S.flow=o.flow; S.C=o.C; S.sdr=o.sdr; S.includeLocal=o.includeLocal;
+    if(S.selected && !findComp(S.selected)) S.selected=null;
+  }
+  document.getElementById('btnUndo').addEventListener('click',function(){
+    if(S.history.length<=1) return; S.future.push(S.history.pop()); restore(S.history[S.history.length-1]); recompute();
+  });
+  document.getElementById('btnRedo').addEventListener('click',function(){
+    if(!S.future.length) return; var s=S.future.pop(); S.history.push(s); restore(s); recompute();
+  });
+
+  /* ===================================================================
+   *  工具栏
+   * =================================================================== */
+  /* snap=true ⇒ 落点即吸附（[v207] 从素材库拖入画布时把管件放到管道口附近会自动接驳，
+     并把配件口径改成管道口径；左侧**点击**添加不吸附 —— 那种方式本来就是排着往下摆，
+     自动连成串反而会超预期）。 */
+  function addFromLib(kind, sx, sy, snap){
+    var x = sx!=null? sx : 70 + (S.components.length%5)*46;
+    var y = sy!=null? sy : 120 + (S.components.length%4)*54;
+    var c=addComp(kind,x,y);
+    /* [v210] 自由移动模式下连「拖入即吸附」也一起关掉 —— 否则刚放下的管件照样被粘住，
+       用户会以为开关失效（一处开关必须管住所有吸附入口，不能只管拖动）。 */
+    var n = (snap && !S.moveMode)? smartSnapIt(c.id, snapRadiusPx()) : 0;
+    pushHistory(); recompute(); selectComp(c.id);
+    if(n) toast('已自动接驳 '+n+' 处');
+    return c;
+  }
+  // 左侧点击添加
+  document.querySelectorAll('.pa-item').forEach(function(it){
+    it.addEventListener('click',function(){ addFromLib(it.getAttribute('data-add')); });
+  });
+  // 左侧拖拽添加
+  document.querySelectorAll('.pa-item').forEach(function(it){
+    it.setAttribute('draggable','true');
+    it.addEventListener('dragstart',function(e){ e.dataTransfer.setData('text/pa',it.getAttribute('data-add')); });
+  });
+  document.getElementById('paWrap').addEventListener('dragover',function(e){ e.preventDefault(); });
+  document.getElementById('paWrap').addEventListener('drop',function(e){
+    e.preventDefault(); var kind=e.dataTransfer.getData('text/pa'); if(!kind) return;
+    var p=svgPoint({clientX:e.clientX,clientY:e.clientY});
+    addFromLib(kind,p.x,p.y,true);   /* [v207] 拖入即就近吸附 */
+  });
+
+  document.getElementById('btnClear').addEventListener('click',function(){
+    if(!S.components.length) return;
+    if(!confirm('确认清空画布所有管件？')) return;
+    S.components=[]; S.connections=[]; S.selected=null; pushHistory(); recompute();
+  });
+  document.getElementById('btnFit').addEventListener('click',function(){
+    if(!S.components.length){ S.zoom=1;S.panX=0;S.panY=0;applyTransform();return; }
+    var minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+    /* [v206] 轴测下必须按**投影后**的屏幕包围盒取（否则 layout 会按平面尺寸算，图被切边）
+       [v222] 走含高程投影 —— 立管/翻起的端口也要框进来 */
+    S.components.forEach(function(c){ LIB[c.kind].ports.forEach(function(s){
+      var p=portPos3(c,s), q=P3(p.x,p.y,p.z);
+      minx=Math.min(minx,q.x);miny=Math.min(miny,q.y);maxx=Math.max(maxx,q.x);maxy=Math.max(maxy,q.y); }); });
+    var pad=60, w=maxx-minx+pad*2, h=maxy-miny+pad*2;
+    var rect=svg.getBoundingClientRect();
+    S.zoom=Math.max(0.3,Math.min(2,Math.min(rect.width/w,rect.height/h)));
+    S.panX=(rect.width-w*S.zoom)/2 - (minx-pad)*S.zoom;
+    S.panY=(rect.height-h*S.zoom)/2 - (miny-pad)*S.zoom;
+    applyTransform(); document.getElementById('paZoomTxt').textContent='缩放 '+Math.round(S.zoom*100)+'%';
+  });
+  /* [v210] 复制 / 旋转 / 自由移动：三个按钮与快捷键、右键菜单共用 duplicateComp /
+     rotateComp / setMoveMode，改一处三处同时生效（不存在「按钮能复制、快捷键不能」）。 */
+  document.getElementById('btnDup').addEventListener('click',function(){
+    if(!S.selected){ toast('请先选中一个管件','warn'); return; }
+    duplicateComp(S.selected);
+  });
+  /* [v213] ↻ 旋转 → 弹出「方向轴选择」（四个绝对方向轴 + ±90° 步进）。
+     箭头用当前视图的投影算：轴测图下看到的就是轴测里的真实走向（X+ ↘ / Y+ ↙）。 */
+  document.getElementById('btnRot').addEventListener('click',function(e){
+    if(!S.selected){ toast('请先选中一个管件','warn'); return; }
+    var r=this.getBoundingClientRect();
+    var c=findComp(S.selected);
+    openRotAxisMenu(r.left+r.width/2, r.bottom+8, c);
+  });
+  document.getElementById('btnMove').addEventListener('click',function(){
+    setMoveMode(!S.moveMode);
+  });
+  document.getElementById('btnZoomIn').addEventListener('click',function(){ S.zoom=Math.min(3,S.zoom*1.15);applyTransform();document.getElementById('paZoomTxt').textContent='缩放 '+Math.round(S.zoom*100)+'%'; });
+  document.getElementById('btnZoomOut').addEventListener('click',function(){ S.zoom=Math.max(0.3,S.zoom/1.15);applyTransform();document.getElementById('paZoomTxt').textContent='缩放 '+Math.round(S.zoom*100)+'%'; });
+
+  // 水力输入
+  document.getElementById('inFlow').addEventListener('input',function(){ S.flow=Math.max(0,+this.value||0); recompute(); });
+  document.getElementById('inC').addEventListener('input',function(){ S.C=Math.max(80,+this.value||150); recompute(); });
+  document.getElementById('inSDR').addEventListener('change',function(){ S.sdr=+this.value; recompute(); });
+  document.getElementById('inLocal').addEventListener('change',function(){ S.includeLocal=this.checked; recompute(); });
+
+  // 删除键 / [v210] 复制·旋转·移动快捷键
+  function typing(){ var a=document.activeElement; return !!a && (a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA'); }
+  window.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){ closeMenu(); return; }   /* [v207] 右键菜单 Esc 关闭 */
+    if((e.key==='Delete'||e.key==='Backspace') && S.selected && !typing()){
+      deleteComp(S.selected); e.preventDefault(); return;
+    }
+    if((e.ctrlKey||e.metaKey)&&e.key==='z'){ document.getElementById('btnUndo').click(); e.preventDefault(); return; }
+    if((e.ctrlKey||e.metaKey)&&e.key==='y'){ document.getElementById('btnRedo').click(); e.preventDefault(); return; }
+    /* [v210] Ctrl+D 复制 */
+    if((e.ctrlKey||e.metaKey)&&(e.key==='d'||e.key==='D')){
+      if(S.selected){ duplicateComp(S.selected); e.preventDefault(); } return;
+    }
+    if(typing()) return;
+    /* [v210] R 旋转（Shift 反向）；必须排除 Ctrl/Meta/Alt —— Ctrl+R 是浏览器刷新，不能拦 */
+    if((e.key==='r'||e.key==='R') && !e.ctrlKey && !e.metaKey && !e.altKey){
+      if(S.selected){ rotateComp(S.selected, e.shiftKey? -90 : 90); e.preventDefault(); } return;
+    }
+    /* [v210] 方向键微调移动（Shift 加速：10px/次）；走 moveWithBranch ⇒ 下游整串一起走 */
+    if(S.selected && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key)>=0){
+      var st=e.shiftKey?10:1;
+      var dx=(e.key==='ArrowLeft'? -st : e.key==='ArrowRight'? st : 0);
+      var dy=(e.key==='ArrowUp'? -st : e.key==='ArrowDown'? st : 0);
+      nudgeComp(S.selected,dx,dy); e.preventDefault();
+    }
+  });
+
+  // 拓扑JSON 展开
+  document.getElementById('btnJson').addEventListener('click',function(){
+    var j=document.getElementById('paJson'); var t=this;
+    if(j.style.display==='none'){ j.style.display='block'; t.textContent='收起拓扑JSON ▴'; }
+    else { j.style.display='none'; t.textContent='展开拓扑JSON ▾'; }
+  });
+
+  // toast
+  var toastTimer=null;
+  function toast(msg,warn){
+    var t=document.getElementById('paToast'); t.textContent=msg; t.className='pa-toast show'+(warn?' warn':'');
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.className='pa-toast'+(warn?' warn':''); },2200);
+  }
+
+  /* ===================================================================
+   *  示例管路：110直管5m → 110弯头 → 110直管3m → 110×90变径 → 90直管6m
+   * =================================================================== */
+  function loadExample(){
+    S.components=[]; S.connections=[]; S.selected=null;
+    var s1=addComp('straight',80,220,{dn:110,len:5});
+    var e1=addComp('elbow90',140,220,{dn:110});           // L=(140,220) 对齐 s1.R
+    var s2=addComp('straight',180,260,{dn:110,len:3});    // L=(180,260) 对齐 e1.R(140+40,220+40)
+    var r1=addComp('reducer',216,260,{bigDn:110,smallDn:90}); // L=(216,260) 对齐 s2.R(180+36,260)
+    var s3=addComp('straight',272,260,{dn:90,len:6});     // L=(272,260) 对齐 r1.R(216+56,260)
+    tryConnect(s1.id,'R',e1.id,'L');
+    tryConnect(e1.id,'R',s2.id,'L');
+    tryConnect(s2.id,'R',r1.id,'L');
+    tryConnect(r1.id,'R',s3.id,'L');
+    pushHistory(); recompute();
+    render();   /* [v203] 既有缺陷修复：原版只 recompute 不 render ⇒ 载入示例后画布空白，
+                   要等用户拖一下才出现（数据在、图不在）。 */
+    document.getElementById('btnFit').click();
+  }
+  document.getElementById('btnExample').addEventListener('click',loadExample);
+
+  /* ===================================================================
+   *  左侧素材图标（内联SVG色块）
+   * =================================================================== */
+  function setIcon(id,svgStr){ var e=document.getElementById(id); if(e) e.innerHTML=svgStr; }
+  setIcon('ic_straight','<svg width="30" height="30"><rect x="4" y="12" width="22" height="6" rx="3" fill="#16a34a"/></svg>');
+  setIcon('ic_elbow90','<svg width="30" height="30"><path d="M5 15 H18 V25" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"/></svg>');
+  setIcon('ic_elbow45','<svg width="30" height="30"><line x1="5" y1="15" x2="22" y2="24" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/></svg>');
+  setIcon('ic_reducer','<svg width="30" height="30"><polygon points="4,11 4,19 24,16 24,14" fill="#0d9488"/></svg>');
+  setIcon('ic_tee','<svg width="30" height="30"><line x1="4" y1="15" x2="26" y2="15" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/><line x1="15" y1="15" x2="15" y2="6" stroke="#0891b2" stroke-width="5" stroke-linecap="round"/></svg>');
+  setIcon('ic_couple','<svg width="30" height="30"><rect x="6" y="12" width="18" height="6" rx="3" fill="#16a34a"/><rect x="11" y="10" width="8" height="10" rx="2" fill="#fff" stroke="#16a34a"/></svg>');
+  setIcon('ic_cap','<svg width="30" height="30"><line x1="4" y1="15" x2="14" y2="15" stroke="#16a34a" stroke-width="6" stroke-linecap="round"/><path d="M14 9 a7 7 0 0 1 0 12" fill="none" stroke="#16a34a" stroke-width="2.5"/></svg>');
+
+  // 左侧图例
+  (function(){
+    var html='<div class="pa-lib-group" style="margin-top:0;">管径配色</div>';
+    DN_LIST.forEach(function(d){ html+='<div class="row"><span class="sw" style="background:'+dnColor(d)+'"></span>DN'+d+'</div>'; });
+    document.getElementById('paLegend').innerHTML=html;
+  })();
+
+  /* ---------- 启动 ---------- */
+  render(); recompute();
+  window.RyPipeAssembler={ addFromLib:addFromLib, loadExample:loadExample,
+    getTopology:function(){ return buildTopology(computeHydraulic()); },
+    /* [v207] 交互内核对外暴露：给自动化验证走**真实入口**（不是手工塞数据造假数据） */
+    setPipeDn:setPipeDn, setPipeLen:setPipeLen, switchKind:switchKind,
+    /* [v210] 复制 / 旋转 / 移动 / 视图 */
+    duplicateComp:duplicateComp, rotateComp:rotateComp, setRot:setRot, nudgeComp:nudgeComp,
+    rotAxisOptions:rotAxisOptions,
+    /* [v222] 三轴旋转：绕 X / Y 轴 + 3D 端口坐标（自动化验证走真实入口） */
+    rotAxis3:rotAxis3,
+    portPos3Of:function(id,side){ var c=findComp(id); return c? portPos3(c,side) : null; },
+    rot3Of:function(x,y,z,rx,ry,rz){ return rot3(x,y,z,rx,ry,rz); },
+    setPipeLenOf:function(id,len){ var c=findComp(id); if(!c) return false; setPipeLen(c,len);
+      pushHistory(); recompute(); render(); renderProps(); return true; },
+    setMoveMode:setMoveMode, getMoveMode:function(){ return !!S.moveMode; },
+    setView:setView, getView:function(){ return S.view; },
+    portLocalOf:function(id,side){ var c=findComp(id); return c? portLocal(c,side) : null; },
+    smartSnap:smartSnapIt, propagateDn:propagateDn, openMenuAt:function(id,clientX,clientY){
+      var c=findComp(id); if(!c) return false; selectComp(c.id); openMenu(clientX,clientY,c); return true; },
+    closeMenu:closeMenu,
+    getComps:function(){ return S.components.map(function(c){ return JSON.parse(JSON.stringify(c)); }); },
+    getConns:function(){ return JSON.parse(JSON.stringify(S.connections)); },
+    portPosOf:function(id,side){ var c=findComp(id); return c? portPos(c,side) : null; },
+    getSel:function(){ return S.selected; } };
+})();
+
+/* ---------- [v205] 左右栏宽度可拖拽（与主站二级管路页 .pp-grip 同一套机制） ----------
+ * 用户原话：「左侧 右侧工具栏都改为宽度可调节的」。
+ * 做法（照搬主站成熟实现，仅适配本页结构）：
+ *   1. .pa-main 五列网格：左栏 ｜ grip ｜ 画布 ｜ grip ｜ 右栏；拖动改写
+ *      CSS 变量 --pa-left-w / --pa-right-w，列宽即时变化（SVG 画布 width:100% 自适应）。
+ *   2. 松手持久化 localStorage('runye_pa_panel_w')，下次进入自动恢复；
+ *      双击拖拽条恢复该侧默认宽度。
+ *   3. 边界：下限保证面板内容不被压瘪，上限保证画布不被挤没；
+ *      窗口尺寸变化后把已拖出的宽度重新夹回合法区间。 */
+(function(){
+  var root=document.querySelector('.pa-main');
+  var left=document.querySelector('.pa-left');
+  var right=document.querySelector('.pa-right');
+  var gL=document.getElementById('paGripL'), gR=document.getElementById('paGripR');
+  if(!root||!left||!right||!gL||!gR) return;
+
+  var KEY='runye_pa_panel_w';
+  var MIN_L=180,MAX_L=460,MIN_R=240,MAX_R=520,CANVAS_MIN=320;
+  var DEF_L=236,DEF_R=340;
+
+  function clampNum(v,lo,hi){ v=parseFloat(v); if(isNaN(v)) return null; return Math.max(lo,Math.min(hi,v)); }
+  function loadWs(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  function saveWs(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} }
+  function inner(){ return root.clientWidth-20; }                       /* 减两条 grip(10×2) */
+  function maxL(){ return Math.max(MIN_L,Math.min(MAX_L,inner()-CANVAS_MIN-MIN_R)); }
+  function maxR(){ return Math.max(MIN_R,Math.min(MAX_R,inner()-CANVAS_MIN-MIN_L)); }
+  function apply(which,px){
+    var prop=(which==='left')?'--pa-left-w':'--pa-right-w';
+    if(px==null) root.style.removeProperty(prop); else root.style.setProperty(prop,px+'px');
+  }
+
+  /* 启动即恢复上次拖出的宽度（越界夹回合法区间） */
+  var ws=loadWs();
+  var sL=clampNum(ws.left,MIN_L,MAX_L), sR=clampNum(ws.right,MIN_R,MAX_R);
+  if(sL!=null) apply('left',Math.min(sL,maxL()));
+  if(sR!=null) apply('right',Math.min(sR,maxR()));
+
+  var EV=window.PointerEvent
+    ? {down:'pointerdown',move:'pointermove',up:'pointerup',cancel:'pointercancel'}
+    : {down:'mousedown',move:'mousemove',up:'mouseup',cancel:'blur'};
+  var drag=null;
+
+  function beginDrag(e,which,grip){
+    if(e.button!=null&&e.button!==0) return;              /* 只响应左键 */
+    drag={which:which,grip:grip,x:e.clientX,
+          w:(which==='left'?left:right).getBoundingClientRect().width};
+    grip.classList.add('dragging');
+    document.body.classList.add('pa-col-resizing');
+    if(e.preventDefault) e.preventDefault();
+  }
+  function onMove(e){
+    if(!drag) return;
+    var dx=e.clientX-drag.x;
+    if(drag.which==='left'){
+      var w=clampNum(drag.w+dx,MIN_L,maxL());
+      if(w!=null) apply('left',w);
+    }else{
+      var w2=clampNum(drag.w-dx,MIN_R,maxR());            /* 向左拖＝右栏变宽 */
+      if(w2!=null) apply('right',w2);
+    }
+    if(e.preventDefault) e.preventDefault();
+  }
+  function endDrag(){
+    if(!drag) return;
+    var which=drag.which,grip=drag.grip;
+    drag=null;
+    grip.classList.remove('dragging');
+    document.body.classList.remove('pa-col-resizing');
+    var o=loadWs();
+    o[which]=Math.round((which==='left'?left:right).getBoundingClientRect().width);
+    saveWs(o);
+  }
+  function bind(grip,which){
+    grip.addEventListener(EV.down,function(e){ beginDrag(e,which,grip); });
+    grip.addEventListener('dblclick',function(){          /* 双击恢复该侧默认 */
+      var o=loadWs(); delete o[which]; saveWs(o);
+      apply(which,null);
+    });
+  }
+  bind(gL,'left'); bind(gR,'right');
+  document.addEventListener(EV.move,onMove);
+  document.addEventListener(EV.up,endDrag);
+  document.addEventListener(EV.cancel,endDrag);
+  window.addEventListener('blur',endDrag);                /* 指针移出窗口兜底收尾 */
+
+  /* 窗口尺寸变化后重新夹回合法区间（拖拽进行中不干预，否则跟手打架） */
+  window.addEventListener('resize',function(){
+    if(drag) return;
+    var o=loadWs();
+    var l=clampNum(o.left,MIN_L,MAX_L), r=clampNum(o.right,MIN_R,MAX_R);
+    if(l!=null) apply('left',Math.min(l,maxL()));
+    if(r!=null) apply('right',Math.min(r,maxR()));
+  });
+})();
+</script>
+<!-- ════════════════════════════════════════════════════════════════════
+     [v512 安全] L2 门控（feat=pro-others）
+     本页「管路拼装」在 v385 已随四功能剥离从导航下架（壳插件同步摘除），
+     但独立 URL 仍可直达，且此前**零权益校验** ⇒ 补齐 fail-closed 门控
+     （实测见 _sec_audit.mjs 向量 E）。
+     三态语义同 runye-nav.js / runye-hydraulics.html：pending 等待 / denied 拦截 / allowed 放行。
+     ════════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  'use strict';
+  function packingAccess() {
+    /* [2026-11-28] 会员取消：管路拼装整页恒放行，原有业务初始化保持不变。 */
+    return 'allowed';
+    var E = window.RyEntitle;
+    try { if (!E && window.parent !== window) E = window.parent.RyEntitle; } catch (e) { }
+    if (E && typeof E.access === 'function') return E.access('pro-others');
+    if (E && typeof E.can === 'function') {
+      if (typeof E.ready === 'function' && !E.ready()) return 'pending';
+      return E.can('pro-others') ? 'allowed' : 'denied';
+    }
+    return 'denied';   /* fail-closed：取不到权益层就不放行 */
+  }
+  function showGate(status) {
+    var gate = document.getElementById('packingEntitlementGate');
+    if (!gate) {
+      gate = document.createElement('div');
+      gate.id = 'packingEntitlementGate';
+      gate.setAttribute('role', 'status');
+      gate.setAttribute('aria-live', 'polite');
+      /* 顶部导航留在遮罩之上：用户可以自己切走 */
+      gate.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:var(--fn-nav-h,48px);z-index:100000;' +
+        'display:flex;align-items:center;justify-content:center;background:rgba(247,245,240,.98);' +
+        'font:14px sans-serif;color:#243b33;text-align:center;padding:24px';
+      document.body.appendChild(gate);
+    }
+    gate.innerHTML = '';
+    var box = document.createElement('div');
+    box.style.cssText = 'max-width:420px;padding:28px;border:1px solid #d7e4dc;border-radius:12px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.08)';
+    var title = document.createElement('h2');
+    title.textContent = status === 'pending' ? '正在同步会员权益' : '管路拼装为高级会员功能';
+    var desc = document.createElement('p');
+    desc.textContent = status === 'pending' ? '请稍候，页面会在权益同步完成后自动打开。' : '请从润野主程序登录并开通高级会员后使用。';
+    box.appendChild(title); box.appendChild(desc);
+    if (status !== 'pending') {
+      var up = document.createElement('button');
+      up.type = 'button'; up.textContent = '查看会员权益';
+      up.style.cssText = 'margin-top:8px;padding:8px 16px;border:1px solid #2f6f5e;border-radius:8px;background:#2f6f5e;color:#fff;cursor:pointer';
+      up.onclick = function () {
+        var ui = null;
+        try { ui = window.RyMemberUI || (window.parent !== window ? window.parent.RyMemberUI : null); } catch (e) { }
+        if (ui && typeof ui.showUpgrade === 'function') ui.showUpgrade('管路拼装');
+        else window.location.href = 'index.html';
+      };
+      box.appendChild(up);
+    }
+    gate.appendChild(box);
+  }
+  var booted = false;
+  function boot() {
+    if (booted) return;
+    if (packingAccess() === 'allowed') {
+      booted = true;
+      var g = document.getElementById('packingEntitlementGate');
+      if (g && g.parentNode) g.parentNode.removeChild(g);
+      return;
+    }
+    showGate(packingAccess());
+    setTimeout(boot, 500);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

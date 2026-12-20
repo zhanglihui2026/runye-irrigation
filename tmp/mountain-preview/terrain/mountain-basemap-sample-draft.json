@@ -1,0 +1,185 @@
+{
+  "schema": "runye-mountain-plan",
+  "version": "0.1",
+  "projectId": "sample-project-g2",
+  "plotId": "sample-plot-g2",
+  "revision": 0,
+  "status": "draft",
+  "frame": {
+    "id": "frame-local-g2",
+    "units": "m",
+    "sourceCrs": "LOCAL_TEST_METERS",
+    "localToSource": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "engineeringEligible": false
+  },
+  "basemap": {
+    "kind": "none",
+    "sourceId": null,
+    "crs": null,
+    "calibration": {
+      "status": "not-calibrated",
+      "method": null,
+      "controlPoints": null,
+      "rmsMeters": null,
+      "maxMeters": null,
+      "imageToLocal": null
+    }
+  },
+  "site": {
+    "boundary": {
+      "outer": [
+        [
+          0,
+          0
+        ],
+        [
+          100,
+          0
+        ],
+        [
+          100,
+          100
+        ],
+        [
+          0,
+          100
+        ]
+      ],
+      "holes": [
+        [
+          [
+            40,
+            40
+          ],
+          [
+            40,
+            60
+          ],
+          [
+            60,
+            60
+          ],
+          [
+            60,
+            40
+          ]
+        ]
+      ]
+    },
+    "features": [
+      {
+        "id": "road-main",
+        "kind": "road",
+        "kindLabel": null,
+        "geometry": {
+          "type": "polyline",
+          "vertices": [
+            [
+              0,
+              20
+            ],
+            [
+              100,
+              24
+            ]
+          ]
+        },
+        "source": {
+          "kind": "survey",
+          "ref": "RTK-2026-11-04"
+        },
+        "locked": true,
+        "excludeFromIrrigation": false
+      },
+      {
+        "id": "pond-01",
+        "kind": "water",
+        "kindLabel": null,
+        "geometry": {
+          "type": "polygon",
+          "outer": [
+            [
+              10,
+              70
+            ],
+            [
+              30,
+              70
+            ],
+            [
+              30,
+              90
+            ],
+            [
+              10,
+              90
+            ]
+          ],
+          "holes": []
+        },
+        "source": {
+          "kind": "online-map",
+          "ref": "tile-19-303"
+        },
+        "locked": true,
+        "excludeFromIrrigation": true
+      },
+      {
+        "id": "shed-01",
+        "kind": "building",
+        "kindLabel": null,
+        "geometry": {
+          "type": "polygon",
+          "outer": [
+            [
+              70,
+              70
+            ],
+            [
+              85,
+              70
+            ],
+            [
+              85,
+              85
+            ],
+            [
+              70,
+              85
+            ]
+          ],
+          "holes": []
+        },
+        "source": {
+          "kind": "image",
+          "ref": "asset-ortho-2026-11"
+        },
+        "locked": false,
+        "excludeFromIrrigation": true
+      }
+    ]
+  },
+  "zones": [],
+  "devices": [],
+  "network": {
+    "nodes": [],
+    "segments": [],
+    "zoneInlets": []
+  },
+  "operation": {
+    "groups": [],
+    "agronomy": null,
+    "designLimits": null
+  },
+  "drawing": {
+    "annotations": [],
+    "visibleLayers": []
+  }
+}

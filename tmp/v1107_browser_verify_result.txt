@@ -1,0 +1,16 @@
+URL: http://127.0.0.1:8765/index.html#onlineMapSection
+READY: true
+READY_PROBE: {"readyState":"complete","url":"http://127.0.0.1:8765/index.html#onlineMapSection","title":"润野灌溉设计优化版｜滴灌管径与水泵选型","hasDemo":true,"hasSig":true,"hasRender":true,"hasCompute":true,"bodyLen":185655}
+SIGNATURE: {"ok":true,"inputFound":true,"sigLen":528,"beforeGate":"collect","beforeHint":"同版快照中的主管/支管数量不完整，请重新生成施工图后再演示。","afterGate":"collect","afterHint":"灌溉参数已变化，当前地图管网未同步新参数，请回「分区与管路」重新生成施工图后再演示。","legacyGate":"collect","legacyHint":"当前管网快照缺少水力参数版本，请回「分区与管路」重新生成施工图后再演示。"}
+MATERIAL: {"ok":true,"srcValue":"120","frontLenUsed":320,"frontQty":352,"jointQty":27,"rowKeys":["frontPipe=352","mainPipe=110","branchPipe=22","tape=2750.0","tapeJoint=27","zoneTee=1","mainEndElbow=0","zoneValve=1","teeJoint=1","frontValve=1"],"renderExists":true,"computeExists":true}
+PAGE_EXCEPTIONS: []
+
+PASS | 页面加载与模块就绪 | {"ready":true}
+PASS | 水力签名测试执行成功 | {"ok":true,"inputFound":true,"sigLen":528,"beforeGate":"collect","beforeHint":"同版快照中的主管/支管数量不完整，请重新生成施工图后再演示。","afterGate":"collect","afterHint":"灌溉参数已变化，当前地图管网未同步新参数，请回「分区与管路」重新生成施工图后再演示。","legacyGate":"collect","legacyHint":"当前管网快照缺少水力参数版本，请回「分区与管路」重新生成施工图后再演示。"}
+PASS | 参数变化后动画被拦截 | {"gate":"collect","hint":"灌溉参数已变化，当前地图管网未同步新参数，请回「分区与管路」重新生成施工图后再演示。"}
+PASS | 旧快照缺签名被拦截 | {"gate":"collect","hint":"当前管网快照缺少水力参数版本，请回「分区与管路」重新生成施工图后再演示。"}
+PASS | 材料测试执行成功 | {"ok":true,"srcValue":"120","frontLenUsed":320,"frontQty":352,"jointQty":27,"rowKeys":["frontPipe=352","mainPipe=110","branchPipe=22","tape=2750.0","tapeJoint=27","zoneTee=1","mainEndElbow=0","zoneValve=1","teeJoint=1","frontValve=1"],"renderExists":true,"computeExists":true}
+PASS | 水源距离>0 总管材料非零且同源 | {"frontLenUsed":320,"frontQty":352}
+PASS | 滴灌带接头按实测长度折算 | {"jointQty":27}
+
+SUMMARY: pass=7 fail=0

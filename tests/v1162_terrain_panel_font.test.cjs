@@ -60,7 +60,8 @@ test('③ [v1211 接手山地简化批次] 左栏按钮名单更新：退役四�
   ['mtnFlowApply', 'mtnSizeApply', 'mtnHeadApply', 'mtnHydraulicVerify', 'mtnPumpBtn']
     .forEach((id) => assert.ok(!page.includes('id="' + id + '"'), '退役按钮不得回流：' + id));
   /* 现存按钮必须落在 .t-side 里（字号规则按 .t-side 作用域） */
-  ['mtnGroupApply', 'mtnBatchApply', 'mtnZoneParamApply', 'mtnQuickEstimate', 'mtnCalculateNetwork']
+  /* [v1255] mtnBatchApply 已随灌溉参数彻底精简退役 */
+  ['mtnGroupApply', 'mtnZoneParamApply', 'mtnQuickEstimate', 'mtnCalculateNetwork']
     .forEach((id) => {
       assert.ok(page.includes('id="' + id + '"'), '按钮不在页面上：' + id);
       const sideAt = page.indexOf('<aside class="t-side">');

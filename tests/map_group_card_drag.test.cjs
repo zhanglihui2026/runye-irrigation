@@ -22,7 +22,7 @@ const rawJs = fs.readFileSync(path.join(ROOT, 'mod', 'map-flow-demo.js'), 'utf8'
 const js = rawJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const rule = (() => {
-  const i = css.indexOf('#onlineMapSection .map-flow-group-info{');
+  const i = css.indexOf(':is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info{');
   assert.ok(i >= 0, '缺 .map-flow-group-info 基础规则');
   return css.slice(i, css.indexOf('}', i));
 })();
