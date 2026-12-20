@@ -29,7 +29,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1234-nav-ver-meta"/>
+<meta name="ry-app-version" content="v1238-nav-rename"/>
 <link rel="stylesheet" href="mod/style-01.css?v=7e2ed708">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -412,7 +412,7 @@
        必须在 runye-nav.js 之前：点击拦截要在导航渲染前挂上。回滚软开关：defer-manifest.js ENABLED=false。 -->
   <script src="core/defer-scripts.js?v=f5bd0a2d"></script>
   <script src="core/defer-manifest.js?v=c3dd1296"></script>
-  <script src="runye-nav.js?v=916ed7d8"></script>
+  <script src="runye-nav.js?v=5a943783"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=a130d13c"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
@@ -2352,7 +2352,7 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=521b6291"></script>
+<script src="mod/ry-icons.js?v=a0dc8f99"></script>
 <script src="mod/inline-18.js?v=81c2a5bc"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>

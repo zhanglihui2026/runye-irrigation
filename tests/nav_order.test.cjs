@@ -61,8 +61,8 @@ test('① 多地块规划带 pre:1；地形模块不再上顶栏（v974 剥离�
   assert.equal(t, undefined, '地形模块不许再出现在顶栏 ITEMS 里（v974 已剥离）');
 });
 
-test('② 渲染后：分区与管路 → 多地块规划（智能规划已于 v1132 剥离主程序）', () => {
-  const iP = rendered.indexOf('分区与布管');
+test('② 渲染后：大田规划在顶栏（智能规划已于 v1132 剥离主程序；[v1238] 分区与布管已改名大田规划）', () => {
+  const iP = rendered.indexOf('大田规划');
   const iG = rendered.indexOf('多地块');
   const iS = rendered.indexOf('智能规划');
   /* [v1132 口径移交] 智能规划入口摘除（用户指令「从主程序剥离，功能保留」），

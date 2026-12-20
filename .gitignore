@@ -110,6 +110,9 @@ tests/*
 # v1237 状态提示迁入制图区右下角回归
 !tests/v1237_mtn_status_corner.test.cjs
 
+# v1238 导航改名（大田规划/多地形规划）回归
+!tests/v1238_nav_rename.test.cjs
+
 # 手动高程与压力校核回归
 !tests/terrain.test.cjs
 !tests/runye_hydraulics_topology.test.cjs

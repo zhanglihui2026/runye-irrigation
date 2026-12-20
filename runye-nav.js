@@ -73,11 +73,13 @@
        序号体系保留在层级条与指南页里。 */
     { id: 'online-map',     label: '在线地图',   hash: 'onlineMapSection',        pre: 1, feat: 'online-map' },
     /* [v250] 「二级管路」改名「地块分区」、「三级管路编辑」改名「③ 管线编辑」（hash/id 不变，仅显示名变）
-       [v1203] 再改名「② 分区与布管」：与层级条/全站文案同步（旧名「② 分区与布管」保留在此注释） */
-    { id: 'zone-split',     label: '分区与布管', hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1, oldLabel: '分区与管路' },
+       [v1203] 再改名「② 分区与布管」：与层级条/全站文案同步（旧名「② 分区与布管」保留在此注释）
+       [v1238] 用户指令改名「大田规划」（oldLabel 链：分区与管路 → 分区与布管 → 大田规划） */
+    { id: 'zone-split',     label: '大田规划',   hash: 'pipePlanSection',          pre: 1, feat: 'zone-split', drawingEntry: 1, oldLabel: '分区与布管' },
     { id: 'pipe-layout',    label: '管线编辑',   hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1, oldLabel: '管路规划' },
     // 当前规划以一个大地块及内部不规则分区为单位；旧组工程仍可读取。
-    { id: 'mountain-plan',   label: '山地',      href: 'terrain/index.html',       pre: 1, feat: '', title: '山地规划：独立打开山地园区、分区和管路绘制工作区' },
+    /* [v1238] 用户指令改名「多地形规划」（oldLabel 链：山地 → 多地形规划）；title 同步。 */
+    { id: 'mountain-plan',   label: '多地形规划',      href: 'terrain/index.html',       pre: 1, feat: '', oldLabel: '山地', title: '多地形规划：独立打开山地园区、分区和管路绘制工作区' },
     /* [v311 2026-10-08 用户要求] 水力校核顶级导航项：主页面功能区自动读 runye_network_layout，
        展示树状拓扑、全链路水损、滴灌带多孔出流、水泵选型和 EPANET WASM 对照。 */
     { id: 'hydraulic-check-legacy', label: '水力校核', hash: 'hydraulicsSection', feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },

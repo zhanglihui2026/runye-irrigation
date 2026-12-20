@@ -28,11 +28,14 @@ const allLabels = labelsOf(itemsSrc);
 
 test('① 导航 5 个工作流入口（[v1210] 用户拍板取消序号文字：label 无序号，hash/id 不动）', () => {
   assert.ok(allLabels.includes('在线地图'), '在线地图');
-  assert.ok(allLabels.includes('分区与布管'), '分区与布管');
+  /* [v1238] 用户指令：分区与布管 → 大田规划、山地 → 多地形规划（label 变，hash/id 不动） */
+  assert.ok(allLabels.includes('大田规划'), '大田规划');
+  assert.ok(!allLabels.includes('分区与布管'), '旧名「分区与布管」已改为大田规划');
   assert.ok(allLabels.includes('管线编辑'), '管线编辑');
   assert.ok(!allLabels.includes('① 在线地图') && !allLabels.includes('④ 多地块'), '导航 label 不得带步骤序号（v1210 用户拍板）');
   assert.ok(!allLabels.includes('多地块'), '多地块入口已取消，旧工程继续兼容');
-  assert.ok(allLabels.includes('山地'), '山地');
+  assert.ok(allLabels.includes('多地形规划'), '多地形规划');
+  assert.ok(!allLabels.includes('山地'), '旧名「山地」已改为多地形规划');
   /* hash/id 锚点不动（v1105 data-ry-nav-id 契约） */
   for (const h of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection']) {
     assert.ok(itemsSrc.includes(h), 'hash 锚点保留：' + h);
@@ -41,8 +44,10 @@ test('① 导航 5 个工作流入口（[v1210] 用户拍板取消序号文字�
 });
 
 test('② oldLabel 字段保留旧显示名（溯源用；[v1210] label 已去序号，正则同步）', () => {
-  assert.ok(/label:\s*'分区与布管'[^]*?oldLabel:\s*'分区与管路'/.test(itemsSrc), 'zone-split oldLabel');
+  /* [v1238] oldLabel 链：分区与管路 → 分区与布管 → 大田规划；山地 → 多地形规划 */
+  assert.ok(/label:\s*'大田规划'[^]*?oldLabel:\s*'分区与布管'/.test(itemsSrc), 'zone-split oldLabel（上一代名）');
   assert.ok(/label:\s*'管线编辑'[^]*?oldLabel:\s*'管路规划'/.test(itemsSrc), 'pipe-layout oldLabel');
+  assert.ok(/label:\s*'多地形规划'[^]*?oldLabel:\s*'山地'/.test(itemsSrc), 'mountain-plan oldLabel');
   assert.ok(!/id:\s*'multi-plot'/.test(itemsSrc), '不重新注册已退役入口');
 });
 
