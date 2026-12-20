@@ -81,7 +81,9 @@ ok('手绘模式放行：manualMain 落点不踩 v304 拦截，branch/subbranch 
   const guard = pe.indexOf("if(ppState.mode==='main'||ppState.mode==='branch'||ppState.mode==='subbranch'){ppMouseDownPos=null;return;}");
   assert.ok(guard >= 0, 'v304 拦截 guard 丢失');
   const manual = pe.indexOf("if(ppState.mode==='manualMain'){", guard);
-  assert.ok(manual > guard && manual - guard < 600, 'manualMain 放行分支未紧跟 guard');
+  /* v1251：guard 之后插入了 trunk 落点分支（手绘总管），manualMain 分支不再紧贴 guard；
+     契约不变=manualMain 仍在 mouseup 落点区且在 trunk 分支之后（窗口放宽到 1400）。 */
+  assert.ok(manual > guard && manual - guard < 1400, 'manualMain 放行分支未紧跟 guard（v1251 后容 trunk 分支）');
   assert.ok(/if\(window\.__runyeGroupEdit&&window\.__runyeGroupEdit\.active\)\{ppMouseDownPos=null;return;\}/.test(pe), '手绘主管未限制单块态');
 });
 

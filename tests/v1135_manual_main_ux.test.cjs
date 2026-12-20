@@ -73,8 +73,10 @@ ok('右键撤点同步撤吸附记录（currentSnap 与 currentLine 同长）', 
 
 ok('进入模式提示 + crosshair 光标 + 段长/总长提示', () => {
   assert.ok(pe.includes("if(mode==='manualMain'&&typeof tip==='function')tip('手绘主管：依次点击画布落点"), '进入模式 tip 缺失');
-  assert.ok(/ppState\.mode==='manualMain'\?'crosshair':\(ppState\.mode==='editMain'\?'default':'grab'\)/.test(pe), 'crosshair 光标缺失');
-  assert.ok(/\(ppState\.mode==='main'\|\|ppState\.mode==='branch'\|\|ppState\.mode==='subbranch'\|\|ppState\.mode==='manualMain'\)/.test(pe), '长度提示未覆盖 manualMain');
+  /* v1251：cursor 三元链插入了 trunk?'crosshair' 分支（手绘总管同款光标），
+     manualMain 的 crosshair 契约不变，只放宽链尾匹配。 */
+  assert.ok(/ppState\.mode==='manualMain'\?'crosshair':\(ppState\.mode==='trunk'\?'crosshair':\(ppState\.mode==='editMain'\?'default':'grab'\)\)/.test(pe), 'crosshair 光标缺失');
+  assert.ok(/\(ppState\.mode==='main'\|\|ppState\.mode==='branch'\|\|ppState\.mode==='subbranch'\|\|ppState\.mode==='manualMain'\|\|ppState\.mode==='trunk'\)/.test(pe), '长度提示未覆盖 manualMain');
 });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));
