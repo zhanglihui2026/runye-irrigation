@@ -2,7 +2,6 @@
 // ===== 地块库：保存/召回多个实际地块（localStorage 数组，不覆盖） =====
 (function(){
   window.currentPlotId=null;
-  var groupSelection=Object.create(null);
   function readLibState(){
     var store=window.RyPlotLibraryStore;
     return store?store.read():{ok:false,error:'plot-library-store-unavailable'};
@@ -47,70 +46,11 @@
   // 加 try 是为了「提示失败不能中断后续流程」—— 例如 setCurrent 里提示之后还要跳转二级管路制图区。
   function toast(m){ try{ if(typeof atShowToast==='function'){ atShowToast(m); return; } }catch(e){} alert(m); }
 
-  function hasSavedPlotDesign(id){
-    try{
-      var raw=localStorage.getItem('runye_plot_design_v1:'+encodeURIComponent(String(id)));
-      if(!raw)return false;
-      var saved=JSON.parse(raw),d=saved&&saved.design;
-      return !!(d&&Array.isArray(d.polyPts)&&d.polyPts.length>=3);
-    }catch(e){return false;}
-  }
-  function renderPlotWorkflow(arr){
-    var list=document.getElementById('ppPlotWorkflowList');
-    var groupBtn=document.getElementById('ppCreatePlotGroup');
-    var status=document.getElementById('ppPlotWorkflowStatus');
-    if(!list)return;
-    var available=(arr||[]).filter(function(p){return p&&!p.mergedInto&&!p.merged&&!p.grouped;});
-    Object.keys(groupSelection).forEach(function(id){
-      if(!available.some(function(p){return String(p.id)===id;}))delete groupSelection[id];
-    });
-    list.innerHTML='';
-    if(!available.length){
-      list.innerHTML='<div class="pp-plot-workflow-empty">在线地图传递的地块会列在这里</div>';
-    }else available.forEach(function(p){
-      var row=document.createElement('div');
-      row.className='pp-plot-workflow-row'+(String(p.id)===String(window.currentPlotId)?' is-current':'');
-      var hasBoundary=Array.isArray(p.polyLatLng)&&p.polyLatLng.length>=3;
-      var hasPlan=hasSavedPlotDesign(p.id);
-      var canGroup=hasBoundary&&hasPlan;
-      var plan=hasPlan?'已保存规划':'尚未保存规划';
-      row.innerHTML='<label class="pp-plot-workflow-check"><input type="checkbox" data-group-id="'+esc(p.id)+'"'+(groupSelection[String(p.id)]?' checked':'')+(canGroup?'':' disabled')+' aria-label="选择'+esc(p.name||'地块')+'加入组"></label>'+
-        '<div class="pp-plot-workflow-main"><div class="pp-plot-workflow-name">'+esc(p.name||'未命名地块')+'</div><div class="pp-plot-workflow-meta">'+(Number(p.mu)||0).toFixed(2)+' 亩 · '+plan+(!hasBoundary?' · 缺少地图边界':(!hasPlan?' · 完成单块规划后可成组':''))+'</div></div>'+
-        '<button type="button" class="pp-plot-workflow-edit" data-edit-id="'+esc(p.id)+'">编辑</button>';
-      var check=row.querySelector('[data-group-id]');
-      if(check)check.addEventListener('change',function(){groupSelection[String(p.id)]=!!check.checked;renderPlotWorkflow(arr);});
-      var edit=row.querySelector('[data-edit-id]');
-      if(edit)edit.addEventListener('click',function(){setCurrent(p.id);});
-      list.appendChild(row);
-    });
-    var selected=Object.keys(groupSelection).filter(function(id){return groupSelection[id];});
-    if(groupBtn)groupBtn.disabled=selected.length<2;
-    if(status)status.textContent=selected.length?'已勾选 '+selected.length+' 块；成组后将进入多地块规划。':'请先完成并保存各地块的分区与单块管路规划，再勾选至少两块成组。未保存规划或缺少边界的地块暂不能加入组。';
-  }
-  var groupBtn=document.getElementById('ppCreatePlotGroup');
-  if(groupBtn)groupBtn.addEventListener('click',function(){
-    var ids=Object.keys(groupSelection).filter(function(id){return groupSelection[id];});
-    if(ids.length<2){toast('请至少勾选 2 个地块后成组');return;}
-    try{
-      if(window.currentPlotId){
-        if(typeof window.runyeSaveCurrentPlotBeforeSwitch!=='function')throw new Error('当前地块安全保存接口未加载');
-        if(window.runyeSaveCurrentPlotBeforeSwitch()!==true)throw new Error('当前地块快照未确认写入');
-      }
-    }
-    catch(eSave){
-      /* [v820] 存储满不阻断：二级管网留档已先行写入，成组可以继续，只提示。 */
-      if(eSave && eSave.storageFull){ toast(window.__ryLastSaveFullMessage||'本机存储空间已满：当前地块完整方案未保存（二级管网已留档）。建议清理旧档案后重试。'); }
-      else { toast('当前地块方案未能保存，暂不成组：'+(eSave&&eSave.message?eSave.message:'本地存储失败')); return; }
-    }
-    var api=window.RunyeMapEnhance&&window.RunyeMapEnhance.merge;
-    if(!api||typeof api.groupFromLibrary!=='function'){toast('成组功能暂不可用，请刷新页面后重试');return;}
-    var result=api.groupFromLibrary(ids,{});
-    if(!result||!result.ok){toast(result&&result.reason?result.reason:'成组失败，地块库未更改');return;}
-    groupSelection=Object.create(null);
-    renderLib();
-    setCurrent(result.merged.id);
-  });
-
+  /* [v1239 2026-12-20 用户指令] 「地块规划清单」渲染（renderPlotWorkflow）与
+     #ppCreatePlotGroup「成组并进入多地块规划」接线整块摘除 —— 多地块规划功能已取消，
+     宿主面板 #ppPlotPanel 已随 index.html 同批删除（此处原先全靠 if(list)/if(groupBtn)
+     空值守卫静默空转）。数据兼容不动：地块库 loadLib/renderLib、groupFromLibrary API、
+     成组管路页 #grPipeSection 均保留（旧工程兼容口径不变）。要恢复：git 历史取 v1238。 */
   function renderLib(){
     // 列表渲染只读展示：损坏存档时显示空列表，不得阻断页面启动；写入入口仍严格拒绝。
     var arr=loadLib();
@@ -119,7 +59,6 @@
     var cnt=document.getElementById('plotLibCount');
     if(cnt) cnt.textContent=arr.length;
     if(sum){ if(!arr.length) sum.textContent='还没有保存的地块'; else { var t=arr.reduce(function(a,p){return a+(p.mu||0);},0); sum.innerHTML='已保存 <b>'+arr.length+'</b> 个 · 合计 <b>'+t.toFixed(2)+'</b> 亩'; } }
-    renderPlotWorkflow(arr);
     if(!list) return;
     list.innerHTML='';
     arr.forEach(function(p){

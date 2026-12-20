@@ -138,8 +138,9 @@
        diameter=管径口径。复用既有 SVG 笔画，工具栏零新增样式、零新图标。 */
     planZoneMergeLastBtn:'up', ppCaliberModeBtn:'diameter',
     ppAutoPipe:'autopipe', ppDownload:'download', ppPrint:'print',
-    ppGeWhole:'group', ppGePerPlot:'each', ppBackToGroupBtn:'back',
-    ppCreatePlotGroup:'groupadd', ppFitViewBtn:'fit', ppPlotPanelToggle:'panel',
+    /* [v1239] ppGeWhole/ppGePerPlot/ppBackToGroupBtn/ppCreatePlotGroup/ppPlotPanelToggle
+       随「多地块编辑」面板整块摘除，图标映射一并删除（ppFitViewBtn 保留）。 */
+    ppFitViewBtn:'fit',
     ppRotateZones:'rotate', ppUpdatePipes:'pipenet', ppGenerate:'sheet', ppAiPlan:'autopipe', ppZoneAutoBtn:'grid',
     ppFineUp:'up', ppFineDown:'down', ppFineLeft:'left', ppFineRight:'right',
     /* [v1165] 主管编辑按钮走精确表拿 mainedit（折线+顶点手柄），

@@ -118,17 +118,19 @@ test('v824 被覆盖的「实心绿 active」与重复隐藏规则不许回来',
     '[data-ry-tool-group] 只在 :focus-visible 那条里出现；尺寸/悬停/字形那三条重复规则已删');
 });
 
-test('v825 右缘两个竖排抽屉标签统一 12px（不许被全局 13px 顶回去）', () => {
-  /* 两个标签都是 <button>，会被 runye-typography 的
+test('v825 右缘竖排抽屉标签统一 12px（不许被全局 13px 顶回去）', () => {
+  /* 标签是 <button>，会被 runye-typography 的
      `p,li,input,select,button{font-size:13px!important}` 统一顶成 13px，
      而左栏一级标题是 <summary>（12px）⇒ 右侧标签比左栏显眼。
      用户截图要求「红箭头（图层控制）跟蓝箭头（多地块编辑/左栏标题）文字尺寸统一」。
-     ⇒ 本规则必须：① 两个 id 写在同一条规则里；② 带 font-size:12px!important。 */
-  const idx = css.indexOf('#ryDrawingHost #ppPlotDrawerTab');
-  assert.ok(idx > 0, '找不到抽屉标签规则（改名了？）');
+     ⇒ 本规则必须带 font-size:12px!important。
+     [v1239] 多地块标签（#ppPlotDrawerTab）已随功能取消摘除，
+     规则只剩 #tlWsLayerDrawerTab 一个 id（特异性仍是 2 个 id，仍压得过 13px）。 */
+  const idx = css.indexOf('#ryDrawingHost #tlWsLayerDrawerTab{');
+  assert.ok(idx > 0, '找不到图层抽屉标签规则（改名了？）');
   const rule = css.slice(idx, css.indexOf('}', idx) + 1);
-  assert.ok(rule.includes('#ryDrawingHost #tlWsLayerDrawerTab'),
-    '两个抽屉标签必须在同一条规则里，字号才不会各走一套');
+  assert.ok(!rule.includes('ppPlotDrawerTab'),
+    '[v1239] 多地块抽屉标签不得回流进图层标签规则');
   assert.ok(/font-size\s*:\s*12px\s*!important/.test(rule),
     '必须写 font-size:12px!important —— 不写 !important 会被全局 button{font-size:13px!important} 顶成 13px'
     + '（历史实测：样式里写着 12px，计算值一直是 13px）');

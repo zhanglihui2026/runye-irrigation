@@ -1793,7 +1793,8 @@
 /* [v1123-float-title] 2026-12-05 用户要求「改径重算 重排状态两个面板的标题文字跟灌溉参数面板的文字样式 大小统一」：#tlCalRecallPanel「改径结果」与 #ppStatusPanel「重排状态」的标题由 12.5px/#92400e/加粗 统一为 12px/#334155/不加粗（与 .ry-float-title「灌溉参数」标题同规格）。新增 tests/v1123_float_title.test.cjs（持版本串）；v1120/v1121 断言同步移交。 */
 /* [v1124-component-valve] 2026-12-05 用户要求「箭头指向的主管跟支管连接的阀门改为一个组件，这个组件可以根据我的需要变换样式，在顶部绘图工具栏放一个组件调出面板，将来我可能有各种各样的组件，注意这个组件要进入清单统计」。实现：①组件注册表 RY_COMPONENTS（mod/inline-09.js，与 RY_VALVE 单一来源同处）——阀门组件 4 种样式（electric 电动阀=现状红⊗默认/ball 球阀/gate 闸阀/butterfly 蝶阀），ryValveCanvas/ryValveSVG 按 RY_COMPONENT_STYLE 分发，二级画布/三级简图/地图三处自动跟随；②样式选择全局持久化（localStorage runye_component_style，不进地块数据），工具栏新按钮 #ryComponentBtn（components 积木图标）→ ryComponentPanel 面板（改径结果同款外壳，样式预览点选）；③材料清单「分区电动阀」行名改为「分区+当前样式名」（autoFitRows zoneValve），数量/口径不变。新增 tests/v1124_component_valve.test.cjs（持版本串）。 */
 /* [v1147-mountain-integration] 山地规划接入后的工具栏皮肤对齐：侧栏按分区与管路特性面板，制图区按在线地图文字工具栏。同步刷新独立页、导航与接收链缓存。 */
-const VERSION = 'v1238-nav-rename';
+/* VERSION 沿革：v1239-remove-multiplot-ui（用户指令：「多地块规划功能取消了，大田规划页面里的左侧工具栏关于多地块的也没用了，也一并取消」。① 左工具栏「多地块 · 成组总览 / 总管与材料」分组 #ryCadGrpGr 整组删除（与 v1143 取消三级分组同款口径）：ry-cad-toolbar.js HOSTS 移除 grPipeSection 条目（#grSide 常驻成组管路页左栏，§6b 非 rail 三列网格兜底版面不回退）、GRP_FOR/ALL_GRPS 清理、VPS 保留；② 大田规划页「多地块编辑」抽屉面板 #ppPlotPanel 整节点删除（成组编辑 + 地块规划清单 + #ppCreatePlotGroup）；inline-18.js 摘除面板挂载/右缘抽屉标签 #ppPlotDrawerTab 创建与同步/ppPlotPanelToggle 开关/滚轮豁免；inline-13.js 摘除 renderPlotWorkflow 与成组按钮接线；ry-icons.js 清死映射；style-01.css 摘面板/标签专属规则与 rail 归零规则。数据兼容不动：#grPipeSection 成组管路页、groupFromLibrary、__runyeGroupEdit 旧工程兼容链路全保留；plot-editor.js 面板控件引用全带空值守卫自动静默。新增 tests/v1239_remove_multiplot_ui.test.cjs；v1143_batch/plot_transfer/toolbar_single_layer 断言同步。）→ */
+const VERSION = 'v1239-remove-multiplot-ui';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

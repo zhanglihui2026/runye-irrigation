@@ -32,7 +32,6 @@
     var nodeHomes=[];
     var canvasStack=null;
     var toolbarStack=null;
-    var plannerPanel=null;
     var cameraAnchorPoly=null;
     var cameraAnchorIndices=null;
     var layerState={partition:true,pipeline:true};
@@ -66,7 +65,7 @@
            （实测节点→⋈、划线→⊕），与 v787 ppAiPlan 同款修法。 */
         /* [v800] 多选/遮蔽换语义图标：多选 = ☑ 勾选框（逐段加选）；遮蔽 = ⊘ 禁止/排除
            （被遮蔽的管灰色虚线且不计入材料清单）。id 显式映射优先于 rules 正则。 */
-        var icons={ppPlotPanelToggle:'▤',ppResetCuts:'⟲',ppLockArea:'🔒',ppUndo:'↶',ppAutoPipe:'⇢',ppZoneAutoBtn:'▧',ppRotateZones:'↻',ppGenerate:'▣',ppAiPlan:'🤖',tlDimMultiBtn:'▦',tlWsFitMenuBtn:'▾',tlWsFitValve:'⋈',tlWsFitTee:'⊤',tlWsFitElbow:'∟',tlWsFitNode:'⊕',tlWsMultiBtn:'☑',tlWsMaskBtn:'⊘',tlDimSaveBtn:'💾'};
+        var icons={ppResetCuts:'⟲',ppLockArea:'🔒',ppUndo:'↶',ppAutoPipe:'⇢',ppZoneAutoBtn:'▧',ppRotateZones:'↻',ppGenerate:'▣',ppAiPlan:'🤖',tlDimMultiBtn:'▦',tlWsFitMenuBtn:'▾',tlWsFitValve:'⋈',tlWsFitTee:'⊤',tlWsFitElbow:'∟',tlWsFitNode:'⊕',tlWsMultiBtn:'☑',tlWsMaskBtn:'⊘',tlDimSaveBtn:'💾'};
         /* [v787] ppAiPlan 显式定 🤖：其 title 含「回传」二字，规则表 /回传|上传/ 排在
            /AI规划/ 之前会把图标错配成 ☁（悬浮态时代按钮带文字未露馅，图标化后必修）。 */
         var icon=icons[button.id];
@@ -146,8 +145,8 @@
       toolbarStack.appendChild(mkSep());
       /* [v779 取消] 通用「地块规划清单」入口 ▤（v775 引入、v777 常驻）已按用户截图标注移除
          （红箭头指向它与工具组内「多地块编辑」两键：「两个按钮保留一个就行」）——
-         两键本就指向同一 #ppPlotPanel，v777 两组常驻后纯重复；保留工具组内原按钮
-         #ppPlotPanelToggle（aria-expanded 同步、绑定见下方 v775 修复块）。
+         两键本就指向同一 #ppPlotPanel，v777 两组常驻后纯重复；当时保留工具组内原按钮
+         #ppPlotPanelToggle，该按钮与其面板已随 [v1239] 多地块功能取消整块摘除。
          要恢复：从 git 历史恢复本注释上方被删除的 plotToggle 创建块（.ry-drawing-plot-toggle）。 */
       /* [v778 取消] 通用缩放三键（＋ − ⛶）已按用户截图标注移除（红箭头指向这三键：「这些按钮先取消」）。
          缩放仍走鼠标滚轮与双击适应窗口（底图相机唯一，ppZoomView/ppFitView 能力未动）。
@@ -175,30 +174,12 @@
          要把角度组收回工具栏：改回 toolbarStack 挂载并删 CSS v788 段（见 git 历史 v787）。 */
       rememberNode(quickTools);
       if(quickTools)sharedHost.appendChild(quickTools);
-      plannerPanel=document.getElementById('ppPlotPanel');
-      rememberNode(plannerPanel);
-      if(plannerPanel)sharedHost.appendChild(plannerPanel);
-      /* [v789 右缘抽屉] 用户指令：「多地块编辑变成向右侧折叠的工具栏，点击之后打开，
-         平时是折叠起来的，在右侧」。
-         ⇒ ① 面板进宿主后默认收起（hidden=true；restoreStageHomes 卸载时已有
-           home.node.hidden=false 兜底，窄屏回原页恢复原可见性）；
-         ② 右缘竖排抽屉标签 #ppPlotDrawerTab（absolute 贴 host 右缘、不出流不占网格行），
-           点击开/合面板，aria-expanded 与 .open 高亮同步；
-         ③ 工具组内 ☰「多地块编辑」（#ppPlotPanelToggle）与抽屉标签共用同一状态同步。 */
-      if(plannerPanel){
-        plannerPanel.hidden=true;
-        /* [v790 抽屉位重置] 挂载时清掉旧布局留下的拖拽存档与内联坐标：
-           rypDraggable 挂载时会恢复 data-ry-position-key 存档（runye_plot_edit_panel_pos，
-           v789 之前面板在旧页面布局里拖过的位置），挂进宿主后被解释到左上角、
-           大部分压进左侧栏底下，只露出一条边（用户实测「又给挤到角落了」）。
-           抽屉语义 = 每次挂载都从右缘默认位（CSS right:44px）打开；会话内拖拽仍自由
-           （rypDraggable 照常写存档、双击抓手回默认位），下次挂载再次重置。 */
-        try{ localStorage.removeItem('runye_plot_edit_panel_pos'); }catch(e){}
-        plannerPanel.style.left='';
-        plannerPanel.style.top='';
-        plannerPanel.style.right='';
-        plannerPanel.style.bottom='';
-      }
+      /* [v1239 2026-12-20 用户指令] 「多地块编辑」面板（#ppPlotPanel）与其右缘抽屉标签
+         （#ppPlotDrawerTab）整块摘除 —— 多地块规划功能已取消，面板随 index.html
+         一并删除（getElementById 返回 null，旧引用本就全部空值守卫；此处把挂载/
+         hidden 复位/拖拽存档清理/标签创建/状态同步的活代码一并清掉，不再留死分支）。
+         「图层控制」抽屉（#tlWsLayerDrawerTab / #tlWsLayerPanel）与多地块无关，原样保留。
+         要恢复：git 历史取 v1238 的 v789/v790/v803 三个注释块。 */
       /* [v792 图层面板归位 → v792b 每次挂载都归位] 用户实测「控制最远水路开关的那个
          悬浮面板不见了」，v792 首版只在 ensureSharedHost（仅首次）搬入仍看不见。
          两个残余缺口：① 面板可拖拽（v164b），用户拖过 → 存档 runye_tlWsLayerPanel_pos
@@ -208,43 +189,8 @@
          原分栏后，第二次进工具模式没有任何代码把它搬回宿主。
          ⇒ 归位 + 重置放 mountSharedHost（每次挂载都跑，见下方 homeLayerPanel）；
          ensureSharedHost 只在 v790 处管一次性的挂载链，不再掺合面板。 */
-      var plotDrawerTab=document.createElement('button');
-      plotDrawerTab.type='button';
-      plotDrawerTab.setAttribute('id','ppPlotDrawerTab');
-      plotDrawerTab.className='pp-plot-drawer-tab';
-      plotDrawerTab.textContent='多地块编辑';
-      plotDrawerTab.setAttribute('aria-controls','ppPlotPanel');
-      plotDrawerTab.setAttribute('aria-expanded','false');
-      plotDrawerTab.title='多地块编辑：点击展开 / 收起（地块规划清单与成组编辑面板）';
-      function syncPlotDrawer(){
-        var panel=document.getElementById('ppPlotPanel'),tab=document.getElementById('ppPlotDrawerTab');
-        if(!panel||!tab)return;
-        var open=!panel.hidden;
-        if(open){
-          /* [v791 弹出位避让] 图层控制面板（#tlWsLayerPanel）自动对齐画布右上角，
-             与抽屉默认位（right:44px/top:98px）重叠 —— 用户实测「同时出现两个控制面板」。
-             打开时量一次图层控制面板的底缘，把抽屉面板放到它下方；图层控制不存在/
-             隐藏（rect 高 0）时自然回退默认 98。面板已不是悬浮面板（CSS v791 段
-             pointer-events 摘掉拖拽链），top 一经设置不会被拖走。 */
-          var lp=document.getElementById('tlWsLayerPanel');
-          if(lp){
-            var lr=lp.getBoundingClientRect();
-            if(lr.width>4&&lr.height>4)panel.style.top=(Math.ceil(lr.bottom)+8)+'px';
-          }
-        }
-        tab.setAttribute('aria-expanded',String(open));
-        tab.classList.toggle('open',open);
-        var t=document.getElementById('ppPlotPanelToggle');
-        if(t)t.setAttribute('aria-expanded',String(open));
-      }
-      plotDrawerTab.addEventListener('click',function(){
-        var panel=document.getElementById('ppPlotPanel');if(!panel)return;
-        panel.hidden=!panel.hidden;
-        syncPlotDrawer();
-      });
-      sharedHost.appendChild(plotDrawerTab);
-      /* [v803 双抽屉统一] 图层控制面板（#tlWsLayerPanel）与多地块编辑同一套抽屉语义：
-         右缘竖排标签 #tlWsLayerDrawerTab（在多地块标签下方），点击弹出/收起面板。
+      /* [v803 双抽屉统一 → v1239 单抽屉] 图层控制面板（#tlWsLayerPanel）保留右缘竖排
+         标签 #tlWsLayerDrawerTab（多地块标签随 v1239 摘除，本标签仍在原位 top:202px）。
          面板本体由 inline-27 创建（boot 可能晚于宿主挂载——慢 CDN），点击时面板
          尚不存在则主动 ensure() 补建，再切换 hidden；弹开时调 align() 让面板
          贴画布右上并让出标签宽度（right>=26px），不会盖住右缘标签，用户才能再点收回。
@@ -278,22 +224,11 @@
         syncLayerDrawer();
       });
       sharedHost.appendChild(layerDrawerTab);
-      /* [v788] 悬浮面板（多地块编辑 + 分区角度组）一次注册拖拽/折叠。 */
-      if(quickTools||plannerPanel){
+      /* [v788 → v1239] 悬浮面板（分区角度组）一次注册拖拽/折叠。
+         多地块编辑面板已随 v1239 摘除，只注册 #ppQuickBar。 */
+      if(quickTools){
         if(typeof window.rypInitAll==='function')window.rypInitAll(sharedHost);
       }
-      if(plannerPanel){
-        var panelToggle=partitionTools?partitionTools.querySelector('#ppPlotPanelToggle'):document.getElementById('ppPlotPanelToggle');
-        if(panelToggle&&!panelToggle.__ryPlotPanelBound){
-          panelToggle.__ryPlotPanelBound=true;
-          panelToggle.addEventListener('click',function(){
-            var panel=document.getElementById('ppPlotPanel');if(!panel)return;
-            panel.hidden=!panel.hidden;
-            syncPlotDrawer();
-          });
-        }
-      }
-      syncPlotDrawer();
       [partitionTools,pipelineTools].forEach(rememberNode);
       [partitionTools,pipelineTools].forEach(function(root,i){
         if(!root)return;
@@ -362,13 +297,12 @@
       })();
       /* Wheel navigation always belongs to the base camera, including over pipe nodes. */
       canvasStack.addEventListener('wheel',function(e){
-        if(e.target.closest&&e.target.closest('#ppPlotPanel'))return;
         if(e.target.closest&&e.target.closest('#ppQuickBar'))return;
         /* [v1013] 灌溉参数面板（#ppParamFloat）v1012c 起也搬进 canvasStack 直属。
            不豁免的后果（探针 _probe_param_float_input.mjs 实测 reached:false）：
            面板内滚轮被本拦截器 capture 阶段 stopPropagation+preventDefault 掐断 ⇒
            number 输入框滚轮调值彻底失效；且事件被转发给画布 ⇒ 在参数框上滚轮=画布缩放。
-           与 #ppPlotPanel/#ppQuickBar 同款豁免。 */
+           与 #ppQuickBar 同款豁免（#ppPlotPanel 豁免随 v1239 面板摘除一并删除）。 */
         if(e.target.closest&&e.target.closest('#ppParamFloat'))return;
         if(e.target===document.getElementById('ppCanvas'))return;
         e.preventDefault();e.stopPropagation();
@@ -597,7 +531,7 @@
         stage.style.display='';
       });
       if(sharedHost&&sharedHost.parentNode)sharedHost.parentNode.removeChild(sharedHost);
-      sharedHost=null;stageByMode={};stageHomes={};nodeHomes=[];canvasStack=null;toolbarStack=null;plannerPanel=null;cameraAnchorPoly=null;cameraAnchorIndices=null;renderedPipelineData=null;
+      sharedHost=null;stageByMode={};stageHomes={};nodeHomes=[];canvasStack=null;toolbarStack=null;cameraAnchorPoly=null;cameraAnchorIndices=null;renderedPipelineData=null;
     }
     function serialized(api){
       try{return api&&typeof api.serialize==='function'?copy(api.serialize()):null;}catch(e){return null;}

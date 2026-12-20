@@ -53,7 +53,7 @@ hasnt(idxHtml, 'id="ryCadGrpTl"', 'B4 index.html 无 ryCadGrpTl 组');
 const rct = read('mod/ry-cad-toolbar.js');
 hasnt(rct, "grp:'ryCadGrpTl'", 'B4 HOSTS 无 ryCadGrpTl');
 hasnt(rct, "'tlPipePlanSection':'ryCadGrpTl'", 'B4 GRP_FOR 无映射');
-ok(/var ALL_GRPS=\['ryCadGrpPipe','ryCadGrpGr'\]/.test(rct), 'B4 ALL_GRPS 只剩二级/多地块');
+ok(/var ALL_GRPS=\['ryCadGrpPipe'\]/.test(rct), 'B4 ALL_GRPS 只剩二级（[v1239] 多地块组已取消）');
 ok(/<div id="tlPlanResHost">\s*\n\s*<div class="pp-plan-bar pp-plan-bar-result tl-plan-result" id="tlPlanBar2">/.test(idxHtml), 'B5 tlPlanResHost 已去 hidden（v1096 恢复路径）');
 ok(/id="tlCalSelFront"/.test(idxHtml) && /id="tlCalSelMain"/.test(idxHtml) && /id="tlCalSelBranch"/.test(idxHtml), 'B5 三个管径下拉仍在 DOM（改管径入口保留）');
 

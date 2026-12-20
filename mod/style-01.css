@@ -3423,10 +3423,11 @@ body.ry-tool #pipePlanSection .pp-toolbar, body.ry-tool #ryCadSide [data-pp="pip
    元素，各自铺满整版 1600px：卡片一张张横贯全屏、画布被顶到第二屏且 1226px 高，
    .pp-body 总高 1618px > 一屏 933px ⇒ 整页纵向滚动。
    修法（与二级/三级逐条对齐，不新造机制）：
-     · 左栏搬进全局工具栏 —— ry-cad-toolbar.js 的 HOSTS 已加 grPipeSection，
-       节点移入 #ryCadGrpGr 后本页打上 data-ry-rail="1"，下面的三列网格随即
-       前两列归零（与 4539 行那条同款），主区独占整版；退出工具模式自动搬回；
-     · 原位态（未搬移，如窄屏）仍是「左栏 ｜ 10px 拖拽列 ｜ 主区」三列，
+     · [v1239 更新] 原修法是「左栏搬进全局工具栏 #ryCadGrpGr」（v649）；多地块规划功能
+       取消后该分组已删（ry-cad-toolbar.js HOSTS 同步移除），#grSide 常驻本页左栏，
+       本段 body.ry-tool 三列网格在非 rail 态本来就完整可用 —— 版面不回退；
+       原 #grPipeSection[data-ry-rail="1"] 两条归零规则已随 v1239 删除（永不命中）。
+     · 原位态仍是「左栏 ｜ 10px 拖拽列 ｜ 主区」三列，
        与二级 3202 行同值，故窄屏下也退回成正常的上下自然流（下方 @media 管）；
      · 主区 .pp-stage 改为 flex 列：#grToolbar 复位成文档流里的横条，
        #grCanvasWrap 的 flex:1 1 auto（第 2571 行早就写了，一直没生效）这次真生效。
@@ -3445,12 +3446,8 @@ body.ry-tool #grPipeSection > .pp-body>.pp-stage{
   display:flex;flex-direction:column;gap:0;padding:0;
   background:var(--ry-canvas);border:0;overflow:hidden;
 }
-/* 左栏已在 #ryCadSide 内（ry-cad-toolbar.js 的 moveIn 打 data-ry-rail="1"）：
-   前两列收为 0，主区独占整版。与 4539 行二级/三级那条是同一口径。 */
-body.ry-tool #grPipeSection[data-ry-rail="1"] > .pp-body,
-#grPipeSection[data-ry-rail="1"] > .pp-body{grid-template-columns:0 0 minmax(0,1fr)}
-body.ry-tool #grPipeSection[data-ry-rail="1"] > .pp-body>.pp-grip-side,
-#grPipeSection[data-ry-rail="1"] > .pp-body>.pp-grip-side{display:none}
+/* [v1239] 原「左栏已在 #ryCadSide 内（data-ry-rail）」两条归零规则已删：
+   #ryCadGrpGr 分组取消后 grPipeSection 永不打 data-ry-rail，规则永不命中。 */
 /* 主区顶部的工具条：复位成一条横条（.pp-toolbar 全站没有基础规则，
    此前是 block，按钮按 inline 排、条高只有 23px，看着像"没有工具条"）。 */
 body.ry-tool #grPipeSection .pp-stage>.pp-toolbar{
@@ -4987,35 +4984,27 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryDrawingHost #ppQuickBar .pp-quick-grip{cursor:grab;font-size:13px;line-height:1;color:#93a1a8;user-select:none;padding:0 3px;touch-action:none}
 #ryDrawingHost #ppQuickBar.pp-quick-dragging .pp-quick-grip{cursor:grabbing}
 
-/* [v789 右缘抽屉 → v803 双抽屉统一] 「多地块编辑」与「图层控制」两面板同一套抽屉
-   语义：默认收起，右缘各留一枚竖排标签，点击弹出（全展开）/再点收起。
+/* [v789 右缘抽屉 → v803 双抽屉统一 → v1239 单抽屉] 「图层控制」面板保留同一套抽屉
+   语义：默认收起，右缘一枚竖排标签，点击弹出（全展开）/再点收起。
    标签 absolute 贴 host 右缘（不出流、不占宿主网格行）；全站方角规则下不写圆角。
-   图层标签在多地块标签正下方（96px 高 + 8px 间距 → top:202px）。 */
-#ryDrawingHost #ppPlotDrawerTab,
+   [v1239] 「多地块编辑」标签（#ppPlotDrawerTab）随多地块功能取消从下列选择器组摘除，
+   标签位 top:202px 不变（原为多地块 98px + 层高 96px + 间距 8px 推算）。
+   [v825 2026-10-30 用户截图] 红箭头（图层控制）与蓝箭头（多地块编辑 / 左栏一级标题）
+   「文字尺寸统一」。实测标签当时是 13px —— 不是本段写的 12px，
+   而是被 runye-typography 的 `p,li,input,select,button{font-size:13px!important}`
+   顶上去的（标签是 <button>）；而左栏一级标题是 <summary>，落在 12px 档。
+   ⇒ 要「统一到左栏标题那一档」，只能在本段再写一遍 12px 并同样带 !important：
+     本选择器 2 个 id，与那条元素选择器同为 !important 时按特异性决胜负，我们赢。 */
 #ryDrawingHost #tlWsLayerDrawerTab{
-  position:absolute;top:98px;right:0;z-index:70;
+  position:absolute;top:202px;right:0;z-index:70;
   writing-mode:vertical-rl;letter-spacing:3px;text-align:center;
   min-height:96px;padding:10px 6px;border:1px solid #c8d7ce;border-right:0;
   background:#fff;color:#244b39;font:600 12px/1 system-ui,sans-serif;cursor:pointer;
-  /* [v825 2026-10-30 用户截图] 红箭头（图层控制）与蓝箭头（多地块编辑 / 左栏一级标题）
-     「文字尺寸统一」。实测两个标签当时都是 13px —— 不是本段写的 12px，
-     而是被 runye-typography 的 `p,li,input,select,button{font-size:13px!important}`
-     顶上去的（两个标签都是 <button>）；而左栏一级标题是 <summary>，落在 12px 档。
-     ⇒ 要「统一到左栏标题那一档」，只能在本段再写一遍 12px 并同样带 !important：
-       本选择器 2 个 id，与那条元素选择器同为 !important 时按特异性决胜负，我们赢。
-     副作用（这次是好事）：12px 下 5 字高 5×(12+3)+20=95、4 字高 4×(12+3)+20=80，
-     都小于 min-height:96 ⇒ 两个标签高度第一次真的都是 96px，
-     下面那句「96px 高 + 8px 间距 → top:202px」才第一次说得通（此前多地块那个是 102px）。 */
   font-size:12px!important;line-height:1;
 }
-#ryDrawingHost #tlWsLayerDrawerTab{top:202px}
-#ryDrawingHost #ppPlotDrawerTab:hover,
 #ryDrawingHost #tlWsLayerDrawerTab:hover{background:#f2f8f4}
-#ryDrawingHost #ppPlotDrawerTab.open,
 #ryDrawingHost #tlWsLayerDrawerTab.open{background:#2d604b;border-color:#2d604b;color:#fff}
-#ryDrawingHost #ppPlotDrawerTab:focus-visible,
 #ryDrawingHost #tlWsLayerDrawerTab:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
-#ryDrawingHost #ppPlotPanel{right:44px}
 #ryDrawingHost .ry-drawing-canvas{position:relative;grid-row:2;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;background:#e8eeeb}
 #ryDrawingHost #ppCanvasWrap,#ryDrawingHost #tlWsContent{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0!important;border:0!important;border-radius:0!important;}
 #ryDrawingHost #ppCanvasWrap{z-index:1;background:transparent!important}
@@ -5031,23 +5020,8 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryDrawingHost #tlWsContent [data-ry-partition-base],
 #ryDrawingHost #tlWsContent [data-zi],
 #ryDrawingHost #tlWsContent [data-tlzone]{visibility:hidden;pointer-events:none}
-#ppPlotPanel{
-  position:fixed;z-index:80;top:calc(var(--fn-nav-h,40px) + 58px);right:12px;
-  display:flex;flex-direction:column;width:300px;max-width:calc(100vw - 24px);
-  max-height:min(64vh,calc(100vh - var(--fn-nav-h,40px) - 90px));
-  overflow:hidden;background:rgba(250,252,251,.98);border:1px solid #c8d7ce;
-  box-shadow:0 5px 18px rgba(24,50,38,.16);box-sizing:border-box;white-space:normal;
-}
-#ppPlotPanel[hidden],#ppPlotPanel [data-ry-body][hidden]{display:none!important}
-/* [v803] 面板头不再承载拖拽（data-ry-drag 属性已随抽屉统一整组移除），
-   cursor:move/touch-action 一并清掉；折叠按钮已删，对应规则不再保留。 */
-#ppPlotPanel .ry-plot-panel-head{display:flex;align-items:center;justify-content:space-between;flex:0 0 32px;padding:0 8px;user-select:none;background:#eaf2ed;border-bottom:1px solid #c8d7ce;color:#244b39}
-#ppPlotPanel .ry-plot-panel-body{min-height:0;overflow:auto;padding:8px;overscroll-behavior:contain}
-#ppPlotPanel #ppPlotWorkflow{position:static!important;display:block!important;width:100%;min-width:0;max-height:none;margin:0;padding:0;border:0;box-shadow:none}
-#ppPlotPanel #ppGroupEditWrap{flex-direction:column;align-items:stretch;gap:6px;width:100%;margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #d7e2dc}
-#ppPlotPanel .pp-ge-row,#ppPlotPanel .pp-ge-chips{display:flex;flex-wrap:wrap;gap:4px}
-#ppPlotPanel button.pp-ge-mode,#ppPlotPanel button.pp-ge-chip,#ppPlotPanel .pp-back-group{min-height:28px;width:auto;padding:3px 9px;border:1px solid #c5d6cc;background:#f8fbf9;color:#2c4a3d;font-size:12px}
-#ppPlotPanel button.active{background:#2d604b;color:#fff}
+/* [v1239] 原 #ppPlotPanel 面板整段规则（fixed 定位/hidden/头体/清单/成组编辑
+   共 10 条）随多地块编辑面板（index.html v1239 删除）一并摘除。 */
 #ryDrawingHost #ppSide,#ryDrawingHost #tlSide{display:none}
 /* [v775 工具化] 模式切换器：地块分区 / 管路规划 = 画布顶部工具档位（不再是页面切换入口）。
    选中态沿用 [data-ry-drawing-mode-button][aria-pressed="true"] 既有规则。 */

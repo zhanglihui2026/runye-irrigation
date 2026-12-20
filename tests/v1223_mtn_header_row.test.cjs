@@ -23,7 +23,7 @@ assert.ok(/\.t-headrow \.t-btn:hover[\s\S]{0,120}border-color:#173e32/.test(css)
 assert.ok(!/\.t-headrow[^{]*\{[^}]*!important/.test(css), '.t-headrow 规则不得使用 !important（css-budget 不涨）');
 
 /* ③ sw.js 版本契约 */
-assert.ok(/const VERSION = 'v1238-nav-rename';/.test(sw), 'VERSION 必须抬到 v1223-mtn-headrow');
+assert.ok(/const VERSION = 'v1239-remove-multiplot-ui';/.test(sw), 'VERSION 必须抬到 v1223-mtn-headrow');
 assert.ok(/VERSION 沿革：v1223-mtn-headrow/.test(sw), 'VERSION 沿革必须含 v1223 条目');
 
 console.log('v1223_mtn_header_row: 3 组断言全部通过');

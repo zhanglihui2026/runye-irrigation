@@ -29,8 +29,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1238-nav-rename"/>
-<link rel="stylesheet" href="mod/style-01.css?v=7e2ed708">
+<meta name="ry-app-version" content="v1239-remove-multiplot-ui"/>
+<link rel="stylesheet" href="mod/style-01.css?v=40cdee80">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -1066,56 +1066,17 @@
          （用户截图圈这两个：「下载跟打印放在工具栏最后」）。
          原位置就在本行（#ppToolbar 尾部，且带行内 display:none）；现整节点搬到管路组
          #tlDxfExport 之后，见下方「工具栏末尾」注释。 -->
-    <!-- [v796 取消] 「多地块编辑」顶部入口已按用户截图标注（红箭头指顶部工具栏 ▤ 按钮）
-         移除：v789 起右缘已有「多地块编辑」抽屉标签（#ppPlotDrawerTab）驱动同一面板，
-         顶部按钮纯属重复。syncPlotDrawer 的 aria-expanded 同步、v775 修复块的点击绑定
-         均有空值保护，自动静默；右缘抽屉开合不受影响。要恢复：从 git 历史恢复本行。 -->
   </div>
-  <section id="ppPlotPanel" class="ry-plot-panel ry-float-card" aria-label="多地块编辑">
-    <!-- [v803 纯抽屉统一] 拖拽/定位/折叠属性整组移除（data-ry-panel/position-key/
-         keep-default/drag-clamp/drag-threshold/dblclick-reset/fold-key、head 的
-         data-ry-drag、fold 按钮）：面板由右缘抽屉标签（#ppPlotDrawerTab）唯一驱动，
-         弹出即全展开、收回即隐藏，无拖拽/折叠/调宽。与「图层控制」面板同一套
-         抽屉语义与样式（v803）。要恢复悬浮拖拽版：从 git 历史取 v802 及以前。 -->
-    <div class="ry-plot-panel-head ry-float-head">
-      <b class="ry-float-title">多地块编辑</b>
-    </div>
-    <div class="ry-plot-panel-body" data-ry-body>
-    <span class="pp-group-edit" id="ppGroupEditWrap" style="display:none">
-      <span class="pp-ge-title">成组编辑</span>
-      <span class="pp-ge-row">
-        <button type="button" class="pp-btn-ghost pp-ge-mode active" id="ppGeWhole" data-ge="whole">整组</button>
-        <button type="button" class="pp-btn-ghost pp-ge-mode" id="ppGePerPlot" data-ge="perPlot">逐块</button>
-      </span>
-      <select class="pp-ge-sel" id="ppGePlotSel" style="display:none" title="选择当前要编辑的子地块"></select>
-      <!-- [v228 2026-10-05 用户要求] 逐块模式子地块切换：下拉改「块按钮」平铺列表 ——
-           用户原话：「操作逐块的时候，各个地块列表显示出来，点切换，不方便（指下拉）」。
-           ★ 原理：#ppGePlotSel 仅作隐藏的值同步锚点保留（旧逻辑引用不动），
-             可见入口换成 #ppGePlotChips 块按钮列表：一块一钮、当前块高亮、点钮即切。
-             ppSyncGroupEditUI 负责生成/同步，点击走事件委托调 ppSelectGroupPlot。 -->
-      <span class="pp-ge-chips" id="ppGePlotChips" style="display:none"></span>
-      <!-- [v242] 从成组管路页【双击地块】进来时的返回口。用户原话：「…或者是在布局的窗口内
-           双击进入图纸编辑，在视口外面 双击就退出了。」「我这里双击进入的是二级页面，
-           不是三级页面，更正一下。」
-           ⇒ 双击地块 = 进本页（二级页）逐块编辑，双击地块轮廓外面 = 退回成组页。
-           本按钮是那条鼠标手势的**显式等价入口**（不是所有人都能猜出双击哪退出），
-           只在 __runyeGroupPlotEdit != null（= 从成组页进来的）时显示，手动切「逐块」不显示。 -->
-      <button type="button" class="pp-btn-ghost pp-back-group" id="ppBackToGroupBtn" style="display:none"
-        title="返回成组管路页（在图上地块轮廓外面双击，效果相同）">◀ 返回成组管路</button>
-      <!-- [v194] 原「总管」按钮已按用户决策撤掉：总管统一在「成组管路」页（#grPipeSection）编辑。
-           理由：总管是**整组级**对象，在二级页能画、新页也能画 ⇒ 同一份数据两个入口，
-           必然出现改一处漏一处。这里只保留**只读显示**（ppDrawGroupTrunk / 施工图 #ppTrunkLayer），
-           编辑入口唯一。历史数据（__runyeGroupEdit.trunkPipes）由新页 grSync() 一次性迁移。 -->
-    </span>
-    <div class="pp-plot-workflow" id="ppPlotWorkflow" aria-label="地块规划清单">
-      <div class="pp-plot-workflow-title">地块规划清单</div>
-      <div class="pp-plot-workflow-hint">编辑历史地块；规划保存后可勾选成组。</div>
-      <div id="ppPlotWorkflowList" class="pp-plot-workflow-list"></div>
-      <button type="button" id="ppCreatePlotGroup" class="pp-plot-workflow-group" disabled>成组并进入多地块规划</button>
-      <div id="ppPlotWorkflowStatus" class="pp-plot-workflow-status" role="status"></div>
-    </div>
-    </div>
-  </section>
+  <!-- [v1239 2026-12-20 用户指令] 「多地块规划功能取消了，大田规划页面里关于多地块的
+       也没用了，也一并取消」——#ppPlotPanel「多地块编辑」抽屉面板整节点删除
+       （原 v803 起为右缘抽屉，含成组编辑区：整组/逐块/子地块块按钮/返回成组管路；
+       及「地块规划清单」：勾选成组 + #ppCreatePlotGroup「成组并进入多地块规划」）。
+       同批取消：左工具栏「多地块」分组 #ryCadGrpGr（见 #ryCadSide 内 v649 注释处）、
+       inline-18.js 的右缘抽屉标签 #ppPlotDrawerTab 创建与同步、inline-13.js 的成组接线、
+       style-01.css 的面板/标签专属规则。
+       数据兼容不动：#grPipeSection（成组管路页）与 __runyeGroupEdit 旧工程兼容链路保留；
+       plot-editor.js 对面板内控件（ppGroupEditWrap/ppGe*/ppBackToGroupBtn）的引用
+       全部带空值守卫，元素删除后自动静默。要恢复：git 历史取 v1238 的本段。 -->
   <div class="pp-pick-result" id="ppPickResult" style="display:none">
     <span class="muted">拾取结果</span>
     <strong id="ppPickType">—</strong>
@@ -2329,7 +2290,7 @@
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
 <script src="mod/plot-editor.js?v=1912f858"></script>
 <script src="mod/inline-12.js?v=4d301822"></script>
-<script src="mod/inline-13.js?v=bc98f528"></script>
+<script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
 <script src="mod/head-system-svg.js?v=eb943771"></script>
 <script src="mod/inline-14.js?v=4958a427"></script>
@@ -2352,8 +2313,8 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=a0dc8f99"></script>
-<script src="mod/inline-18.js?v=81c2a5bc"></script>
+<script src="mod/ry-icons.js?v=4f1b7249"></script>
+<script src="mod/inline-18.js?v=3449e596"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
 
@@ -2410,16 +2371,14 @@
          （#tlSide 不再搬进工具栏，常驻三级页左栏）；③ v1096 隐藏的 #tlPlanBar2 释放为可见
          （官方预留恢复路径），三个管径下拉 tlCalSelFront/Main/Branch 即「改管径入口」，
          随「水力计算结果 ▾」标题条折叠机制（ppResCollapse）一起回归。 -->
-    <!-- [v649 2026-10-21 用户要求] 多地块规划页纳入同一套左工具栏。
-         用户原话：「多地块规划页面的布局乱了，左侧应该跟二级 三级一样，是工具栏」。
-         此前 #grSide 原样躺在 .pp-body 第一列，但该页的 .pp-body 只有 grid-column
-         定位、没有 display:grid ⇒ 定位全部失效，左栏卡片铺满整版 1600px、画布被
-         顶到第二屏。现按二级/三级的同一机制接管：ry-cad-toolbar.js 把 #grSide
-         搬进本组（data-host="grSide"），退出工具模式原样搬回。 -->
-    <details class="ry-cad-grp" id="ryCadGrpGr">
-      <summary>多地块 · 成组总览 / 总管与材料</summary>
-      <div class="ry-cad-grp-body" data-pp="grPipeSection" data-host="grSide"></div>
-    </details>
+    <!-- [v1239 2026-12-20 用户指令] 「多地块 · 成组总览 / 总管与材料」分组（#ryCadGrpGr）
+         整组取消 —— 多地块规划功能已取消，大田规划页左工具栏里这个分组没有用了。
+         处置（与 v1143 取消三级分组同款口径）：① 本 details 块删除；
+         ② ry-cad-toolbar.js HOSTS 移除 grPipeSection 条目（#grSide 不再搬进工具栏，
+         常驻成组管路页左栏——style-01.css §6b 的 body.ry-tool #grPipeSection 三列网格
+         在非 data-ry-rail 态下本来就完整可用，版面不回退）；③ GRP_FOR/ALL_GRPS 同步清理；
+         VPS 保留 grPipeSection（旧工程兼容页工具栏照常显示，只是不再有多地块分组）。 -->
+    <!-- [v649 2026-10-21 历史] 多地块规划页纳入同一套左工具栏（v1239 已按上方注释取消）。 -->
     <!-- [v858 用户要求] 「地块与灌溉参数」功能区（#tlPlanBar：联合灌溉 / 分组组合 / 轮灌演示）
          从三级组内容中部挪到**左工具栏底部**：进入工具模式时由 ry-cad-toolbar.js 把它
          搬进本组（原位记忆在 #tlSide 末尾，退出工具模式原样搬回）。 -->
@@ -2479,7 +2438,7 @@
 
   </div>
 </aside>
-<script src="mod/ry-cad-toolbar.js?v=7336dac4"></script>
+<script src="mod/ry-cad-toolbar.js?v=f75935e5"></script>
 
 <!-- ===== 设置（2026-09-27 用户要求）：顶栏齿轮打开，收纳「可调节的数据」=====
      参考 AutoCAD 的 Options：左侧分类 + 右侧参数 + 底部「恢复本页默认 / 取消 / 保存」。

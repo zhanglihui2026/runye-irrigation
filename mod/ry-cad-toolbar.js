@@ -15,9 +15,11 @@
     /* [v1143 需求③] tlPipePlanSection 条目移除（用户：「三级管网参数这个工具栏没什么用了，取消吧」）：
        #ryCadGrpTl 分组删除，#tlSide 不再搬进工具栏、常驻三级页左栏（水力结果条+管径下拉即改管径入口）。
        GRP_FOR/ALL_GRPS 同步清理；VPS 保留 tlPipePlanSection（三级页工具栏照常显示，只是不再有三级分组）。 */
-    /* [v649 2026-10-21] 多地块规划页（#grPipeSection）纳入同一套左工具栏：
-       用户原话「多地块规划页面的布局乱了，左侧应该跟二级 三级一样，是工具栏」。 */
-    {sec:'grPipeSection',     side:'grSide',    grp:'ryCadGrpGr'}
+    /* [v1239 2026-12-20 用户指令] grPipeSection 条目移除（用户：「多地块规划功能取消了，
+       大田规划页面里左工具栏关于多地块的也没用了，一并取消」）：
+       #ryCadGrpGr 分组删除，#grSide 不再搬进工具栏、常驻成组管路页左栏
+       （style-01.css §6b 的 body.ry-tool #grPipeSection 三列网格在非 rail 态完整可用，版面不回退）。
+       GRP_FOR/ALL_GRPS 同步清理；VPS 保留 grPipeSection（旧工程兼容页工具栏照常显示）。 */
   ];
   var W_SHUT=40, W_DEF=318, W_MIN=220, GAP=1;
   /* 展开宽度：用户拖过 → localStorage 记忆（栏宽）；没拖过 wOpen=null，
@@ -180,9 +182,10 @@
      （verify 9e 把关），仅在视口变化那一次触发；用户随后收起不被反复顶开
      （除非再切视口，那时按新目标重新互斥）。 */
   /* [v1143 需求③] tlPipePlanSection 不再有对应分组（#ryCadGrpTl 已删）：ensureFor 切到三级页
-     时仍会展开工具栏，但互斥展开只在二级/多地块两组间进行（三级页无组可开，其余组折叠）。 */
-  var GRP_FOR={'pipePlanSection':'ryCadGrpPipe','grPipeSection':'ryCadGrpGr'};
-  var ALL_GRPS=['ryCadGrpPipe','ryCadGrpGr']; // [v974] ryCadGrpTerrain 随地形模块剥离删除；[v1143] ryCadGrpTl 随三级分组取消删除
+     时仍会展开工具栏，但互斥展开只在二级组内进行（三级页无组可开，其余组折叠）。
+     [v1239] grPipeSection 同款：#ryCadGrpGr 已删，切到成组管路页只展开工具栏不展开组。 */
+  var GRP_FOR={'pipePlanSection':'ryCadGrpPipe'};
+  var ALL_GRPS=['ryCadGrpPipe']; // [v974] ryCadGrpTerrain 随地形模块剥离删除；[v1143] ryCadGrpTl 随三级分组取消删除；[v1239] ryCadGrpGr 随多地块分组取消删除
   function ensureFor(spec){
     try{
       if(!inVp()) return;

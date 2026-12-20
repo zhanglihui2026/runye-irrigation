@@ -1,4 +1,4 @@
-/* v1238-nav-rename：山地页两处工具轨改动（用户截图指令）。
+/* v1239-remove-multiplot-ui：山地页两处工具轨改动（用户截图指令）。
    ① 「绘制扣除区域」从左栏「有效灌溉面积」卡迁入顶部工具栏（原位置不显眼）；
    ② 「画总管/画主管/画支管」三钮折叠成一个「画管 ▾」下拉菜单（类似「分区与布管」配件 ▾）。
    关键口径：三个模式钮 id 原样保留（mtnTrunkMode/mtnMainMode/mtnBranchMode 现在是菜单项），
@@ -51,7 +51,7 @@ assert.ok(/mtnExcludeMode:'mask'/.test(icons), 'ry-icons 必须给扣除区域�
 assert.ok(/mtnPipeMenuBtn:'line'/.test(icons), 'ry-icons 必须给画管触发钮配 line 图标');
 
 /* ⑥ 版本契约 */
-assert.ok(/const VERSION = 'v1238-nav-rename';/.test(sw), 'VERSION 必须抬到 v1238-nav-rename');
-assert.ok(/VERSION 沿革：v1238-nav-rename/.test(sw), 'VERSION 沿革必须含 v1235 条目');
+assert.ok(/const VERSION = 'v1239-remove-multiplot-ui';/.test(sw), 'VERSION 必须抬到 v1239-remove-multiplot-ui');
+assert.ok(/VERSION 沿革：v1239-remove-multiplot-ui/.test(sw), 'VERSION 沿革必须含 v1235 条目');
 
 console.log('v1235_mtn_pipe_menu: 6 组断言全部通过');

@@ -258,3 +258,6 @@ npm-debug.log*
 !tests/v1223_mtn_header_row.test.cjs
 !tests/v1224_locate_zoom.test.cjs
 !tests/v1225_grip_unify.test.cjs
+
+# v1239 取消多地块遗留 UI（左工具栏多地块分组 + 多地块编辑面板/抽屉标签）回归
+!tests/v1239_remove_multiplot_ui.test.cjs

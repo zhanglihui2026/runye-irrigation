@@ -1,4 +1,4 @@
-/* v1238-nav-rename：导航栏改名（用户指令）——「分区与布管」→「大田规划」、「山地」→「多地形规划」。
+/* v1239-remove-multiplot-ui：导航栏改名（用户指令）——「分区与布管」→「大田规划」、「山地」→「多地形规划」。
    仅改 runye-nav.js 显示 label 与 mountain-plan 的 title 提示；hash/id/feat/pre 全部不动
    （v1105 data-ry-nav-id 契约）；oldLabel 溯源链更新为上一代名。
    防回流：旧名回流导航 / 新名缺失 / 锚点漂移，任一即红。 */
@@ -26,7 +26,7 @@ for (const anchor of ["id: 'zone-split'", "id: 'mountain-plan'", "hash: 'pipePla
 }
 
 /* ④ 版本契约 */
-assert.ok(/const VERSION = 'v1238-nav-rename';/.test(sw), 'VERSION 必须抬到 v1238-nav-rename');
-assert.ok(/VERSION 沿革：v1238-nav-rename/.test(sw), 'VERSION 沿革必须含 v1238 条目');
+assert.ok(/const VERSION = 'v1239-remove-multiplot-ui';/.test(sw), 'VERSION 必须抬到 v1239-remove-multiplot-ui');
+assert.ok(/VERSION 沿革：v1239-remove-multiplot-ui/.test(sw), 'VERSION 沿革必须含 v1238 条目');
 
 console.log('v1238_nav_rename: 4 组断言全部通过');

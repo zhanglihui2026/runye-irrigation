@@ -269,9 +269,9 @@ function workspaceFixture(){
   main.appendChild(pp);main.appendChild(tl);pp.appendChild(pb);tl.appendChild(tb);
   const ps=new Element('ppStage'),ts=new Element('tlStage');pb.appendChild(ps);tb.appendChild(ts);
   const ppSide=new Element('ppSide'),tlSide=new Element('tlSide');pb.appendChild(ppSide);tb.appendChild(tlSide);
-  for(const id of ['ppCanvasWrap','ppCanvas','ppToolbar','ppQuickBar','ppPlotPanel'])ps.appendChild(new Element(id));
-  const panel=nodes.get('ppPlotPanel');panel.appendChild(new Element('ppPlotWorkflow'));panel.appendChild(new Element('ppGroupEditWrap'));
-  const panelToggle=new Element('ppPlotPanelToggle');panelToggle.tagName='button';panelToggle.textContent='多地块编辑';nodes.get('ppToolbar').appendChild(panelToggle);
+  for(const id of ['ppCanvasWrap','ppCanvas','ppToolbar','ppQuickBar'])ps.appendChild(new Element(id));
+  /* [v1239] #ppPlotPanel/#ppPlotWorkflow/#ppGroupEditWrap/#ppPlotPanelToggle 夹具节点
+     随多地块编辑面板整块摘除（index.html + inline-18.js v1239 同批删除）。 */
   for(const id of ['tlWsContent','tlWsToolbar'])ts.appendChild(new Element(id));
   for(const id of ['tlWsZoomIn','tlWsZoomOut','tlWsZoomFit']){const b=new Element(id);b.tagName='button';nodes.get('tlWsToolbar').appendChild(b);}
   const button=new Element('ppLockArea');button.tagName='button';button.textContent='锁定面积';button.setAttribute('title','拖动网格时保持面积');nodes.get('ppToolbar').appendChild(button);
@@ -293,22 +293,14 @@ ws.activateSection('onlineMapSection');
 assert.equal(workspace.nodes.get('ppCanvasWrap').parentNode,workspace.ps,'visiting the map must not mount or move a hidden drawing viewport');
 workspace.ctx.document.body.setAttribute('data-ry-sec','pipePlanSection');
 ws.activateSection('pipePlanSection');
-assert.equal(workspace.nodes.get('ppPlotPanel').parentNode.id,'ryDrawingHost','plot editor floats outside the horizontal tool groups');
 assert.equal(workspace.nodes.get('ppQuickBar').parentNode.id,'ryDrawingHost','[v788] 分区角度/AI规划/生成施工图组 floats as an independent draggable panel (user: 单独拎出来), not a toolbar child');
 assert.equal(workspace.nodes.get('ppQuickBar').getAttribute('data-ry-tool-group'),null,'[v788] quick panel is NOT a toolbar group anymore');
-assert.equal(workspace.nodes.get('ppPlotWorkflow').parentNode,workspace.nodes.get('ppPlotPanel'),'the original checklist node moves with its panel');
-assert.equal(workspace.calls.panelInit,1,'floating editor is registered with the shared drag/fold controller');
-assert.equal(workspace.nodes.get('ppPlotPanel').hidden,true,'[v789] 多地块编辑 panel starts collapsed as a right-edge drawer');
-assert.equal(workspace.nodes.get('ppPlotPanel').style.left,'','[v790] mount clears stale drag inline position so the drawer opens at the CSS default (right edge)');
-const panelToggle=workspace.nodes.get('ppPlotPanelToggle');
-panelToggle.handlers.click();assert.equal(workspace.nodes.get('ppPlotPanel').hidden,false,'toolbar icon opens the drawer');
-panelToggle.handlers.click();assert.equal(workspace.nodes.get('ppPlotPanel').hidden,true,'click again collapses the drawer');
-const drawerTab=workspace.nodes.get('ppPlotDrawerTab');
-assert.equal(drawerTab.getAttribute('aria-expanded'),'false','[v789] drawer tab starts collapsed');
-drawerTab.handlers.click();assert.equal(workspace.nodes.get('ppPlotPanel').hidden,false,'drawer tab opens the panel');
-assert.equal(drawerTab.classList.contains('open'),true,'[v789] drawer tab highlights when open');
-drawerTab.handlers.click();assert.equal(workspace.nodes.get('ppPlotPanel').hidden,true,'drawer tab collapses the panel');
-assert.equal(drawerTab.classList.contains('open'),false,'[v789] drawer tab highlight clears when closed');
+assert.equal(workspace.calls.panelInit,1,'quick panel is registered with the shared drag/fold controller');
+/* [v1239] 多地块编辑面板/抽屉标签已整块摘除：挂载不得再创建 #ppPlotDrawerTab，
+   也不再触碰 #ppPlotPanel（元素已不存在，等价于 null）。 */
+assert.ok(!workspace.nodes.get('ppPlotPanel'),'[v1239] 多地块编辑面板已取消，工作区不再引用它');
+assert.ok(!workspace.nodes.get('ppPlotDrawerTab'),'[v1239] 右缘「多地块编辑」抽屉标签不再创建');
+assert.ok(!workspace.nodes.get('ppPlotPanelToggle'),'[v1239] 工具组内「多地块编辑」开关不再创建');
 const canvasParent=workspace.nodes.get('ppCanvasWrap').parentNode;
 ws.setToolMode('pipeline');
 assert.equal(workspace.nodes.get('ppCanvasWrap').parentNode,canvasParent,'tool selection preserves the same viewport node');
