@@ -1,4 +1,4 @@
-/* v1234-nav-ver-meta：撤销模型升级为「全局一条线」（用户决策：「全局一条线更有利于后续软件发展」）。
+/* v1235-mtn-pipe-menu：撤销模型升级为「全局一条线」（用户决策：「全局一条线更有利于后续软件发展」）。
    ① runye-undo.js 补 redo()（游标前移 + 跳过同态快照）与 Ctrl+Shift+Z / Ctrl+Y；
    ② 包装 runyeSaveProject 写库出口自动捕获（__ryUndoWrapped 标记 + __ryUndoQuiet 防自递归 + key!==KEY）；
    ③ registerSource 状态源机制：栈条目支持 __composite 复合格式（p=工程快照 + src=各源），无源时保持纯字符串；
@@ -48,8 +48,8 @@ assert.ok(!/SECS = \[[^\]]*onlineMapSection/.test(undoJs), 'onlineMapSection 不
 assert.ok(fs.existsSync(path.join(ROOT, 'mod', 'trunk-history.js')), 'RyTrunkHistory 引擎必须存在（在线地图页撤销/重做）');
 
 /* ⑦ 版本与加载契约 */
-assert.ok(/const VERSION = 'v1234-nav-ver-meta';/.test(sw), 'VERSION 必须抬到 v1234-nav-ver-meta');
-assert.ok(/VERSION 沿革：v1234-nav-ver-meta/.test(sw), 'VERSION 沿革必须含 v1233 条目');
+assert.ok(/const VERSION = 'v1235-mtn-pipe-menu';/.test(sw), 'VERSION 必须抬到 v1235-mtn-pipe-menu');
+assert.ok(/VERSION 沿革：v1235-mtn-pipe-menu/.test(sw), 'VERSION 沿革必须含 v1233 条目');
 assert.ok(/<script src="runye-undo\.js\?v=[0-9a-f]{8}"><\/script>/.test(idx), 'index.html 必须以 ?v= 哈希引用 runye-undo.js');
 
 function inJs_has(src, s) { return src.includes(s); }

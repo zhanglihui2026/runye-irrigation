@@ -3137,6 +3137,50 @@
         mountainStatus(mountainMode === item[0] ? '画' + item[2] + '路由：逐点点击画折线，点击上方“完成绘制”保存，也可双击末点或按 Enter；Backspace 撤点，Esc 取消；端点靠近既有管路/节点会自动吸附连接（绿圈提示）' : '已退出管路绘制');
       });
     });
+    /* [v1235] 「画管 ▾」下拉开合：总管/主管/支管三钮收进一个菜单（对齐「分区与布管」配件 ▾ 口径）。
+       菜单项复用原 id（mtnTrunkMode/mtnMainMode/mtnBranchMode），上方接线/高亮/撤销清单零改动；
+       这里只管开合：点触发钮开/关、点菜单项选完即收、点外部或 Esc 收；
+       任一管路模式激活时触发钮同步点亮（MutationObserver 监听菜单项 .on）。
+       定位与浮层出口同 #tlWsFitMenuList 实测口径：菜单挂 body（躲开 .t-stage 潜在堆叠
+       上下文与工具轨图标钮规则越界），开启时按触发钮 rect 定位（left=rect.left、top=rect.bottom+4）。 */
+    (function () {
+      var btn = $('mtnPipeMenuBtn'), menu = $('mtnPipeMenuList');
+      if (!btn || !menu) return;
+      if (menu.parentNode !== document.body) document.body.appendChild(menu);
+      function close() { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+      function open() {
+        if (!btn.getClientRects().length) return;
+        var r = btn.getBoundingClientRect();
+        menu.style.left = Math.round(r.left) + 'px';
+        menu.style.top = Math.round(r.bottom + 4) + 'px';
+        menu.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+      }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (menu.hidden) open(); else close();
+      });
+      menu.addEventListener('click', function (e) { e.stopPropagation(); });
+      var items = menu.querySelectorAll('.t-mtn-menu-item');
+      Array.prototype.forEach.call(items, function (item) {
+        item.addEventListener('click', function () { close(); });
+      });
+      document.addEventListener('click', close);
+      document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && !menu.hidden) { close(); e.stopPropagation(); }
+      });
+      function syncTrigger() {
+        var active = menu.querySelector('.t-mtn-menu-item.on');
+        btn.classList.toggle('on', !!active);
+      }
+      if (typeof MutationObserver === 'function') {
+        var mo = new MutationObserver(syncTrigger);
+        Array.prototype.forEach.call(items, function (item) {
+          mo.observe(item, { attributes: true, attributeFilter: ['class'] });
+        });
+        syncTrigger();
+      }
+    })();
     if ($('mtnDeletePipeMode')) $('mtnDeletePipeMode').addEventListener('click', function () {
       mountainCancelDrawing('已取消未完成的绘制');
       mountainMode = mountainMode === 'delete-pipe' ? 'select' : 'delete-pipe';

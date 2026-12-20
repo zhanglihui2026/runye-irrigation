@@ -180,6 +180,8 @@
        靠标签匹配必然错配；modePreview/modeEng 两枚成果模式钮也在这里登记。 */
     mtnRoadMode:'road', mtnSplitMode:'polygon', mtnMergeMode:'merge', mtnRename:'pencil',
     mtnLock:'lock', mtnSnap:'snap',
+    /* [v1235] 扣除区域=mask（遮蔽语义，本页无重名）；画管 ▾ 触发钮=line（通用画线）。 */
+    mtnExcludeMode:'mask', mtnPipeMenuBtn:'line',
     mtnBranchMode:'branch', mtnMainMode:'main', mtnTrunkMode:'trunk',
     mtnDeletePipeMode:'trash', mtnInletMode:'tee', mtnSourceMode:'water',
     mtnElevationMode:'elev', mtnUndo:'undo', mtnRedo:'redo',

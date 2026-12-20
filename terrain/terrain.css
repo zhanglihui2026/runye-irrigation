@@ -511,6 +511,28 @@ body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a2
 body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
 body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
 
+/* —— [v1235] 「画管 ▾」下拉（总管/主管/支管收进一个菜单）——
+   对齐「分区与布管」#tlWsFitMenuList 口径：fixed 白卡 + 细边 + 投影 + 28px 菜单项；
+   菜单挂在 .t-mountain-tools 之后的 body 层级，不受工具轨 32×32 图标钮规则影响
+   （菜单项 13px 文字 + 14px 小图标，激活项浅绿底——工具轨激活态同色系）。 */
+.t-mtn-menu{
+  position:fixed;z-index:64000;min-width:150px;
+  background:#fff;border:1px solid #94a3b8;
+  box-shadow:0 8px 24px rgba(15,23,42,.18);
+  padding:4px;display:flex;flex-direction:column;gap:2px;
+}
+.t-mtn-menu[hidden]{display:none}
+.t-mtn-menu-item{
+  display:block;width:100%;height:28px;line-height:26px;margin:0;padding:0 10px;
+  text-align:left;color:#334155;background:#fff;white-space:nowrap;
+  border:1px solid transparent;cursor:pointer;
+}
+.t-mtn-menu-item:hover{background:#eef2f6;color:#1f2a24}
+.t-mtn-menu-item.on{background:#e6f2ec;color:#173e32;border-color:transparent;font-weight:600}
+.t-mtn-menu-item .ry-ico{width:14px;height:14px;flex:0 0 14px;display:inline-block;vertical-align:-3px;margin-right:6px}
+body.t-page .t-mountain-tools #mtnPipeMenuBtn[aria-expanded="true"]{background:#eef2f6}
+body.t-page .t-mountain-tools #mtnPipeMenuBtn.on{background:#e6f2ec;color:#173e32;border-color:transparent}
+
 /* 与「② 分区与布管」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。
    [v1177] 对齐 pp 页：侧栏去 1px 外框（pp-side 无皮肤口径），画布区去外框，
    栏与画布之间只剩拖拽列那条 2px 浅线 —— 四步面板页与 pp 页风格统一。 */

@@ -101,6 +101,9 @@ tests/*
 # v1234 导航版本胶囊 meta 数据源回归
 !tests/v1234_nav_version_meta.test.cjs
 
+# v1235 山地工具轨：扣除区域迁入 + 画管下拉回归
+!tests/v1235_mtn_pipe_menu.test.cjs
+
 # 手动高程与压力校核回归
 !tests/terrain.test.cjs
 !tests/runye_hydraulics_topology.test.cjs
