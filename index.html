@@ -29,7 +29,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1245-mode-text-btn"/>
+<meta name="ry-app-version" content="v1246-irrig-params-title"/>
 <link rel="stylesheet" href="mod/style-01.css?v=40cdee80">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -2361,7 +2361,9 @@
   <span id="ryCadWGrip" title="⇔ 拖拽调整工具栏宽度"></span>
   <div class="ry-cad-grps">
     <details class="ry-cad-grp" id="ryCadGrpPipe">
-      <summary>二级 · 地块与灌溉参数<button type="button" id="ryCadGrpPipeSet" title="打开「设置 · 灌溉参数」：保存/管理灌溉方案；面板参数可直接微调（只改当前地块与分区，不回写已存方案）" class="ry-cad-set-btn">设置</button></summary>
+      <!-- [v1246 2026-12-20 用户指令] 红框标题「二级 · 地块与灌溉参数」→「灌溉参数」：
+           现在没有二级/三级之分了，面板名直接叫「灌溉参数」；设置对话框内同名 h4 同步（inline-28）。 -->
+      <summary>灌溉参数<button type="button" id="ryCadGrpPipeSet" title="打开「设置 · 灌溉参数」：保存/管理灌溉方案；面板参数可直接微调（只改当前地块与分区，不回写已存方案）" class="ry-cad-set-btn">设置</button></summary>
       <div class="ry-cad-grp-body" data-pp="pipePlanSection" data-host="ppSide"></div>
     </details>
     <!-- [v1143 需求③ 用户原话「现在看三级管网参数这个工具栏没什么用了，取消吧」（确认：取消但保留改管径入口）]
@@ -2470,7 +2472,7 @@
   </div>
 </div>
 <input type="file" id="rySetCsvInput" accept=".csv,text/csv" style="display:none">
-<script src="mod/inline-28.js?v=f606e602"></script>
+<script src="mod/inline-28.js?v=67761fd2"></script>
 
 <!-- Read-only migration shadow: canonical model and legacy/level-3/group converters must load before group export. -->
 <script src="core/drawing-design-model.js?v=eeb5c4eb"></script>

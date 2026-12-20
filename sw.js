@@ -1800,7 +1800,8 @@
 /* VERSION 沿革：v1243-split-finish（折线分区始终显示结束栏，双击容差与管路一致；预览后明确确认，保存失败保留折线，成功退出绘制。另修复 drawCanvas 状态行 spCount/spGroups 残留引用——v1211 删变量漏删引用，每次重绘抛 ReferenceError 杀死绘制交互的后续反馈与结束路径；及同一分区重复切分时新块名称与既有分区重名——后缀自动顺延；切分失败提示按几何判据细分——未到边界/未穿过分区/自交/切成多块/窄条各自给出针对性操作指引。） */
 /* VERSION 沿革：v1244-split-repick（折线分区两阶段视觉：未选目标 hover 高亮、选定后其余分区淡化；结束栏新增「重选分区」一键纠正选错目标，清折线回到选目标态；提示文案点明“这一下只选目标不落点”。） */
 /* VERSION 沿革：v1245-mode-text-btn（用户指令「预览/工程模式切换还是用文字按钮更直观」：ry-icons BY_ID 删除 modePreview:'eye'/modeEng:'eng' 登记，两钮恢复文字；terrain.css 删模式钮 data-ry-icon 图标分支，激活态回归 .t-modebtn.on 深绿实底白字；v1185 ②a 测试同步 + 禁图标化回流断言。） */
-const VERSION = 'v1245-mode-text-btn';
+/* VERSION 沿革：v1246-irrig-params-title（用户指令：左栏面板标题「二级 · 地块与灌溉参数」→「灌溉参数」——现在没有二级/三级之分了；设置对话框内同名 h4 与说明文案同步（inline-28），不再提“二级工具栏”。） */
+const VERSION = 'v1246-irrig-params-title';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
