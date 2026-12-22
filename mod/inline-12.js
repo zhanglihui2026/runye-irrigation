@@ -257,10 +257,10 @@
       designRevision:updated.design.revision,plotRevision:updated.design.plots[0].revision};
     return true;
   };
-  function singlePlotCanonical(snapshot,plotId){
+  function singlePlotCanonical(snapshot,plotId,allowPendingGeneration){
     var model=window.RyDrawingDesignModel, adapter=window.RyDrawingDesignLegacyAdapter;
     if(!model||!adapter||typeof adapter.fromProjectSnapshot!=='function') return null;
-    if(singleGenerationSignatureMismatch(snapshot)) return null;
+    if(singleGenerationSignatureMismatch(snapshot)&&!allowPendingGeneration) return null;
     var imported=adapter.fromProjectSnapshot(snapshot,{
       projectId:'legacy-project:'+String(plotId),
       plotId:String(plotId),
@@ -277,7 +277,7 @@
     window.__runyeSingleCanonicalDesign=JSON.parse(JSON.stringify(next));
     return next;
   }
-  window.ryCommitSingleLevel3CanonicalFromRuntime=function(){
+  window.ryCommitSingleLevel3CanonicalFromRuntime=function(allowPendingGeneration){
     if(!window.currentPlotId||!window.tlDiagramData||
         (window.__runyeGroupEdit&&window.__runyeGroupEdit.active)) return false;
     var model=window.RyDrawingDesignModel, adapter=window.RyDrawingDesignLevel3Adapter;
@@ -286,7 +286,8 @@
         design.projectId!=='legacy-project:'+plotId||design.plots.length!==1||
         design.groups.length!==0||design.plots[0].plotId!==plotId) return false;
     var sourceSignature=window.tlDiagramData.sourceSignature;
-    if(!sourceSignature||sourceSignature!==drawingDesignGenerationInputSignature()) return false;
+    var pendingUndo = allowPendingGeneration===true && window.__ryUndoQuiet===true;
+    if(!sourceSignature||(!pendingUndo&&sourceSignature!==drawingDesignGenerationInputSignature())) return false;
     var plot=design.plots[0];
     var plan=typeof window.ppGetState==='function'?window.ppGetState():null;
     function comparableCutSnap(value){
@@ -325,6 +326,9 @@
     };
     var converted=adapter.fromProjectSnapshot(snapshot,{sourceRevision:plot.revision});
     if(!converted||!converted.ok||!converted.generated||!converted.edits) return false;
+    /* 重复捕获同一工程不是一次编辑；不推进规范修订，否则会产生不可见的空撤销步。 */
+    if(JSON.stringify(plot.generated)===JSON.stringify(converted.generated)&&
+        JSON.stringify(plot.network.level3Edits)===JSON.stringify(converted.edits)) return true;
     var updated=model.updatePlot(design,plotId,design.revision,function(target){
       target.generated=JSON.parse(JSON.stringify(converted.generated));
       target.network.level3Edits=JSON.parse(JSON.stringify(converted.edits));
@@ -408,7 +412,7 @@
     if(!Object.prototype.hasOwnProperty.call(snapshot,'canonicalDrawingDesign')) return {ok:true,snapshot:snapshot,legacy:true};
     var model=window.RyDrawingDesignModel, adapter=window.RyDrawingDesignLegacyAdapter;
     var canonical=snapshot.canonicalDrawingDesign;
-    if(singleGenerationSignatureMismatch(snapshot)){
+    if(singleGenerationSignatureMismatch(snapshot)&&!(window.__ryUndoQuiet&&snapshot.__undoPendingGeneration===true)){
       return {ok:false,error:'level3-generation-input-signature-mismatch'};
     }
     if(!model||!adapter||typeof adapter.toLegacyPatch!=='function') return {ok:false,error:'drawing-design-adapter-unavailable'};
@@ -520,8 +524,8 @@
        sig 是布局签名，尺寸随分区/组变化而变，恢复时按它校验（不符就不套用旧偏移）。 */
     var dims=null;
     try{
-      var ds=window._tlDimState;
-      if(ds && ds.sig && ds.offs && Object.keys(ds.offs).length) dims={ sig:ds.sig, offs:ds.offs };
+      if(typeof window.tlReadDimensionLayout==='function')dims=window.tlReadDimensionLayout();
+      else{var ds=window._tlDimState;if(ds && ds.sig && ds.offs && Object.keys(ds.offs).length) dims={ sig:ds.sig, offs:ds.offs };}
     }catch(e){}
     return {
       drops:rd('tlFrontNodeDrops_v1'),   // 总管三通下移量 {mk:{sig,off}}
@@ -539,7 +543,9 @@
     wr('tl-plot-pos',aux.plotPos);
     /* 标注线：写回内存态。布局签名不符 → 只清偏移、保留当前 sig（偏移本就是按当前布局的坐标），
        不能把整份旧 sig 盖上去，否则旧的 sig 会让后续 tlDimOffOf 全部读不到。 */
-    try{
+    if(typeof window.tlRestoreDimensionLayout==='function'){
+      if(!window.tlRestoreDimensionLayout(aux.dims))throw new Error('尺寸标注恢复失败');
+    }else try{
       var ds=window._tlDimState;
       if(ds){
         if(aux.dims && aux.dims.sig===ds.sig && aux.dims.offs) ds.offs=JSON.parse(JSON.stringify(aux.dims.offs));
@@ -672,13 +678,17 @@
          图面，与实时滴灌带/分区标签自相矛盾（用户实测复现）。 */
       ppGenCutSig:(!_groupActive&&window.__ryPpGenCutSig)?window.__ryPpGenCutSig:null,
       tlAux:(!_groupActive&&window.tlDiagramData)?readTlAux():
-        {drops:null,src:null,nodes:null,dims:null,plotPos:null}
+        {drops:null,src:null,nodes:null,dims:!_groupActive&&typeof window.tlReadDimensionLayout==='function'?window.tlReadDimensionLayout():null,plotPos:null}
     };
     /* Keep single-plot project archives bound to the canonical model while the
        legacy fields remain the runtime projection consumed by the current UI.
        Once a matching canonical model exists, legacy runtime state may confirm it
        but must not silently replace it during save. */
     var canonicalSaveMustFail=false;
+    /* U4 会话历史允许记录“参数已改、派生图尚未重算”的编辑态。
+       仅临时快照可用：仍核对规范模型和几何，保留旧 sourceSignature，绝不冒充新计算。 */
+    var pendingUndoGeneration = snapshotOnly===true && window.__ryUndoQuiet===true && singleGenerationSignatureMismatch(data);
+    if(pendingUndoGeneration) data.__undoPendingGeneration=true;
     try{
       if(data.currentPlotId&&!isGroupProjectSnapshot(data)){
         var prior=window.__runyeSingleCanonicalDesign, model=window.RyDrawingDesignModel;
@@ -687,13 +697,13 @@
           prior.groups.length===0&&prior.plots[0].plotId===String(data.currentPlotId));
         canonicalSaveMustFail=hasBoundCanonical;
         if(hasBoundCanonical&&data.tlDiagramData&&data.tlDiagramData.sourceSignature&&
-            data.tlDiagramData.sourceSignature===drawingDesignGenerationInputSignature(data)&&
+            (pendingUndoGeneration||data.tlDiagramData.sourceSignature===drawingDesignGenerationInputSignature(data))&&
             (typeof window.ryCommitSingleLevel3CanonicalFromRuntime!=='function'||
-             window.ryCommitSingleLevel3CanonicalFromRuntime()!==true)){
+             window.ryCommitSingleLevel3CanonicalFromRuntime(pendingUndoGeneration)!==true)){
           if(silent!==true)projectToast('三级状态未能提交到规范绘图模型，方案未保存');
           return false;
         }
-        var canonical=singlePlotCanonical(data,data.currentPlotId);
+        var canonical=singlePlotCanonical(data,data.currentPlotId,pendingUndoGeneration);
         if(canonical&&hasBoundCanonical){
           var adapter=window.RyDrawingDesignLegacyAdapter;
           var projection=adapter&&adapter.toLegacyPatch(canonical,String(data.currentPlotId),data);
@@ -803,9 +813,11 @@
       var edits=window.RyTlAutoEdits,want=snapshot&&snapshot.__restoreCals||{},current=edits&&typeof edits.calibersMap==='function'?edits.calibersMap()||{}:{};
       if(edits){
         Object.keys(current).forEach(function(k){if(!(k in want)&&typeof edits.clearCaliber==='function')edits.clearCaliber(k,'restore-rollback');});
-        Object.keys(want).forEach(function(k){if(Math.abs((current[k]||0)-want[k])>1e-6&&typeof edits.setCaliber==='function')edits.setCaliber(k,want[k],null,'restore-rollback');});
+        Object.keys(want).forEach(function(k){if(Math.abs((current[k]||0)-want[k])>1e-6&&typeof edits.setCaliber==='function'){
+          if(edits.setCaliber(k,want[k],window.tlDiagramData,'restore-rollback')===false)throw new Error('回滚管径被当前几何拒绝：'+k);
+        }});
       }
-    }catch(e2){}
+    }catch(e2){return false;}
     return true;
   }
 
@@ -816,13 +828,15 @@
     if(typeof keyOrOpts==='string'){ _key=keyOrOpts; }
     else if(keyOrOpts && typeof keyOrOpts==='object'){ if(keyOrOpts.key) _key=String(keyOrOpts.key); if(keyOrOpts.silent===true) _silent=true; if(keyOrOpts.isolated===true)_anchorOptions={sharedDefault:false}; }
     var toast=function(m){ if(!_silent) projectToast(m); };
+    window.__ryProjectRestoreError=null;
     var raw=localStorage.getItem(_key);
     if(!raw){toast('还没有保存过方案');return false;}
     var data;
     try{data=JSON.parse(raw);}catch(e){toast('保存数据读取失败');return false;}
     if(!data||typeof data!=='object'||Array.isArray(data)){toast('保存数据格式无效');return false;}
     var restoringGroupSnapshot=snapshotContainsGroup(data);
-    if(singleGenerationSignatureMismatch(data)){
+    if(singleGenerationSignatureMismatch(data)&&!(window.__ryUndoQuiet&&data.__undoPendingGeneration===true)){
+      window.__ryProjectRestoreError='level3-generation-input-signature-mismatch';
       toast('三级生成图与存档中的设计输入不匹配，方案未恢复');
       return false;
     }
@@ -837,6 +851,7 @@
     if(Object.prototype.hasOwnProperty.call(data,'canonicalDrawingDesign')){
       var canonicalRestore=projectSingleCanonical(data,plotBinding.id);
       if(!canonicalRestore.ok){
+        window.__ryProjectRestoreError=canonicalRestore.error;
         toast('规范绘图模型校验或旧格式投影失败，方案未恢复：'+canonicalRestore.error);
         return false;
       }
@@ -860,12 +875,14 @@
     if(!restoreRollbackActive){
       rollbackSnapshot=captureRestoreRollbackSnapshot();
       if(!rollbackSnapshot){
+        window.__ryProjectRestoreError='restore-rollback-snapshot-unavailable';
         toast('当前工程状态无法建立安全回滚点，方案未恢复');
         return false;
       }
     }
     try{
     if(!writeCurrentPlotAnchor(plotBinding.id,_anchorOptions)){
+      window.__ryProjectRestoreError='restore-plot-anchor-write-failed';
       toast('当前地块状态无法安全更新，方案未恢复');
       return false;
     }
@@ -981,6 +998,7 @@
     toast(bindingNotice||'方案已打开');
     return true;
     }catch(restoreError){
+      window.__ryProjectRestoreError=String(restoreError&&restoreError.message||restoreError);
       var rollbackOk=restoreRollbackActive||restoreAfterFailedProjectLoad(rollbackSnapshot);
       try{console.error('[project-restore] restore failed',restoreError);}catch(eLog){}
       toast(rollbackOk?'方案恢复失败，已恢复载入前状态':'方案恢复失败，载入前状态回滚未能确认');

@@ -11,14 +11,11 @@
 /* ===== v184（2026-10-02，P5/P6）：管材单价表「单一来源」=====
    同一张 19 档价目表原先在 3 处各写一份字面量 —— 设置页自动预填的 DEF（L6934）、
    经济面板 PRICES_DEFAULT、设置页 PDEF。「同一事实三份记录」必然改一处漏一处。
-   现收敛为本表**唯一一处**；上述三处一律改为引用本全局（var 使其挂到 window，
-   供后面的独立 <script> 块取用）。
+   [v1281] 本表唯一出处再迁 mod/econ-defs.js（terrain 页装总设置也要用，但不为
+   一个常量加载本文件）—— 本文件只引用全局绑定（与引用 inline-09 全局符号同一模式）。
    层次：runye_tlEconPrices（用户在设置页/经济面板改的价，覆盖层）
-        > TL_PIPE_PRICE_DEF（本表，默认值）。
-   锁定：verify_settings.js S7 —— 本表在 index.html 中只允许出现 1 次、19 档键集与
-   CAL_SERIES 一致、关键档位（160/220/225/500）抽验数值，防收敛时被静默改价。 */
-var TL_PIPE_PRICE_DEF = { 50: 6, 63: 9, 75: 12, 90: 17, 110: 24, 125: 30, 140: 37, 160: 47, 180: 60,
-  200: 73, 220: 88, 225: 92, 250: 113, 280: 141, 315: 178, 355: 225, 400: 286, 450: 362, 500: 447 };
+        > TL_PIPE_PRICE_DEF（默认值，mod/econ-defs.js 唯一定义）。
+   锁定：ci_check_static ③b —— 全站只允许出现 1 份 19 档字面量，防收敛时被静默改价。 */
 /* 按管径取「价目表单价」：覆盖层优先，其次默认表；取不到（不在表内）返回 ''。 */
 function tlPipePriceByOd(od) {
   var k = Math.round(Number(od));
@@ -174,7 +171,16 @@ let matTbl = (function () {
   try { const s = JSON.parse(localStorage.getItem(MAT_TBL_KEY) || 'null'); if (s && s.ver === 1) return s; } catch (e) {}
   return { ver: 1, notes: {}, extraCols: [], extraCells: {}, colW: {}, custom: [], priceF: {}, migrated: false };
 })();
-function matTblSave() { try { localStorage.setItem(MAT_TBL_KEY, JSON.stringify(matTbl)); } catch (e) {} }
+function matTblSave() { try { localStorage.setItem(MAT_TBL_KEY, JSON.stringify(matTbl)); return true; } catch (e) { return false; } }
+function matHistoryAction(label, action) {
+  var history = window.RyUndo;
+  function commit() {
+    var result = action();
+    if (result === false || !matTblSave()) return false;
+    return result;
+  }
+  return history && typeof history.transact === 'function' ? history.transact('material.' + label, commit) : commit();
+}
 /* v171：自动行单价优先取持久化覆盖(matTbl.priceF：公式串或用户改的数值)，否则回退默认值。
    v184（P5）：管材三行（总管/主管/支管）在**没有用户覆盖**时，按 `od`（图面实际管径）
    从价目表自动带出 —— 消除「材料表默认 32 元/m、设置页同径显示 47 元/m」的两套口径。
@@ -253,6 +259,7 @@ if (!window._matTblDelegated) {
   window._matTblDelegated = true;
   document.addEventListener('input', function (e) {
     const t = e.target;
+    if(t.classList && t.classList.contains('mat-editing'))return;
     if (t.classList && t.classList.contains('mat-note')) { const k = t.dataset.mrow; if (k) { matTbl.notes[k] = t.value; matTblSave(); } }
     else if (t.classList && t.classList.contains('mat-extra')) { const k = t.dataset.mrow, cid = t.dataset.mcol; if (k && cid) { (matTbl.extraCells[cid] = matTbl.extraCells[cid] || {})[k] = t.value; matTblSave(); } }
   });
@@ -260,6 +267,9 @@ if (!window._matTblDelegated) {
   document.addEventListener('focusin', function (e) {
     const t = e.target;
     if (t && t.classList && t.classList.contains('mat-formula') && t.dataset.formula) { t.value = t.dataset.formula; }
+    if(t&&t.closest&&t.closest('.materials-card')&&t.matches('.price-input,.custom-name,.custom-spec,.custom-qty,.mat-note,.mat-extra')&&!matSel.editing){
+      matBeginEdit(t.closest('td'),null);
+    }
   });
   document.addEventListener('focusout', function (e) {
     const t = e.target;
@@ -499,6 +509,7 @@ function matRebuildFoot(t, full) {
 /* ---- v180c 插入/删除（中间插入的核心） ---- */
 function matNewId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function matInsertRow(anchorKey, below) {
+  return matHistoryAction("matInsertRow",function(){
   var rows = matRows(), idx = -1;
   rows.forEach(function (tr, i) { if (tr.dataset.key === anchorKey) idx = i; });
   var after;
@@ -506,8 +517,11 @@ function matInsertRow(anchorKey, below) {
   else after = (idx <= 0) ? '__top__' : (rows[idx - 1].dataset.key || '__top__');
   matTbl.custom = (matTbl.custom || []).concat([{ id: matNewId('u'), name: '', spec: '', qty: '', price: '', after: after }]);
   matTblSave(); render();
+
+  });
 }
 function matInsertCol(anchorColId, right, presetTitle) {
+  return matHistoryAction("matInsertCol",function(){
   var title = presetTitle;
   if (title == null) title = (window.prompt('\u65b0\u5217\u540d\u79f0\uff1a', '\u8bf4\u660e ' + ((matTbl.extraCols || []).length + 1)) || '').trim();
   if (!title) return;
@@ -516,17 +530,25 @@ function matInsertCol(anchorColId, right, presetTitle) {
   else after = (i <= 0) ? '__top__' : order[i - 1];
   matTbl.extraCols = (matTbl.extraCols || []).concat([{ id: matNewId('x'), title: title, w: 130, after: after }]);
   matTblSave(); render();
+
+  });
 }
 function matDeleteCol(cid) {
+  return matHistoryAction("matDeleteCol",function(){
   matTbl.extraCols = (matTbl.extraCols || []).filter(function (c) { return c.id !== cid; });
   delete matTbl.extraCells[cid];
   if (matTbl.edits) Object.keys(matTbl.edits).forEach(function (k) { if (k.split('|')[1] === cid) delete matTbl.edits[k]; });
   matTblSave(); render();
+
+  });
 }
 function matDeleteRow(key) {
+  return matHistoryAction("matDeleteRow",function(){
   matTbl.custom = (matTbl.custom || []).filter(function (c) { return c.id !== key; });
   if (matTbl.edits) Object.keys(matTbl.edits).forEach(function (k) { if (k.split('|')[0] === key) delete matTbl.edits[k]; });
   matTblSave(); render();
+
+  });
 }
 
 /* ---- v180c 右键菜单（飞书/腾讯文档式：在行号上右键＝行操作，在列头上右键＝列操作） ---- */
@@ -639,6 +661,7 @@ function matPlaceHandle() {
 
 /* ---------- 4. 编辑 ---------- */
 function matCommitCell(td, text) {
+  return matHistoryAction("matCommitCell",function(){
   var tr = td.parentNode;
   var cids = matColIds();
   var ci = Array.prototype.indexOf.call(tr.children, td);
@@ -648,6 +671,16 @@ function matCommitCell(td, text) {
   if (inp) {
     inp.value = text;
     if (text.charAt(0) === '=') inp.dataset.formula = text; else delete inp.dataset.formula;
+    if(inp.classList.contains('mat-note')){
+      if(text==='')delete matTbl.notes[rk];else matTbl.notes[rk]=text;
+    }
+    else if(inp.classList.contains('mat-extra')){
+      var extra=inp.dataset.mcol;
+      if(extra){
+        if(text!=='')(matTbl.extraCells[extra]=matTbl.extraCells[extra]||{})[rk]=text;
+        else if(matTbl.extraCells[extra]){delete matTbl.extraCells[extra][rk];if(!Object.keys(matTbl.extraCells[extra]).length)delete matTbl.extraCells[extra];}
+      }
+    }
     matTblSave();
   } else {
     if (cid === 'qty') tr.dataset.qty = text;
@@ -662,6 +695,8 @@ function matCommitCell(td, text) {
   try { matApplyFormulas(); } catch (e) {}
   try { updateMaterialTotals(); } catch (e) {}
   try { matApplyFormulas(); } catch (e) {}
+
+  });
 }
 function matBeginEdit(td, initial) {
   if (!td || matSel.editing) return;
@@ -670,12 +705,14 @@ function matBeginEdit(td, initial) {
     inp = document.createElement('input');
     inp.type = 'text'; inp.className = 'mat-cell-editor'; inp._matCreated = true;
     var raw = (td.dataset.raw != null) ? td.dataset.raw : (td.querySelector('.qty-text') ? td.querySelector('.qty-text').textContent : td.textContent);
-    inp.value = initial != null ? initial : raw;
+    inp.value = raw;
     td.textContent = '';
     td.appendChild(inp);
     if (td.querySelector('.unit-tag')) { /* 单位已随 textContent 清掉，编辑态不显示 */ }
   }
   matSel.editing = true;
+  inp._matInitial={value:inp.value,formula:inp.dataset.formula};
+  inp._matDone=false;
   inp.classList.add('mat-editing');
   inp.focus();
   if (initial != null) { inp.value = initial; }
@@ -690,6 +727,7 @@ function matEndEdit(inp, commit) {
   if (!inp) { matSel.editing = false; return; }
   var td = inp.closest('td');
   var val = inp.value;
+  inp.removeEventListener('blur', inp._matBlur);
   /* 先摘掉自建编辑器再提交：否则 matPaintCell 写 textContent 时，输入框仍挂在 td 里，文本会被顶掉 */
   if (inp._matCreated) {
     inp.removeEventListener('blur', inp._matBlur);
@@ -704,13 +742,20 @@ function matEndEdit(inp, commit) {
   matSel.editing = false;
 }
 function matCancelEdit() {
-  var inp = document.querySelector('.mat-cell-editor');
+  var inp = document.querySelector('.materials-card .mat-editing');
   if (!inp) { matSel.editing = false; return; }
   var td = inp.closest('td');
   inp._matDone = true;
   inp.removeEventListener('blur', inp._matBlur);
-  if (td && !td.querySelector('input:not(.mat-cell-editor)')) matApplyEdits();
-  if (inp.parentNode) inp.parentNode.removeChild(inp);
+  if(inp._matCreated){
+    if (td && !td.querySelector('input:not(.mat-cell-editor)')) matApplyEdits();
+    if (inp.parentNode) inp.parentNode.removeChild(inp);
+  }else{
+    inp.value=inp._matInitial?inp._matInitial.value:inp.value;
+    if(inp._matInitial&&inp._matInitial.formula!==undefined)inp.dataset.formula=inp._matInitial.formula;
+    else delete inp.dataset.formula;
+    inp.classList.remove('mat-editing');
+  }
   if (td) matApplyEdits();
   matSel.editing = false;
   matHighlightRefs(null);
@@ -765,6 +810,7 @@ function matClipText(rows) {
   return rows.map(function (l) { return l.join('\t'); }).join('\n');
 }
 function matCopy(cut) {
+  var action=function(){
   var rows = matBuildClip();
   matClip = { rows: rows, cut: !!cut };
   var txt = matClipText(rows);
@@ -776,8 +822,12 @@ function matCopy(cut) {
   document.body.removeChild(ta);
   if (cut) { for (var r = matSelRect().r1; r <= matSelRect().r2; r++) for (var c = matSelRect().c1; c <= matSelRect().c2; c++) matWriteAt(c, r, ''); }
   matFlash('已' + (cut ? '剪切' : '复制') + ' ' + rows.length + '×' + rows[0].length);
+
+  };
+  return cut ? matHistoryAction("cut",action) : action();
 }
 function matPaste(text) {
+  return matHistoryAction("matPaste",function(){
   if (text == null) text = (matClip ? matClipText(matClip.rows) : '');
   if (!text) return;
   var rows = String(text).replace(/\r/g, '').replace(/\n$/, '').split('\n').map(function (l) { return l.split('\t'); });
@@ -786,9 +836,12 @@ function matPaste(text) {
     for (var j = 0; j < rows[i].length; j++) matWriteAt(q.c1 + j, q.r1 + i, rows[i][j]);
   if (matClip && matClip.cut) matClip = null;
   matFlash('已粘贴 ' + rows.length + ' 行');
+
+  });
 }
 /* ---------- 8. 填充柄拖拽 ---------- */
 function matFillApply(srcR1, srcC1, srcR2, srcC2, dstR2, dstC2) {
+  return matHistoryAction("matFillApply",function(){
   var srcH = srcR2 - srcR1 + 1, srcW = srcC2 - srcC1 + 1;
   for (var r = srcR1; r <= dstR2; r++)
     for (var c = srcC1; c <= dstC2; c++) {
@@ -798,6 +851,8 @@ function matFillApply(srcR1, srcC1, srcR2, srcC2, dstR2, dstC2) {
       var i2 = td.querySelector('input');
       matWriteAt(c, r, i2 ? i2.value : ((td.dataset.raw != null) ? td.dataset.raw : td.textContent));
     }
+
+  });
 }
 function matCellFromPoint(x, y) {
   var el = document.elementFromPoint(x, y);
@@ -898,6 +953,7 @@ function matMove(dr, dc) {
   matSelect(matSel.r + dr, matSel.c + dc, false);
 }
 function matGridKey(e) {
+  var action=function(){
   var card = document.querySelector('.materials-card');
   var ae = document.activeElement;
   if (card && !card.contains(ae)) return;
@@ -938,6 +994,10 @@ function matGridKey(e) {
     var td2 = matCell(matSel.c, matSel.r);
     if (td2) { e.preventDefault(); matBeginEdit(td2, e.key); }
   }
+
+  };
+  var mutation=e.key==="Delete"||e.key==="Backspace"||((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==="d");
+  return mutation ? matHistoryAction("selection",action) : action();
 }
 function matFlash(msg) {
   var el = document.getElementById('matFlash'); if (!el) return;
@@ -1006,3 +1066,47 @@ function matApplyFormulas() {
   Object.keys(map.cells).forEach(evalCell);
   updateMaterialTotals();
 }
+/* U4：材料表工程内容参与会话历史；列宽、全局价目表不随工程撤销。 */
+function matHistorySnapshot(state) {
+  state=state||matTbl;
+  var data={ver:1};
+  ['notes','extraCells','custom','priceF','edits'].forEach(function(k){data[k]=JSON.parse(JSON.stringify(state[k]||(k==='custom'?[]:{})));});
+  data.extraCols=(state.extraCols||[]).map(function(c){var copy={id:c.id,title:c.title};if(c.after!==undefined)copy.after=c.after;return copy;});
+  return JSON.stringify(data);
+}
+function matHistoryRestore(raw) {
+  var before=matTbl,stored=null,serialized=null;
+  try {
+    var data=JSON.parse(raw);
+    function record(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+    function safe(v,depth){
+      if(depth>12)return false;
+      if(v===null||typeof v==='string'||typeof v==='boolean')return true;
+      if(typeof v==='number')return Number.isFinite(v);
+      if(!v||typeof v!=='object')return false;
+      return Object.keys(v).every(function(k){return !/^(?:__proto__|prototype|constructor)$/.test(k)&&safe(v[k],depth+1);});
+    }
+    if(!record(data)||data.ver!==1||!safe(data,0)||!Array.isArray(data.custom)||!Array.isArray(data.extraCols))return false;
+    if(!['notes','extraCells','priceF','edits'].every(function(k){return record(data[k]);}))return false;
+    if(![data.custom,data.extraCols].every(function(rows){var ids=new Set();return rows.every(function(r){if(!record(r)||typeof r.id!=='string'||!r.id||ids.has(r.id))return false;ids.add(r.id);return true;});}))return false;
+    var next=Object.assign({},matTbl), widths={};
+    (matTbl.extraCols||[]).forEach(function(c){widths[c.id]=c.w;});
+    ['notes','extraCells','custom','priceF','edits'].forEach(function(k){next[k]=data[k];});
+    next.extraCols=data.extraCols.map(function(c){return Object.assign({},c,{w:widths[c.id]||130});});
+    stored=localStorage.getItem(MAT_TBL_KEY);serialized=JSON.stringify(next);
+    var storedMatches=false;
+    try{storedMatches=stored!==null&&matHistorySnapshot(JSON.parse(stored))===raw;}catch(parseError){}
+    if(stored!==serialized&&!storedMatches)localStorage.setItem(MAT_TBL_KEY,serialized);
+    matTbl=next;
+    if(typeof matSel!=='undefined')matSel.editing=false;
+    if(typeof render==='function')render();
+    if(matHistorySnapshot()!==raw)throw new Error('材料表历史读回不一致');
+    return true;
+  } catch(e) {
+    matTbl=before;
+    try {if(serialized!==null&&localStorage.getItem(MAT_TBL_KEY)===serialized){if(stored===null)localStorage.removeItem(MAT_TBL_KEY);else localStorage.setItem(MAT_TBL_KEY,stored);}}catch(rollbackError){}
+    try {if(typeof render==='function')render();}catch(renderError){}
+    return false;
+  }
+}
+window.RyMaterialTableHistory={snapshot:matHistorySnapshot,restore:matHistoryRestore};

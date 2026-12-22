@@ -149,7 +149,7 @@ console.log('—— C/D. 轴测图 + 双向同步 ——');
   ok(svg.indexOf('data-manpipe="' + m1.id + '"') > 0, '工作区侧插入 → 轴测图渲染可见（双向同步）');
   ok(svg.indexOf('data-manpipe="' + m2.id + '"') > 0, '第二条（支管）也在');
   ok(svg.indexOf('20.0m') > 0, '长度标注在位');
-  ok(svg.indexOf('#185FA5') > 0 && svg.indexOf('#16a34a') > 0, '主/支管配色与工作区一致');
+  ok(svg.indexOf('#38bdf8') > 0 && svg.indexOf('#16a34a') > 0, '主/支管配色与工作区一致（主管浅蓝 #38bdf8）');
   eq(JSON.stringify(d), snap0, '红线：轴测图渲染不改平面数据');
   /* 取景：手工管线在外(z 层)参与包围盒 → viewState 就绪且不含草稿 */
   const vs = ISO.getViewState();

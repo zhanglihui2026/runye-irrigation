@@ -769,3 +769,104 @@ function rypDraggable(rootEl){ /* 实现 */ }
   拦截器放行、模块永不加载。
 - `scripts/first-paint.cjs --check` 双向校验：deferred 不得回流静态标签、blocked
   不得被摘；现接在 `npm run check` 为软提示，稳定后照 H11-P5 转硬门。
+
+
+## 15. 悬浮面板标准化设计要求（v1300 · 2026-12-21 收口）
+
+> **由来**：用户追问「现在这种悬浮面板，我们之前有没有做过标准化设计要求？我记得左侧控制面板我是做过标准化设计要求的。」
+> **现状**：有雏形、未收口——外壳与交互在 §12（v544）、坐标系 §12.4（v545）、卡内节奏 §12.5（v547）、
+> 标题口径 v1123、静态闸门 `ci_check_static.cjs` ⑧；但没有像左侧控制面板（`mod/style-01.css` v1183
+> 「② 分区与布管左侧工具栏字号单源块」）那样，把「唯一出处 + 现行面板清单 + 新增 checklist」放在一处。
+> 结果 v1259～v1300 连续返工：`#ppEconPanel` 漏挂外壳类（标题回退到 UA 字号）、组卡标题 13px/800 与浮窗
+> 12px/400 不一致、标题 `<b>` 被 UA 默认加粗。本节 = 悬浮面板的**唯一设计要求**；
+> 与 §12 冲突之处以本节为准（外壳底色 v1012c 已改纯白、面板数量已增加、标题规格 v1300 钉死）。
+
+### 15.1 分类（C 族两种形态 + 例外）
+
+| 形态 | 判定 | 外壳 | 标题条 | 典型 |
+|---|---|---|---|---|
+| **C1 标准浮窗** | 有标题栏的工作浮窗 | `.ry-float-card` + `.ry-float-head` + `.ry-float-title` + `.ry-float-body` | 有（灰底条，可折/拖/调宽） | 灌溉参数、图层控制、管径反推明细、驳接点面板、地图图层 |
+| **C2 轻量信息浮卡** | 只读信息卡，无标题条 | 场景自有壳（`.map-flow-group-info`） | 无（标题在正文首行 `.mfg-title`） | 联合灌溉组 / 手动组信息卡 |
+| **例外（登记制）** | 语义配色 / 透明效果（均用双类覆盖，不改外壳唯一出处） | 见 §15.2 状态列 | 见 §15.2 | AI 方案规划（`.ai-panel.ry-float-card` 双类语义色）、管径反推明细（`#ppEconPanel.ry-float-card` 双类透明） |
+
+C2 与例外必须登记在 §15.2 清单；不入清单的浮层（右键菜单主体见 §5 族 D、模态见族 E）不按 C 族验收。
+
+### 15.2 现行悬浮面板清单（2026-12-21；新增/退役必须同步本表 + `ci_check_static` ⑧）
+
+| 面板 | 宿主 / 文件 | 形态与外壳 | 标题元素 | 交互来源 | 状态 |
+|---|---|---|---|---|---|
+| 灌溉参数 `#ppParamFloat` | `index.html`（`pp-param-float ry-float-card`） | C1 | `<span class="ry-float-title">` | `data-ry-*`（拖动/折叠/调宽/位置记忆） | ✅ |
+| 图层控制 `#tlWsLayerPanel` | `mod/inline-27.js` | C1 | `<b class="ry-float-title">` | 右缘抽屉标签 `#tlWsLayerDrawerTab` 开合；无拖动 | ✅ |
+| 管径反推明细 `#ppEconPanel` | `mod/pp-trunk-panel.js` | C1 + 透明例外（`#ppEconPanel.ry-float-card` 双类撤回外壳底色/描边/阴影，`mod/style-01.css`） | `<b class="ry-float-title">` | 右缘抽屉标签 `#ppEconDrawerTab` 开合 | ✅ v1299 补挂外壳；v1302 恢复透明 |
+| 驳接点 / 管径 / 水头损失 `#grHydPanel` | `mod/inline-30.js` | C1 | `<b class="ry-float-title">` | `data-ry-*` | ✅ |
+| 地图图层 `.rym-layer-panel` | `runye-map-enhance.js` | C1 | `<b class="ry-float-title">` | `data-ry-*` | ✅ |
+| AI 方案规划 `.ai-panel` | `runye-ai-plan.js` + `runye-ai-plan.css` | C1 + 语义配色例外（`.ai-panel.ry-float-card`，双类） | `<h3 class="ai-title">`（12px/600，语义色） | 自有折叠/调宽 | 例外登记 |
+| 联合灌溉组 / 手动组信息卡 `.map-flow-group-info` | `mod/map-flow-demo.js`（规划页 `#tlWsGroupInfo` 同款） | C2 自有壳 | `<span class="mfg-title">` | `tl-workspace` `wireGroupInfoDrag`（拖动/双击标题复位） | ✅ 标题 v1300 对齐 |
+| 总管右键菜单 `#trunkCtxMenu` | `mod/online-map.js`（`.ry-float-card.trunk-ctx-menu`） | C1 菜单形态（`.ry-float-head` + `.ry-float-title` + `.ry-float-body`，无拖动/折叠） | `<b class="ry-float-title">` | `position:fixed` 右键菜单；z 2200 保 PWA 安装条之上 | ✅ v1301 迁入标准结构 |
+| 改径结果 `#tlCalRecallPanel` | `mod/inline-27.js` | C1 + 语义描边（`#tlCalRecallPanel.ry-float-card` 双类，`mod/style-01.css`） | `<b class="ry-float-title">` | `data-ry-*`（拖动/折叠/位置记忆）；工具栏「改径结果」开合 | ✅ v1301 迁入标准外壳 |
+| 组件 `#ryComponentPanel` | `mod/inline-27.js` | C1 | `<b class="ry-float-title">` | `data-ry-*`（拖动/折叠/位置记忆）；工具栏「组件」开合 | ✅ v1301 迁入标准外壳 |
+
+### 15.3 C1 标准浮窗硬性规格
+
+1. **外壳（唯一出处 `mod/ry-panel.css`「[v544] 悬浮卡片统一外壳」段）**
+   - `.ry-float-card{background:#fff; border:1px solid #cbd5e1; box-shadow:0 10px 28px rgba(15,23,42,.18); font:12px/1.6 system-ui…; color:#1f2937}`
+   - `.ry-float-head{display:flex;align-items:center;gap:6px;padding:6px 9px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;cursor:move;position:sticky;top:0;user-select:none;touch-action:none}`
+   - `.ry-float-body{padding:7px 9px 9px}`
+   - 圆角恒 0（全站扁平 enforcer `body,body *{border-radius:0!important}`）；任何文件不得给浮窗写 `border-radius`。
+2. **标题（v1123 口径 + v1300 收口）**
+   - 标题必须挂 `.ry-float-title`（`flex:1;color:#334155`），元素用 `<b>` 或 `<span>` 均可，规格一律由
+     `.ry-float-head .ry-float-title{font-size:12px;font-weight:400;line-height:1.6}` 决定；
+     即 **12px / #334155 / 不加粗**，与「灌溉参数」标题同规格。
+   - 禁止 13px、禁止 700/800 加粗、禁止语义色标题；禁止在标题元素上写 inline `font-size` / `font-weight`。
+3. **根节点**：必须挂 `.ry-float-card`（写进真实 class，不许只写在注释里）。`style.cssText` 只允许
+   `position / top / right / bottom / left / width / height / min-* / max-* / z-index / overflow / display / box-sizing / pointer-events`；
+   外壳视觉（background / border / box-shadow / border-radius / font）一律不许写（`ci_check_static` ⑧ 守）。
+4. **语义配色**：仅允许双类覆盖（如 `.ai-panel.ry-float-card`、`.rym-field-mode .rym-layer-panel`），
+   单类会被 `ry-panel.css` 加载顺序压掉。
+5. **卡内节奏**：只用 §12.5 角色类（`.ry-float-row/label/sec/note/legend/chip/value/sep`），三档行高
+   19.2 / 16.5 / 15，间距组内 0、组间 8；卡内 `input/select/textarea` 12px；`!important` 仅允许用于压全局
+   typography 的 13px（chip/note/legend/表格/输入控件），新增规则遵守 §13 棘轮（`css-budget` 不超基线）。
+6. **交互**：可拖 / 可折 / 可调宽的 C1 一律用 `data-ry-*` 声明（§12.2），由 `mod/ry-panel.js` 实现，
+   禁止手写 pointer 三件套；右缘抽屉驱动的（图层控制、管径反推明细）不挂拖动，只做标签开合
+   （`aria-controls` / `aria-expanded` + `hidden`）。
+7. **层级**：常规浮窗 `z-index` 9993～9998（现役实测：#grHydPanel / #tlWsLayerPanel / #ppEconPanel = 9994、AI = 9993）；
+   右键菜单 z 2200（必须高于 PWA 安装条 2000）。§7 的 token 阶梯是历史理想值，现行以本条实测值为准。
+8. **显隐兜底**：折叠/显隐靠 `hidden` 属性，`.ry-float-card>.ry-float-body[hidden]{display:none!important}` 兜底；
+   卡片自身 `pointer-events:auto` 且只吃卡矩形内事件，不得遮挡画布拖画。
+
+### 15.4 C2 轻量信息浮卡规格
+
+- 用于画布 / 地图上的只读信息卡（联合灌溉组、手动组）：自有壳 `.map-flow-group-info`
+  （`position:absolute`、白底 .96、1px `#94a3b8`、投影、`font-size:12px;line-height:1.45;color:#334155`、
+  `pointer-events:auto;cursor:grab;touch-action:none`）。
+- 标题 `.mfg-title` 必须与 C1 标题同规格：**12px / 400 / #334155**（v1300，基准规则在 `mod/online-map.css`）；
+  规划页 / 左侧栏的 v1271 覆盖段只做兼容，不得再写 13px / 800 / `#0f172a`。
+- 不提供折叠 / 调宽 / 位置记忆；拖动由宿主 `wireGroupInfoDrag`（`tl-workspace`）统一实现，双击标题复位。
+- 三维地形页 `.mtn-flow-card .mfg-title`（`terrain/terrain.css`）是同名不同皮肤的演示卡，**已于 v1301 按用户「都统一」
+  收编**：标题同规格 12px / 400 / #334155（卡片外壳仍为场景自有白卡）。
+
+### 15.5 新增 / 改动悬浮面板 checklist（提测前逐条打勾）
+
+1. [ ] **定性**：C1 / C2 / 例外。C1 必须挂 `.ry-float-card` + `.ry-float-head` + `.ry-float-title` + `.ry-float-body`；C2 或例外必须登记 §15.2。
+2. [ ] **标题**：`class="ry-float-title"`，不写 inline 字号 / 字重；computed = 12px / 400 / #334155。
+3. [ ] **根节点 cssText** 无外壳视觉；语义配色走双类写自己的样式表。
+4. [ ] **卡内**只用角色类，控件 12px，`!important` 不新增超基线。
+5. [ ] **交互**走 `data-ry-*`（`mod/ry-panel.js`）；抽屉型只做标签开合并同步 `aria-expanded`。
+6. [ ] **登记**：§15.2 清单 + `ci_check_static.cjs` ⑧ `FLOAT_CARD_ANCHORS` + 对应 `tests/`。
+7. [ ] **回归**：`npm test`（至少含 `tests/v1123_float_title`、`tests/v1300_panel_titles_unify`、
+   `tests/param_float`、`tests/v1259_econ_drawer_ws_card`）+ `node ci_check_static.cjs`。
+8. [ ] 涉及外壳改动时，按 §12.3 跑浮卡 computed A/B 与行为探针（若探针仍在库）。
+
+### 15.6 与左侧控制面板标准的关系
+
+左侧控制面板（② 分区与布管左侧工具栏）的标准化做法是 **「字号单源块」**——`mod/style-01.css` [v1183]：
+「左侧栏的 font-size 只允许出现在本块；改字号只动这里，其他文件禁止再写」。悬浮面板沿同一思路收口：
+
+- 外壳与标题样式 = `mod/ry-panel.css`（唯一出处）；
+- 标题字号 = `.ry-float-head .ry-float-title`（v1300）；
+- 卡内节奏 = `.ry-float-*` 角色类（v547）；
+- 交互 = `mod/ry-panel.js`（`data-ry-*`）；
+- 清单与静态闸门 = §15.2 + `ci_check_static.cjs` ⑧。
+
+其它文件（`online-map.css` / `style-01.css` / `map-flow-demo.js` 等）只允许保留定位、场景语义色（双类）
+与面板专属功能，**不得再定义浮窗外壳或标题字号**。

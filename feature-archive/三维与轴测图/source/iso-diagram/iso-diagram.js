@@ -30,8 +30,8 @@
   var HEIGHTS = { front: -1.5, main: -1.0, branch: 0.3, tape: 0.0, source: 0.9, inletValveZ: -1.5 };
   var RISE45 = 14;                // 三通 45° 斜拉段固定长度（viewBox 单位，2026-09-13 用户指定：不管阀位远近、方向统一）
   var COLORS = {
-    front: '#f97316',   // 2026-09-16 用户要求：轴测图管线颜色同三级简图（总管橙/主管蓝/支管绿）
-    main: '#185FA5',
+    front: '#7c3aed',   // 2026-09-16 用户要求：轴测图管线颜色同三级简图（[v1296] 总管紫/主管蓝/支管绿）
+    main: '#38bdf8',
     branch: '#16a34a',
     tape: '#888888',
     tee: '#202020',

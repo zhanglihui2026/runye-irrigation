@@ -27,12 +27,10 @@ function ok(name, fn) {
 
 console.log('[v1119_panel_plain]');
 
-ok('面板内容统一平铺：allLines 单列表，无嵌套 amber/emerald 色底块', () => {
-  const seg = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('bump:function'));
-  assert.ok(seg.includes('var allLines=[]'), '缺统一平铺列表');
-  assert.ok(seg.includes("color:#92400e"), '警示行缺琥珀文字色');
-  assert.ok(!seg.includes('background:#fffbeb') && !seg.includes('background:#ecfdf5'), '嵌套色底块残留');
-  assert.ok(!seg.includes('rgba(217,119,6,.5)') && !seg.includes('rgba(22,163,74,.5)'), '嵌套色块描边残留');
+ok('[v1279 口径移交] 面板已退役：平铺样式锁随之失效，改锁面板不得回潮', () => {
+  assert.ok(pe.indexOf('window.ppStatusPanel={') === -1, '面板本体必须已删除（防回潮）');
+  /* 改径结果面板（inline-27）不受影响，仍是单源标题样式 */
+  assert.ok(html.includes('tlCalRecallBtn'), '改径结果按钮不得受本版影响');
 });
 
 /* [v1120 口径移交] 版本串断言移交 tests/v1120_panel_static.test.cjs */

@@ -138,7 +138,7 @@ test('⑤ 入口与版本：层级条 🏞园区按钮 + sw 抬号 v1214', () =>
   const html = read('terrain/index.html');
   assert.match(html, /id="mtnParkBtn"/, '层级条园区按钮在位');
   assert.match(html, /id="mtnParkBtn"[^>]*>园区<\/button>/, '园区文字按钮在位');
-  assert.ok(html.indexOf('mtnParkBtn') < html.indexOf('id="mtnSettingsBtn"'), '园区按钮在设置按钮左侧');
+  assert.ok(html.indexOf('id="fnSettings"') < html.indexOf('id="mtnParkBtn"'), '设置入口已移到顶部导航栏（园区按钮之前）');
   const css = read('terrain/terrain.css');
   assert.ok(css.includes('.mp-mask') && css.includes('.mp-panel') && css.includes('.mp-row'), '园区弹窗样式在位');
   const sw = read('sw.js');

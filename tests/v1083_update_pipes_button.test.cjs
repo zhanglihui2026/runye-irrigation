@@ -64,9 +64,11 @@ ok(/\(function bindUpdatePipes\(\)\{[\s\S]{0,200}if\(!btn\)return;/.test(pe),
 
 /* 锁5：图标与指路文案 */
 ok(icons.includes("ppUpdatePipes:'pipenet'"), '[v1083] RyIcons 精确映射 ppUpdatePipes→pipenet');
-ok(pe.includes('管线为旧分区布局生成，与当前分区不一致'), '[v1083] 旧管线警示前缀保留（v1052 锁不改）');
-ok(pe.includes('请点「更新管路」重排（再点「生成施工图」发布到地图）'),
-  '[v1083] 警示文案指向两步：先更新管路、再生成施工图');
+/* [v1279 口径移交] 「重排状态」卡片退役（用户指令：逻辑变了卡片没意义），v1052 警示文案
+   随 #ppStatusPanel 面板一并下线；异代清空由 ppRender 尾部自动重算段承担（v1052 ③ 锁）。
+   指路文案「请点「更新管路」重排（再点「生成施工图」发布到地图）」随警示行退役。 */
+ok(!pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致"), '[v1279] 旧警示文案必须随面板退役（防回潮）');
+ok(!icons.includes("ppStatusBtn:'status'"), '[v1279] 重排状态图标映射必须已退役（防回潮）');
 
 /* 锁6：版本纪律（动态读 sw VERSION） */
 const m = /^const VERSION = '(v[\w-]+)';/m.exec(sw);

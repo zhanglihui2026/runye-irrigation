@@ -204,7 +204,7 @@ console.log('== tl-workspace 纯逻辑回归 ==');
   // 分区按真实地块轮廓裁剪为多边形；只统计带分区标记且有填充的区域。
   ok((svg.match(/<polygon\b(?=[^>]*\bdata-zi="\d+")(?=[^>]*\bfill="(?!none)[^"]+")[^>]*>/g) || []).length >= 2, '分区底色 ≥2 格');
   ok(svg.indexOf('stroke-width="2" stroke-dasharray="5,5"') > 0, '分区线已加粗（width=2）');
-  ok(svg.indexOf('stroke="#111827"') > 0, '总管路径在位（v162 总管改深灰 #111827，原橙色 #f97316）');
+  ok(svg.indexOf('stroke="#7c3aed"') > 0, '总管路径在位（v1296 用户指令：总管=紫色 #7c3aed）');
   /* 2026-09-16 契约更新：分区底色由「标准浅绿/非标琥珀」改为「联合灌溉分组色带」
      （组号 g=floor(zi/N)，同组同色 .30 透明度）+ 组边界深线；非标改为琥珀描边 overlay。
      反向断言：#e6f2ea / rgba(245,158,11,.18) 不得再作为分区底色出现。 */

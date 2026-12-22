@@ -35,10 +35,18 @@ test('① DOM：#tpFold 存在、位于 #tpClose 之前、核心 tp* 控件 id �
   assert.ok(src.indexOf('tpFold') < src.indexOf('tpClose'), 'tpFold 应在 tpClose 之前');
   /* [v965] 'tpJoint' 从这份「不得改名」名单里移除：那个容器是「联合复核」块的宿主，
      已被用户要求整块取消（见 tests/trunk_panel_joint_removed.test.cjs）。其余 id 一个都不许动。 */
-  for (const id of ['tpCode', 'tpMaterial', 'tpDn', 'tpDnCustom', 'tpFlow', 'tpProj',
-    'tpSlope', 'tpZ0', 'tpZ1', 'tpDz', 'tpV', 'tpHf', 'tpHj', 'tpRecheck',
-    'tpMarkNode', 'tpWarnToggle']) {
+  for (const id of ['tpProj',
+    'tpSlope', 'tpZ0', 'tpZ1', 'tpDz', 'tpV', 'tpHf', 'tpHj']) {
     assert.ok(src.includes('id="' + id + '"'), '核心控件 id 不得改名：' + id);
+  }
+  /* [v1297 用户指令] 面板只显示主要信息：输入/推算块整块取消（编号/管材/管径/自定义/推算管径+采用/流量） */
+  for (const gone of ['tpCode', 'tpMaterial', 'tpDn', 'tpDnCustom', 'tpDnAdvice', 'tpDnAdopt', 'tpFlow']) {
+    assert.ok(!src.includes(gone), '已取消的输入/推算控件不得回流：' + gone);
+  }
+  /* [v1295 用户指令] 底部三钮已取消（派生量实时刷新 / 节点标记在右键 / 提醒屏蔽在告警卡） */
+  for (const gone of ['tp-foot', 'tpRecheck', 'tpMarkNode', 'tpWarnToggle', '重新复核水力',
+    '标记该节点为水源', '流速提醒：开启']) {
+    assert.ok(!src.includes(gone), '已取消的底部控件不得回流：' + gone);
   }
 });
 

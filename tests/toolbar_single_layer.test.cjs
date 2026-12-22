@@ -94,11 +94,11 @@ test('v824 条带盒模型只有一处出处', () => {
     + '此前 46px/#f8fbf9 与 40px/#fff 两份并存，靠源码顺序后者赢，改哪份都不生效');
 });
 
-test('v824 工具栏按钮尺寸只有一处出处（32×32）', () => {
-  assert.strictEqual((css.match(/flex:0 0 32px!important/g) || []).length, 1,
-    '按钮 32×32 只允许一处 !important 定义（v782 的 28×28 那套已删，别再平行加一层）');
-  assert.strictEqual((css.match(/[^\d]28px!important/g) || []).length, 0,
-    '工具栏里不该再有 28×28 那套尺寸（实测从未生效，纯粹是第二层）');
+test('v824 工具栏按钮尺寸只有一处出处（28×28；2026-12-21 由 32 下调）', () => {
+  assert.strictEqual((css.match(/flex:0 0 28px!important/g) || []).length, 1,
+    '按钮 28×28 只允许一处 !important 定义（旧 32×32 那套已随条带 40→34 一起回收，别再平行加一层）');
+  assert.strictEqual((css.match(/[^\d]32px!important/g) || []).length, 0,
+    '工具栏里不该再有 32×32 那套尺寸（旧值，避免与 28 并存形成第二层）');
 });
 
 test('v824 #ppToolbar 不再是「贴右缘竖排」的老布局', () => {

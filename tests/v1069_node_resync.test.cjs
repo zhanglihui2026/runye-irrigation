@@ -16,8 +16,9 @@
  *      而不是靠清空绕开校验。兼容 front 总管节点（PID_RE 口径）。
  *   B. inline-09 几何绑定块与 capture 提交后改调 resyncGeometry（reset 仅兜底）。
  *   C. tlGenerateDiagramToMap 失败 alert 带原因（fail-loud）。
- *   D. tlPublishCurrentNodesToMapSnapshot 暴露 __tlNodesPublishState；地图端切页对
- *      network-stale 给 15s 防抖 tip：「请到分区与管路点生成施工图」。
+ *   D. tlPublishCurrentNodesToMapSnapshot 暴露 __tlNodesPublishState（可观测状态）；
+ *      地图端原 15s 防抖 tip 已按用户口径移除——「没有生成施工图了」，该 tip 指向的
+ *      #tlGenerateDiagram 按钮早已不存在；节点几何同代自动同步，stale 属内部状态不再打扰。
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -75,14 +76,15 @@ test('[v1069] 生成施工图失败必须弹窗（不再 console.warn 静默）'
   assert.ok(seg.includes('生成施工图未完成'), '文案必须可辨认');
 });
 
-test('[v1069] live-sync 拒绝原因暴露 + 地图端一次性指引 tip', () => {
+test('[v1069] live-sync 拒绝原因暴露为可观测状态；地图端不再弹过时 tip', () => {
   assert.ok(i9.includes("window.__tlNodesPublishState={ok:false,reason:'network-stale',ts:Date.now()}"),
     'network-stale 拒绝必须写 __tlNodesPublishState');
   assert.ok(i9.includes("window.__tlNodesPublishState={ok:true,count:published.length,ts:Date.now()}"),
     '发布成功必须写 __tlNodesPublishState（含节点数）');
-  assert.ok(oml.includes("ps.reason==='network-stale'"), '地图端必须消费 network-stale 状态');
-  assert.ok(oml.includes('节点就会同步到地图'), 'tip 必须给出可执行动作');
-  assert.ok(oml.includes('__tlNodesStaleTipAt'), 'tip 必须 15s 防抖（不得每次切页都弹）');
+  /* 用户口径「没有生成施工图了」：地图端 tip 指向的按钮已不存在，整体移除。 */
+  assert.ok(!oml.includes('节点就会同步到地图'), '不得再用失效的「生成施工图」提示打扰用户');
+  assert.ok(!oml.includes('__tlNodesStaleTipAt'), '防抖提示状态一并移除');
+  assert.ok(!oml.includes("ps.reason==='network-stale'"), '地图端不再消费该状态弹提示');
 });
 
 test('[v1069] 版本纪律：主串动态等于 sw VERSION；tl-nodes 独立串', () => {

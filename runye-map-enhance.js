@@ -57,6 +57,42 @@
     return (messages[result && result.error] || '地块库更新失败') + (result && result.cause && result.cause.message ? '：' + result.cause.message : '');
   }
 
+  /* [2026-12-21 用户指令] 删除地块时，把该地块派生的全部数据一并清除：
+     ① 管网/分区快照（分区线、管线、阀门 —— 大田规划「生成施工图」传过来的那份）；
+     ② 水力设计快照；③ 水力叠加快照；④ 当前地块锚点（若正指向被删地块）。
+     三者都按 plotId 隔离存储，write*(null, id) 会同时清 scoped 键与匹配的 legacy 键。
+     面积/亩数标注由地块库与管网快照渲染，二者清掉后 state.refresh() 自然消失。
+     成组地块：连同各子地块 id 一起清（删除时子地块也一并移除）。全程 try/catch，失败不影响地块删除本身。 */
+  function clearPlotDerivedData(plot) {
+    var ids = [];
+    try {
+      if (!plot || plot.id == null) return 0;
+      ids.push(String(plot.id));
+      if (plot.merged && Array.isArray(plot.subPlots)) {
+        plot.subPlots.forEach(function (sp) { if (sp && sp.id != null) ids.push(String(sp.id)); });
+      }
+    } catch (e) { return 0; }
+    var store = root.RyIrrigationDataStore;
+    if (!store) return 0;
+    var cleared = 0;
+    ids.forEach(function (id) {
+      ['writeNetworkLayout', 'writeHydraulicDesign', 'writeHydraulicOverlay'].forEach(function (fn) {
+        try {
+          if (typeof store[fn] === 'function' && store[fn](null, id) !== false) cleared++;
+        } catch (e) {}
+      });
+    });
+    /* 当前锚点若指向被删地块则清掉，避免后续读到「已删地块」的快照。 */
+    try {
+      var anchor = typeof store.readCurrentPlotAnchor === 'function' ? store.readCurrentPlotAnchor() : null;
+      if (anchor && anchor.ok && anchor.id != null && ids.indexOf(String(anchor.id)) >= 0) {
+        if (typeof root.localStorage !== 'undefined') root.localStorage.removeItem('runye_current_plot_v1');
+        if (typeof root.sessionStorage !== 'undefined') root.sessionStorage.removeItem('runye_current_plot_tab_v1');
+      }
+    } catch (e) {}
+    return cleared;
+  }
+
   /* 水力校核页生成的只读快照。时间戳不一致时宁可不画，避免把旧方案结果套到新管网。 */
   function readHydraulicOverlay(net) {
     try {
@@ -224,13 +260,13 @@
       '<i style="background:#7c3aed"></i>环网<i style="background:#94a3b8"></i>无需求</div>' +
       '<label class="ry-float-row ry-float-sep">' +
       '<input type="checkbox" data-rym="fieldmode"' + (saved.fieldmode ? ' checked' : '') + '><span>☀️ 田间模式</span></label>' +
-      /* [v849 用户反馈] 「分区角度」独立浮面板并入本面板：两个浮层叠在右侧占地方。
-         这里只放小节标题 + 宿主容器，内容（☁ 提交到云端 + section#mapPartitionTools）
-         在挂载后从静态 DOM #ryAnglePanel **整体搬进来** —— 节点移动不丢事件监听，
-         runye-map-partition.js 按 id/子节点取控件全部照旧。移动端预览页没有
-         #ryAnglePanel，host 留空（模板里该小节不渲染，见下方 mount 后搬运判断）。 */
+      /* [v849] 「分区角度」独立浮面板并入本面板；[2026-12-21 用户指令] 角度调整整体取消
+         （都在大田规划页做），section#mapPartitionTools 已从 index.html 删除，本小节现在
+         只承载「☁ 提交到云端」(#mapFloatActions)，标题随之改「地块提交」。搬运机制保留，
+         将来恢复角度功能：把 section 加回 #ryAngleParts 并把标题改回「分区角度」即可。
+         节点移动不丢事件监听；移动端预览页没有 #ryAngleParts，host 留空（小节不渲染）。 */
       '<div class="rym-angle-wrap" data-rym-angle-wrap hidden>' +
-      '<div class="rym-angle-title">分区角度</div>' +
+      '<div class="rym-angle-title">地块提交</div>' +
       '<div class="rym-angle-host" data-rym-angle-host></div>' +
       '</div>'
       + '</div>';
@@ -811,7 +847,9 @@
           var st = document.getElementById('rymSendTerrain');
           if (st) st.onclick = function () { if (typeof opts.onSendTerrain === 'function') opts.onSendTerrain(p); };
           /* [NEW MODULE: 地块删除 v352] 删除：confirm 二次确认（成组地块连同子地块一起删）→
-           * 移出 runye_plot_library → 关弹窗 → state.refresh() 重画叠加 → onPlotsChanged 通知宿主刷列表。 */
+           * 移出 runye_plot_library → 清该地块派生数据（管网/分区快照、水力设计/叠加、锚点）→
+           * 关弹窗 → state.refresh() 重画叠加 → onPlotsChanged 通知宿主刷列表。
+           * [2026-12-21 用户指令] 派生数据随地块一并清除，不再残留分区线/标注。 */
           var delBtn = document.getElementById('rymDel');
           /* [v477] 删除确认改页面内自绘弹窗：原生 confirm() 一旦被用户勾选「阻止此页面
            * 显示更多对话框」屏蔽后恒返回 false，删除按钮就「点了没反应」。ryConfirm
@@ -830,6 +868,8 @@
                 var now = snapshot.plots.filter(function (x) { return x && x.id !== p.id && x.mergedInto !== p.id; });
                 var saved = replacePlotLibrary(now, snapshot.revision);
                 if (!saved.ok) { alert('删除失败：' + plotLibraryError(saved)); return; }
+                /* [2026-12-21] 一并清除该地块派生的分区线/管网快照、水力数据、锚点。 */
+                try { clearPlotDerivedData(p); } catch (e) {}
               } catch (e) { alert('删除失败：' + e.message); return; }
               layers.forEach(function (L2) { try { L2.closePopup(); } catch (e) {} });
               try { state.refresh(); } catch (e) {}

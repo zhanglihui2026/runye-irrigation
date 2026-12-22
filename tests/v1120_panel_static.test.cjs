@@ -29,27 +29,23 @@ function ok(name, fn) {
 
 console.log('[v1120_panel_static]');
 
-ok('面板内容只由状态决定：warn 仅在签名不一致时出现（无宽限/定时切换）', () => {
-  const seg = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('bump:function'));
-  assert.ok(/var warn=mismatched\?'⚠ 管线为旧分区布局生成/.test(seg), 'warn 未收敛为失配专用');
-  assert.ok(!seg.includes('inGrace') && !seg.includes('performance.now()'), '面板 refresh 仍含宽限/计时逻辑');
-  assert.ok(seg.includes('setTimeout') === false, '面板 refresh 不应有定时器');
+ok('[v1279 口径移交] 面板退役：warn/宽限锁随之失效，改锁面板不得回潮', () => {
+  assert.ok(pe.indexOf('window.ppStatusPanel={') === -1, '面板本体必须已删除（防回潮）');
+  assert.ok(!pe.includes('inGrace'), '宽限逻辑残留');
 });
 
-ok('面板正文不加粗（font-weight 回归 normal，标题保持加粗与改径结果一致）', () => {
-  const seg = pe.slice(pe.indexOf('var allLines=[]'), pe.indexOf('if(!hasContent)'));
-  assert.ok(!seg.includes('font-weight:600'), '正文仍加粗');
-  /* [v1123 口径移交] 标题样式与灌溉参数面板统一（12px/#334155/不加粗） */
-  assert.ok(pe.includes('<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">重排状态</b>'), '标题行缺失');
+ok('[v1279 口径移交] 重排状态标题已随面板退役；改径结果标题（inline-27）不受影响', () => {
+  assert.ok(!pe.includes('>重排状态</b>'), '重排状态标题必须随面板退役（防回潮）');
+  assert.ok(!pe.includes('font-size:12.5px;color:#92400e">重排状态'), '旧标题样式残留');
 });
 
-ok('v1052 警示文案前缀保持不变（历史测试锁依赖）', () => {
-  assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"), 'v1052 警示文案被改动');
+ok('[v1279 口径移交] v1052 警示文案随面板退役（防回潮）', () => {
+  assert.ok(!pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致"), '旧警示文案必须随面板退役');
 });
 
-ok('两条成功路径仍设回执并调 bump（无宽限记账）', () => {
+ok('两条成功路径仍设回执；bump 调用清零（[v1279 口径移交] 面板退役）', () => {
   const n = (pe.match(/window\.ppStatusPanel\) window\.ppStatusPanel\.bump\(\)/g) || []).length;
-  assert.strictEqual(n, 2, 'bump 应恰 2 处，实际 ' + n);
+  assert.strictEqual(n, 0, 'bump 调用必须清零，实际 ' + n);
   /* [v1143 口径移交] 手动路径回执改三元（清空口径/常规口径）——✓ 文案分支共 3 处（自动 1 + 三元 2） */
   assert.ok((pe.match(/ppRegenReceipt=\['✓ /g) || []).length === 1 && (pe.match(/\?\['✓ 分区参数已变化/g) || []).length === 1 && (pe.match(/:\['✓ 管路已按当前分区角度/g) || []).length === 1, '两条成功路径设回执缺失');
 });

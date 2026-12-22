@@ -286,7 +286,7 @@ body.t-page .t-side .t-headrow,
 #terrainSection .t-side .t-headrow{
   display:flex;align-items:center;gap:8px;margin:0;padding:9px 10px;border-bottom:1px solid #e3e9e5;
 }
-body.t-page .t-side .t-headrow strong{font-size:12px;color:#1e4630;letter-spacing:.5px}
+body.t-page .t-side .t-headrow strong{font-size:11px;color:#1e4630;letter-spacing:.5px} /* [v1314] 10px→11px（用户指令：页题与步骤标题「地块/分区」「灌溉参数」同字号） */
 body.t-page .t-side .t-headrow .t-btn,
 #terrainSection .t-side .t-headrow .t-btn{
   margin-left:auto;background:#fff;border:1px solid #c9d8d0;color:#33604f;font-weight:500;
@@ -350,6 +350,11 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
 .t-dsm-tag { color: var(--u-err); font-style: normal; font-weight: 700; font-size: 11px; }
 .t-cs { font-size: 11px; color: var(--u-ink-3); margin-top: 6px; }
 .t-cs b { color: var(--u-nav-active); }
+/* [v1305] 地块分区三卡合并（地块边界+地块清单+山地方案与底图 →「地块与底图」）后的小节标题 */
+.t-mtn-subttl { font-size: 11px; font-weight: 600; color: var(--u-ink-3); margin: 12px 0 4px; letter-spacing: .02em; }
+.t-cardbody .t-mtn-subttl:first-child { margin-top: 2px; }
+/* [v1309] 面积卡「有效灌溉面积」小节状态行：12px 灰二色 + 上下呼吸（原裸 div 紧贴小节标题） */
+#mtnAreaSummary { font-size: 11px; color: var(--u-ink-2); margin: 4px 0 6px; } /* [v1315] 10px→11px（B 口径：与正文基准一致） */
 
 /* 制图区 SVG 元素 */
 .t-poly-face{fill:rgba(75,114,100,.10);stroke:var(--g-600);stroke-width:1.5;vector-effect:non-scaling-stroke}
@@ -473,8 +478,9 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
   #terrainSection .t-body>.t-stage{grid-column:1;grid-row:2}
 }
 .t-mountain-tools{
-  display:flex;align-items:center;gap:2px;flex-wrap:nowrap;flex:none;height:40px;min-width:0;
-  padding:4px 10px;margin:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;
+  /* [2026-12-21 用户指令] 顶部工具栏适当变低：40→34（按钮 32→28、padding 4→3）；浮卡 top 52→46。 */
+  display:flex;align-items:center;gap:2px;flex-wrap:nowrap;flex:none;height:34px;min-width:0;
+  padding:3px 10px;margin:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;
   background:#fff;border:0;border-bottom:1px solid #e4ebee;box-shadow:none;
 }
 .t-mountain-tools::-webkit-scrollbar{height:4px}
@@ -492,7 +498,7 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
    文字声明保留作兜底：ry-icons.js 加载/挂载失败时按钮仍以 11px 文字可读。 */
 body.t-page .t-mountain-tools .t-btn.ghost{
   display:flex;align-items:center;justify-content:center;flex:none;
-  width:auto;min-width:32px;height:32px;min-height:0;margin:0;padding:0 8px;
+  width:auto;min-width:28px;height:28px;min-height:0;margin:0;padding:0 8px;
   border:1px solid transparent;background:transparent;color:#3f4a45;
   box-shadow:none;font-size:11px;font-weight:400;line-height:1!important;
   white-space:nowrap;
@@ -502,10 +508,11 @@ body.t-page .t-mountain-tools .t-btn.ghost{
    只写 button[data-ry-icon]=(0,3,2) 会被 ghost 的 11px 压住，文字叠在图标上）。
    [v1245] 模式钮 data-ry-icon 分支删除（用户指令恢复「预览模式/工程模式」文字钮）。 */
 body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]{
-  flex:0 0 32px;width:32px;min-width:32px;max-width:32px;
-  height:32px;min-height:32px;max-height:32px;
+  /* [2026-12-21 用户指令] 32→28（配合条带 40→34），line-height 30→26。 */
+  flex:0 0 28px;width:28px;min-width:28px;max-width:28px;
+  height:28px;min-height:28px;max-height:28px;
   padding:0;margin:0;border:1px solid transparent;
-  font-size:0;line-height:30px;
+  font-size:0;line-height:26px;
   /* [v1189] 补 justify-content:center（ghost 基础规则有、模式钮迁入工具轨时缺）——
      缺它图标贴左（实测 .ry-ico x=1，应居中 x=7），悬停/激活色块里图标偏。 */
   justify-content:center;
@@ -565,7 +572,10 @@ body.t-page .t-canvas-wrap{border:0}
   padding:0;background:#f4f7f5;border-bottom:1px solid #cfd8d2;
 }
 .t-stepnav button{
-  min-width:0;min-height:27px;padding:4px 2px;border:0;border-right:1px solid #d9e2dc;
+  /* [v1316] 用户指令：步骤标题文字左侧与「山地规划」「地块与底图」对齐（全栏 10px 基准线）。
+     旧版 button 默认 text-align:center + padding 2px ⇒ 文字左缘飘在 7.5~13px。
+     改左对齐 + 左 padding 10px，与 .t-headrow / summary / .t-cardbody 同一竖线。 */
+  min-width:0;min-height:27px;padding:4px 2px 4px 10px;text-align:left;border:0;border-right:1px solid #d9e2dc;
   background:transparent;color:#52625b;font-size:11px!important;line-height:1.25;
   font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -585,7 +595,7 @@ body.t-page .t-side>details.t-fold>summary{
 body.t-page .t-side>details.t-fold>summary:hover{background:#d3d7d4}
 body.t-page .t-side>details.t-fold>summary::after{content:'▸';transform:none;margin-left:auto;color:#52625b;font-size:10px}
 body.t-page .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
-body.t-page .t-side>details.t-fold>summary small{font-size:10px!important;color:#64748b;font-weight:400}
+body.t-page .t-side>details.t-fold>summary small{font-size:11px!important;color:#64748b;font-weight:400} /* [v1315] 10px→11px（用户指令 B 口径：10px 档全部归 11px，全栏只留正文 11px+大数字 17px 两档） */
 .t-side>details.t-fold>.t-cardbody{padding:6px 10px}
 /* [v1228 2026-12-19 用户要求] 第②步顶部「流量来源/末端压头/高差」是裸 div（无 .t-cardbody），
    实测左右 padding=0，内容贴面板边缘、与下方卡片缩进不齐、视觉字号显大。
@@ -663,7 +673,7 @@ body.t-page .t-side details.t-fold details.t-fold>summary::after{
 }
 body.t-page .t-side details.t-fold details.t-fold[open]>summary::after{content:'▾';transform:none}
 body.t-page .t-side details.t-fold details.t-fold>summary small{
-  font-size:10px!important;color:#64748b;font-weight:400;
+  font-size:11px!important;color:#64748b;font-weight:400; /* [v1315] 同上 */
 }
 body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
@@ -686,8 +696,8 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-pipe.delete-target{pointer-events:stroke;cursor:pointer}
 .t-mountain-pipe.delete-target:hover{stroke:#dc2626;stroke-width:6}
 .t-mountain-pipe-branch{stroke:#d97706;stroke-width:2}
-.t-mountain-pipe-main{stroke:#2563eb;stroke-width:3}
-.t-mountain-pipe-trunk{stroke:#1d4ed8;stroke-width:4}
+.t-mountain-pipe-main{stroke:#38bdf8;stroke-width:3}
+.t-mountain-pipe-trunk{stroke:#7c3aed;stroke-width:4}
 .t-mountain-pipe-preview{stroke-dasharray:5 3;opacity:.7}
 /* [v1186] 管路吸附可视化：磁吸圈（画线端点将吸附时的预览）+ 管网节点常显（阀门/水源绿底） */
 .t-mountain-snap-target{fill:rgba(29,122,79,.12);stroke:#1d7a4f;stroke-width:1.5;stroke-dasharray:3 2;pointer-events:none}
@@ -806,24 +816,38 @@ body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 /* 分区两阶段：本组高亮，其余淡化（同 v1244 绘制态视觉语言） */
 polygon.t-mountain-zone.t-mtn-flow-active{fill-opacity:.34;stroke:#047857;stroke-width:3}
 polygon.t-mountain-zone.t-mtn-flow-dim{fill-opacity:.05;stroke-opacity:.35}
-/* 动画层：管段发光底 + 蓝色虚线沿流向流动；颜色随管型分级（总管最深） */
-.t-mtn-flow-glow{fill:none;stroke:#0ea5e9;stroke-opacity:.28;stroke-linecap:round;stroke-linejoin:round;
-  stroke-width:7;pointer-events:none;vector-effect:non-scaling-stroke}
-.t-mtn-flow-dash{fill:none;stroke:#38bdf8;stroke-linecap:round;stroke-linejoin:round;
-  pointer-events:none;vector-effect:non-scaling-stroke;stroke-dasharray:8 5;animation:tDashFlowMain .95s linear infinite}
-.t-mtn-flow-dash.t-mtn-flow-trunk{stroke:#0284c7;stroke-width:3}
-.t-mtn-flow-dash.t-mtn-flow-main{stroke:#0ea5e9;stroke-width:2.4}
-.t-mtn-flow-dash.t-mtn-flow-branch{stroke:#22d3ee;stroke-width:1.8;animation-duration:.8s}
+/* 动画层：管段发光底 + 蓝色虚线沿流向流动。
+   [v1290 2026-12-21] 总管/主管整体提亮一档；
+   [v1292 用户指令] 水流动画统一改红色虚线（总管深红/主管正红/支管浅红，保持层级），
+   虚线加粗、流速加快、发光底更亮，让水流动画一眼可见。 */
+.t-mtn-flow-glow{fill:none;stroke:#f87171;stroke-opacity:.45;stroke-linecap:round;stroke-linejoin:round;
+  stroke-width:9;pointer-events:none;vector-effect:non-scaling-stroke}
+.t-mtn-flow-dash{fill:none;stroke:#ef4444;stroke-linecap:round;stroke-linejoin:round;
+  pointer-events:none;vector-effect:non-scaling-stroke;stroke-dasharray:10 5;animation:tDashFlowBright .72s linear infinite}
+/* 专用关键帧：10+5=15px 一个周期，×4=-60 无缝（不动 tDashFlowMain，避免干扰绘制态 .t-sp-mainflow） */
+@keyframes tDashFlowBright{to{stroke-dashoffset:-60}}
+.t-mtn-flow-dash.t-mtn-flow-trunk{stroke:#dc2626;stroke-width:3.2}
+.t-mtn-flow-dash.t-mtn-flow-main{stroke:#ef4444;stroke-width:2.6}
+.t-mtn-flow-dash.t-mtn-flow-branch{stroke:#f87171;stroke-width:2;animation-duration:.6s}
 .t-mtn-flow-node{fill:#f59e0b;stroke:#fff;stroke-width:1.5;pointer-events:none;
   transform-box:fill-box;transform-origin:center;animation:tRipple 1.4s ease-out infinite}
+/* [v1290] 活动组分区阀门：圆体 + 手柄，手柄绕阀心 -45°↔45° 往复转动
+   （与在线地图 mapflowValveOpen / 三级简图 tlValveOpen 同一视觉语言）。 */
+.t-mtn-flow-valve{pointer-events:none}
+.t-mtn-flow-valve-ring{fill:#dcfce7;stroke:#16a34a;stroke-width:1.7;vector-effect:non-scaling-stroke}
+.t-mtn-flow-valve-handle{fill:none;stroke:#166534;stroke-width:2.2;stroke-linecap:round;
+  transform-origin:0px 0px;animation:tMtnValveTurn 1.1s cubic-bezier(.22,.85,.25,1) infinite alternate}
+@keyframes tMtnValveTurn{from{transform:rotate(-45deg)}to{transform:rotate(45deg)}}
 /* 水力浮卡：贴在线地图 .map-flow-group-info 同款字段与层级 */
-.mtn-flow-card{position:absolute;left:12px;top:52px;z-index:1160;width:min(320px,calc(100% - 24px));
+/* [2026-12-21] 条带 40→34 ⇒ 浮卡 52→46（仍留 12px 间距）。 */
+.mtn-flow-card{position:absolute;left:12px;top:46px;z-index:1160;width:min(320px,calc(100% - 24px));
   max-height:calc(100% - 130px);overflow:auto;padding:10px 12px;background:rgba(255,255,255,.97);
   border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 4px 16px rgba(15,23,42,.16);
   font-size:12px;color:#334155}
 .mtn-flow-card[hidden]{display:none}
 .mtn-flow-card .mfg-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.mtn-flow-card .mfg-title{font-size:13px;font-weight:800;color:#0f172a}
+/* [v1301 用户指令「都统一」] 地形页山地演示卡标题与四块浮窗同规格：12px / #334155 / 不加粗（v1300 口径）。 */
+.mtn-flow-card .mfg-title{font-size:12px;font-weight:400;color:#334155}
 .mtn-flow-card .mfg-sub{font-size:11px;color:#64748b;white-space:nowrap}
 .mtn-flow-card .mfg-loss{margin-top:3px;color:#475569;font-size:11px}
 .mtn-flow-card .mfg-metrics{display:flex;gap:6px;margin-top:6px}
@@ -839,5 +863,5 @@ polygon.t-mountain-zone.t-mtn-flow-dim{fill-opacity:.05;stroke-opacity:.35}
 .mtn-flow-card .mfg-seg td.od{color:#185fa5;font-weight:800}
 .mtn-flow-card .mfg-foot{margin-top:6px;font-size:10px;color:#64748b;line-height:1.5}
 @media(prefers-reduced-motion:reduce){
-  .t-mtn-flow-dash,.t-mtn-flow-node{animation:none}
+  .t-mtn-flow-dash,.t-mtn-flow-node,.t-mtn-flow-valve-handle{animation:none}
 }

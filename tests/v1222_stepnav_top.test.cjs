@@ -10,7 +10,7 @@ const page = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain.css'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-const headerEnd = page.indexOf('id="mtnSettingsBtn"');
+const headerEnd = page.indexOf('class="t-btnrow t-headrow"');
 const navPos = page.indexOf('id="mtnStepNav"');
 const step2Pos = page.indexOf('id="mtnDemandMode"');
 

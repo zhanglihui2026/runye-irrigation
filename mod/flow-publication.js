@@ -116,6 +116,21 @@
       if(b.id==='tlDemoPlay'&&show(group==null?0:group)){timer=root.setInterval(function(){show(group+1);},1000);sync();}
     });
     root.addEventListener('hashchange',function(){pause();});
+    /* [v1282] 地块分区填充样式切换 → 规划页演示 chips 按新色板重建：
+       demoChipsHtml 实时读 window.RyPlotPalette，此处只按原组数重排并复原选中态，
+       不打断演示状态（不改 lastKey，1s 轮询照常）。 */
+    if(root.addEventListener){
+      root.addEventListener('ry-plot-palette-change',function(){
+        try{
+          if(!chips)return;
+          var demo=root.RyMapFlowDemo;
+          if(demo&&demo.demoChipsHtml){
+            var n=chips.querySelectorAll('[data-planning-demo-group]').length;
+            if(n){chips.innerHTML=demo.demoChipsHtml(n,true);sync();}
+          }
+        }catch(ePal){}
+      });
+    }
     root.setInterval(refresh,1000);refresh();
   }
   if(root.document&&root.document.querySelector&&root.document.addEventListener){

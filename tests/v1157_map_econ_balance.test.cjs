@@ -35,11 +35,14 @@ test('① 装载：经济比选模块早于 inline-09，且进 Service Worker CO
   assert.ok(read('sw.js').includes('"mod/econ-balance.js"'), '未进 sw.js CORE（离线会 404）');
 });
 
-test('② 界面：比选块已被 v1161 整块下线，反推块已迁规划页左栏（[v1252]）', () => {
+test('② 界面：比选块已被 v1161 整块下线，反推块已迁规划页左栏（[v1252]，[v1279] 拆入独立折叠区）', () => {
   const html = read('index.html');
   /* [v1252 口径移交] 反推 DOM 原来在 #mapDemoBar（地图页演示条），现迁入规划页
-     左栏 #ryCadGrpTrunk 组（mod/pp-trunk-panel.js 绑定，id 全部不变）。 */
+     左栏（mod/pp-trunk-panel.js 绑定，id 全部不变）。
+     [v1279 口径移交] 「总管参数 · 管径反推」合并组拆成两个独立折叠区：
+     #ryCadGrpTrunk「总管参数」+ #ryCadGrpProbe「管径反推」（用户指令）。 */
   const bar = sliceFrom(html, 'id="ryCadGrpTrunk"', '</details>') || '';
+  const probeGrp = sliceFrom(html, 'id="ryCadGrpProbe"', '</details>') || '';
   const demoBar = sliceFrom(html, 'id="mapDemoBar"', '</details>') || '';
   /* [v1161 用户 2026-12-12]「经济比选那个功能取消吧，现在看没啥用」：
      入口 / 应用 / 结果区三样必须一起消失 —— 只要剩一个 id，界面就会「复活一半」
@@ -49,10 +52,11 @@ test('② 界面：比选块已被 v1161 整块下线，反推块已迁规划页
   assert.doesNotMatch(bar, /id="mapEconResult"/, '比选结果区必须已下线');
   /* 注释里允许提历史（追溯用），但不许再有**用户看得见**的「经济比选」字样 */
   assert.doesNotMatch(bar, />\s*经济比选/, '比选标题必须已下线（可见文本）');
-  /* [v1252] 反推那块必须在 #ryCadGrpTrunk、且不再出现在地图页 #mapDemoBar */
-  assert.match(bar, /id="mapOdProbeRun"/, '缺「反推扬程」按钮');
-  assert.match(bar, /id="mapOdProbeResult"/, '缺反推结果区');
-  assert.match(bar, /id="mapOdDetailBox"/, '缺反推逐组明细容器');
+  /* [v1252→v1279] 反推那块必须在 #ryCadGrpProbe（独立折叠区）、且不再出现在地图页 #mapDemoBar */
+  assert.match(probeGrp, /id="mapOdProbeRun"/, '缺「反推扬程」按钮');
+  assert.match(probeGrp, /id="mapOdProbeResult"/, '缺反推结果区');
+  assert.match(probeGrp, /id="mapOdDetailBox"/, '缺反推逐组明细容器');
+  assert.doesNotMatch(bar, /mapOdProbeRun|mapHeadCap/, '[v1279] 反推/扬程上限 DOM 不许留在总管参数组');
   assert.doesNotMatch(demoBar, /mapOdProbeRun|mapHeadCap|mapOdProbeResult/,
     '[v1252] 反推/扬程上限 DOM 不许留在地图页 #mapDemoBar');
   assert.match(read('mod/map-flow-demo.js'), /#mapOdProbeResult\{[^}]*white-space:pre-line/,

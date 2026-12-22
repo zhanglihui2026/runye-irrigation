@@ -170,11 +170,11 @@
    *   ±y 两个候选都算不出 <0.5m 就说明这张图压根不是从这块地长出来的 ⇒ 不导出。
    */
   var TRUNK_LAYER = 'ZG_TRUNK';
-  var TRUNK_RGB = 0x1e3a8a;        // 深蓝（规格：总管粗深蓝）；图层色 5 = 蓝
+  var TRUNK_RGB = 0x7c3aed;        // 紫色（v1296 用户指令：总管改紫，红色水流动画在橙底上不醒目）；图层色 5 = 蓝
   var TRUNK_WIDTH = 0.5;           // 图示宽度（米），不是管径 —— 与其它管线同一量级
   var NODE_SOURCE_R = 1.2;         // 水源进水口半径（米）
   var NODE_TEE_R = 0.8;            // 分水三通半径（米）
-  var NODE_RGB = { source: 0x2563eb, tee: 0xf97316 };   // 与地图上的圆点同色
+  var NODE_RGB = { source: 0x2563eb, tee: 0x7c3aed };   // 与地图上的圆点同色
 
   function currentPlotRow() {
     var store = global.RyPlotLibraryStore;

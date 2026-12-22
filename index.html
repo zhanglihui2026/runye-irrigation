@@ -20,6 +20,12 @@
      必须先于 mod/inline-09.js（它的 tlFrameToWorld/tlFrameToGrid 是转发），
      顺序契约登记在 ci_check_static.cjs 的 scriptOrderRules 里。 -->
 <script src="core/coord-frame.js?v=c7b919ca"></script>
+<!-- [v1281] 管径档位 + 默认价目表唯一出处（原 inline-09 / material-table 各持一份）。
+     必须先于 mod/material-table.js 与 mod/inline-09.js（两者 load-time 引用其全局）；
+     terrain/index.html 装总设置也加载同一份（ci_check ④ 顺序契约已登记）。
+     放 mod/（非 core/）：expand_index.cjs 只展开 mod/ 外链进虚拟单文件视图，
+     ③a/③b 单一来源契约靠展开后的文本扫描。 -->
+<script src="mod/econ-defs.js"></script>
 <script src="runye-material-audit.js?v=a3fd9bfc"></script>
 <script src="runye-map-partition.js?v=c073102c"></script>
 <meta charset="utf-8"/>
@@ -29,8 +35,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1276-od-row-apply"/>
-<link rel="stylesheet" href="mod/style-01.css?v=167d2659">
+<meta name="ry-app-version" content="v1317-align-sweep"/>
+<link rel="stylesheet" href="mod/style-01.css?v=fe8cecd7">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -47,7 +53,7 @@
 <link rel="stylesheet" href="runye-case-library.css?v=7d769547">
 <script src="runye-case-library.js?v=4da18544"></script>
 <script src="runye-geo.js"></script>
-<script src="runye-map-enhance.js?v=905a7eb5"></script>
+<script src="runye-map-enhance.js?v=6a2fddec"></script>
 <script src="hydraulic-calc/hydraulics-wasm.js"></script>
 <script src="hydraulic-calc/native-bridge.js"></script>
 <script src="hydraulic-calc/hc-core.js"></script>
@@ -62,8 +68,8 @@
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="mod/online-map.css?v=6a54acd4">
-<link rel="stylesheet" href="hydraulics-main.css?v=7c5c688d">
+<link rel="stylesheet" href="mod/online-map.css?v=0b2b9670">
+<link rel="stylesheet" href="hydraulics-main.css?v=0a04d6d5">
 <style id="ryCadTwinCss">
 /* --- CAD global toolbar · generated selector twins ---
    Source: local linked and inline styles; remote sheets and generated CAD styles are skipped.
@@ -208,10 +214,10 @@
    [v504 2026-10-16 用户要求]「两个地块切换的时长也要缩短」——改的是**切换节奏**，不是动画本身：
          轮播间隔 2000→1000ms，常量在 mod/inline-09.js 的 TL_DEMO_INTERVAL_MS。
          上面四条动画时长（.22/.25/.85/.75s）不变。 */
-.tl-demo-flow{stroke-dasharray:7 9;animation:tlDemoFlow .22s linear infinite;pointer-events:none}
-@keyframes tlDemoFlow{to{stroke-dashoffset:-32}}
-.tl-demo-valve-open{pointer-events:none;transform-box:view-box;animation:tlValveOpen .25s cubic-bezier(.34,.9,.3,1) forwards}
-@keyframes tlValveOpen{from{transform:rotate(0deg)}to{transform:rotate(90deg)}}
+.tl-demo-flow{stroke-dasharray:10 8;stroke-width:2.2;animation:tlDemoFlow .28s linear infinite;pointer-events:none}
+@keyframes tlDemoFlow{to{stroke-dashoffset:-36}}
+.tl-demo-valve-open{pointer-events:none;transform-box:view-box;animation:tlValveOpen 1.05s linear infinite}
+@keyframes tlValveOpen{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .tl-demo-valve-ring{pointer-events:none;animation:tlValveRing .85s ease-in-out infinite}
 @keyframes tlValveRing{0%,100%{opacity:.28}50%{opacity:.85}}
 .tl-demo-src{pointer-events:none;animation:tlSrcPulse .75s ease-in-out infinite}
@@ -253,7 +259,7 @@
 <link rel="stylesheet" href="pwa/pwa.css?v=ef2ef4c2">
 <script defer src="pwa/pwa.js?v=82170a2e"></script>
     <link rel="stylesheet" href="runye-theme.css?v=13046282">
-    <link rel="stylesheet" href="mod/ry-panel.css?v=57b18108">
+    <link rel="stylesheet" href="mod/ry-panel.css?v=4c5c89d2">
     <!-- Shoelace 2.15.1（与紧凑分组样板一致）；Shoelace 不可用时保留原生输入控件。 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/themes/light.css">
   <link rel="stylesheet" href="runye-typography.css?v=d6843e04">
@@ -274,11 +280,10 @@
     <p style="margin:4px 0 12px;font-size:13px;color:#5b6b60">先读一遍再上手，每一步的产出自动交给下一步：</p>
     <ol style="margin:0 0 14px;padding-left:22px;font-size:13.5px">
       <li><b>① 在线地图</b>：卫星图上画地块、量亩、存地块库 → 回传，开始灌溉设计。</li>
-      <li><b>② 大田规划</b>：划分区，自动生成支管/滴灌带/阀门；用「画管 ▾」在规划页画主管与总管，「完成绘制」收线，「更新管路」重排。</li>
-      <li><b>③ 管线编辑</b>：②完成后<b>自动进入</b>（导航栏无此入口）；插节点配件、改径，左栏「轮灌动画演示」直接看流量扬程。</li>
+      <li><b>② 大田规划</b>：划分区，自动生成支管/滴灌带/阀门；用「画管 ▾」在规划页画主管与总管，「完成绘制」收线，「更新管路」重排。管线生成后在同一工作区继续细化：插节点配件、改径，左栏「轮灌动画演示」直接看流量扬程。</li>
       <li><b>规划页闭环</b>：分区、管线、节点改动后成果自动生成并校验，直接看演示与校核结果。</li>
       <li><b>单地块规划</b>：在一个大地块内划分灌溉分区，道路、池塘等在多地形规划页绘制扣除区域。</li>
-      <li><b>⑤ 多地形规划</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
+      <li><b>多地形规划</b>：独立页专项设计（分区 → 逐区参数 → 管网 → 校核 → 出图）。</li>
     </ol>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button id="guideGateStart" type="button" style="background:#166534;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-weight:800;font-size:14px;cursor:pointer">我已了解，开始使用 →</button>
@@ -414,7 +419,7 @@
   <script src="core/defer-manifest.js?v=c3dd1296"></script>
   <script src="runye-nav.js?v=5a943783"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
-  <script src="runye-dxf.js?v=a130d13c"></script>
+  <script src="runye-dxf.js?v=ea987ea1"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
   <script src="pipe_optim_ui.js"></script>
 </div>
@@ -864,28 +869,21 @@
         <button type="button" class="msb-snap" id="btnSnapToggle" aria-pressed="false"
                 title="捕捉地块顶点 / 水源 / 干线拐点 / 阀门 / 支管起点 / 分区顶点；快捷键 S">捕捉：关闭</button>
       </div>
-      <!-- ===== [v282→v849] 分区角度面板已并入「图层」浮面板 =====
-           [v849 用户反馈] 两个浮面板叠在右侧占地方 ⇒ 独立 #ryAnglePanel 浮卡壳删除；
-           其内容（☁ 提交到云端 + section#mapPartitionTools）保留在这个 **hidden 暂存容器**
-           里，由 runye-map-enhance.js 在图层面板挂载后整体搬入 —— 节点移动不丢事件监听，
-           runye-map-partition.js 按 id/子节点取控件的逻辑零改动。容器本身 hidden，
-           图层面板被任何原因禁用时分区角度不显示（与旧行为一致地「没有这个功能」）。
-           ±1° 按钮同时取消：number input 自带上下箭头（step=1）即等价交互。
-           静态锁 tests/map_panel_merge.test.cjs。 -->
+      <!-- ===== [v282→v849→2026-12-21] 原分区角度面板并入图层浮面板，现角度调整已取消 =====
+           [v849] 两个浮面板叠在右侧占地方 ⇒ 独立 #ryAnglePanel 浮卡壳删除，内容暂存本容器，
+           由 runye-map-enhance.js 搬入图层面板。
+           [2026-12-21 用户指令] 角度调整整体取消（都在大田规划页做）：section#mapPartitionTools 删除，
+           本容器现只剩「☁ 提交到云端」(#mapFloatActions)。搬运机制保留、小节标题已改「地块提交」。
+           runye-map-partition.js 按 id 取不到 box 时 early-return，无副作用。静态锁见 tests/map_panel_merge.test.cjs。 -->
       <div id="ryAngleParts" hidden>
         <div class="map-float-actions" id="mapFloatActions">
           <!-- [v587] 提交到云端（地块库）：把当前绘制的地块边界带参数跳到云端提交页（应用域），
                用户登录后提交，管理员在地块库可见。与「保存地块」（存本机 localStorage）互不影响。 -->
           <button class="ry-float-chip" id="btnCloudSubmit">☁ 提交到云端</button>
         </div>
-        <section id="mapPartitionTools">
-          <select aria-label="选择分区地块"></select>
-          <div class="map-angle-row">
-            <div class="map-angle-value"><input aria-label="地图分区角度" type="number" min="-180" max="180" step="1" value="0"><span>°</span></div>
-          </div>
-          <div class="save-row"><button class="ry-float-chip is-primary" data-angle-apply>应用并重新划分</button><button class="ry-float-chip" data-angle-send>返回继续规划</button></div>
-          <p class="hint" role="status">只调整分区方向，地块边界不动。正角度从东向北旋转。</p>
-        </section>
+        <!-- [2026-12-21 用户指令] 分区角度调整整体取消：所有角度调整都在「大田规划」页完成。
+             原 #mapPartitionTools（地块下拉 / 角度输入 / 应用并重新划分 / 返回继续规划 / hint）整节删除。
+             runye-map-partition.js 保留（按 id 取不到 box 时 early-return，无副作用），将来需要恢复从 git 取回本段。 -->
       </div>
       <div class="warn" id="warn">⚠️ 地图瓦片加载失败，请检查网络（本工具需要联网获取卫星影像）。</div>
       <div class="tip" id="tip">点击「✏️ 开始画框」后，在卫星图上依次点击地块边界顶点即可。</div>
@@ -1268,7 +1266,7 @@
 <button type="button" class="pp-rail-toggle pp-rail-tab" id="ppRailToggle" aria-expanded="false" title="展开工具栏">工具栏</button>
   </div>
   <div class="pp-legend" id="ppLegend" style="display:none">
-    <span class="pp-legend-item"><i style="background:#185FA5"></i>主管</span>
+    <span class="pp-legend-item"><i style="background:#38bdf8"></i>主管</span>
     <span class="pp-legend-item"><i style="background:#16a34a"></i>支管</span>
     <span class="pp-legend-item"><i style="background:#f59e0b;border-radius:50%;width:10px;height:10px"></i>水源</span>
     <span class="pp-legend-item"><i style="background:#ef4444;border-radius:50%;width:10px;height:10px"></i>阀门</span>
@@ -1302,7 +1300,7 @@
     <span class="ry-step-tag">第④步</span>
     <strong>多地块</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">汇总各块管线成果，统一布置组级总管；单块细化走「按块编辑」回第③步</span>
+    <span class="ry-step-flow">汇总各块管线成果，统一布置组级总管；单块细化走「按块编辑」回大田规划管路细化</span>
   </div>
   <div class="pp-body">
   <!-- [v651 拍平] 加 ry-props：与二级 #ppSide 同一个皮肤根类 —— 卡标题灰条、行底白、
@@ -1401,7 +1399,7 @@
       </div>
     </div>
     <div class="pp-legend" id="grLegend">
-      <span class="pp-legend-item"><i style="background:#185FA5"></i>各块主管</span>
+      <span class="pp-legend-item"><i style="background:#38bdf8"></i>各块主管</span>
       <span class="pp-legend-item"><i style="background:#16a34a"></i>各块支管</span>
       <span class="pp-legend-item" title="[v671] 主管上的深蓝小方块 = 三通，45°斜向连接管由此接上主管（与三级页同款画法）">▣ 三通</span>
       <span class="pp-legend-item" title="[v671] 红色⊗ = 分区阀门（在支管中点，经 45° 斜管连到主管三通；与三级页同款）"><i style="background:#ef4444;border-radius:50%;width:10px;height:10px"></i>阀门</span>
@@ -1425,11 +1423,14 @@
   <!-- ===== 04 三级管路规划与施工简图（移至主页面，位于二级简图下方） ===== -->
 <section id="tlPipePlanSection" class="ry-sec" data-ry-view="ws">
   <!-- [v1203-nav-steps] 层级条：常驻流程指引（方案A），置于按块返回条之上 -->
-  <div class="ry-step-bar" aria-label="第③步 管线编辑">
-    <span class="ry-step-tag">第③步</span>
-    <strong>管线编辑</strong>
+  <!-- [2026-12-21 用户指令] 不再把「管线编辑」当成独立步骤单独说：它是大田规划的一部分，
+       本页是大田规划生成管线后的「管路细化」阶段。去掉独立步骤编号与独立入口措辞，
+       与操作指南「管线生成后会在同一工作区继续」口径统一。 -->
+  <div class="ry-step-bar" aria-label="大田规划 · 管路细化">
+    <span class="ry-step-tag">大田规划</span>
+    <strong>管路细化</strong>
     <span class="ry-step-sep">·</span>
-    <span class="ry-step-flow">由第②步管线生成后自动进入（导航栏无此入口）：插节点配件、改径 → 左栏「轮灌动画演示」直接看各分区流量与扬程；分区/管线/节点改动后成果自动生成并校验</span>
+    <span class="ry-step-flow">管线生成后在同一规划工作区继续：插节点配件、改径 → 左栏「轮灌动画演示」直接看各分区流量与扬程；分区/管线/节点改动后成果自动生成并校验</span>
   </div>
   <!-- [v194] 按块进入三级页时的返回条：只在「从成组管路页进来」时显示。
        ★ 必须有这条：三级页按单地块口径算，用户在这一页改的是**某一块**，
@@ -1563,7 +1564,7 @@
     <!-- [v216] 「分组：自动（按 N=2 均分）/ 手动分组表格」文字行已按用户要求取消
          （手动分组明细看右侧「联合灌溉分组」面板）；tlRefreshGroupStatus 保留，
          现在只负责「分组一变 → 轮灌演示 chips 重建」这一件事。 -->
-    <div id="tlDemoBar" style="width:100%;padding-top:8px">
+    <div id="tlDemoBar" style="width:100%;padding-top:0">
       <strong>轮灌动画演示</strong>
       <div id="tlDemoChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       <div id="tlDemoHint" role="status" style="margin-top:6px">请生成并同步管网后演示</div>
@@ -1718,8 +1719,13 @@
     <!-- [v1111] 图标统一走 RyIcons.BY_ID 的 clipboard SVG；去掉 emoji 文案，避免只靠已退役的字形兜底 -->
     <button class="tl-ws-btn" id="tlCalRecallBtn" type="button" aria-label="改径结果" onclick="window.tlCalRecall&amp;&amp;window.tlCalRecall.toggle()" title="调出「改径结果」：改了哪几段、每段设计/现口径、该段长度与损失前后、水泵扬程对比；并让图上 Ø/损失标注重画一次">改径结果</button>
     <!-- [v1118] 「重排状态」：管线重排回执（绿）与旧布局警示（橙）合并显示的左上面板，
-         原两段画布文字互相重叠（用户截图），v1118 合并进一个可关闭面板，样式对齐改径结果。 -->
-    <button class="tl-ws-btn" id="ppStatusBtn" type="button" aria-label="重排状态" onclick="window.ppStatusPanel&amp;&amp;window.ppStatusPanel.toggle()" title="调出「重排状态」：管线重排回执与「管线为旧分区布局」警示合并显示；关闭后可从这里再打开">重排状态</button>
+         原两段画布文字互相重叠（用户截图），v1118 合并进一个可关闭面板，样式对齐改径结果。
+         [v1279 用户指令] 「现在的逻辑不一样了，因此重排状态这个卡片没什么意义了，取消吧，
+         工具栏的按钮一并取消吧」：#ppStatusBtn 按钮删除，#ppStatusPanel 面板随卡片一并退役
+         （plot-editor.js 的 window.ppStatusPanel 整体删除，refresh/bump 调用点同步摘除；
+         回执数据 ppRegenReceipt 保留写入，只是不再有显示出口）。
+         要恢复：git 历史取 v1278 的本段与 plot-editor.js 对应块。 -->
+
     <!-- [v1124] 组件面板：主管×支管连接阀门组件的样式调出（将来扩展更多组件） -->
     <!-- [v1263] 「组件」按钮已整节点搬到分区组 #ppToolbar 的「配件 ▾」旁边
          （用户指令：组件跟配件挨着，位于绘制管道按钮后面）。
@@ -1921,7 +1927,7 @@
     </div>
   </div>
 </section>
-<script src="mod/inline-07.js?v=2d52cc37"></script>
+<script src="mod/inline-07.js?v=a8b7f1a0"></script>
 <section id="parametricModelingSection" class="ry-sec ry-modeling-section" aria-label="数字化建模 · 参数化建模" data-modeling-state="idle">
   <!-- 2026-09-19（用户指令）：数字化建模只保留占位说明，宿主 iframe 接线已移除；
        参数化建模源码仍可从 modeling/parametric/index.html 独立运行。
@@ -2347,7 +2353,7 @@
 <script src="mod/tl-polyline-geometry.js?v=9fd2b958"></script>
 <!-- [v421-mat-table] 材料清单/材料表管理（自 inline-09 迁出）：先于 inline-09 加载 —— inline-09 尾部
      IIFE 的 ready.then(render) 是微任务，会在两脚本之间触发首屏 render，需要本文件函数已就位 -->
-<script src="mod/material-table.js?v=3559a6a7"></script>
+<script src="mod/material-table.js?v=a70009b0"></script>
 <!-- [v424-plan-calc-render] 扬程公式与分解展示模块，先于计算控制器和三级调用方装载。 -->
 <script src="mod/plan-calc-render.js?v=44e070e4"></script>
 <!-- [v887-tape-zone-vgate] 段总管生成器（纯几何，Node 单测锁），先于 inline-09 消费方装载。
@@ -2356,18 +2362,20 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=5829cdba"></script>
+<script src="mod/inline-09.js?v=f66573af"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
-<script src="mod/tl-header-layout.js?v=4a92abdd"></script>
+<script src="mod/tl-header-layout.js?v=5f124095"></script>
 
 <!-- ===== 面积测量工具 JS ===== -->
-<script src="mod/inline-10.js?v=5f9786fb"></script>
+<script src="mod/inline-10.js?v=99e403d1"></script>
 
 <!-- ===== 实际地块规划 JS ===== -->
 <script src="mod/inline-11.js?v=dc164d9e"></script>
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
-<script src="mod/plot-editor.js?v=1d953d92"></script>
-<script src="mod/inline-12.js?v=5cc044d9"></script>
+<!-- [v1282] 地块分区填充色板唯一出处：plot-editor / map-flow-demo / inline-18 之前同步加载（同 econ-defs 无 ?v= 契约，SW CORE 收编） -->
+<script src="mod/plot-palette.js"></script>
+<script src="mod/plot-editor.js?v=a047cb0b"></script>
+<script src="mod/inline-12.js?v=833863a2"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
 <script src="mod/head-system-svg.js?v=eb943771"></script>
@@ -2391,8 +2399,8 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=27af3a88"></script>
-<script src="mod/inline-18.js?v=f2a4208d"></script>
+<script src="mod/ry-icons.js?v=d15cd6f5"></script>
+<script src="mod/inline-18.js?v=349a1b5b"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
 
@@ -2405,10 +2413,10 @@
 <script src="tl-workspace/tl-auto-edits.js?v=a6d65129"></script>
 
 <!-- ===== 三级设计工作区模块 + 页面接线（2026-09-13） ===== -->
-<script src="tl-workspace/tl-nodes.js?v=ce99485c"></script>
+<script src="tl-workspace/tl-nodes.js?v=09c221e0"></script>
 <!-- v180b（2026-10-02）：tl-nodes.js 就绪后再挂简图实时刷新订阅（见 tlHookTlNodesLiveSync 注释） -->
 <script src="mod/inline-22.js?v=3b50818d"></script>
-<script src="tl-workspace/tl-workspace.js?v=bd79227d"></script>
+<script src="tl-workspace/tl-workspace.js?v=d5d2fcc7"></script>
 <script src="tl-workspace/tl-path-measure.js"></script>
 <!-- 2026-09-23（用户指令）v135：水力计算器「入口预留」总闸——置 true 时界面不挂载
      （hydraulic-calc.js 的 mount/setConfig/importThreeLevel 直接空转），导航入口与占位文案保留，
@@ -2426,7 +2434,7 @@
 <!-- defer: <script src="filter-system/filter-system.js"></script> -->
 <script src="mod/inline-24.js?v=500d8bfc"></script>
 <script src="mod/inline-25.js?v=362b0ee3"></script>
-<script src="mod/inline-27.js?v=aba877f9"></script>
+<script src="mod/inline-27.js?v=d5df3ac2"></script>
 <!-- ═══ CAD 单一操作区：全局左工具栏（2026-09-14；右上角视口切换条已取消） ═══════════
      需求：按 CAD 方式所有工作在一个操作区进行 —— 地块信息是基础底图，不同图纸作为
      图层叠加切换；原三块左属性栏折叠进本工具栏（details 分组，默认全部折叠，
@@ -2472,11 +2480,23 @@
          #mapOdDetailBox = 反推逐组明细的回退容器（v1259 起明细显示面板在右缘抽屉
          「管径反推」，由 pp-trunk-panel 动态创建；宿主未挂载时才落回本框）。
          [v1258] 组默认展开：旧版地图页入口常驻左栏可见，规划页折叠默认态等于把入口藏起来
-         （用户实测「没看到这个面板」）——启动入口必须一进页面就看得见。 -->
+         （用户实测「没看到这个面板」）——启动入口必须一进页面就看得见。
+         [v1279 用户指令] 「总管参数 管径反推，拆开做两个折叠区 一个是总管参数 一个是管径反推」：
+         原 v1252 合并组拆成两个独立 details——
+         ① #ryCadGrpTrunk「总管参数」：只留 #ppTrunkPanelHost（mod/pp-trunk-panel.js 挂载的总管参数面板）；
+         ② #ryCadGrpProbe「管径反推」：分区扬程上限（#mapHeadCap 双向反推）+ 管径→反推扬程（#mapOdProbeRun）。
+         控件 id 全部不动（#mapOdProbeRun/#mapHeadCap/#mapOdDetailBox/…），引擎绑定与既有测试零改动；
+         两组默认展开（沿 v1258 口径：入口必须一进页面就看得见）。
+         style-01.css 的 .map-head-cap/.map-od-probe 文字规则同步迁到 #ryCadGrpProbe。 -->
     <details class="ry-cad-grp" id="ryCadGrpTrunk" open>
-      <summary>总管参数 · 管径反推</summary>
+      <summary>总管参数</summary>
       <div class="ry-cad-grp-body" id="ppTrunkPanelBody">
         <div id="ppTrunkPanelHost"></div>
+      </div>
+    </details>
+    <details class="ry-cad-grp" id="ryCadGrpProbe" open>
+      <summary>管径反推</summary>
+      <div class="ry-cad-grp-body" id="ppProbePanelBody">
         <div class="map-head-cap">
           <div class="map-head-cap-row">
             <label for="mapHeadCap">分区扬程上限</label>
@@ -2550,6 +2570,10 @@
       <button type="button" data-tab="geo">标注几何</button>
       <button type="button" data-tab="eng">工程参数</button>
       <button type="button" data-tab="irrig">灌溉参数</button>
+      <!-- [v1280 用户指令] 多地形规划的设置并入总设置作为一项：与多地形规划页设置面板
+           同一份数据（RyEconomicSettingsStore），渲染=山地设置聚合页（角色单价+按管径
+           单价表+造价假设一页看全），见 inline-28.js htmlMtn。 -->
+      <button type="button" data-tab="mtn">多地形规划</button>
     </div>
     <div class="rs-body" id="rySetBody"></div>
   </div>
@@ -2562,14 +2586,14 @@
   </div>
 </div>
 <input type="file" id="rySetCsvInput" accept=".csv,text/csv" style="display:none">
-<script src="mod/inline-28.js?v=67761fd2"></script>
+<script src="mod/inline-28.js?v=e67dbed3"></script>
 
 <!-- Read-only migration shadow: canonical model and legacy/level-3/group converters must load before group export. -->
 <script src="core/drawing-design-model.js?v=eeb5c4eb"></script>
 <script src="core/drawing-design-legacy-adapter.js?v=c1665c04"></script>
 <script src="core/drawing-design-level3-adapter.js?v=528b0116"></script>
 <script src="core/drawing-design-group-adapter.js?v=a28a0ca5"></script>
-<script src="mod/inline-29.js?v=96765f69"></script>
+<script src="mod/inline-29.js?v=8951ba0f"></script>
 
 <script src="mod/inline-30.js?v=3a0cdf30"></script>
 <script src="mod/inline-32.js?v=1647a065"></script>
@@ -2578,30 +2602,30 @@
 <!-- [v284 2026-10-06] 地块分区 / 管路规划 / 多地块规划 三页的 Ctrl+Z 回退。
      必须排在所有主站脚本之后（它复用 window.runyeSaveProject / runyeLoadProject 做快照）。
      ★ 删除本行即完全卸载该功能（其余文件零改动）。 -->
-<script src="runye-undo.js?v=89dd9078"></script>
+<script src="runye-undo.js?v=83380990"></script>
 <!-- [NEW MODULE: core 2026-10-11] 插件化主程序入口（ES Module）。
      删除本行即整体卸载插件体系，原有功能零影响；插件清单见 plugins.json。 -->
 <script type="module" src="core/bootstrap.js?v=992d944c"></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/shoelace.js"></script>
-<script src="mod/ry-panel.js?v=1f2231d5"></script>
+<script src="mod/ry-panel.js?v=369423f2"></script>
 <script src="pwa/vendor/leaflet.js"></script>
 <script src="mod/trunk-snap.js?v=59089d79"></script>
 <script src="mod/trunk-geo.js?v=b53562e1"></script>
 <!-- [v1250] 大田页卫星底图（依赖 RyTrunkGeo / RyPlotLibraryStore / Leaflet，调用均惰性，加载顺序无硬约束）。 -->
-<script src="mod/pp-satbase.js"></script>
+<script src="mod/pp-satbase.js?v=27a4fa24"></script>
 <!-- [v945] 总管口径反推（纯函数）：由规划分区的面积/流量 + 下游主管支管管径推手绘总管外径。 -->
 <script src="mod/trunk-size.js?v=21943b57"></script>
 <script src="mod/trunk-edit.js?v=afa968fc"></script>
 <script src="mod/trunk-history.js?v=7a940463"></script>
-<script src="mod/trunk-panel.js?v=f577c8cf"></script>
+<script src="mod/trunk-panel.js?v=220019a8"></script>
 <!-- [v1252] 规划页总管参数面板宿主：把 trunk-panel 挂到规划页左栏 #ppTrunkPanelHost +
      承接「分区扬程上限 / 管径→反推扬程」绑定（DOM 已迁入 #ryCadGrpTrunk）。
      依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
-<script src="mod/pp-trunk-panel.js?v=669665a3"></script>
+<script src="mod/pp-trunk-panel.js?v=97d817f3"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
-<script src="mod/flow-publication.js?v=ef6832bc"></script>
-<script src="mod/map-flow-demo.js?v=7d19f9f5"></script>
-<script src="mod/online-map.js?v=9c254000"></script>
+<script src="mod/flow-publication.js?v=6edd91ab"></script>
+<script src="mod/map-flow-demo.js?v=7a9b5246"></script>
+<script src="mod/online-map.js?v=486f7880"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
      之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->

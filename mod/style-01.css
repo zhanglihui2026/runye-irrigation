@@ -2914,6 +2914,8 @@ body > .ry-nav .main-header{display:none!important}
 #tlPipePlanSection .pp-side #tlDemoBar, #ryCadSide [data-pp="tlPipePlanSection"] .pp-side #tlDemoBar{
   padding:0 10px 12px;
 }
+/* [v1293 用户指令] 「轮灌动画演示」标题上移并与下方分区编号拉开距离，排版更舒展 */
+#tlDemoBar > strong{display:block;line-height:1.45;margin:0 0 8px}
 /* —— [v611] 左栏内剩余三块「卡片」一并拍平 ——
    生成管线图后才现身，不加这段就会在扁平底上突然冒出三个白框/黑框（实测就是用户说的
    「各种嵌套、各种覆盖」）。三块各有出处：
@@ -4928,12 +4930,14 @@ body.ry-tool #tlPipePlanSection[data-ry-rail="1"] > .pp-body>.pp-grip-side,
    4px10px/#fff/#e4ebee —— 两份都在跑，靠源码顺序后者赢，改动时永远不知道该改哪份。
    现在合并成一份，值＝用户当前实际看到的（_probe_lock_btn.mjs 实测计算样式）。 */
 #ryDrawingHost.ry-drawing-host{
-  position:relative;grid-column:3;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(0,1fr);
+  position:relative;grid-column:3;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:34px minmax(0,1fr);
   min-width:0;min-height:0;width:100%;max-width:100%;height:100%;overflow:hidden;background:#e8eeeb;
 }
 #ryDrawingHost>.ry-drawing-toolbar{
-  grid-row:1;display:flex;align-items:center;gap:2px;min-width:0;width:100%;max-width:100%;min-height:40px;
-  padding:4px 10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;background:#fff;box-sizing:border-box;
+  /* [2026-12-21 用户指令] 顶部工具栏适当变低：40→34（按钮 32→28、padding 4→3，28+6=34）。
+     grid 首行同步 34px（上一规则），二者必须同值，否则画布与条带错位。 */
+  grid-row:1;display:flex;align-items:center;gap:2px;min-width:0;width:100%;max-width:100%;min-height:34px;
+  padding:3px 10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;background:#fff;box-sizing:border-box;
   border-bottom:1px solid #e4ebee;z-index:50;
 }
 #ryDrawingHost>.ry-drawing-toolbar::-webkit-scrollbar{height:4px}
@@ -5137,10 +5141,11 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    本段不再管图标渲染。 */
 #ryDrawingHost .ry-drawing-toolbar button[data-ry-icon],
 #ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle{
-  flex:0 0 32px!important;width:32px!important;min-width:32px!important;max-width:32px!important;
-  height:32px!important;min-height:32px!important;max-height:32px!important;
+  /* [2026-12-21 用户指令] 32→28（配合条带 40→34），line-height 30→26。 */
+  flex:0 0 28px!important;width:28px!important;min-width:28px!important;max-width:28px!important;
+  height:28px!important;min-height:28px!important;max-height:28px!important;
   padding:0!important;margin:0!important;border:1px solid transparent!important;border-radius:0!important;
-  font-size:0!important;line-height:30px!important;
+  font-size:0!important;line-height:26px!important;
 }
 /* [v824 收口] 这里原有三条 ::before 字形通道规则（`content:attr(data-ry-icon)`，
    font-size 18px / emoji 变体 14px / layer-toggle 18px）——v815 已对**所有**挂了
@@ -5521,15 +5526,18 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-advice-note{color:#475569}
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-jt-h2>span{color:#7d8f86}
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-jt-note{color:#475569}
-#ryCadSide #ryCadGrpTrunk .map-head-cap,
-#ryCadSide #ryCadGrpTrunk .map-od-probe{color:#475569}
-#ryCadSide #ryCadGrpTrunk .map-head-cap-row label{font-weight:400;color:#475569}
-#ryCadSide #ryCadGrpTrunk .map-head-cap-row .map-head-cap-unit{color:#475569}
-#ryCadSide #ryCadGrpTrunk .map-head-cap-row input,
-#ryCadSide #ryCadGrpTrunk .map-od-row input{color:#1e293b}
-#ryCadSide #ryCadGrpTrunk .map-head-cap-row button,
-#ryCadSide #ryCadGrpTrunk .map-od-probe .map-head-cap-row button{font-size:10.5px!important;color:#33604f;font-weight:500}
-#ryCadSide #ryCadGrpTrunk .map-od-probe-title{color:#24443a}
+/* [v1279] 反推两块（分区扬程上限 .map-head-cap + 管径→反推扬程 .map-od-probe）
+   已从 #ryCadGrpTrunk 拆入新组 #ryCadGrpProbe（index.html，用户指令「拆开做两个折叠区」），
+   文字规则随节点迁移；.ry-trunk-panel 与 .tp-empty-hint 仍住「总管参数」组，保持 #ryCadGrpTrunk。 */
+#ryCadSide #ryCadGrpProbe .map-head-cap,
+#ryCadSide #ryCadGrpProbe .map-od-probe{color:#475569}
+#ryCadSide #ryCadGrpProbe .map-head-cap-row label{font-weight:400;color:#475569}
+#ryCadSide #ryCadGrpProbe .map-head-cap-row .map-head-cap-unit{color:#475569}
+#ryCadSide #ryCadGrpProbe .map-head-cap-row input,
+#ryCadSide #ryCadGrpProbe .map-od-row input{color:#1e293b}
+#ryCadSide #ryCadGrpProbe .map-head-cap-row button,
+#ryCadSide #ryCadGrpProbe .map-od-probe .map-head-cap-row button{font-size:10.5px!important;color:#33604f;font-weight:500}
+#ryCadSide #ryCadGrpProbe .map-od-probe-title{color:#24443a}
 #ryCadSide #ryCadGrpTrunk .tp-empty-hint{font-size:11px!important;color:#475569!important}
 
 /* [v1268] 左栏三组文字左缘对齐（用户指令）：蓝框「管径 → 反推扬程」标题左缘 =
@@ -5550,3 +5558,72 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 }
 #pipePlanSection #ppMainEditBtn:hover{color:#1f2a24;background:#eef2f6;border-color:transparent}
 #pipePlanSection #ppMainEditBtn:disabled{opacity:.45;cursor:not-allowed;background:transparent}
+
+/* ═══ [v1282 地块分区填充样式切换] 顶部工具栏「填充样式」按钮 + 四组色卡弹出面板。
+   色源唯一出处 mod/plot-palette.js（基色+α，叠加画布底色 #dfe4e2）；
+   切换联动：plot-editor 分区填充重绘 + 轮灌演示 chips 圆标重建。
+   [v1282b] 弹层挂 body、fixed 定位由 JS 按按钮实时摆放 —— 不能挂在工具栏里：
+   工具栏 34px 行高 + overflow-y:hidden、宿主 overflow:hidden 两层裁剪会把
+   盒外弹层整块裁掉（首版「点击没反应」根因）。z-index 压过 #ppQuickBar 悬浮卡。 ═══ */
+/* 弹出面板锚点：工具栏为定位上下文，面板从按钮下缘弹出 */
+#ryDrawingHost .ry-drawing-toolbar{position:relative}
+/* 按钮本体 4 个小圆点 = 当前组实时预览（复用图层开关 28×28 盒子） */
+/* [v1285] 四个方块 → 调色盘造型：外圈与拇指缺口走 currentColor，四个圆点仍是当前色板实时预览 */
+#ryPaletteBtn .ry-palette-btn-dots{
+  position:relative;display:block;width:16px;height:16px;
+  /* 全站 body *{border-radius:0!important} 会压平圆角，圆点语义必须同强度豁免 */
+  border:1.7px solid currentColor!important;border-radius:50%!important;box-sizing:border-box;
+}
+#ryPaletteBtn .ry-palette-btn-dots::after{
+  content:'';position:absolute;right:-3px;bottom:-3px;width:6px;height:6px;
+  border:1.7px solid currentColor!important;border-radius:50%!important;background:#fff;box-sizing:border-box;
+}
+#ryPaletteBtn .ry-palette-btn-dots i{
+  position:absolute;width:4px;height:4px;border-radius:50%;border:0;display:block;
+}
+#ryPaletteBtn .ry-palette-btn-dots i:nth-child(1){left:2px;top:6px}
+#ryPaletteBtn .ry-palette-btn-dots i:nth-child(2){right:2px;top:6px}
+/* 弹出面板：白底方角卡，与 ry-panel 灰条体系同一皮肤；fixed 坐标由 inline-18 palettePlace 写入 */
+#ryPalettePop{
+  position:fixed;z-index:9999;
+  min-width:196px;padding:8px;display:flex;flex-direction:column;gap:6px;
+  background:#fff;border:1px solid #cbd8d0;border-radius:6px;
+  box-shadow:0 6px 18px rgba(15,40,30,.14);
+}
+#ryPalettePop[hidden]{display:none!important}
+.ry-palette-opt{
+  display:flex;align-items:center;gap:8px;padding:5px 8px;
+  border:1px solid #dfe6ea;border-radius:4px;background:#fff;
+  cursor:pointer;font-size:12px;color:#244b39;text-align:left;
+}
+.ry-palette-opt:hover{background:#eef2f6}
+.ry-palette-opt.selected{border-color:#1c5a42;background:#e6f2ec;font-weight:700}
+.ry-palette-swatches{
+  display:flex;gap:2px;padding:2px;flex:0 0 auto;
+  /* 底色 = 画布底色 #dfe4e2：rgba 半透明色卡与画布上的实际观感一致 */
+  background:#dfe4e2;border-radius:3px;
+}
+.ry-palette-swatches i{width:16px;height:13px;display:inline-block;border-radius:2px}
+.ry-palette-name{flex:1 1 auto;white-space:nowrap}
+
+/* ═══ [v1284 制图区背景色切换] 顶部工具栏最右侧按钮（灰绿 ↔ 白）══════════════════════
+   按钮挂 #ryDrawingHost > .ry-drawing-toolbar，排在分区组/管路组之后 ⇒ 视觉最右；
+   复用 .ry-drawing-layer-toggle 盒模型与 hover 皮肤，不再在画布上单独浮着。
+   canvas 铺底色由 plot-editor 读 window.__ryCanvasBg；容器 CSS 背景由
+   data-canvas-bg 属性切换（两轨同步，localStorage runye_pp_canvas_bg 记忆）。 */
+#ryDrawingHost>.ry-drawing-toolbar>#ryCanvasBgBtn{
+  display:flex;align-items:center;justify-content:center;
+}
+#ryDrawingHost>.ry-drawing-toolbar>#ryCanvasBgBtn .ry-canvas-bg-swatch{
+  display:block;width:14px;height:14px;border:1px solid rgba(51,65,85,.35);border-radius:3px;
+}
+/* 白背景态：宿主与画布容器底色全白（三级 SVG 透明，白底由 canvas 铺色透出） */
+#ryDrawingHost[data-canvas-bg="white"],
+#ryDrawingHost[data-canvas-bg="white"] .ry-drawing-canvas{background:#fff}
+/* [v1301 用户指令「都统一」] 改径结果面板已并入 .ry-float-card 标准外壳（mod/inline-27.js）；
+   琥珀描边是语义色，按规范用双类在这里保留，不改写外壳其余属性。 */
+#tlCalRecallPanel.ry-float-card{border-color:#f59e0b}
+/* [v1302 用户指令] 管径反推明细面板恢复透明效果（v1299 为统一标题字号补挂 .ry-float-card 后变成白底描边投影卡片，
+   用户反馈之前的透明效果更好）。按 §15 语义例外用双类撤回外壳底色/描边/阴影：标题条与 12px 标题规格不动，
+   正文仍是透出画布/地图的浮层。 */
+#ppEconPanel.ry-float-card{background:transparent;border-color:transparent;box-shadow:none}

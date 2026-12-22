@@ -64,12 +64,14 @@
   }
   function currentGeoSig() { return geometryKey(typeof window !== 'undefined' ? window.tlDiagramData : null); }
   function persist() {
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === 'undefined') return true;
     try {
       var snapshot = { version: VERSION, geoSig: currentGeoSig(), nodes: copy(nodes), links: copy(links) };
       localStorage.setItem(LS_KEY, JSON.stringify(snapshot));
       savedRaw = snapshot;
-    } catch (e) {}
+      return true;
+    } catch (e) {return false;}
+    return true;
   }
   function notify(detail) {
     for (var i = 0; i < subs.length; i++) { try { subs[i](detail); } catch (e) {} }
@@ -91,6 +93,11 @@
     try { savedRaw = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { savedRaw = null; }
   }
 
+  // 事件处理器与程序化调用共用事务入口；自动生成/恢复仍由其外层操作协调。
+  function nodeCommand(label, action) {
+    var history = typeof window !== 'undefined' && window.RyUndo;
+    return history && typeof history.transact === 'function' ? history.transact('node.' + label, action) : action();
+  }
   /* ---------- 节点 ---------- */
   function list() { ensureRestored(); return copy(nodes); }
   function nodeById(id) {
@@ -101,22 +108,32 @@
   /* [v1143 需求②] 第三参 initFits：插入时预置配件计数（如 {tee:1}），经 sanitizeFittings
      白名单清洗（非法键丢弃/负数截 0）；两参调用行为逐字节不变。 */
   function addAt(pid, atM, initFits) {
-    ensureRestored();
-    if (!PID_RE.test(String(pid || '')) || !isFinite(atM)) return null;
-    var nd = { id: 'N-' + pad2(++seq.n), pid: pid, atM: Math.round(atM * 10) / 10, fittings: initFits ? sanitizeFittings(initFits) : {} };
-    nodes.push(nd);
-    notify({ action: 'addNode', id: nd.id });
-    return copy(nd);
+    return nodeCommand('addAt', function () {
+      ensureRestored();
+      if (!PID_RE.test(String(pid || '')) || !isFinite(atM)) return null;
+      var nd = { id: 'N-' + pad2(++seq.n), pid: pid, atM: Math.round(atM * 10) / 10, fittings: initFits ? sanitizeFittings(initFits) : {} };
+      nodes.push(nd);
+      if(!persist()){nodes.pop();seq.n--;return null;}
+      notify({ action: 'addNode', id: nd.id });
+      return copy(nd);
+    });
   }
   function removeNode(id) {
-    ensureRestored();
-    var before = nodes.length;
-    nodes = nodes.filter(function (nd) { return nd.id !== id; });
-    if (nodes.length === before) return false;
-    links = links.filter(function (lk) { return lk.a !== id && lk.b !== id; });   /* 级联删连线 */
-    if (linkFrom === id) linkFrom = null;
-    notify({ action: 'removeNode', id: id });
-    return true;
+    return nodeCommand('removeNode', function () {
+      ensureRestored();
+      var before = nodes.length,previousNodes=nodes,previousLinks=links,previousFrom=linkFrom,removed=nodeById(id);
+      nodes = nodes.filter(function (nd) { return nd.id !== id; });
+      if (nodes.length === before) return false;
+      links = links.filter(function (lk) { return lk.a !== id && lk.b !== id; });   /* 级联删连线 */
+      if (linkFrom === id) linkFrom = null;
+      if(!persist()){nodes=previousNodes;links=previousLinks;linkFrom=previousFrom;return false;}
+      var trunkHost=global.RyPlanningTrunkNodes;
+      try{
+        if(trunkHost&&trunkHost.remove&&trunkHost.remove(removed)===false)throw new Error('总管接入关系未能解除');
+      }catch(eBoundRemove){nodes=previousNodes;links=previousLinks;linkFrom=previousFrom;persist();return false;}
+      notify({ action: 'removeNode', id: id });
+      return true;
+    });
   }
   function sanitizeFittings(obj) {
     var out = {};
@@ -127,15 +144,17 @@
     return out;
   }
   function setFittings(id, obj) {
-    ensureRestored();
-    for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i].id === id) {
-        nodes[i].fittings = sanitizeFittings(obj);
-        notify({ action: 'fittings', id: id });
-        return copy(nodes[i]);
+    return nodeCommand('setFittings', function () {
+      ensureRestored();
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === id) {
+          nodes[i].fittings = sanitizeFittings(obj);
+          notify({ action: 'fittings', id: id });
+          return copy(nodes[i]);
+        }
       }
-    }
-    return null;
+      return null;
+    });
   }
   function fitTotal(nd) {
     if (!nd || !nd.fittings) return 0;
@@ -156,26 +175,33 @@
   }
 
   /* ---------- 节点沿管移动（2026-09-28 用户要求：拖动自由移动 + 桩号精确定位） ---------- */
-  function moveNode(id, atM) {
-    ensureRestored();
-    var A = (typeof window !== 'undefined') ? window.RyTlAutoEdits : null;
-    var d = (typeof window !== 'undefined') ? window.tlDiagramData : null;
-    var v = parseFloat(atM);
-    if (!isFinite(v)) return null;
-    for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i].id === id) {
-        if (A && d) {
-          var ep = A.effPts(nodes[i].pid, d);
-          if (ep) v = Math.max(0, Math.min(v, A.polylineLen(ep)));   /* 钳制在管长内（拖出管外=吸到端点） */
+  function moveNode(id, atM, options) {
+    return nodeCommand('moveNode', function () {
+      ensureRestored();
+      var A = (typeof window !== 'undefined') ? window.RyTlAutoEdits : null;
+      var d = (typeof window !== 'undefined') ? window.tlDiagramData : null;
+      var v = parseFloat(atM);
+      if (!isFinite(v)) return null;
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === id) {
+          if (A && d) {
+            var ep = A.effPts(nodes[i].pid, d);
+            if (ep) v = Math.max(0, Math.min(v, A.polylineLen(ep)));   /* 钳制在管长内（拖出管外=吸到端点） */
+          }
+          if (v < 0) v = 0;
+          if (Math.abs((nodes[i].atM || 0) - v) < 1e-9) return copy(nodes[i]);
+          var previous=copy(nodes[i]);nodes[i].atM = v;
+          if(!persist()){nodes[i].atM=previous.atM;return null;}
+          var trunkHost=global.RyPlanningTrunkNodes;
+          try{
+            if(!(options&&options.preserveTrunkPoint)&&trunkHost&&trunkHost.move&&trunkHost.move(previous,v)===false)throw new Error('总管接入点未能保存');
+          }catch(eBoundMove){nodes[i].atM=previous.atM;persist();return null;}
+          persist(); notify({ action: 'moveNode', id: id, atM: v });
+          return copy(nodes[i]);
         }
-        if (v < 0) v = 0;
-        if (Math.abs((nodes[i].atM || 0) - v) < 1e-9) return copy(nodes[i]);
-        nodes[i].atM = v;
-        persist(); notify({ action: 'moveNode', id: id, atM: v });
-        return copy(nodes[i]);
       }
-    }
-    return null;
+      return null;
+    });
   }
   /* [v1131 一期·阀门自动挂节点] 分区级阀门在其主管锚点处自动持有 N-xx 节点（幂等 upsert）。
      items=[{valveKey:'valve-main-3', pid:'main-3', atM:12.3}]：
@@ -224,31 +250,35 @@
   function linkFromId() { return linkFrom; }
   function linksList() { ensureRestored(); return copy(links); }
   function completeLink(bId) {
-    ensureRestored();
-    if (!linkFrom || !bId || linkFrom === bId) return null;
-    var na = null, nb = null, i;
-    for (i = 0; i < nodes.length; i++) {
-      if (nodes[i].id === linkFrom) na = nodes[i];
-      if (nodes[i].id === bId) nb = nodes[i];
-    }
-    /* 2026-09-28 用户要求：跨管也可连（总管/主管同标高、水平平面直连）；pid=null 表示跨管 */
-    if (!na || !nb) return null;
-    for (i = 0; i < links.length; i++) {                 /* 同对节点不重复连线 */
-      if ((links[i].a === na.id && links[i].b === nb.id) || (links[i].a === nb.id && links[i].b === na.id)) return null;
-    }
-    var lk = { id: 'L-' + pad2(++seq.l), a: na.id, b: nb.id, pid: na.pid === nb.pid ? na.pid : null };
-    links.push(lk);
-    linkFrom = null;
-    notify({ action: 'addLink', id: lk.id });
-    return copy(lk);
+    return nodeCommand('completeLink', function () {
+      ensureRestored();
+      if (!linkFrom || !bId || linkFrom === bId) return null;
+      var na = null, nb = null, i;
+      for (i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === linkFrom) na = nodes[i];
+        if (nodes[i].id === bId) nb = nodes[i];
+      }
+      /* 2026-09-28 用户要求：跨管也可连（总管/主管同标高、水平平面直连）；pid=null 表示跨管 */
+      if (!na || !nb) return null;
+      for (i = 0; i < links.length; i++) {                 /* 同对节点不重复连线 */
+        if ((links[i].a === na.id && links[i].b === nb.id) || (links[i].a === nb.id && links[i].b === na.id)) return null;
+      }
+      var lk = { id: 'L-' + pad2(++seq.l), a: na.id, b: nb.id, pid: na.pid === nb.pid ? na.pid : null };
+      links.push(lk);
+      linkFrom = null;
+      notify({ action: 'addLink', id: lk.id });
+      return copy(lk);
+    });
   }
   function removeLink(id) {
-    ensureRestored();
-    var before = links.length;
-    links = links.filter(function (lk) { return lk.id !== id; });
-    if (links.length === before) return false;
-    notify({ action: 'removeLink', id: id });
-    return true;
+    return nodeCommand('removeLink', function () {
+      ensureRestored();
+      var before = links.length;
+      links = links.filter(function (lk) { return lk.id !== id; });
+      if (links.length === before) return false;
+      notify({ action: 'removeLink', id: id });
+      return true;
+    });
   }
 
   /* ---------- 工程量统计 ---------- */
@@ -482,12 +512,14 @@
   var linkPanelEl = null, linkPanelId = null, linkPanelX = 0, linkPanelY = 0;
   function linkById(id) { for (var i = 0; i < links.length; i++) if (links[i].id === id) return copy(links[i]); return null; }
   function setLinkOd(id, od) {
-    ensureRestored();
-    var v = (od == null || od === '') ? null : (parseFloat(od) || null);
-    for (var i = 0; i < links.length; i++) {
-      if (links[i].id === id) { links[i].od = v; persist(); notify({ action: 'linkOd', id: id, od: v }); return copy(links[i]); }
-    }
-    return null;
+    return nodeCommand('setLinkOd', function () {
+      ensureRestored();
+      var v = (od == null || od === '') ? null : (parseFloat(od) || null);
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].id === id) { links[i].od = v; persist(); notify({ action: 'linkOd', id: id, od: v }); return copy(links[i]); }
+      }
+      return null;
+    });
   }
   function ensureLinkPanel() {
     if (linkPanelEl) return linkPanelEl;
@@ -563,6 +595,7 @@
     if (!raw || raw.version !== VERSION) return false;
     var sig = currentGeoSig();
     if (raw.geoSig && sig && raw.geoSig !== sig) return false;   /* 几何不符不套旧节点 */
+    var previous={nodes:nodes,links:links,seq:seq,linkFrom:linkFrom,restored:restored};
     nodes = Array.isArray(raw.nodes) ? copy(raw.nodes) : [];
     links = Array.isArray(raw.links) ? copy(raw.links) : [];
     var maxN = 0, maxL = 0;
@@ -570,7 +603,7 @@
     links.forEach(function (lk) { var m = /^L-(\d+)$/.exec(String(lk && lk.id)); if (m) maxL = Math.max(maxL, +m[1]); });
     seq = { n: maxN, l: maxL };
     linkFrom = null; restored = true;
-    persist();
+    if(!persist()){nodes=previous.nodes;links=previous.links;seq=previous.seq;linkFrom=previous.linkFrom;restored=previous.restored;return false;}
     notify({ action: 'restore' });
     return true;
   }

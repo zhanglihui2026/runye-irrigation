@@ -1,49 +1,8 @@
-/* runye-undo.js —— 三个规划页面通用的「Ctrl+Z 回退上一步」
- *
- * 覆盖页面（用户原话：「地块分区 管路规划 多地块规划 这几个页面要支持 ctrl+z 回退的功能，
- *   不管我做了什么指令，只要 用ctrl+z快捷键就回退到上一步。」）：
- *     · 地块分区   = #pipePlanSection
- *     · 管路规划   = #tlPipePlanSection
- *     · 多地块规划 = #grPipeSection
- *
- * ── 设计要点（三条，都是为了避免踩这个工程已有的坑）──
- *
- * 1) **不写第二份状态序列化**。快照直接复用主站的工程存档构造
- *    （`runyeSaveProject(true, 临时key)` 写进 localStorage 再读回字符串），
- *    恢复复用 `runyeLoadProject(临时key, true)`。
- *    理由：这两个函数已被「💾 导出工程 / 📂 导入工程」长期使用，字段覆盖面最广
- *    （地块库 / 全部输入参数 / 二级管线 / 三级图纸与手工·自动编辑层 / 成组计划 /
- *      地形 / 材料价 / 阶梯覆盖…），且**主站以后新增字段，快照自动跟着覆盖**；
- *    另写一份 clone 必然随时间漏字段 —— 这个工程在 v98 阶段已因「两份记录不同步」
- *    吃过亏（def_version 冻结了、provenance 还写旧值）。
- *    ★ 参数顺序陷阱：`runyeSaveProject(silent, key)` 与 `runyeLoadProject(key, silent)`
- *      **顺序相反**，本文件已在两处分别标注，改的时候不要顺手"统一"。
- *
- * 2) **入栈时机 = 与栈顶比对**，不是"手势前存 pre"。
- *    做法：在目标页激活时监听一次用户手势结束（pointerup / click / change，捕获阶段），
- *    结束后取一次当前快照，与栈顶字符串比对，不同才入栈 ⇒ 一次操作一步。
- *    好处：每次操作只需 1 次快照（而不是 2 次），且天然去重（同一状态不会重复入栈）。
- *
- * 3) **Ctrl+Z 只在目标页拦截**。其余页面（参数预设 / 地块绘制 / 材料清单 / 过滤系统…）
- *    不抢浏览器默认行为，避免把「输入框里退一个字符」这类原生意图吃掉。
- *    ⚠ 但在目标页内是**全局接管**（包括输入框）：这是用户明确要的
- *      「不管我做了什么指令，只要 ctrl+z 就回退上一步」。
- *
- * 对外接口：window.RyUndo.undo() / .redo() / .capture() / .registerSource() / .debug()
- *
- * ── [v1233 2026-12-19 全局一条线]（用户决策：「全局一条线更有利于后续软件发展，时间成本高一点没关系」）──
- * 4) **redo（重做）**：pushTo 在历史中间做新编辑时砍掉重做分支（标准 undo 语义）保留不变；
- *    补上 redo()（游标前移一格 + 恢复）与 Ctrl+Shift+Z / Ctrl+Y 键位，undo/redo 成对闭环。
- *    redo 与 undo 一样「向前/向后跳过与当前状态相同的快照」，语义才稳。
- * 5) **写库出口自动捕获**：包装 window.runyeSaveProject——任何成功的工程写入（含静默自动存档，
- *    即 AI 应用 / 程序化改径 / data-service 等绕过 DOM 手势的写入路径）都落进同一条历史线；
- *    150ms 防抖 + pushTo 字符串去重，与手势双快照天然合并，不会多占步数。
- *    capture/restore 自身的临时 key 写入（__ryUndoQuiet=true 期间）不触发，杜绝自递归。
- * 6) **状态源注册（registerSource）**：工程快照够不着的模块私有状态（如面积工具的
- *    多边形/标定点）经 registerSource({id,active,snapshot,restore}) 并入同一份快照——
- *    一个栈条目 = 工程快照 + 全部活跃状态源，undo/redo 一次恢复整条线。
- *    onlineMapSection 不并入：该页已有完整 undo+redo 引擎（RyTrunkHistory，v834），
- *    且撤销域是 plot.trunk 子树，跨引擎合并风险大于收益，维持独立一条线。
+/* U4 撤销协调器：复用工程快照与私有状态源，不新增第二套工程模型。
+ * 当前范围：大田分区/管路/材料共用同地块时间线；历史组页、面积工具仍保留独立历史域。
+ * Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z 在非文本编辑目标生效；地图、独立山地仍由各自历史负责。
+ * 快照只构造不归档；采集或恢复失败不移动游标。历史保留最多30条，合计12MiB UTF-8字节。
+ * 全工程跨页统一顺序、领域事务捕获尚待按 U4 覆盖矩阵接入，不能声称已经完成。
  */
 (function (global) {
   'use strict';
@@ -52,30 +11,57 @@
      Ctrl+Z 弹点（单步、无重做、与全局线互不相通），现经 registerSource 把多边形/
      标定点并入全局快照，Ctrl+Z / Ctrl+Shift+Z 走同一条线。
      onlineMapSection 有意不加：该页已有完整 undo+redo 引擎（见文件头第 6 条）。 */
-  var SECS = ['pipePlanSection', 'tlPipePlanSection', 'grPipeSection', 'areaTool'];
+  var SECS = ['pipePlanSection', 'tlPipePlanSection', 'detailsSection', 'grPipeSection', 'areaTool'];
   var MAX = 30;                 // 栈深（30 步足够，且控制内存）
   var KEY = '__ry_undo_tmp__';  // 临时存档 key（每次用完即删，不污染用户存档）
+  var MAX_BYTES = 12 * 1024 * 1024; // 所有页面历史的 UTF-8 序列化字节预算，不是进程内存
+  var restoring = false;
+  var transactionDepth = 0, gestureOwner = null, gestureCaptured = false;
+  var historyClock = 0;
   var INPUT_MERGE_MS = 600;     // 连续输入合并成一步
 
-  /* ★ 每页一个独立的撤销栈（v284c 实测修正）：
-     原实现是「一个全局栈 + 每次进入目标页就 stack=[] 重设基线」，
-     后果是**中途去别的页（哪怕只是去材料清单看一眼）再回来，历史全被清空**
-     （实测：布管后栈深 1 → 往返一次 → 栈深 0，Ctrl+Z 提示「没有可回退的步骤」），
-     这与「不管做了什么指令，只要 Ctrl+Z 就回退上一步」不符。
-     改成 ALL[secId] = {stack, top}：首次进入某页时建立该页基线与栈，
-     之后再进出只切换当前栈、原样保留历史；撤销也只在本页栈内回退，
-     天然不会把别页的状态撤到当前页来。 */
-  var ALL = {};                 // secId -> {stack: [], top: -1}
+  /* 大田分区与管路是同一设计模型的两个视图，按地块共用 planning 域。
+     面积工具和历史组页仍使用各自域；往返页面不重置已有历史。 */
+  var ALL = {};                 // domain::plotId -> 历史与预算元数据
   var timer = 0;
-  var pending = false;
+  var pending = false, pendingPre = null, pendingOwner = null, captureEpoch = 0;
+  var inputOwner = null, postOwner = null, saveOwner = null;
 
   function slot(id) {
-    if (!ALL[id]) ALL[id] = { stack: [], top: -1 };
+    if (!ALL[id]) ALL[id] = { stack: [], top: -1, sizes: [], bytes: 0, stamp: ++historyClock };
     return ALL[id];
   }
-  function curSlot() {
+  function historyKey() {
     var id = activeSec();
-    return (id && SECS.indexOf(id) >= 0) ? slot(id) : null;
+    var domain = id === 'pipePlanSection' || id === 'tlPipePlanSection' || id === 'detailsSection' ? 'planning' : id;
+    return id && SECS.indexOf(id) >= 0 ? domain + '::' + String(global.currentPlotId || 'unbound') : null;
+  }
+  function curSlot() { var key = historyKey(); return key ? slot(key) : null; }
+  function utf8Bytes(str) {
+    var bytes = 0;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 128) bytes++;
+      else if (c < 2048) bytes += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length && str.charCodeAt(i + 1) >= 0xdc00 && str.charCodeAt(i + 1) <= 0xdfff) { bytes += 4; i++; }
+      else bytes += 3;
+    }
+    return bytes;
+  }
+  function totalBytes() { return Object.keys(ALL).reduce(function(n,k){ return n + ALL[k].bytes; },0); }
+  function dropAt(S, i) {
+    S.bytes -= S.sizes[i]; S.sizes.splice(i,1); S.stack.splice(i,1);
+    if (i <= S.top) S.top--;
+  }
+  function enforceBudget(S) {
+    while (S.stack.length > MAX) dropAt(S,0);
+    var others = Object.keys(ALL).filter(function(k){return ALL[k] !== S;}).sort(function(a,b){return ALL[a].stamp-ALL[b].stamp;});
+    while (totalBytes() > MAX_BYTES && others.length) delete ALL[others.shift()];
+    while (totalBytes() > MAX_BYTES && S.stack.length > 1) {
+      dropAt(S, S.top > 0 ? 0 : S.stack.length-1);
+    }
+    // 单条超过预算只保留当前态，绝不删除工程；诊断明确报告实际字节数。
+    if (S.bytes > MAX_BYTES) global.__ryUndoBudgetNotice = '当前快照超过撤销预算，仅保留当前态；工程未删除';
   }
 
   function activeSec() {
@@ -103,8 +89,9 @@
     }
     for (var k in o) {
       var v = o[k];
-      if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) o[k] = '';
-      else if (typeof v === 'number' && v > 1e12 && v < 2e12) o[k] = 0;   // 毫秒级时间戳
+      var volatileKey = /^(savedAt|updatedAt|createdAt|generatedAt|timestamp|ts|_ts|lastModified)$/.test(k);
+      if (volatileKey && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) o[k] = '';
+      else if (volatileKey && typeof v === 'number' && v > 1e12 && v < 2e12) o[k] = 0;
       else if (v && typeof v === 'object') stripVolatile(v, depth + 1);
     }
     return o;
@@ -120,7 +107,7 @@
       /* A prior interrupted run may leave the temporary key behind. Never treat it as
          this capture when canonical group export or project serialization now fails. */
       try { global.localStorage.removeItem(KEY); } catch (e0) { }
-      if (global.runyeSaveProject(true, KEY) !== true) return null; // ★ (silent, key)
+      if (global.runyeSaveProject(true, KEY, true) !== true) return null; // ★ (silent, key)
       var s = global.localStorage.getItem(KEY);
       /* ★ 归一化 savedAt 后才能当快照用：runyeSaveProject 每次都写
          `savedAt:new Date().toISOString()`，两次相隔 1ms 的快照字符串也永不相等
@@ -171,15 +158,16 @@
      晚 0.4s 拍基线不改变语义，但切页手感好得多。 */
   function syncSection(immediate) {
     var id = activeSec();
-    if (id === lastSec) return false;
-    lastSec = id;
+    var key = historyKey();
+    if (key === lastSec) return false;
+    lastSec = key;
     if (SECS.indexOf(id) < 0) return false;
-    var S = slot(id);
+    var S = slot(key);
     /* ★ 该页已有基线 ⇒ 原样保留历史（这就是“往返不清空”的关键），只清掉待拍的基线定时器。 */
     if (S.top >= 0) { clearTimeout(resetT); return true; }
     clearTimeout(resetT);
-    if (immediate) { var s = capture(); if (s) pushTo(S, s, 'base'); return true; }
-    resetT = setTimeout(function () { var s = capture(); if (s) pushTo(S, s, 'base'); }, 400);
+    if (immediate) { var s = snapshotAll(); if (s) pushTo(S, s, 'base'); return true; }
+    resetT = setTimeout(function () { if(key !== historyKey() || restoring)return; var s = snapshotAll(); if (s) pushTo(S, s, 'base'); }, 400);
     return true;
   }
   setInterval(function () { syncSection(false); }, 1000);
@@ -200,12 +188,13 @@
   }
 
   function pushTo(S, snap, src) {
-    if (!S || !snap) return false;
+    if (!S || !snap || restoring) return false;
     if (S.top >= 0 && S.stack[S.top] === snap) { trace(src || '?', 0, snap); return false; }   // 没变化 → 不入栈
-    S.stack = S.stack.slice(0, S.top + 1);
-    S.stack.push(snap);
-    if (S.stack.length > MAX) S.stack.shift();
+    while(S.stack.length > S.top + 1) dropAt(S,S.stack.length-1);
+    var size = utf8Bytes(snap);
+    S.stack.push(snap); S.sizes.push(size); S.bytes += size; S.stamp = ++historyClock;
     S.top = S.stack.length - 1;
+    enforceBudget(S);
     trace(src || '?', 1, snap);
     refreshTitle();
     return true;
@@ -236,20 +225,24 @@
         var r = SOURCES[i];
         if (typeof r.active === 'function' && !r.active()) continue;
         var v = r.snapshot();
-        if (v == null) continue;
+        if (v == null) throw new Error('状态源快照不可用：' + r.id);
         regs[r.id] = typeof v === 'string' ? v : JSON.stringify(v);
+        if (typeof regs[r.id] !== 'string') throw new Error('状态源不能序列化：' + r.id);
         has = true;
-      } catch (e) { /* 单个源挂了不拖累整条线 */ }
+      } catch (e) { global.__ryUndoLastError = String(e && e.message || e); return null; }
     }
     if (!has) return s;
     try { return JSON.stringify({ __composite: 1, p: s, src: regs }); }
-    catch (e2) { return s; }
+    catch (e2) { global.__ryUndoLastError = String(e2 && e2.message || e2); return null; }
   }
   /* 恢复一个栈条目：工程主体 + 全部已登记源（源数据缺失 = 该源当时不活跃，跳过）。 */
-  function applySnap(str) {
+  function applySnap(str, expectedCurrent) {
     var o = null;
     try { o = JSON.parse(str); } catch (e) { }
-    if (!o || o.__composite !== 1) return restore(str);
+    if (!o) return false;
+    if (o.__composite !== 1) o = { p: str, src: {} };
+    var expected = null;
+    try { expected = expectedCurrent ? JSON.parse(expectedCurrent) : null; } catch (eExpected) { return false; }
     var before = capture(), sources = [], touched = false;
     if (!before || !o.src || typeof o.src !== 'object') return false;
     function sourceString(r) {
@@ -261,12 +254,16 @@
       Object.keys(o.src).forEach(function (id) {
         var r = SOURCES.find(function (s) { return s.id === id; });
         if (!r || typeof r.restore !== 'function') throw new Error('状态源未就绪：' + id);
-        sources.push({ source: r, before: sourceString(r), target: o.src[id] });
+        var currentSource = sourceString(r);
+        if (r.guardHistory && expected && (!expected.src || !historySourceMatches(r,currentSource,expected.src[id])))
+          throw new Error('状态源已被其他编辑更新：' + id + '，请刷新后继续');
+        sources.push({ source: r, before: currentSource, target: o.src[id] });
       });
       touched = true;
-      if (!restore(o.p)) throw new Error('工程快照恢复未确认');
+      restoring = true;
+      if (!restore(o.p)) throw new Error(global.__ryUndoLastError || '工程快照恢复未确认');
       sources.forEach(function (item) {
-        if (item.source.restore(item.target) === false || sourceString(item.source) !== item.target)
+        if (item.source.restore(item.target, item.before) === false || sourceString(item.source) !== item.target)
           throw new Error('状态源恢复未确认：' + item.source.id);
       });
       return true;
@@ -276,40 +273,62 @@
         try { rolledBack = restore(before); } catch (e2) { rolledBack = false; }
         sources.forEach(function (item) {
           try {
-            if (item.source.restore(item.before) === false || sourceString(item.source) !== item.before) rolledBack = false;
+            var actual = sourceString(item.source);
+            if (item.source.guardHistory && actual !== item.target && actual !== item.before) rolledBack = false;
+            else if (item.source.restore(item.before, actual) === false || sourceString(item.source) !== item.before) rolledBack = false;
           } catch (e3) { rolledBack = false; }
         });
       }
       global.__ryUndoLastError = String(err && err.message || err) + (rolledBack ? '；原状态已保留' : '；回滚未完整确认，请保留现场，勿继续编辑');
       return false;
-    }
+    } finally { restoring = false; }
   }
 
-  /* 「操作前」入栈：栈里还没有历史时，它是**基线**，不是新的一步。
-     ★ 为什么单独一条路径（v619 探针 run3 抓到）：stack[0] 是进入本页时由 syncSection
-       拍的，三级页的简图生成是异步的（切页 400ms 后才拍，生成往往还没完），
-       基线可能停在「简图还没画」的状态。此时直接 push 出手前状态，就会在
-       "基线 → 操作后" 之间**凭空多出一档**（实测栈深 0→2）⇒ 用户按一次 Ctrl+Z
-       只退回"还没重算完"的样子、图反而空掉，再按一次才到他要的上一步。
-       还没有历史时，「出手前的状态」才是真正的上一步 ⇒ 直接覆盖 stack[0]，并把
-       它之后的 redo 尾巴丢掉（语义等同"从这里重新开始记"）。 */
-  function pushPre(snap) {
+  /* 操作前态与当前项去重入栈；不能覆盖基线而丢掉首次编辑的前态。 */
+  function pushPre(snap) { return pushTo(curSlot(), snap, 'mark.pre'); }
+
+  function historySourceMatches(source,actual,expected){
+    return source.guardIdentity ? source.guardIdentity(actual)===source.guardIdentity(expected) : actual===expected;
+  }
+
+  function guardedHistoryMatches(snap) {
     var S = curSlot();
-    if (!S || !snap) return false;
-    if (S.top === 0) {
-      if (S.stack[0] === snap) { trace('mark.pre', 0, snap); return false; }
-      S.stack = [snap]; S.top = 0;
-      trace('mark.pre=base', 1, snap); refreshTitle();
-      return true;
-    }
-    return pushTo(S, snap, 'mark.pre');
+    if (!S || S.top < 0) return true;
+    try {
+      var current = JSON.parse(snap || snapshotAll()), expected = JSON.parse(S.stack[S.top]);
+      return SOURCES.every(function (r) {
+        if (!r.guardHistory || (r.active && !r.active())) return true;
+        if (current.src && expected.src && historySourceMatches(r,current.src[r.id],expected.src[r.id])) return true;
+        var paths=[];
+        try{
+          function differences(a,b,path){
+            if(paths.length>=12||JSON.stringify(a)===JSON.stringify(b))return;
+            if(a&&b&&typeof a==='object'&&typeof b==='object')Object.keys(Object.assign({},a,b)).forEach(function(k){differences(a[k],b[k],path+'.'+k);});
+            else paths.push(path);
+          }
+          differences(JSON.parse(expected.src[r.id]),JSON.parse(current.src[r.id]),r.id);
+        }catch(diagnosticError){}
+        global.__ryUndoConflict={source:r.id,paths:paths};
+        global.__ryUndoLastError = '状态源已被其他编辑更新：' + r.id + '，请重新打开工程后继续';
+        return false;
+      });
+    } catch (e) { return false; }
+  }
+  function historyControl(e) {
+    return !!(e && e.target && e.target.closest && e.target.closest('#ppUndo,[data-ry-undo],[data-ry-redo]'));
+  }
+  function guardedHistoryReady() {
+    if (pending && pendingOwner === historyKey()) return guardedHistoryMatches(pendingPre);
+    if (postT && gestureOwner === historyKey() && gestureCaptured) return true;
+    return guardedHistoryMatches();
   }
 
   /* 手势结束 → 下一轮事件循环取快照（此刻本轮处理器的写入已全部落地）。
      pending 保证同一次手势里的 pointerup + click 只跑一次。 */
-  function mark() {
+  function mark(e) {
+    if (historyControl(e)) return;
     syncSection(true);                          /* 先保证基线是本页的、且拍在"操作前" */
-    if (!isTarget() || pending) return;
+    if (!isTarget() || pending || restoring || transactionDepth || global.__ryUndoQuiet) return;
     pending = true;
     /* ★ 改成「操作前 / 操作后」双快照：完整回归探针实测同一份代码在两条路径下结论相反
        （最小路径 28→0 通过、完整路径 U1② 停在 28），说明只靠"与栈顶比对"会把
@@ -317,17 +336,29 @@
        捕获阶段一定是"操作前"，先入栈它（与栈顶相同会被 push 去重跳过），
        再入栈"操作后" ⇒ 撤销必然回到这一步之前，不再依赖基线时机。
        代价是每次手势多一次序列化；capture 内部已跳过材料重算，实测可接受。 */
-    var pre = snapshotAll();
-    setTimeout(function () {
+    var pre = snapshotAll(), owner = historyKey(), epoch = captureEpoch;
+    if (!guardedHistoryMatches(pre)) {
       pending = false;
+      if (e && e.type === 'pointerdown') { gestureOwner = owner; gestureCaptured = false; }
+      return;
+    }
+    if (e && e.type === 'pointerdown') { gestureOwner = owner; gestureCaptured = !!pre; }
+    pendingPre = pre; pendingOwner = owner;
+    setTimeout(function () {
+      if(epoch !== captureEpoch)return;
+      pending = false; pendingPre = null; pendingOwner = null;
+      if(owner !== historyKey() || restoring || !pre)return;
+      var post = snapshotAll();
+      if (!post) return;
       if (pre) pushPre(pre);
-      push(snapshotAll(), 'mark.post');
+      push(post, 'mark.post');
     }, 0);
   }
 
   /* 恢复：把快照塞回临时 key，走主站标准恢复路径（静默）。 */
   function restore(snap) {
     var restored = false;
+    var previousQuiet = global.__ryUndoQuiet;
     global.__ryUndoQuiet = true;
     try {
       global.localStorage.setItem(KEY, snap);
@@ -336,11 +367,11 @@
       /* 恢复失败不抛给用户，保持界面可用；但要留下现场，否则"按了没反应"无从查起 */
       try { global.__ryUndoLastError = String((e && e.message) || e); } catch (e4) { }
     } finally {
-      global.__ryUndoQuiet = false;
+      global.__ryUndoQuiet = previousQuiet;
       try { global.localStorage.removeItem(KEY); } catch (e2) { }
     }
     if (!restored) {
-      try { global.__ryUndoLastError = '工程快照恢复未确认'; } catch (e4) { }
+      try { global.__ryUndoLastError = '工程快照恢复未确认'+(global.__ryProjectRestoreError?'：'+global.__ryProjectRestoreError:''); } catch (e4) { }
       return false;
     }
     /* ★ [v619] 图面改径回写 —— 与 capture 里的 `__undoCals` 成对。
@@ -349,27 +380,34 @@
        条数通常只有个位数（用户手动改过几根），逐条 setCaliber 的通知开销可忽略。 */
     try {
       var ae3 = global.RyTlAutoEdits;
+      var want = null;
+      try { var oo = JSON.parse(snap); want = (oo && oo.__undoCals) || null; } catch (e7) { }
+      var w = want || {};
       if (ae3 && typeof ae3.calibersMap === 'function') {
-        var want = null;
-        try { var oo = JSON.parse(snap); want = (oo && oo.__undoCals) || null; } catch (e7) { }
-        var w = want || {}, curMap = ae3.calibersMap() || {}, pk = Object.keys(curMap);
+        var curMap = ae3.calibersMap() || {}, pk = Object.keys(curMap);
         for (var a = 0; a < pk.length; a++) {
           if (!(pk[a] in w) && typeof ae3.clearCaliber === 'function') ae3.clearCaliber(pk[a], 'undo');
         }
         var wk = Object.keys(w);
         for (var b = 0; b < wk.length; b++) {
           if (Math.abs((curMap[wk[b]] || 0) - w[wk[b]]) > 1e-6 && typeof ae3.setCaliber === 'function') {
-            ae3.setCaliber(wk[b], w[wk[b]], null, 'undo');
+            if(ae3.setCaliber(wk[b], w[wk[b]], global.tlDiagramData, 'undo')===false){
+              global.__ryUndoLastError='恢复管径被当前几何拒绝：'+wk[b];return false;
+            }
           }
         }
       }
-    } catch (e8) { }
+      if (JSON.stringify(ae3 && ae3.calibersMap ? ae3.calibersMap() : {}) !== JSON.stringify(w)) {
+        var actual = ae3 && ae3.calibersMap ? ae3.calibersMap() : {};
+        if (Object.keys(actual).length !== Object.keys(w).length || Object.keys(w).some(function(k){return actual[k] !== w[k];})) return false;
+      }
+    } catch (e8) { global.__ryUndoLastError = String(e8 && e8.message || e8); return false; }
     /* ★ 三级页「联合灌溉 1/2/3/4 区」按钮组的高亮是**纯 DOM 状态**，不在工程快照里（快照只有 tlDiagramData.combinedN）。
        撤销后数据回到上一步、按钮却仍停在旧选项，界面与数据不一致
        （实测：点「4 区」→ Ctrl+Z，combinedN 已回 2，按钮仍高亮「4 区」）。
        恢复后按 combinedN 把高亮同步回去；只做这一件事，不重建整条重算链。 */
     try {
-      if (activeSec() === 'tlPipePlanSection') {
+      if (activeSec() === 'tlPipePlanSection' || activeSec() === 'pipePlanSection') {
         var zcn = global.tlDiagramData ? global.tlDiagramData.combinedN : null;
         if (typeof zcn === 'number' && isFinite(zcn)) {
           var zcg = document.getElementById('tlZoneCountGroup');
@@ -394,9 +432,10 @@
        优先用工作区的轻量重绘（只按现有几何重画，不重新生成管网）；
        工作区没起来（例如只在化简图态）才退回 tlAutoGenerate。 */
     try {
-      if (activeSec() === 'tlPipePlanSection') {
+      if (activeSec() === 'tlPipePlanSection' || activeSec() === 'pipePlanSection') {
         var ws = global.RyTlWs;
-        if (ws && typeof ws.render === 'function') ws.render();
+        if (ws && typeof ws.rerenderKeepView === 'function') ws.rerenderKeepView();
+        else if (ws && typeof ws.render === 'function') ws.render();
         else if (typeof global.tlAutoGenerate === 'function' && global.tlDiagramData) {
           global.tlAutoGenerate({ scroll: false });
         }
@@ -406,7 +445,60 @@
     return true;
   }
 
+  function flushPendingHistory() {
+    var key = historyKey();
+    var needsPost = (pending && pendingOwner === key) || (timer && inputOwner === key) || (postT && postOwner === key) || (saveExitT && saveOwner === key);
+    var pre = pending && pendingOwner === key ? pendingPre : null;
+    captureEpoch++;
+    clearTimeout(timer); clearTimeout(postT); clearTimeout(saveExitT); clearTimeout(resetT);
+    timer = postT = saveExitT = 0; pending = false; pendingPre = null; pendingOwner = null;
+    gestureOwner = null; gestureCaptured = false;
+    if (needsPost) {
+      var post = snapshotAll();
+      if (!post) return false;
+      if (pre) pushPre(pre);
+      push(post, 'flush');
+    }
+    return true;
+  }
+  /* 同步领域事务：嵌套操作合并；鼠标手势由已有前/后快照收口。
+     只接入可恢复的领域操作，不替代持久化出口的 CAS 或失败回滚。 */
+  function transact(label, action) {
+    if (typeof action !== 'function') return null;
+    if (restoring || global.__ryUndoQuiet || transactionDepth || !isTarget()) return action();
+    if (!gestureOwner && !guardedHistoryReady()) { tip('工程已被其他编辑更新，未执行操作'); return null; }
+    if (gestureOwner === historyKey()) {
+      if (!gestureCaptured) { tip('操作前状态采集失败，未修改工程'); return null; }
+      return action();
+    }
+    if (!flushPendingHistory()) { tip('操作前状态采集失败，未修改工程'); return null; }
+    var key = historyKey(), pre = snapshotAll(), result, error = null;
+    if (!pre) { tip('操作前状态采集失败，未修改工程'); return null; }
+    transactionDepth++;
+    try { result = action(); } catch (err) { error = err; }
+    finally { transactionDepth--; }
+    if (key !== historyKey()) {
+      global.__ryUndoLastError = '事务中切换了地块或历史域，未将操作记入其他工程';
+      if (error) throw error;
+      return result;
+    }
+    var post = snapshotAll();
+    if (error || result === false || result === null || (result && result.ok === false) || !post) {
+      if (!post || post !== pre) {
+        var recovered = applySnap(pre);
+        var rolledSlot = curSlot();
+        if (recovered && rolledSlot && rolledSlot.stack[rolledSlot.top] === pre) rebaseRestoredEntry(rolledSlot);
+        global.__ryUndoLastError = recovered ? '事务未完成，原状态已恢复' : '事务未完成且回滚未确认，请保留现场';
+      }
+      if (error) throw error;
+      return post ? result : null;
+    }
+    if (post !== pre) { pushTo(curSlot(), pre, 'transaction.pre'); pushTo(curSlot(), post, String(label || 'transaction')); }
+    return result;
+  }
   function undo() {
+    if (!guardedHistoryReady()) { tip('工程已被其他编辑更新，未执行撤销'); return false; }
+    if (!flushPendingHistory()) { tip('当前状态采集失败，未执行撤销'); return false; }
     var S = curSlot();
     if (!S || S.top <= 0) { tip('没有可回退的步骤'); return false; }
     /* ★ 向前跳过「与当前状态相同」的快照。
@@ -415,14 +507,17 @@
        一份和现在一模一样的快照 ⇒ 用户看到的就是"按了没反应"。
        改成"退到第一个和现在不同的状态"，撤销语义才稳。 */
     var cur = snapshotAll();
+    if (!cur) { tip('当前状态采集失败，未执行撤销'); return false; }
     var i = S.top - 1;
     while (i >= 0 && S.stack[i] === cur) i--;
     if (i < 0) { S.top = 0; tip('没有可回退的步骤'); return false; }
-    if (!applySnap(S.stack[i])) {
+    if (!applySnap(S.stack[i], S.stack[S.top])) {
       tip('撤销恢复失败，历史位置已保留');
       return false;
     }
     S.top = i;
+    rebaseRestoredEntry(S);
+    refreshTitle();
     tip('已回退上一步（还可回退 ' + S.top + ' 步）');
     return true;
   }
@@ -431,22 +526,38 @@
      去重理由），恢复后 tip 报剩余可重做步数。pushTo 的「历史中间做新编辑砍掉重做分支」
      保持不变 —— 这是标准 undo 语义，redo 只在游标 < len-1 时可用。 */
   function redo() {
+    if (!guardedHistoryReady()) { tip('工程已被其他编辑更新，未执行重做'); return false; }
+    if (!flushPendingHistory()) { tip('当前状态采集失败，未执行重做'); return false; }
     var S = curSlot();
     if (!S || S.top < 0 || S.top >= S.stack.length - 1) { tip('没有可重做的步骤'); return false; }
     var cur = snapshotAll();
+    if (!cur) { tip('当前状态采集失败，未执行重做'); return false; }
     var i = S.top + 1;
     var n = S.stack.length;
     while (i < n && S.stack[i] === cur) i++;
     if (i >= n) { S.top = n - 1; tip('没有可重做的步骤'); return false; }
-    if (!applySnap(S.stack[i])) {
+    if (!applySnap(S.stack[i], S.stack[S.top])) {
       tip('重做恢复失败，历史位置已保留');
       return false;
     }
     S.top = i;
+    rebaseRestoredEntry(S);
+    refreshTitle();
     tip('已重做（还可重做 ' + (S.stack.length - 1 - S.top) + ' 步）');
     return true;
   }
 
+  /* 恢复器会归一化切线缓存/规范修订；以恢复后的实际态对齐当前历史项，
+     避免下一次手势把表示差异当成新编辑；前后历史项及 redo 顺序不变。 */
+  function rebaseRestoredEntry(S) {
+    var actual = snapshotAll();
+    if (!actual || S.stack[S.top] === actual) return;
+    var bytes = utf8Bytes(actual);
+    S.bytes += bytes - (S.sizes[S.top] || 0);
+    S.sizes[S.top] = bytes;
+    S.stack[S.top] = actual;
+    enforceBudget(S);
+  }
   /* —— 轻量提示条（自建，1.2s 自动消失；不依赖主站 toast，避免跨 IIFE 调用）—— */
   var tipEl = null, tipT = 0;
   function tip(msg) {
@@ -478,9 +589,11 @@
   });
   /* 输入类：连续敲键合并成一步（否则每敲一个字符都算一步） */
   document.addEventListener('input', function () {
-    if (!isTarget()) return;
+    if (!isTarget() || restoring || transactionDepth) return;
+    if (!guardedHistoryReady()) return;
+    var owner = historyKey(); inputOwner = owner;
     clearTimeout(timer);
-    timer = setTimeout(function () { push(snapshotAll(), 'input'); }, INPUT_MERGE_MS);
+    timer = setTimeout(function () { timer=0; if(owner===historyKey()&&!restoring&&guardedHistoryMatches())push(snapshotAll(), 'input'); }, INPUT_MERGE_MS);
   }, true);
 
   /* ★ [v619 2026-10-20] 拖动也要产生「操作后」快照 —— 这是「误操作拖了标识/管道却退不回去」的根因。
@@ -495,30 +608,42 @@
      而 pointerup 早于 mouseup 派发，立刻拍会拍到"还没落盘"的中间态。
      120ms 内的多次抬手由 clearTimeout 合并，pushTo 自身还会按字符串去重。 */
   var postT = 0;
-  function schedulePost() {
-    if (!isTarget()) return;
+  function schedulePost(e) {
+    if (historyControl(e)) return;
+    if (!isTarget() || restoring || transactionDepth) return;
+    if (gestureOwner === historyKey() && !gestureCaptured) { gestureOwner = null; return; }
+    var owner = historyKey(); postOwner = owner;
     clearTimeout(postT);
-    postT = setTimeout(function () { postT = 0; push(snapshotAll(), 'post'); }, 120);
+    postT = setTimeout(function () { postT = 0; if(owner===historyKey()&&!restoring)push(snapshotAll(), 'post'); gestureOwner=null;gestureCaptured=false; }, 120);
   }
   ['pointerup', 'mouseup', 'touchend', 'pointercancel'].forEach(function (t) {
     document.addEventListener(t, schedulePost, true);
   });
 
-  /* [v1233] Ctrl+Z = 撤销；Ctrl+Shift+Z / Ctrl+Y = 重做。目标页内全局接管（含输入框，
-     用户明确要求）。非目标页完全不插手，浏览器原生行为保持。 */
+  /* U4：文本输入保留原生撤销；其余目标页由此协调器消费一次快捷键。 */
+  function textTarget(target) {
+    return !!(target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
+      (target.closest && target.closest('[contenteditable="true"],[role="textbox"]'))));
+  }
   document.addEventListener('keydown', function (e) {
+    var target = e.target || document.activeElement;
+    if (e.defaultPrevented || e.isComposing || textTarget(target) ||
+        (e.composedPath && e.composedPath().some(textTarget))) return;
     if (global.__ryUndoInjectDisable) return;   /* 仅注入体检用：关掉拦截以证明本探针不是恒绿 */
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     var k = String(e.key).toLowerCase();
     if (k !== 'z' && k !== 'y') return;
     if (!isTarget()) return;              // 非目标页 → 完全不插手
+    e.preventDefault();
+    e.stopImmediatePropagation();
     if (k === 'y' || e.shiftKey) {
       if (!redo()) { e.preventDefault(); return; }
     } else {
       if (!undo()) { e.preventDefault(); return; }
     }
     e.preventDefault();
-  }, true);
+    e.stopImmediatePropagation();
+  }, false); // 让局部绘图工具先消费自己的撤点/取消，避免一次按键被两套历史处理。
 
   /* 状态栏右侧角标：显示当前可回退步数（元素不存在就静默跳过） */
   function refreshTitle() {
@@ -549,8 +674,9 @@
      只是"拍当前状态"不是"改状态"，快照与栈顶相同会被 pushTo 去重跳过，零副作用。 */
   var saveExitT = 0;
   function saveExitCapture() {
+    var owner = historyKey(); saveOwner = owner;
     clearTimeout(saveExitT);
-    saveExitT = setTimeout(function () { saveExitT = 0; push(snapshotAll(), 'save.exit'); }, 150);
+    saveExitT = setTimeout(function () { saveExitT = 0; if(owner===historyKey()&&!restoring)push(snapshotAll(), 'save.exit'); }, 150);
   }
   (function wrapSaveProject() {
     var f = global.runyeSaveProject;
@@ -559,7 +685,7 @@
     var wrapped = function (silent, key, snapshotOnly) {
       var r = f.apply(this, arguments);
       try {
-        if (r === true && !global.__ryUndoQuiet && key !== KEY && isTarget()) saveExitCapture();
+        if (r === true && !global.__ryUndoQuiet && key !== KEY && isTarget() && !snapshotOnly && !restoring && !transactionDepth) saveExitCapture();
       } catch (e) { /* 出口钩子绝不影响保存主链路 */ }
       return r;
     };
@@ -580,11 +706,13 @@
   })();
 
   global.RyUndo = {
+    transact: transact,
     undo: undo,
     redo: redo,
     capture: capture,
     push: push,
     registerSource: registerSource,
+    budget: function () { var S=curSlot(); return { metric: "utf8-serialized-bytes", limit: MAX_BYTES, total: totalBytes(), current: S ? S.bytes : 0, oversized: !!(S && S.bytes > MAX_BYTES), maxEntries: MAX }; },
     depth: function () { var S = curSlot(); return S ? S.top : -1; },
     redoDepth: function () { var S = curSlot(); return S ? (S.stack.length - 1 - S.top) : 0; },
     debug: function () { var S = curSlot(); return { top: S ? S.top : -1, len: S ? S.stack.length : 0, target: isTarget(), sec: activeSec(), pages: Object.keys(ALL), sources: SOURCES.map(function (r) { return r.id; }) }; },
@@ -603,10 +731,138 @@
           var pp = d.pipePlan || {};
           var m = pp.mainPipes ? pp.mainPipes.length : null;
           if (m === null && pp.mains) m = pp.mains.length;
-          out.push({ i: i, pm: m, ppKeys: Object.keys(pp).slice(0, 10), src: srcKeys, size: S.stack[i].length });
+          out.push({ i: i, pm: m, ppKeys: Object.keys(pp).slice(0, 10), src: srcKeys, size: S.stack[i].length, utf8Bytes: S.sizes[i] });
         } catch (e) { out.push({ i: i, parse: 'fail' }); }
       }
       return out;
     }
   };
+  /* 总管存于地块库，主工程快照未包含；按当前地块注册，不能整库回写旧历史。 */
+  var trunkRevisionClock = Object.create(null);
+  if (global.RyPlotLibraryStore && global.RyTrunkSchema) registerSource({
+    id: 'planningTrunk', guardHistory: true,
+    active: function () { return !!global.currentPlotId && /^(pipePlanSection|tlPipePlanSection|detailsSection)$/.test(activeSec()); },
+    snapshot: function () {
+      var state = global.RyPlotLibraryStore.read(), id = String(global.currentPlotId || '');
+      var matches = state && state.ok && state.plots.filter(function (p) { return p && String(p.id) === id; });
+      if (!matches || matches.length !== 1) throw new Error('总管历史地块绑定不唯一');
+      var trunk = matches[0].trunk ? JSON.parse(JSON.stringify(matches[0].trunk)) : null;
+      trunkRevisionClock[id] = Math.max(trunkRevisionClock[id] || 0, Number(trunk && trunk.revision) || 0);
+      if (trunk) delete trunk.revision; // 存储修订继续单调增加，不是可撤销的工程内容。
+      return JSON.stringify({ plotId: id, trunk: trunk });
+    },
+    restore: function (raw, expectedRaw) {
+      var value = JSON.parse(raw), id = String(global.currentPlotId || '');
+      if (!value || value.plotId !== id) return false;
+      var store = global.RyPlotLibraryStore, state = store.read();
+      var matches = state && state.ok && state.plots.filter(function (p) { return p && String(p.id) === id; });
+      if (!matches || matches.length !== 1) return false;
+      var current = matches[0], trunk = value.trunk && JSON.parse(JSON.stringify(value.trunk));
+      var actualTrunk = current.trunk ? JSON.parse(JSON.stringify(current.trunk)) : null;
+      if (actualTrunk) delete actualTrunk.revision;
+      if (expectedRaw && JSON.stringify({ plotId: id, trunk: actualTrunk }) !== expectedRaw) return false;
+      var imported = null, S = global.RyTrunkSchema, G = global.RyTrunkGeo;
+      if (trunk) {
+        trunk.revision = Math.max(trunkRevisionClock[id] || 0, Number(current.trunk && current.trunk.revision) || 0) + 1;
+        if (!S.validate(trunk).ok || !G || !G.autoSign || !G.ll2m) return false;
+        var base = global.__runyeGeoBase || current.geo, poly = global.ppGetPolyPts && global.ppGetPolyPts();
+        var sign = base && poly && G.autoSign(poly, current.polyLatLng, base);
+        var main = S.pickMainTrunk(trunk);
+        if (!sign || !sign.ok || !main) return false;
+        var points = main.points.map(function (p) { return G.ll2m(p, base, sign.sign); });
+        if (points.some(function (p) { return !p || !Number.isFinite(p.x) || !Number.isFinite(p.y); })) return false;
+        imported = { plotId: id, revision: trunk.revision, trunkId: main.id, points: points };
+      }
+      var comparable = current.trunk ? JSON.parse(JSON.stringify(current.trunk)) : null;
+      if (comparable) delete comparable.revision;
+      if (JSON.stringify(comparable) !== JSON.stringify(value.trunk)) {
+        var plots = state.plots.map(function (p) {
+          if (!p || String(p.id) !== id) return p;
+          var copy = JSON.parse(JSON.stringify(p));
+          if (trunk) copy.trunk = trunk; else delete copy.trunk;
+          return copy;
+        });
+        var written = store.replace(plots, state.revision);
+        if (!written || !written.ok) return false;
+      } else if (imported) imported.revision = Number(current.trunk.revision) || 0;
+      trunkRevisionClock[id] = Math.max(trunkRevisionClock[id] || 0, Number(trunk && trunk.revision) || 0);
+      global.__runyeImportedTrunk = imported;
+      if (typeof global.ppRender === 'function') global.ppRender();
+      if (global.RyPpTrunkPanel && global.RyPpTrunkPanel.refreshNow) global.RyPpTrunkPanel.refreshNow();
+      return true;
+    }
+  });
+  if (global.RyMaterialTableHistory) registerSource({
+    id: 'materialTable',
+    active: function () { return /^(pipePlanSection|tlPipePlanSection|detailsSection)$/.test(activeSec()); },
+    snapshot: function () { return global.RyMaterialTableHistory.snapshot(); },
+    restore: function (raw) { return global.RyMaterialTableHistory.restore(raw); }
+  });
+  if (typeof global.tlCaptureDrawingView === 'function' && typeof global.tlRestoreDrawingView === 'function') registerSource({
+    id: 'outputView',
+    active: function () { return /^(pipePlanSection|tlPipePlanSection|detailsSection)$/.test(activeSec()); },
+    snapshot: function () { return global.tlCaptureDrawingView(); },
+    restore: function (raw) { return global.tlRestoreDrawingView(raw); }
+  });
+  if (global.RyTlHeaderLayout) registerSource({
+    id: 'outputHeader',
+    active: function () { return /^(pipePlanSection|tlPipePlanSection|detailsSection)$/.test(activeSec()); },
+    snapshot: function () { return global.RyTlHeaderLayout.snapshot(); },
+    restore: function (raw) { return global.RyTlHeaderLayout.restore(raw); }
+  });
+  /* 发布路径/水力快照也属于本次设计；只恢复口径会留下另一版路径，迫使计算退回估算。 */
+  var calcStore = global.RyIrrigationDataStore;
+  function calculationSnapshot() {
+    var id=String(global.currentPlotId||''), network=calcStore.readNetworkLayoutForPlot(id), design=calcStore.readHydraulicDesignForPlot(id);
+    var value=JSON.parse(JSON.stringify({plotId:id,network:network,design:design}));
+    if(value.design)delete value.design.caliberAppliedAt; // 同一计算结果刷新时间不是外部工程修改。
+    if(value.network&&value.network.flowPresentation&&value.network.flowPresentation.trunk)
+      delete value.network.flowPresentation.trunk.revision;
+    return JSON.stringify(value);
+  }
+  if(calcStore && calcStore.readNetworkLayoutForPlot && calcStore.readHydraulicDesignForPlot) registerSource({
+    id:'planningCalculation',guardHistory:true,
+    guardIdentity:function(raw){
+      var value=JSON.parse(raw);
+      /* pumpHead 是同一设计输入的重绘缓存，恢复源仍完整保存它；
+         版本、输入、路由和各管口径继续参与并发检查，不能把重绘当成另一个工程写入。 */
+      if(value.design&&value.design.hydraulics)delete value.design.hydraulics.pumpHead;
+      return JSON.stringify(value);
+    },
+    active:function(){return !!global.currentPlotId&&/^(pipePlanSection|tlPipePlanSection|detailsSection)$/.test(activeSec());},
+    snapshot:calculationSnapshot,
+    restore:function(raw){
+      var value=JSON.parse(raw),id=String(global.currentPlotId||'');
+      if(!value||value.plotId!==id||!['network','design'].every(function(k){return value[k]===null||value[k]&&String(value[k].plotId)===id;}))return false;
+      /* 总管工程内容可回退，存储修订不能倒退；仅内容相同才回绑当前修订。 */
+      var p=value.network&&value.network.flowPresentation, library=global.RyPlotLibraryStore;
+      if(p&&p.trunk&&library){
+        var state=library.read(),matches=state&&state.ok&&state.plots.filter(function(plot){return plot&&String(plot.id)===id;});
+        if(!matches||matches.length!==1)return false;
+        var current=matches[0].trunk&&JSON.parse(JSON.stringify(matches[0].trunk)),comparable=current&&JSON.parse(JSON.stringify(current));
+        if(comparable)delete comparable.revision;
+        if(JSON.stringify(comparable)===JSON.stringify(p.trunk))p.trunk=current;
+      }
+      var channels=[['network','readNetworkLayoutForPlot','writeNetworkLayout'],['design','readHydraulicDesignForPlot','writeHydraulicDesign']],written=[];
+      try{
+        channels.forEach(function(channel){
+          var before=calcStore[channel[1]](id),target=value[channel[0]];
+          if(JSON.stringify(before)===JSON.stringify(target))return;
+          written.push({channel:channel,before:before,target:target});
+          if(calcStore[channel[2]](target,id)!==true)throw new Error('计算快照写入未确认');
+        });
+        if(calculationSnapshot()!==raw)throw new Error('计算快照读回不一致');
+      }catch(writeError){
+        written.reverse().forEach(function(item){
+          var actual=calcStore[item.channel[1]](id);
+          if(JSON.stringify(actual)===JSON.stringify(item.target))calcStore[item.channel[2]](item.before,id);
+        });
+        return false;
+      }
+      if(typeof global.tlUpdatePlanBar==='function')global.tlUpdatePlanBar();
+      if(global.RyMapFlowDemo&&global.RyMapFlowDemo.refresh)global.RyMapFlowDemo.refresh();
+      if(global.RyFlowPublication&&global.RyFlowPublication.refreshPlanning)global.RyFlowPublication.refreshPlanning();
+      return true;
+    }
+  });
 })(window);

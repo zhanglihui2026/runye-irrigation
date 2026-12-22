@@ -65,7 +65,7 @@ function ok(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } el
   const i09 = read('mod/inline-09.js');
   ok('连接管包 data-tlvalve 标记', /'<g data-tlvalve="1"><line x1="'\+ap\.x\.toFixed\(1\)/.test(i09));
   ok('阀门圆包 data-tlvalve 标记', /'<g data-tlvalve="1">' \+ window\.ryValveSVG\(vp\.x, vp\.y\) \+ '<\/g>'/.test(i09));
-  ok('简图主管/支管线体不变（图纸输出保持完整）', /data-tlpipe="main-'\+mi\+'".*stroke="'\+\(tlHidM\?\'#64748b\':\'#185FA5\'\)/.test(i09) || /data-tlpipe="main-'\+mi\+'"/.test(i09));
+  ok('简图主管/支管线体不变（图纸输出保持完整）', /data-tlpipe="main-'\+mi\+'".*stroke="'\+\(tlHidM\?\'#64748b\':\'#38bdf8\'\)/.test(i09) || /data-tlpipe="main-'\+mi\+'"/.test(i09));
 
   console.log('— ⑤ 接驳节点入口（M14 单一节点源：旧入口已下线）—');
   const ix = read('index.html');

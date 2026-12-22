@@ -55,6 +55,16 @@
 /* [v1110-more-always-expanded] 2026-12-02 用户指令：顶部「更多」不再折叠 —— 去掉「更多 ▾」触发钮与全部收起逻辑（buildMore 不再设 hidden、closeAll/placeLast 退役为空壳），.fn-more-panel 改为 position:static 横排常驻，过滤系统/系统图/等高线解析/滴灌带查询 4 项直接铺在顶栏。★ 保留 .fn-more / .fn-more-panel 类名与 getMorePanel 接口：ai-plan/hydraulics 以 .fn-more 为 before 锚点、filter-system/sys-view/contour-dxf 以 .fn-more-panel 为 container，删了会丢入口或双份；源码保留，日后加回触发钮即可恢复折叠。 */
 /* [v1111-toolbar-icons] 2026-12-03 用户截图反馈「怎么连个图标都没有」：定位到分区与管路顶部工具栏「📋 改径结果」(#tlCalRecallBtn) —— 未登记 RyIcons.BY_ID/BY_LABEL，仅被 inline-18 旧字形兜底设为 ↔/🔧，而 v815 起 CSS 已删除 content:attr(data-ry-icon) 字形通道、按钮 font-size:0 ⇒ 只剩空白方块。修复：mod/ry-icons.js 新增 clipboard 线性 SVG（24×24 网格 / currentColor，与 sheet 施工图图标区分）+ BY_ID tlCalRecallBtn:'clipboard'；index.html 按钮去 emoji、补 aria-label。新增 tests/v1111_toolbar_icons.test.cjs 3 条回归锁；本地/线上 DOM 探针确认 20 个可见按钮全部有 SVG、无 pageerror。 */
 /* VERSION 沿革：v1238-nav-rename（用户指令：导航栏「分区与布管」改名「大田规划」、「山地」改名「多地形规划」——runye-nav.js 两处 label 改名，hash/id/feat 全部不动（v1105 data-ry-nav-id 契约）；oldLabel 溯源链更新：分区与管路→分区与布管→大田规划、山地→多地形规划；mountain-plan 的 title 提示同步；tests/v1203_nav_steps ①② 断言同步改锁新名并禁旧名回流。改 CORE 内 runye-nav.js，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1310-area-note-remove（2026-12-22 用户指令：面积卡「鞋带公式 · 水平投影」注释行撤除——实现细节无需告知使用者。删 #areaProjNote 元素 + renderPlots 内 textContent 赋值，#areaSurfCard 补 margin-top:8px 接管原 note 提供的间距。改 CORE 内 terrain/index.html、terrain-ui.js，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1317-align-sweep（2026-12-22 用户指令「其他面板里的文字也扫一遍看有没有错位」——全站 11 分区+3 独立页文字左缘审计（_probe_v1316b/c/d/e/f 探针族），真错位 2 处：①designInput 面板标题「设计参数」@14 vs 参数标签 @12（#designInput .input-panel>.ryp-sidebar-head padding-left 14px 覆盖了基线 12px）→12px；②hydraulics 左栏节标题 @21 vs 卡片内容 @19（.sec-t 色条 3px+padding-left 8px）→6px 文字同线竖条保留。其余居中文字均为设计意图（表格列头/按钮/空状态/步骤值列），grPipe/pipePlan 左栏 @10 统一无错位。mod/ry-panel.css+hydraulics-main.css 各 1 处，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1316-stepnav-align（2026-12-22 用户截图指令：步骤标题「地块/分区 灌溉参数」文字左侧要与「山地规划」「地块与底图」对齐——探针实测 button 默认 text-align:center+padding 2px ⇒ 文字左缘 7.5~13px 飘移，参照线 10px。修＝.t-stepnav button 改 text-align:left + padding-left:10px，与 .t-headrow/summary/.t-cardbody 同一竖线。terrain.css 一段，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1315-all-11px（2026-12-22 用户选 B 口径：10px 档全部归 11px，全栏只留「正文 11px+大数字 17px」两档。terrain.css 3 处——summary small 两段规则（595/673，含 #mtnObjectTitle 走的 small 契约）10px→11px、#mtnAreaSummary 10px→11px；▸/▾ 折叠箭头为装饰图形保留 10px。页题 strong 已在 v1314 归 11px。按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1314-headrow-11px（2026-12-22 用户截图指令：页题「山地规划」明显比步骤标题「地块/分区」「灌溉参数」小——.t-headrow strong 10px→11px 与步骤标题同档（步骤导航基线 11px）。terrain.css 一行，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1313-font-10px（2026-12-22 用户指令：左栏字号普查后仅剩的两处 12px 特例——页题「山地规划」.t-headrow strong、面积卡「先建立园区」#mtnAreaSummary——全部改 10px，与 summary small 小注同档。terrain.css 两行，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1312-sat-ctm-align（2026-12-22 用户反馈「大田规划底图能对应、多地形规划不能对应」——真链路探针 _probe_v1312_realflow.js 复现：四角统一偏 182~524m。根因＝terrain-ui.js mountainSatSync 把 wrap 角点先减 srect.left/top 再过 getScreenCTM 逆变换：该矩阵已含 SVG 视口原点（对照同文件 svgPointFromEvent 直接喂 clientX/Y 从无偏差），减两次 ⇒ 四角 user 坐标整体偏 (srect 原点/比例)=(176.9m,43.6m)，影像中心被推偏。大田页 pp-satbase 走 canvas 相对坐标自洽无此坑。修＝client 坐标直入逆变换（去 srect 减法与死变量）。探针复测四角 ≤0.48m（亚像素）、中心 0.0m、无 pageerror。改 CORE 内 terrain/terrain-ui.js，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1311-zone-hint-zh（2026-12-22 用户截图指令：第②步状态行「分区流量待计算：zones-missing 流量待计算」——英文错误码裸露 + 相邻 mtnFlowSummary 又跟一个「流量待计算」重复。修＝terrain-ui.js mountainStepSummary zones 分支加中文错误码映射（zones-missing→请先在第①步划定分区等 14 条，未知码只显示「分区流量待计算」不暴露英文）；mtnFlowSummary 未算出时留空（588/717 两处），管路流量提示拼接改判空避免行首「 · 」。改 CORE 内 terrain/terrain-ui.js，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1309-area-note-space（2026-12-22 用户截图指令：面积合并卡蓝框处排版问题——「鞋带公式 · 水平投影」「需要上传高程数据才可计算」两行注释带负 margin(-4px) 压住 .t-arearow 下框线，「先建立园区」(#mtnAreaSummary) 裸 div 紧贴小节标题。修＝去负 margin 改正常呼吸（注释行 margin:4px 2px 10px / 4px 2px 0，左右 2px 对齐框内文字）、#mtnAreaSummary 给 12px/--u-ink-2/上下呼吸，守面板既有字号与变量大原则。改 CORE 内 terrain/index.html、terrain.css，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1308-area-merge（2026-12-22 用户反馈「多地形规划地块与底图还是偏移，核对是否改到位」——排查出 v1305~v1308 五轮 terrain 改动（地块与底图合并卡/卫星层满布+maxNativeZoom 对齐修复/地块清单撤除/面积卡合并）全部未按 v1204 H09 契约刷新 ?v= 内容哈希（version-hash --write 缺席）⇒ SW VERSIONED_CACHE 键不变，用户浏览器一直拿 v1304 缓存的旧 terrain-ui.js/terrain.css，满布与对齐修复均未到达用户页面。本轮补跑 version-hash --write（5 处 chg：ry-icons.js/terrain.css/terrain-core.js/terrain-ui.js）并抬 VERSION。另：偏移探针 _probe_sat_offset.js 证明新 sync 数学对齐 0.0m（含 zoom>18 超原生层级场景）。）→ */
 /* VERSION 沿革：v1237-mtn-status-corner（用户截图指令：「顶部工具栏最右侧的提示文字，不要放在顶部工具栏内，放在制图区右下角就可以了」：#mtnStatus 从 .t-mountain-tools 迁入 .t-canvas-wrap（id/role 不变 ⇒ mountainStatus() 写入与 .is-flash 闪光零改动），样式改 absolute 右下角白底胶囊浮层（同 .t-canvas-meta 口径），工具轨不再被长提示撑宽；tests/mountain_draw_to_head_chain 的顺序代理断言改为直接结构断言（drawActions 在工具轨后、status 在 canvasWrap 内且不得回流工具轨）。改 CORE 内 terrain/index.html、terrain.css，按规矩抬 VERSION。新增 tests/v1237_mtn_status_corner.test.cjs。）→ */
 /* VERSION 沿革：v1236-remove-step3-focus（用户截图指令：「定位到绘图工具轨按钮没什么实际用处，取消吧」：第③步「绘制完整水路」卡的 #mtnStep3Focus 按钮（scrollIntoView 定位 + .is-flash 闪光）随 HTML 与 terrain-ui.js 接线一并删除——工具轨常驻页面顶部、无滚动配合场景，按钮失去意义；残留仅版本注释作移除记录。改 CORE 内 terrain/index.html、terrain-ui.js，按规矩抬 VERSION。新增 tests/v1236_remove_step3_focus.test.cjs。）→ */
 /* VERSION 沿革：v1235-mtn-pipe-menu（用户截图指令：山地页①「绘制扣除区域」从左栏「有效灌溉面积」卡迁入顶部工具栏（原位置不显眼），id mtnExcludeMode 不变、图标 mask；②顶部工具栏「画总管/画主管/画支管」三个图标折叠成一个「画管 ▾」下拉菜单（方式类似「分区与布管」页配件 ▾ 按钮：#tlWsFitMenuList 同款 fixed 白卡+28px 菜单项），菜单项 id 原样保留 ⇒ terrain-ui.js 模式接线/高亮/撤销清单与既有测试锁定零改动，新增 mtnPipeMenuBtn/mtnPipeMenuList 与 .t-mtn-menu 样式，触发钮随任一管路模式激活点亮（MutationObserver 监听菜单项 .on）；ry-icons BY_ID 补 mtnExcludeMode:'mask'/mtnPipeMenuBtn:'line'。改 CORE 内 terrain/index.html、terrain-ui.js、terrain.css、ry-icons.js，按规矩抬 VERSION。新增 tests/v1235_mtn_pipe_menu.test.cjs。）→ */
@@ -1815,7 +1825,28 @@
    ②应用成功后 syncAdviceBaseline + tlAutoGenerate({publishToMap:true,stay:true}) 重建快照
    并刷新演示卡（stay 防跳页）；③回滚后再重建一次快照，卡不停在回滚结果上。改 CORE 内
    mod/pp-trunk-panel.js，按规矩抬 VERSION。）→ */
-const VERSION = 'v1276-od-row-apply';
+/* VERSION 沿革：v1279-split-trunk-probe-status-retire（用户两条指令：
+   ①「大田规划页中 左侧面板，总管参数 管径反推，拆开做两个折叠区 一个是总管参数
+   一个是管径反推」——index.html 原 v1252 合并组 #ryCadGrpTrunk 拆成两个独立 details：
+   #ryCadGrpTrunk「总管参数」只留 #ppTrunkPanelHost；新组 #ryCadGrpProbe「管径反推」
+   装 分区扬程上限（#mapHeadCap）+ 管径→反推扬程（#mapOdProbeRun），控件 id 全部不动
+   （引擎绑定/既有测试零改动），两组默认展开（沿 v1258 入口可见口径）；
+   style-01.css 的 .map-head-cap/.map-od-probe 文字规则随节点迁到 #ryCadGrpProbe。
+   ②「现在的逻辑不一样了，因此重排状态这个卡片没什么意义了，取消吧，工具栏的按钮
+   一并取消吧」——index.html #ppStatusBtn 按钮删除，plot-editor.js window.ppStatusPanel
+   面板（v1118 建）整体退役，refresh/bump 五处调用点摘除；签名比对与异代清空由
+   ppRender 尾部 v1054 自动重算段承担（数据唯一性语义不回退）；ppRegenReceipt 保留
+   写入无显示出口；ry-icons BY_ID 摘 ppStatusBtn 映射；操作指南两处文案同步；
+   tests/v1052 ③ 改退役防回潮锁，新增 tests/v1279_split_trunk_probe_groups 5 条。
+   改 CORE 内 index.html、mod/plot-editor.js、mod/style-01.css、mod/ry-icons.js、
+   操作指南.html，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1284-bg-btn-toolbar（用户截图指令：制图区右上角孤立的背景色切换按钮移到顶部工具栏最右侧，与其余按钮同排同皮肤；改 CORE 内 mod/inline-18.js、mod/style-01.css、mod/plot-editor.js，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1285-palette-end（用户截图指令：工具栏靠左的分区填充色板按钮换成调色盘造型，与背景色切换按钮并排挪到工具栏末尾；改 CORE 内 mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1286-trunk-single-head（用户截图指令：大田规划页左栏「总管参数」保留一个标题，隐藏内层「总管参数设置」重复标题但保留全部内容，折叠/展开统一由外层 details 承担；改 CORE 内 mod/online-map.css，按规矩抬 VERSION。）→ */
+/* VERSION 沿革：v1287-two-tone-zones（用户指令：分区四色太花，改为灰/彩两色交替；新增相邻分区必异色规则（棋盘取色）；改 CORE 内 mod/plot-palette.js、mod/plot-editor.js、mod/map-flow-demo.js、mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
+/* v1291-gray-lighter（用户指令「分区颜色填充的灰色再浅一些」：中性灰 #9aa0a6→#b7bdc3，plot-palette 唯一色源 + plot-editor/map-flow-demo 回退字面量同步 + version-hash 重派生） */
+/* v1290-flow-valve（用户要求：规划页轮灌演示总管/主管水流动画提亮、虚线加粗加快；分区阀门改「圆体+手柄」并绕阀心转动） */
+const VERSION = 'v1317-align-sweep';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -1846,6 +1877,11 @@ const CORE = [
   "core/measured-area-bridge-store.js",
   "core/cloud-design-binding-store.js",
   "core/economic-settings-store.js",
+  /* [v1281] 管径档位+默认价目表唯一出处（inline-09 / material-table / inline-28 / terrain 总设置共用） */
+  "mod/econ-defs.js",
+  /* [v1282] 地块分区填充色板唯一出处（plot-editor 分区填充 / map-flow-demo 圆标 /
+     inline-18 工具栏切换按钮共用；四组样式，默认雾霭海岸色，localStorage 记忆） */
+  "mod/plot-palette.js",
   "core/storage-guard.js",
   "core/drawing-design-model.js",
   "core/drawing-design-legacy-adapter.js",
@@ -2036,7 +2072,8 @@ const CORE = [
   "terrain/terrain-core.js",
   "terrain/terrain-ui.js",
   "terrain/terrain.css",
-  "terrain/mountain-settings.js",
+  /* [v1281] 山地精简设置面板退役：多地形规划设置并入总设置弹窗（terrain/index.html
+     装载 mod/inline-28.js + mod/style-05.css + mod/econ-defs.js，均已在 CORE）。 */
   "terrain/mountain-geotiff.js",
   "core/mountain-plan-assembly.js",
   "core/mountain-plan-contract.js",

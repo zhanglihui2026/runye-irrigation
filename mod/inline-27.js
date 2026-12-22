@@ -243,10 +243,6 @@
       + '数据取自本次图面改径记录，参与当前材料统计及按图面口径的水损复算；不改原始设计口径，改径记录不随工程文件保存。</div>';
     return h;
   }
-  function recallBtnCss() {
-    return 'border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:1px 7px;'
-      + 'font:11px/1.6 system-ui,sans-serif;color:#475569;cursor:pointer';
-  }
   window.tlCalRecall = {
     isOpen: function () { return !!(recallBox && recallBox.parentNode); },
     refresh: function () {
@@ -269,22 +265,35 @@
       if (!recallBox || !recallBox.parentNode) {
         recallBox = document.createElement('div');
         recallBox.id = 'tlCalRecallPanel';
+        /* [v1301 用户指令「都统一」] 并入 .ry-float-card 标准外壳：标题条/标题/正文/按钮全部走
+           .ry-float-head / .ry-float-title / .ry-float-body / .ry-float-chip；琥珀描边属语义色，
+           按规范用双类留在 mod/style-01.css，不写进本行。cssText 只留定位/尺寸；
+           拖动、双击复位、折叠/展开记忆走 data-ry-*（mod/ry-panel.js 共用交互库）。 */
+        recallBox.className = 'ry-float-card';
+        recallBox.setAttribute('data-ry-panel', '');
+        recallBox.setAttribute('data-ry-panel-key', 'tlCalRecallPanel');
+        recallBox.setAttribute('data-ry-position-key', 'tlCalRecallPanelPos');
+        recallBox.setAttribute('data-ry-keep-default', '1');
+        recallBox.setAttribute('data-ry-drag-threshold', '4');
+        recallBox.setAttribute('data-ry-drag-dblclick-reset', '1');
+        recallBox.setAttribute('data-ry-drag-clamp', 'viewport');
+        recallBox.setAttribute('data-ry-fold-key', 'runye_panel_tlCalRecallPanel:fold');
         /* 固定定位、可关闭：不挂进画布容器，切页面/重绘都不会把它一起冲掉。 */
         recallBox.style.cssText = 'position:fixed;top:64px;right:16px;z-index:9998;width:min(370px,calc(100vw - 32px));'
-          + 'max-height:70vh;overflow:auto;background:#fff;border:1px solid #f59e0b;border-radius:8px;'
-          + 'box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
-        recallBox.innerHTML = '<div style="display:flex;align-items:center;gap:6px">'
-          /* [v1123 用户要求] 标题文字与「灌溉参数」悬浮面板（.ry-float-title）统一样式：
-             12px / #334155 / 不加粗。 */
-          + '<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">改径结果</b>'
-          + '<button type="button" data-tlcr-redraw title="让工作区重画一次：管上的 Ø/损失标注与右上角汇总条会一起恢复">在图上重画</button>'
-          + '<button type="button" data-tlcr-close title="关闭（随时可从工具栏「📋 改径结果」再打开）">✕</button>'
-          + '</div><div data-tlcr-body></div>';
+          + 'max-height:70vh;overflow:auto';
+        recallBox.innerHTML = '<div class="ry-float-head" data-ry-drag title="按住拖动移动面板；双击回到默认位置；点 ▾ 折叠/展开">'
+          + '<b class="ry-float-title">改径结果</b>'
+          + '<button type="button" class="ry-float-chip" data-tlcr-redraw title="让工作区重画一次：管上的 Ø/损失标注与右上角汇总条会一起恢复">在图上重画</button>'
+          + '<button type="button" class="ry-float-caret" data-ry-fold aria-expanded="true" title="折叠/展开悬浮面板">▾</button>'
+          + '<button type="button" class="ry-float-chip" data-tlcr-close title="关闭（随时可从工具栏「📋 改径结果」再打开）">✕</button>'
+          + '</div><div class="ry-float-body" data-tlcr-body data-ry-body></div>';
         document.body.appendChild(recallBox);
+        if (typeof window.rypCollapsible === 'function') window.rypCollapsible(recallBox);
+        if (typeof window.rypDraggable === 'function') window.rypDraggable(recallBox);
         var rd = recallBox.querySelector('[data-tlcr-redraw]');
         var cl = recallBox.querySelector('[data-tlcr-close]');
-        if (rd) { rd.style.cssText = recallBtnCss(); rd.addEventListener('click', function () { window.tlCalRecall.redraw(); }); }
-        if (cl) { cl.style.cssText = recallBtnCss(); cl.addEventListener('click', function () { window.tlCalRecall.close(); }); }
+        if (rd) rd.addEventListener('click', function () { window.tlCalRecall.redraw(); });
+        if (cl) cl.addEventListener('click', function () { window.tlCalRecall.close(); });
       }
       this.refresh();
       this.redraw();
@@ -303,10 +312,6 @@
      跟随），材料清单「分区××阀」行名同步。外壳与改径结果面板同款（白底/灰边/
      投影/标题+✕）。将来新增组件：往 RY_COMPONENTS 挂新 kind 即自动出现在本面板。 */
   var compBox = null;
-  function compBtnCss() {
-    return 'border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:1px 7px;'
-      + 'font:11px/1.6 system-ui,sans-serif;color:#475569;cursor:pointer';
-  }
   function compRows() {
     var comps = (typeof window !== 'undefined' && window.RY_COMPONENTS) ? window.RY_COMPONENTS : {};
     var cur = (typeof window !== 'undefined' && window.RY_COMPONENT_STYLE) ? window.RY_COMPONENT_STYLE : {};
@@ -346,18 +351,33 @@
       if (!compBox || !compBox.parentNode) {
         compBox = document.createElement('div');
         compBox.id = 'ryComponentPanel';
+        /* [v1301 用户指令「都统一」] 与改径结果面板同批并入 .ry-float-card 标准外壳：
+           标题条/标题/正文/按钮/caret 全走标准类，拖动与折叠由 data-ry-* 声明。 */
+        compBox.className = 'ry-float-card';
+        compBox.setAttribute('data-ry-panel', '');
+        compBox.setAttribute('data-ry-panel-key', 'ryComponentPanel');
+        compBox.setAttribute('data-ry-position-key', 'ryComponentPanelPos');
+        compBox.setAttribute('data-ry-keep-default', '1');
+        compBox.setAttribute('data-ry-drag-threshold', '4');
+        compBox.setAttribute('data-ry-drag-dblclick-reset', '1');
+        compBox.setAttribute('data-ry-drag-clamp', 'viewport');
+        compBox.setAttribute('data-ry-fold-key', 'runye_panel_ryComponentPanel:fold');
         compBox.style.cssText = 'position:fixed;top:64px;right:16px;z-index:9998;width:min(290px,calc(100vw - 32px));'
-          + 'max-height:70vh;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;'
-          + 'box-shadow:0 10px 28px rgba(15,23,42,.18);padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
-        compBox.innerHTML = '<div style="display:flex;align-items:center;gap:6px">'
-          + '<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">组件</b>'
-          + '<button type="button" data-rycomp-close title="关闭（随时可从工具栏「组件」再打开）">✕</button>'
-          + '</div><div data-rycomp-body></div>'
-          + '<div style="margin-top:6px;color:#94a3b8;font-size:10.5px;line-height:1.5">'
-          + '点选样式即刻应用到画布 / 简图 / 地图三处，材料清单行名同步（数量口径不变）。将来新增组件会出现在本面板。</div>';
+          + 'max-height:70vh;overflow:auto';
+        compBox.innerHTML = '<div class="ry-float-head" data-ry-drag title="按住拖动移动面板；双击回到默认位置；点 ▾ 折叠/展开">'
+          + '<b class="ry-float-title">组件</b>'
+          + '<button type="button" class="ry-float-caret" data-ry-fold aria-expanded="true" title="折叠/展开悬浮面板">▾</button>'
+          + '<button type="button" class="ry-float-chip" data-rycomp-close title="关闭（随时可从工具栏「组件」再打开）">✕</button>'
+          + '</div><div class="ry-float-body" data-ry-body>'
+          + '<div data-rycomp-body></div>'
+          + '<div class="ry-float-note" style="margin-top:6px">'
+          + '点选样式即刻应用到画布 / 简图 / 地图三处，材料清单行名同步（数量口径不变）。将来新增组件会出现在本面板。</div>'
+          + '</div>';
         document.body.appendChild(compBox);
+        if (typeof window.rypCollapsible === 'function') window.rypCollapsible(compBox);
+        if (typeof window.rypDraggable === 'function') window.rypDraggable(compBox);
         var cl = compBox.querySelector('[data-rycomp-close]');
-        if (cl) { cl.style.cssText = compBtnCss(); cl.addEventListener('click', function () { window.ryComponentPanel.close(); }); }
+        if (cl) cl.addEventListener('click', function () { window.ryComponentPanel.close(); });
         var body = compBox.querySelector('[data-rycomp-body]');
         if (body) body.addEventListener('click', function (e) {
           var row = e.target.closest ? e.target.closest('[data-comp-kind]') : null;
@@ -636,7 +656,7 @@
      太重、还可能抹掉用户的手工划分；就地换样式是纯展示层操作。
      ov / forceVisible 用于「先改样式、后写状态」的时序（工作区底图是「克隆简图」，克隆发生在
      AE 广播触发的重渲染里 → 必须让简图先呈现新样式，否则工作区克隆到旧样式）。 */
-  var TL_PIPE_ORIG = { front: { c: '#111827', w: 6 }, main: { c: '#185FA5', w: 5 }, branch: { c: '#16a34a', w: 3 } };
+  var TL_PIPE_ORIG = { front: { c: '#7c3aed', w: 6 }, main: { c: '#38bdf8', w: 5 }, branch: { c: '#16a34a', w: 3 } };
   function tlPipeOrigOf(pid) {
     var p = String(pid);
     /* v165：总管分段 pid 'front-N' 沿用整管 front 的原色/原宽 */
@@ -1137,23 +1157,53 @@
       st.flashSel = false;
     }
     function applySel() {
+      var h=window.RyUndo,action=function(){
+        var result=applySelNow();
+        try{if(typeof render==='function')render();}catch(eRender){console.warn('[econ-apply] 面板刷新失败',eRender);}
+        return result;
+      };
+      return h&&typeof h.transact==='function'?h.transact('pipe.economic-combination',action):action();
+    }
+    function applySelNow() {
       var D = st.cache; if (!D) return false;
+      if(st.cacheKey!==cacheKey()){st.notice='管网已变化，请重新计算后应用';return false;}
       var rows = D.combos.filter(function (c) { return c.f === st.selF && c.m === st.selM && c.b === st.selB; });
       if (!rows.length) return false;
       var c = rows[0];
+      if(![c.f,c.m,c.b].every(function(v){return Number.isFinite(v)&&v>0&&v<=2000;})||c.b>c.m||c.m>c.f)return false;
       var AE = window.RyTlAutoEdits, d = window.tlDiagramData; if (!AE || !d) return false;
-      var pids = AE.allPids(d), n = 0;
+      var pids = AE.allPids(d), saved = {}, failed = false;
+      if(!pids.length)return false;
+      pids.forEach(function(pid){saved[pid]=AE.caliberOf(pid);});
       /* v141 批处理：整次应用合并为一次通知——原先每段 setCaliber 都跑一遍完整
          重算+重渲染链（N 段 = N×13 遍计算 + N×3 次整幅 SVG 重建），现在只跑一遍 */
       AE.beginBatch();
       try {
         pids.forEach(function (pid) {
           var k = kindOf(pid), od = k === 'front' ? c.f : (k === 'main' ? c.m : c.b);
-          try { if (AE.setCaliber(pid, od, d, 'econ')) n++; } catch (e) { }
+          if(AE.caliberOf(pid)===od)return;
+          if(!AE.setCaliber(pid, od, d, 'econ'))throw new Error('管段改径被拒绝：'+pid);
         });
-      } finally { AE.endBatch(); }
-      try { if (window.tlPumpUpdateRun) window.tlPumpUpdateRun(); } catch (e) { }
-      return n > 0;
+      } catch(eApply) { failed=true; } finally { AE.endBatch(); }
+      var refreshReady=true;
+      if(!failed){try{
+        if(typeof window.tlBuildPipeOverride==='function')window.tlBuildPipeOverride();
+        if(window.tlPumpUpdateRun&&window.tlPumpUpdateRun()===false)refreshReady=false;
+      }catch(ePump){failed=true;}}
+      if(failed){
+        var rolledBack=true;
+        AE.beginBatch();
+        try{pids.forEach(function(pid){
+          if(AE.caliberOf(pid)===saved[pid])return;
+          if(saved[pid]){if(!AE.setCaliber(pid,saved[pid],d,'econ-rollback'))rolledBack=false;}
+          else if(AE.clearCaliber(pid,'econ-rollback')===false)rolledBack=false;
+          if(AE.caliberOf(pid)!==saved[pid])rolledBack=false;
+        });}catch(eRollback){rolledBack=false;}finally{AE.endBatch();}
+        st.notice=rolledBack?'本次组合未能完整应用，原管径已保留':'本次组合应用失败且回滚未确认，请保留现场，勿继续应用';
+        try{if(window.tlPumpUpdateRun)window.tlPumpUpdateRun();}catch(eRefresh){}
+        return false;
+      }
+      st.notice=refreshReady?'':'管径已完整应用；当前水力路径不可用，请重新校核后查看结果';return true;
     }
     /* v127：展开 = 面板 + 宽度拖拽条显示、右侧折叠细条隐藏、顶部工具栏按钮组左移（padding-right=面板宽）；
        收起 = 面板与拖拽条隐藏、右侧折叠细条出现（同左侧工具栏的收起条）、工具栏让位取消。 */

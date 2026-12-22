@@ -76,8 +76,9 @@ test('⑦a 品牌条整条撤掉：山地页回归裸 fn-nav（与其他页面�
   assert.ok(html.includes('data-root="../"'), '子目录 data-root 保留（锚点/跨页跳转必需）');
 });
 
-test('⑦b 版本号胶囊保留在 fn-nav 右上角（用户 v1184 起的既定要求）', () => {
-  assert.ok(/id="ryNavVersion"[^>]*margin-left:auto/.test(html), '胶囊 margin-left:auto 钉最右');
+test('⑦b 版本号胶囊保留在 fn-nav 右上角（v1280 起改由设置钮吸空白，胶囊 8px 紧随）', () => {
+  assert.ok(/id="fnSettings"[^>]*margin-left:auto/.test(html), '设置钮 margin-left:auto 吸走剩余空白（主页同款）');
+  assert.ok(/id="ryNavVersion"[^>]*margin-left:8px/.test(html), '胶囊 8px 紧随设置右侧');
 });
 
 test('⑦c 工作区高度回归视口减 fn-nav（-73px 品牌条算式随品牌条一并撤）', () => {

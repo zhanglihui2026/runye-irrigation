@@ -139,7 +139,7 @@ test('⑦ 面积缺失的分区进 missingZones（合流只算读得到的，且
    · inline-09 必须导出 window.tlTrunkOdAdvice，并**注入** selectPipe / 档位序列（不复制一份）；
    · map-flow-demo 的浮层必须导出 updateGroupInfo，且三条分支文案都在；
    · online-map 必须把逐区面积递进去（getZoneAreas / getOdAdvice）；
-   · trunk-panel 必须有「推算管径」行与「采用」按钮；
+   · [v1297] trunk-panel 只保留只读派生量：推算管径行/采用按钮/输入块均不得回流；
    · index.html 引用 trunk-size.js，sw.js 的 CORE 名单收录它。 */
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -180,19 +180,12 @@ test('⑩ 接线：宿主取数 + 面板行 + 页面/SW 登记', () => {
   assert.ok(/zoneIndex/.test(map) && /\.area/.test(map), '面积必须按分区序号对位（不是数组顺序瞎猜）');
 
   const panel = read('mod/trunk-panel.js');
-  for (const id of ['tpDnAdviceRow', 'tpDnAdvice', 'tpDnAdopt']) {
-    assert.ok(panel.includes(id), '面板必须有 ' + id);
+  /* [v1297 用户指令] 面板只显示主要（只读派生）信息：推算行/采用按钮/占位提示/输入控件整块取消；
+     反推能力仍在 trunk-size 模块与地图浮层，不在总管参数面板。 */
+  for (const gone of ['tpDnAdviceRow', 'tpDnAdvice', 'tpDnAdopt', 'tpAdviceNote', 'paintOdAdvice',
+    'setDnPlaceholder', 'tpCode', 'tpMaterial', 'tpDnCustom', 'tpFlow']) {
+    assert.ok(!panel.includes(gone), '已取消的面板控件不得回流：' + gone);
   }
-  assert.ok(/function paintOdAdvice/.test(panel), '必须有 paintOdAdvice');
-  assert.ok(/btn\.hidden = \(cur !== null && cur === adv\.od\)/.test(panel),
-    '管径已等于推算值时应隐藏「采用」');
-
-  /* v947：反推失败不许整行隐藏（否则用户只看到「管径 未选择」，读不到为什么没推算），
-     并且"外径未选"时下拉占位要带建议值 —— 这两条是用户第二次追问的直接原因。 */
-  assert.ok(/function setDnPlaceholder/.test(panel), '必须有 setDnPlaceholder（占位提示建议值）');
-  assert.ok(/建议 Ø/.test(panel), '占位文案要写明「建议 Ø」');
-  assert.ok(!/if \(!adv \|\| adv\.ok !== true\)[\s\S]{0,80}row\.hidden = true/.test(panel),
-    '反推失败不许把整行藏掉');
 
   /* 下拉档位必须是 PE 序列里的真值（不许自造 DN），且要覆盖到按分区反推的常见结果。 */
   const presetSrc = (panel.match(/var DN_PRESETS = \[([^\]]+)\]/) || [])[1];

@@ -26,6 +26,10 @@
     }catch(eGate){}
   })();
 (function(){
+  function ppHistoryAction(label, action){
+    var history=window.RyUndo;
+    return history&&typeof history.transact==='function'?history.transact(label,action):action();
+  }
   var ppCanvas=document.getElementById('ppCanvas');
   var ppCtx=ppCanvas.getContext('2d');
   var ppWrap=document.getElementById('ppCanvasWrap');
@@ -518,7 +522,10 @@
         if(pts.length<3||pts.some(function(p){return !p;}))return;
         var shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
         shape.setAttribute('points',pts.map(function(p){return p.x+','+p.y;}).join(' '));
-        shape.setAttribute('fill','rgba(245,158,11,.30)');shape.setAttribute('stroke','#fff');
+        /* [v1282c 用户指令] 演示高亮分区填充：琥珀浅黄 → 浅绿（green-400 α.32 叠
+           #dfe4e2 画布底 ≈ rgb(171,225,192)），与地块分区色板体系同底色观感协调。
+           在线地图演示（map-flow-demo render）同步换浅绿。 */
+        shape.setAttribute('fill','rgba(74,222,128,.32)');shape.setAttribute('stroke','#fff');
         shape.setAttribute('stroke-width','2');shape.setAttribute('stroke-dasharray','6 4');
         shape.setAttribute('data-planning-active-zone',zone.zoneIndex);layer.appendChild(shape);
       });
@@ -530,8 +537,8 @@
         if(pts.length<2||pts.some(function(p){return !p;}))return;
         var key=pts.map(function(p){return p.x.toFixed(2)+','+p.y.toFixed(2);}).join(' ');if(seen[key])return;seen[key]=true;
         var line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-        line.setAttribute('points',key);line.setAttribute('fill','none');line.setAttribute('stroke','#0284c7');
-        line.setAttribute('stroke-width','4');line.setAttribute('class','mapflow-anim');layer.appendChild(line);
+        line.setAttribute('points',key);line.setAttribute('fill','none');line.setAttribute('stroke','#ef4444');
+        line.setAttribute('stroke-width','3.2');line.setAttribute('class','mapflow-anim');layer.appendChild(line);
       });
     });
   };
@@ -1589,9 +1596,9 @@
     /* 历史快照只记录撤销点，不代表自动管线已经按当前角度重建。
        pending 只能由成功的自动布管消费；普通编辑/保存动作不得清掉重建要求。 */
     /* [v1112] 即将发生可撤销变更：右上「已重排」回执随之作废（撤销后它不再代表图面）。
-       [v1118] 回执搬进 #ppStatusPanel 面板，撤销后同步刷新面板（无内容自动隐藏）。 */
+       [v1118] 回执搬进 #ppStatusPanel 面板，撤销后同步刷新面板（无内容自动隐藏）。
+       [v1279] 「重排状态」卡片退役（用户指令），面板刷新调用同步摘除。 */
     ppRegenReceipt=null;
-    try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eHisPanel){}
     if(!ppState.history)ppState.history=[];
     var snapshot=ppCloneState();
     /* Group operations such as clear-all mutate every member slot while the canvas
@@ -2310,6 +2317,7 @@
      resyncGeometry（pid+atM 迁移，v1069 同款口径）。只支持主管：branch 由分区自动生成，
      反转会被下一次 tlAutoGenerate 按分区几何覆写回去。 */
   function ppFlipPipeDir(pid){
+    var action=function(){
     var m=/^main-(\d+)$/.exec(String(pid||''));
     if(!m)return {ok:false,error:'只能翻转主管（main-N）；支管由分区自动生成，不支持翻转'};
     var idx=Number(m[1]);
@@ -2329,7 +2337,7 @@
       if(TN&&typeof TN.moveNode==='function'&&typeof TN.list==='function'){
         (TN.list()||[]).forEach(function(nd){
           if(nd&&nd.pid===pid&&isFinite(nd.atM)){
-            if(TN.moveNode(nd.id,Math.max(0,Math.round((L-(Number(nd.atM)||0))*10)/10))!=null)moved.nodes++;
+            if(TN.moveNode(nd.id,Math.max(0,Math.round((L-(Number(nd.atM)||0))*10)/10),{preserveTrunkPoint:true})!=null)moved.nodes++;
           }
         });
       }
@@ -2376,7 +2384,7 @@
       ppDiscardLatestHistoryEntry();
       /* 节点/配件桩号翻回去（再翻一次 = 原值；ppApplySlot 已回滚 ppState） */
       try{
-        if(TN&&typeof TN.moveNode==='function')(TN.list()||[]).forEach(function(nd){ if(nd&&nd.pid===pid&&isFinite(nd.atM))TN.moveNode(nd.id,L-nd.atM); });
+        if(TN&&typeof TN.moveNode==='function')(TN.list()||[]).forEach(function(nd){ if(nd&&nd.pid===pid&&isFinite(nd.atM))TN.moveNode(nd.id,L-nd.atM,{preserveTrunkPoint:true}); });
         if(AE&&window.tlDiagramData)(AE.fitsList()||[]).forEach(function(f){ if(f&&f.pid===pid&&isFinite(f.atM))AE.moveFitting(f.id,L-f.atM,window.tlDiagramData,'flipdir-rollback'); });
       }catch(eRoll){}
       return {ok:false,error:'写库被拒，已回滚'};
@@ -2397,6 +2405,9 @@
     }catch(eWs){}
     try{ ppRender(); }catch(ePr){}
     return {ok:true,nodes:moved.nodes,fits:moved.fits,len:Math.round(L*100)/100};
+      };
+    var history=window.RyUndo;
+    return history&&typeof history.transact==='function'?history.transact('pipe.flip',action):action();
   }
   window.ppFlipPipeDir=ppFlipPipeDir;
   /* ═══ [v1143 需求 D 用户原话「顶部工具栏增加 主管编辑按钮，手绘的主管可以手动编辑」] ═══
@@ -2533,7 +2544,7 @@
       var d=Math.hypot(dx-p.x,dy-p.y);
       if(d>tolMk)return;
       var score=pr*1e6+d;                       /* 主键优先级、次键距离 ⇒ 结果确定不闪（总管同款口径） */
-      if(!best||score<best.score)best={kind:kind,x:qx,y:qy,dx:dx,dy:dy,dist:d,score:score,vi:(extra&&extra.vi)};
+      if(!best||score<best.score)best={kind:kind,x:qx,y:qy,dx:dx,dy:dy,dist:d,score:score,vi:(extra&&extra.vi),pid:extra&&extra.pid,nodeId:extra&&extra.nodeId,atM:extra&&extra.atM,mainPipeId:extra&&extra.mainPipeId};
     }
     /* ① N-xx 施工节点：pid+atM 在设计/显示两条折线上的同一弧长位置
        （显示副本是整线刚性平移，弧长不变 ⇒ atM 可直接复用） */
@@ -2554,12 +2565,40 @@
           var dp=ppArcPointAt(designPts,nd.atM);
           if(!dp)return;
           var vp=ppArcPointAt(dispPts,nd.atM)||dp;
-          hit('node',prio('main-coupler',0),dp.x,dp.y,vp.x,vp.y,null);
+          var nodeRef={pid:nd.pid,nodeId:nd.id,atM:nd.atM,mainPipeId:isMain?ppMainPipeIdAt(idx):null};
+          hit('node',prio('main-coupler',0),dp.x,dp.y,vp.x,vp.y,nodeRef);
           /* 总管连接真实节点；显示错开位置与真实位置都可捕捉，写入始终为真实坐标。 */
-          if(ppState.mode==='trunk')hit('node',prio('main-coupler',0),dp.x,dp.y,dp.x,dp.y,null);
+          if(ppState.mode==='trunk')hit('node',prio('main-coupler',0),dp.x,dp.y,dp.x,dp.y,nodeRef);
         });
       }
     }catch(eN){}
+    /* 总管可直接接入主管线体。投影在屏幕上选点，桩号沿有效主管的世界米折线累计；
+       显示避让只影响命中位置，不写入真实水路。草稿阶段不创建节点。 */
+    if(ppState.mode==='trunk')try{
+      var ctx=ppCouplerCtx(),AE=window.RyTlAutoEdits;
+      if(ctx&&AE&&AE.effPts){
+        var mouse=ppToCanvas(p.x,p.y);
+        ctx.dd.mainPipes.forEach(function(_,idx){
+          if(!ppIsManualMainAt(idx))return;
+          var pid='main-'+idx,line=AE.effPts(pid,ctx.dd);if(!line||line.length<2)return;
+          var shift=ppCouplerShiftOf('m'+(idx+1)),acc=0;
+          for(var j=1;j<line.length;j++){
+            var a=line[j-1],b=line[j],len=Math.hypot(b.x-a.x,b.y-a.y);
+            if(!(len>1e-9))continue;
+            var ga=ctx.F.frameToGrid(ctx.frame,a),gb=ctx.F.frameToGrid(ctx.frame,b);
+            [shift,{x:0,y:0}].forEach(function(offset){
+              var sa=ppToCanvas(ga.x+offset.x,ga.y+offset.y),sb=ppToCanvas(gb.x+offset.x,gb.y+offset.y);
+              var vx=sb.x-sa.x,vy=sb.y-sa.y,den=vx*vx+vy*vy;if(!(den>0))return;
+              var t=Math.max(0,Math.min(1,((mouse.x-sa.x)*vx+(mouse.y-sa.y)*vy)/den));
+              var gx=ga.x+(gb.x-ga.x)*t,gy=ga.y+(gb.y-ga.y)*t;
+              hit('main-edge',prio('main-coupler',0)+1,gx,gy,gx+offset.x,gy+offset.y,
+                {pid:pid,atM:acc+len*t,mainPipeId:ppMainPipeIdAt(idx)});
+            });
+            acc+=len;
+          }
+        });
+      }
+    }catch(eMainSnap){}
     /* ② 已绘主管的端点/拐点（只算手绘注册过的：旧存档自动主管不上屏，吸了也看不见） */
     (ppState.mainPipes||[]).forEach(function(l,i){
       if(!l||!l.length)return;
@@ -2588,7 +2627,7 @@
     return best;
   }
   /* 吸附目标的界面名（状态提示/探针用） */
-  var PP_SNAP_CN={node:'施工节点','main-vertex':'主管端点',valve:'阀门','branch-start':'支管起点'};
+  var PP_SNAP_CN={node:'施工节点','main-edge':'主管接入点（完成后生成节点）','main-vertex':'主管端点',valve:'阀门','branch-start':'支管起点'};
   /* 分区重排后的手绘主管重锚：按注册表 anchors 记录的阀门序号取新位置，
      单锚=绕原阀门随分区角度旋转后平移到新阀门；双锚=相似变换。 */
   function ppManualMainRerender(){
@@ -2817,10 +2856,11 @@
        layout.zoneArea 是设计单区面积 m²（手动模式 = 固定边 x 折算边；自动模式
        = 地块外接面积 / 区数），与实际切出来的 xPlan*yPlan 是两个口径。 */
     window.__ppZoneDesignMu = (layout && layout.zoneArea > 0) ? layout.zoneArea / 666.67 : 0;
-    /* 2026-09-27：分区底色改用「三级设计工作区」同一套 4 色循环调色板
-       （红/琥珀/绿/蓝，α=.30）—— 与 tl-workspace.js 的 GROUP_FILLS 逐色一致，
-       用户要求「二级地块划分颜色参照三级管线」。原为 8 色 α=.12（偏灰、偏花）。 */
-    var fills=['rgba(191,88,88,.30)','rgba(214,162,73,.30)','rgba(75,173,111,.30)','rgba(84,127,196,.30)'];
+    /* [v1287 用户指令] 分区不再四色循环（太花）：只两色——灰 / 彩交替。
+       取色按棋盘 (行+列)%2，保证上下左右相邻分区必不同色（同色只出现在对角）。
+       色源唯一出处仍是 window.RyPlotPalette；四组样式各自定义自己的「彩」色，
+       切换事件 ry-plot-palette-change 由下方监听重绘；模块缺失时回退灰+蓝。 */
+    var fills=(window.RyPlotPalette&&window.RyPlotPalette.fillList)?window.RyPlotPalette.fillList():['rgba(201,206,211,.30)','rgba(91,143,168,.32)'];
     var strokes=['rgba(51,65,85,.28)','rgba(51,65,85,.28)','rgba(51,65,85,.28)','rgba(51,65,85,.28)'];
     ppCtx.save();
     ppTracePlotPath();
@@ -2842,7 +2882,8 @@
         var _std=cuts.xPlan[zc]*cuts.yPlan[zr]/666.67;
         var _partial=_std>0 && _mu<_std*0.97 && _mu>0.05;
         /* 2026-09-27：非标区不再整块涂琥珀 —— 与三级工作区同规则（保留本区底色，仅琥珀描边区分） */
-        ppCtx.fillStyle=fills[zi%fills.length];
+        /* v1287 棋盘取色：相邻（共享边）分区必为灰/彩不同色 */
+        ppCtx.fillStyle=fills[(zr+zc)%fills.length];
         ppCtx.strokeStyle=_partial?'rgba(217,119,6,.9)':strokes[zi%strokes.length];
         ppCtx.beginPath();ppCtx.moveTo(q1.x,q1.y);ppCtx.lineTo(q2.x,q2.y);ppCtx.lineTo(q3.x,q3.y);ppCtx.lineTo(q4.x,q4.y);ppCtx.closePath();ppCtx.fill();ppCtx.stroke();
       }
@@ -3037,7 +3078,9 @@
     // [v1250] 卫星底图开启时不填底色：canvas 保持透明，让 #ppSatMap 影像垫层透出
     // （sync 对不上 geo 基准会隐藏影像层并垫 #e2e8f0，画布不会露黑）。
     if(!(window.RyPpSatbase && typeof window.RyPpSatbase.isOn==='function' && window.RyPpSatbase.isOn())){
-      ppCtx.fillStyle='#dfe4e2';
+      /* [v1283] 铺底色：默认灰绿 #dfe4e2；顶部工具栏最右侧「背景切换」按钮（inline-18 创建，
+         localStorage runye_pp_canvas_bg 记忆）写入 window.__ryCanvasBg='white' 时铺白底。 */
+      ppCtx.fillStyle=(window.__ryCanvasBg==='white')?'#ffffff':'#dfe4e2';
       ppCtx.fillRect(0,0,ppCanvas.width,ppCanvas.height);
     }
 
@@ -3204,7 +3247,7 @@
       if(!(l&&ppIsManualMainAt(idx)))return;
       var __mm=ppMainPipeIdAt(idx)?(ppState.manualMeta||{})[ppMainPipeIdAt(idx)]:null;
       if(__mm&&__mm.stale)ppDrawLine(l,'#dc2626',3.5,[6,4]);   /* 绑定断裂：红虚线警示 */
-      else if(!ppIsPipeHidden('main',idx)&&!__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'#185FA5',5);
+      else if(!ppIsPipeHidden('main',idx)&&!__tlHidMain[idx])ppDrawLine(__ppDisplayGeometry.main[idx]||l,'#38bdf8',5);
       /* [v1143 需求 D] 主管编辑模式：手绘主管顶点手柄（白底蓝边圆点，10px 命中同径）；
          拖拽中该顶点吸附阀门时高亮实心蓝（与手绘吸附圈同语）。 */
       if(ppState.mode==='editMain'&&!(__mm&&__mm.stale)){
@@ -3215,10 +3258,10 @@
           var __snapped=__dragging&&ppState.mainEditSnap;
           ppCtx.beginPath();
           ppCtx.arc(__ec.x,__ec.y,__dragging?6:5,0,Math.PI*2);
-          ppCtx.fillStyle=__snapped?'#185FA5':'#fff';
+          ppCtx.fillStyle=__snapped?'#38bdf8':'#fff';
           ppCtx.fill();
           ppCtx.lineWidth=2;
-          ppCtx.strokeStyle=__dragging?'#0f3f75':'#185FA5';
+          ppCtx.strokeStyle=__dragging?'#0284c7':'#38bdf8';
           ppCtx.stroke();
         }
       }
@@ -3235,7 +3278,7 @@
     if(ppState.subBranchPipes && ppState.pipeLevel==='three'){
       ppState.subBranchPipes.forEach(function(l,idx){
         if(!ppIsPipeHidden('subbranch',idx)){
-          ppDrawLine(l,'#185FA5',2);
+          ppDrawLine(l,'#38bdf8',2);
           // Drip tape: thin perpendicular lines along the sub-branch pipe
           ppDrawDripTape(l);
         }
@@ -3255,7 +3298,7 @@
       var pickedHidden=ppIsPipeHidden(pt,ppState.pickedPipe.index);
       var pickW=pt==='main'?7:pt==='subbranch'?5:5;
       var pickOW=pt==='main'?4:pt==='subbranch'?2:2.5;
-      var pickColor=pt==='main'?'#185FA5':pt==='subbranch'?'#185FA5':'#16a34a';
+      var pickColor=pt==='main'?'#38bdf8':pt==='subbranch'?'#38bdf8':'#16a34a';
       var __pickedDisplay=pt==='main'?__ppDisplayGeometry.main[ppState.pickedPipe.index]:pt==='branch'?__ppDisplayGeometry.branch[ppState.pickedPipe.index]:null;
       ppDrawLine(__pickedDisplay||ppState.pickedPipe.line,'#f59e0b',pickW);
       ppDrawLine(__pickedDisplay||ppState.pickedPipe.line,pickedHidden?'rgba(100,116,139,.65)':pickColor,pickOW,pickedHidden?[7,5]:null);
@@ -3269,8 +3312,8 @@
 
     // Current line being drawn
     if(ppState.currentLine.length>0){
-      /* [v1251] trunk 草稿用深棕（区别主管蓝 #185FA5；总管在地图页是深色粗线的既有观感） */
-      var c=ppState.mode==='main'?'#185FA5':ppState.mode==='branch'?'#16a34a':ppState.mode==='subbranch'?'#185FA5':ppState.mode==='manualMain'?'#185FA5':ppState.mode==='trunk'?'#7c2d12':'rgba(0,0,0,.35)';
+      /* [v1292→v1296] trunk 草稿改浅紫 #a78bfa（已保存总管紫 #7c3aed；主管浅蓝 #38bdf8） */
+      var c=ppState.mode==='main'?'#38bdf8':ppState.mode==='branch'?'#16a34a':ppState.mode==='subbranch'?'#38bdf8':ppState.mode==='manualMain'?'#38bdf8':ppState.mode==='trunk'?'#a78bfa':'rgba(0,0,0,.35)';
       var w=ppState.mode==='main'?4:ppState.mode==='branch'?2.5:ppState.mode==='subbranch'?2:ppState.mode==='manualMain'?5:ppState.mode==='trunk'?5:1.5;
       /* [v1135] manualMain 传副本引用：避开 ppDrawLine 对 currentLine 的「自动延伸到
          光标」内置行为（实线 draft）——延伸段由 v1135 橡皮筋虚线块负责（虚线=未落线，
@@ -3291,7 +3334,7 @@
           if(!s)return;
           var p=ppToCanvas(isFinite(s.dx)?s.dx:s.x,isFinite(s.dy)?s.dy:s.y);
           ppCtx.beginPath();ppCtx.arc(p.x,p.y,7,0,Math.PI*2);
-          ppCtx.fillStyle='#185FA5';ppCtx.fill();
+          ppCtx.fillStyle='#38bdf8';ppCtx.fill();
           ppCtx.strokeStyle='#fff';ppCtx.lineWidth=2;ppCtx.stroke();
         });
       }
@@ -3311,9 +3354,9 @@
         if(q&&isFinite(q.x)&&isFinite(q.y)) tk.push({x:q.x,y:q.y}); else tkOk=false;
       });
       if(tkOk&&tk.length>=2){
-        ppDrawLine(tk,'#7c2d12',5);
+        ppDrawLine(tk,'#7c3aed',5);
         var tStart=ppToCanvas(tk[0].x,tk[0].y);
-        ppCtx.fillStyle='#7c2d12';ppCtx.beginPath();ppCtx.arc(tStart.x,tStart.y,6,0,Math.PI*2);ppCtx.fill();
+        ppCtx.fillStyle='#7c3aed';ppCtx.beginPath();ppCtx.arc(tStart.x,tStart.y,6,0,Math.PI*2);ppCtx.fill();
         ppCtx.strokeStyle='#fff';ppCtx.lineWidth=2;ppCtx.stroke();
         /* [v1267] 总管顶点手柄（深棕描边，与主管蓝手柄区分）；宿主 10px 命中同径。 */
         if(__trunkDraft)tk.forEach(function(q,tvi){
@@ -3321,8 +3364,8 @@
           var dragging=ppState.dragMainEdit&&ppState.dragMainEdit.kind==='trunk'&&ppState.dragMainEdit.vi===tvi;
           var snapped=dragging&&ppState.mainEditSnap;
           ppCtx.beginPath();ppCtx.arc(hc.x,hc.y,dragging?6:5,0,Math.PI*2);
-          ppCtx.fillStyle=snapped?'#7c2d12':'#fff';ppCtx.fill();
-          ppCtx.lineWidth=2;ppCtx.strokeStyle=dragging?'#4a1c0c':'#7c2d12';ppCtx.stroke();
+          ppCtx.fillStyle=snapped?'#7c3aed':'#fff';ppCtx.fill();
+          ppCtx.lineWidth=2;ppCtx.strokeStyle=dragging?'#5b21b6':'#7c3aed';ppCtx.stroke();
         });
       }
     }
@@ -3371,7 +3414,7 @@
                             isFinite(ppState.hoverSnap.dy)?ppState.hoverSnap.dy:ppState.hoverSnap.y);
         ppCtx.beginPath();ppCtx.arc(__hp.x,__hp.y,11,0,Math.PI*2);
         ppCtx.fillStyle='rgba(255,255,255,.9)';ppCtx.fill();
-        ppCtx.strokeStyle='#185FA5';ppCtx.lineWidth=2.5;ppCtx.stroke();
+        ppCtx.strokeStyle='#38bdf8';ppCtx.lineWidth=2.5;ppCtx.stroke();
         ppCtx.beginPath();ppCtx.arc(__hp.x,__hp.y,16,0,Math.PI*2);
         ppCtx.strokeStyle='rgba(24,95,165,.45)';ppCtx.lineWidth=1.5;ppCtx.stroke();
       }
@@ -3422,9 +3465,9 @@
        互相重叠（v1118 用户截图）。[v1118 2026-12-05 用户拍板] 「他俩合并到一起，在一个框内
        显示吧，始终在屏幕上，我如果不想看它可以关闭掉，点击顶部工具栏又可以调出来，就类似
        改径结果一样」——合并进同一个 DOM 面板 #ppStatusPanel（window.ppStatusPanel）。
-       ppRender 尾部只保留两件事：①签名再变时由面板刷新逻辑清空旧回执（原 v1112 警示
-       分支行为）；②同步面板内容。 */
-    try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(ePanel){}
+       [v1279 2026-12-21 用户指令] 「现在的逻辑不一样了，因此重排状态这个卡片没什么意义了，
+       取消吧，工具栏的按钮一并取消吧」——#ppStatusPanel 面板与 index.html #ppStatusBtn
+       按钮整体退役，ppRender 尾部不再刷新面板（签名比对由 v1054 自动重算段承担）。 */
 
     /* [v1054 2026-11-13 用户拍板] 分区变化 → 管线自动重算（「数据唯一性」终极形态：
        分区完成后管线自动生成，不存在「过时管线」这种状态——v1052 画布警示与
@@ -3454,6 +3497,10 @@
         if(cur===ppAutoRegenFailSig)return;   /* 同一签名下失败过：等分区再变才重试，防 alert 骚扰 */
         clearTimeout(ppAutoRegenTimer);
         ppAutoRegenTimer=setTimeout(function(){
+          ppAutoRegenTimer=0;
+          /* 显式生成可能已在防抖等待期间完成。不能再次重建同代管线、节点及历史。 */
+          var latestCutSig=ppCurrentCutSignature();
+          if(!latestCutSig||(ppState.__ppGenCutSig&&ppState.__ppGenCutSig===latestCutSig))return;
           ppAutoRegenRunning=true;
           try{
             var had=hasPipes;
@@ -3484,8 +3531,8 @@
                  长行不再硬折行出孤字。 */
               ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
                               '确认无误后点顶部「生成施工图」发布到在线地图'];
-              /* [v1118] bump 重置关闭标记（v1120 起无宽限期，面板内容只由状态决定） */
-              try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
+              /* [v1118] bump 重置关闭标记（v1120 起无宽限期，面板内容只由状态决定）。
+                 [v1279] 面板退役，bump 调用摘除。 */
               ppRender();
             }catch(eRcptSet){}
             /* [v1056 用户实测「管线有多层数据」] 自动重算后必须同步刷新三级管路图层：
@@ -3524,8 +3571,8 @@
   var ppRegenReceipt=null;
   window.ppClearRegenReceipt=function(){
     ppRegenReceipt=null;
-    /* [v1118] 发布成功清场后面板同步刷新（无内容即自动隐藏；若签名又不一致则改显警示） */
-    try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eClrPanel){}
+    /* [v1118] 发布成功清场后面板同步刷新（无内容即自动隐藏；若签名又不一致则改显警示）。
+       [v1279] 面板退役，刷新调用摘除。 */
   };
   /* [v1116→v1120 2026-12-05 用户反馈] 「一直保持这个状态呀，不要过一会自己就切换成
      另外一个状态了……始终保持第一张图片那种状态有问题吗？逻辑上会有冲突吗？」。
@@ -3534,97 +3581,22 @@
      警示与回执并列、期满自动切换）**整体退役**：面板内容从此只由当前状态决定、
      永不自动切换——重排成功 ⇒ 固定显示回执；分区真的又变了（签名不一致，警示
      真实成立）⇒ 显示警示并清旧回执。 */
-  /* [v1118 2026-12-05 用户反馈] 「左上角的橙色文字跟绿色文字是两个内容，互相重叠的，
-     他俩合并到一起，在一个框内显示吧，始终在屏幕上，我如果不想看它可以关闭掉，
-     点击顶部工具栏又可以调出来，就类似改径结果一样，显示面板的样式也跟改径结果一样」。
-     实现：#ppStatusPanel DOM 面板（样式对齐 v1097「改径结果」：白底/琥珀边框/圆角/
-     投影/标题行 + ✕），fixed 定位锚在 pp 画布左上（原两段画布文字的位置，随画布
-     矩形计算，画布不在场即隐藏）。内容平铺一框（[v1119] 去掉嵌套色底块；[v1120]
-     正文不加粗）：
-     - 警示行（琥珀文字色）：仅当签名不一致（分区又变了，警示真实成立）；
-       同时清空旧回执（原 v1112 警示分支行为搬进 refresh）。
-     - 回执行（正文色）：ppRegenReceipt 逐行显示（v1112 两条成功路径设置）。
-     ⚠/✓ 前缀区分语义，一个框一套样式。
-     显隐：有内容且未被用户 ✕ 关闭 ⇒ 自动显示（ppStatusDismissed）；bump() 在两条
-     成功路径重置 dismissed（新一轮内容重新弹出）；无内容自动隐藏；工具栏
-     #ppStatusBtn（index.html，onclick 调 toggle）随时开关。 */
-  var ppStatusDismissed=false;
-  window.ppStatusPanel={
-    isOpen:function(){ var b=document.getElementById('ppStatusPanel'); return !!(b&&b.parentNode&&b.style.display!=='none'); },
-    refresh:function(){
-      try{
-        /* ①签名再变 ⇒ 旧回执立即作废（原 v1112 画布警示分支行为） */
-        var hasPipes=(ppState.mainPipes&&ppState.mainPipes.length)||(ppState.branchPipes&&ppState.branchPipes.length);
-        var gen=ppState.__ppGenCutSig;
-        var cur=(typeof ppCurrentCutSignature==='function')?ppCurrentCutSignature():null;
-        var mismatched=!!(hasPipes&&gen&&cur&&cur!==gen);
-        if(mismatched){
-          ppRegenReceipt=null;
-        }
-        /* 文案前 16 字是 v1052/v1083 的锁（「管线为旧分区布局生成，与当前分区不一致」），
-           不得改动前缀。 */
-        var warn=mismatched?'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级 — 请点「更新管路」重排（再点「生成施工图」发布到地图）':'';
-        var lines=(ppRegenReceipt?(Array.isArray(ppRegenReceipt)?ppRegenReceipt:[String(ppRegenReceipt)]):[]);
-        var hasContent=!!(warn||lines.length);
-        /* 面板惰性创建（一次创建常驻 DOM，只切 display） */
-        var b=document.getElementById('ppStatusPanel');
-        if(!b){
-          b=document.createElement('div');
-          b.id='ppStatusPanel';
-          b.style.cssText='display:none;position:fixed;z-index:9998;width:min(520px,calc(100vw - 32px));'
-            +'background:#fff;border:1px solid #f59e0b;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);'
-            +'padding:8px 12px 10px;font:12px/1.6 system-ui,sans-serif;color:#1f2937';
-          b.innerHTML='<div style="display:flex;align-items:center;gap:6px">'
-            /* [v1123 用户要求] 标题文字与「灌溉参数」悬浮面板（.ry-float-title）统一样式：
-               12px / #334155 / 不加粗。 */
-            +'<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">重排状态</b>'
-            +'<button type="button" data-ppsp-close title="关闭（随时可从顶部工具栏「重排状态」再打开）">✕</button>'
-            +'</div><div data-ppsp-body></div>';
-          document.body.appendChild(b);
-          var cl=b.querySelector('[data-ppsp-close]');
-          if(cl){
-            cl.style.cssText='border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:1px 7px;font:11px/1.6 system-ui,sans-serif;color:#475569;cursor:pointer';
-            cl.addEventListener('click',function(){ try{ window.ppStatusPanel.close(); }catch(eClose){} });
-          }
-          window.addEventListener('resize',function(){ try{ if(window.ppStatusPanel) window.ppStatusPanel.refresh(); }catch(eRz){} });
-        }
-        var body=b.querySelector('[data-ppsp-body]');
-        /* [v1119 用户反馈「不要一个面板又套两个显示内容，样式太多太乱」] 去掉嵌套的
-           amber/emerald 色底块，所有行统一平铺：警示行用琥珀文字色、回执行用正文色，
-           一个框一套样式。⚠/✓ 前缀本身已区分语义，不再靠色块。
-           [v1120 用户反馈「里面的文字不要加粗」] 正文 font-weight 回归 normal。 */
-        var allLines=[];
-        if(warn) allLines.push('<span style="color:#92400e">'+warn+'</span>');
-        lines.forEach(function(s){ allLines.push(s); });
-        if(allLines.length){
-          h='<div style="padding:2px 0 4px;color:#1f2937;line-height:1.6">'
-            +allLines.map(function(s){ return '<div style="margin-top:3px">'+s+'</div>'; }).join('')+'</div>';
-        }
-        if(!hasContent) h='<div style="padding:2px 0 4px;color:#64748b;line-height:1.6">暂无状态提示：生成或重排管线后，这里显示重排结果与过时警示。</div>';
-        if(body&&body.innerHTML!==h) body.innerHTML=h;
-        /* 锚定：随 pp 画布矩形定位；画布不在场（切页/折叠）⇒ 面板隐藏 */
-        var cv=document.getElementById('ppCanvas');
-        var vis=false;
-        if(cv){
-          var r=cv.getBoundingClientRect();
-          if(r.width>10){
-            b.style.left=Math.max(8,r.left+10)+'px';
-            b.style.top=Math.max(8,r.top+10)+'px';
-            vis=hasContent&&!ppStatusDismissed;
-          }
-        }
-        b.style.display=vis?'':'none';
-      }catch(ePsp){ }
-    },
-    /* 新一轮内容产生（重算成功设置回执）时调用：重置用户关闭标记，面板重新弹出 */
-    bump:function(){ ppStatusDismissed=false; this.refresh(); },
-    open:function(){ ppStatusDismissed=false; this.refresh(); var b=document.getElementById('ppStatusPanel'); if(b)b.style.display=''; return b; },
-    close:function(){ ppStatusDismissed=true; var b=document.getElementById('ppStatusPanel'); if(b)b.style.display='none'; },
-    toggle:function(){ return this.isOpen()?this.close():this.open(); }
-  };
+  /* [v1279 2026-12-21 用户指令] 「现在的逻辑不一样了，因此重排状态这个卡片没什么意义了，
+     取消吧，工具栏的按钮一并取消吧」：window.ppStatusPanel（#ppStatusPanel DOM 面板，
+     v1118 建、v1119/v1120/v1123 多轮调样式）整体退役——index.html 的 #ppStatusBtn 按钮
+     同步删除，本文件的 refresh/bump 调用点全部摘除。签名比对与异代清空由 v1054
+     自动重算段承担（ppRender 尾部 IIFE），「数据唯一性」语义不回退。
+     回执数据 ppRegenReceipt 保留写入（无显示出口）；要恢复：git 历史取 v1278 本块。 */
   var ppRenderBase=ppRender;
   ppRender=function(){ ppRenderBase.apply(null,arguments); ppSyncFitBtn();try{if(window.RyDrawingWorkspace)window.RyDrawingWorkspace.syncCamera();}catch(e){} /* [v1250] 卫星底图跟随：画布任何重绘（缩放/平移/重分区）后影像同步 */ try{if(window.RyPpSatbase)window.RyPpSatbase.sync();if(window.ppRefreshPublishedFlow)window.ppRefreshPublishedFlow();}catch(eSat){} };
   window.ppRender=ppRender;
+  /* [v1282] 地块分区填充样式切换（mod/plot-palette.js 广播）→ 画布立即重绘，
+     分区底色随所选组变化。监听挂一次，重绘走既有 ppRender 入口。 */
+  try{
+    window.addEventListener('ry-plot-palette-change',function(){
+      try{if(typeof ppRender==='function')ppRender();}catch(ePal){}
+    });
+  }catch(ePalListen){}
 
   var ppSpacePressed=false;
   var ppMouseDownPos=null; // track if mousedown was a potential click vs drag
@@ -3861,7 +3833,7 @@
     }
     /* [v1135 手绘主管] 回车收线（对齐手绘总管「双击/回车完成」） */
     if(e.code==='Enter'&&ppState.mode==='manualMain'&&ppState.currentLine.length>=2&&(!document.activeElement||document.activeElement.tagName!=='INPUT')){
-      ppFinishCurrentLine();
+      if(ppFinishCurrentLine()!==true)return;
       ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
       ppRefreshMaterials();
     }
@@ -4292,7 +4264,7 @@
       ppFinishPlotTrunk();
       return;
     }
-    ppFinishCurrentLine();   /* [v193] 统一入口（含新增的「总管」），不再在这里单列三种 */
+    if(ppFinishCurrentLine()!==true)return;
     ppUpdatePickResult(null);
     ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
     ppRefreshMaterials();
@@ -4311,10 +4283,12 @@
   /* [v193] 把「结束当前线段落到哪一类管线」抽出来 —— 原逻辑散在 dblclick 与模式按钮
      两处，新增「总管」必须同时改两处，正是典型的「改一处漏一处」。 */
   function ppFinishCurrentLine(){
-    if(ppState.currentLine.length<2)return;
+    var draft=ppState.currentLine.slice(), snaps=(ppState.currentSnap||[]).slice();
+    var result=ppHistoryAction("pipe.finish",function(){
+    if(ppState.currentLine.length<2)return false;
     /* [v1251] trunk 收线走 ppCommitPlotTrunk（Enter 触发，写地块库自带 revision）；
        切模式=丢弃草稿，不进 ppUndo 也不清 currentLine 之外的任何状态。 */
-    if(ppState.mode==='trunk')return;
+    if(ppState.mode==='trunk')return false;
     ppPushHistory();
     if(ppState.mode==='main')ppAddPipe('main',ppState.currentLine);
     else if(ppState.mode==='branch')ppAddPipe('branch',ppState.currentLine);
@@ -4349,7 +4323,7 @@
       var __manualGroupPre=ppGroupMemberPreimage();
       if(__manualGroupPre)manualOK=ppCommitGroupMemberEdit(__manualGroupPre);
       if(manualOK)manualOK=ppCommitSinglePlotEdit(manualPre,'manual-main-commit',true,true);
-      if(!manualOK){ppDiscardLatestHistoryEntry();ppState.currentSnap=[];return;}
+      if(!manualOK){ppDiscardLatestHistoryEntry();return false;}
       var __mMeta=__mId!=null?ppManualMetaMap()[__mId]:null;
       var snapped=__mMeta?(__mMeta.anchors.filter(Boolean)).length:0;
       if(snapped<2&&typeof window.atShowToast==='function'){
@@ -4361,6 +4335,11 @@
       if(wsCtn&&window.RyTlWs&&window.tlDiagramData)window.RyTlWs.render(wsCtn,window.tlDiagramData);
     }
     ppState.currentSnap=[];
+    return true;
+
+    });
+    if(result!==true){ppState.currentLine=draft;ppState.currentSnap=snaps;}
+    return result;
   }
   /* [v1251 手绘总管] 收线提交：currentLine（画布米，图面口径 y 向南）→ RyTrunkGeo.m2ll
      （autoSign 实测 ±y 符号）反投 GCJ-02 → RyTrunkSchema v2 → 写 plot.trunk
@@ -4368,7 +4347,7 @@
      online-map commitTrunks——validate 自查 + revision 从库里当前那份 +1）。
      写库成功后同步 __runyeImportedTrunk（三级页 tlAutoGenerate 的总管输入判断 +
      本页 ppRender 常驻显示），points 用画布米原值（反投/读回自洽）。
-     ★ 不进 ppUndo：总管在地图页有自己的 trunkHistory 撤销栈，两栈混一线会互相吃步。 */
+     规划页总管通过 RyUndo 的当前地块状态源参与同一时间线；不调用地图旧历史。 */
   function ppFinishPlotTrunk(){
     if(ppCommitPlotTrunk()!==true)return false;
     ppState.currentLine=[];ppState.hoverPt=null;
@@ -4384,7 +4363,7 @@
     if(ppState.mode==='trunk')return ppFinishPlotTrunk();
     if(ppState.mode==='manualMain'){
       if(!ppState.currentLine||ppState.currentLine.length<2)return false;
-      ppFinishCurrentLine();
+      if(ppFinishCurrentLine()!==true)return false;
       ppUpdatePickResult(null);
       ppState.currentLine=[];ppState.hoverPt=null;ppRender();ppUpdateAutoPipeButton();
       ppRefreshMaterials();
@@ -4393,9 +4372,84 @@
     return false;
   }
   window.ppFinishDrawBtn=ppFinishDrawBtn;
+  function ppBoundTrunkPoint(node,atM){
+    var ctx=ppCouplerCtx(),A=window.RyTlAutoEdits;
+    if(!ctx||!A||!A.pointAt||!node||!/^main-\d+$/.test(String(node.pid)))return null;
+    var point=A.pointAt(node.pid,ctx.dd,atM==null?node.atM:atM);
+    if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
+    return ctx.F.frameToGrid(ctx.frame,point);
+  }
+  function ppPrepareTrunkNodes(points,refs){
+    var N=window.RyTlNodes,A=window.RyTlAutoEdits,dd=window.tlDiagramData;
+    var result={points:points.map(function(p){return{x:p.x,y:p.y};}),bindings:[],before:null};
+    if(!(refs||[]).some(function(r){return r&&/^main-\d+$/.test(String(r.pid));}))return result;
+    if(!N||!N.addAt||!N.restore||!N._internals||!N._internals.serialize||!A||!dd)throw new Error('主管节点模块未就绪');
+    result.before=JSON.parse(JSON.stringify(N._internals.serialize()));
+    try{
+      (refs||[]).forEach(function(ref,vi){
+        if(!ref||!/^main-\d+$/.test(String(ref.pid)))return;
+        var idx=Number(ref.pid.slice(5)),stable=ppMainPipeIdAt(idx);
+        if(!ppIsManualMainAt(idx)||(ref.mainPipeId!=null&&String(ref.mainPipeId)!==String(stable)))throw new Error('主管已变化，请重新捕捉接入点');
+        var nd=ref.nodeId?N.nodeById(ref.nodeId):null;
+        if(ref.nodeId&&(!nd||nd.pid!==ref.pid))throw new Error('接入节点已变化，请重新捕捉');
+        if(!nd){
+          if(!Number.isFinite(ref.atM))throw new Error('主管接入桩号无效');
+          nd=(N.list()||[]).filter(function(n){return n.pid===ref.pid&&Math.abs(n.atM-ref.atM)<=0.11;})[0];
+          if(!nd)nd=N.addAt(ref.pid,ref.atM);
+        }
+        var point=ppBoundTrunkPoint(nd);
+        if(!nd||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))throw new Error('接入节点创建失败');
+        result.points[vi]=point;
+        result.bindings.push({vertexIndex:vi,nodeId:nd.id,pid:nd.pid,mainPipeId:stable});
+      });
+      return result;
+    }catch(err){N.restore(result.before);throw err;}
+  }
+  function ppRollbackTrunkNodes(prepared){
+    return !prepared||!prepared.before||window.RyTlNodes.restore(prepared.before)===true;
+  }
+  /* 节点 API 的前置提交钩子：移动节点同步更新所有引用它的总管顶点；删除则解除引用，
+     保留总管原拐点。由节点自身的外层事务合并为一步，不另起一套历史。 */
+  function ppSyncBoundTrunkNode(node,atM,detach){
+    var store=window.RyPlotLibraryStore,S=window.RyTrunkSchema,G=window.RyTrunkGeo,id=String(window.currentPlotId||'');
+    if(!store||!id)return true;
+    var state=store.read(),matches=state&&state.ok&&state.plots.filter(function(p){return p&&String(p.id)===id;});
+    if(!matches||matches.length!==1)return false;
+    var plot=matches[0],doc=S&&S.normalize(plot.trunk);
+    if(!doc||!doc.trunks.some(function(t){return Array.isArray(t.params.nodeBindings)&&t.params.nodeBindings.some(function(b){return b.nodeId===node.id;});}))return true;
+    var point=detach?null:ppBoundTrunkPoint(node,atM),base=window.__runyeGeoBase||plot.geo;
+    var sign=G&&base&&G.autoSign(window.ppGetPolyPts(),plot.polyLatLng,base);
+    if(!sign||!sign.ok||(!detach&&!point))return false;
+    var ll=detach?null:G.m2ll(point.x,point.y,base,sign.sign);
+    if(!detach&&(!ll||!Number.isFinite(ll.lat)||!Number.isFinite(ll.lng)))return false;
+    var valid=true;
+    doc.trunks.forEach(function(t){
+      var bindings=t.params.nodeBindings;if(!Array.isArray(bindings))return;
+      bindings.forEach(function(b){
+        if(b.nodeId!==node.id)return;
+        var idx=Number(node.pid.slice(5));
+        if(b.pid!==node.pid||String(b.mainPipeId)!==String(ppMainPipeIdAt(idx))||!t.points[b.vertexIndex]){valid=false;return;}
+        if(!detach)t.points[b.vertexIndex]={lat:+ll.lat.toFixed(7),lng:+ll.lng.toFixed(7)};
+      });
+      if(detach){t.params.nodeBindings=bindings.filter(function(b){return b.nodeId!==node.id;});if(!t.params.nodeBindings.length)delete t.params.nodeBindings;}
+    });
+    if(!valid){if(typeof tip==='function')tip('接入主管已变化，请重新连接总管节点。');return false;}
+    doc.revision=(Number(plot.trunk.revision)||0)+1;
+    if(!S.validate(doc).ok)return false;
+    var next=state.plots.map(function(p){if(String(p.id)!==id)return p;var q=JSON.parse(JSON.stringify(p));q.trunk=doc;return q;});
+    var written=store.replace(next,state.revision);
+    if(!written||!written.ok){if(typeof tip==='function')tip('总管接入点未保存，节点保持原位：'+(written&&written.error||'写入失败'));return false;}
+    var main=S.pickMainTrunk(doc);
+    if(main&&G.ll2m)window.__runyeImportedTrunk={plotId:id,revision:doc.revision,trunkId:main.id,points:main.points.map(function(p){return G.ll2m(p,base,sign.sign);})};
+    try{ppRender();if(window.RyPpTrunkPanel)window.RyPpTrunkPanel.refreshNow();if(window.RyFlowPublication)window.RyFlowPublication.refreshPlanning();}catch(eRefresh){}
+    return true;
+  }
+  window.RyPlanningTrunkNodes={move:function(node,atM){return ppSyncBoundTrunkNode(node,atM,false);},remove:function(node){return ppSyncBoundTrunkNode(node,null,true);}};
   function ppCommitPlotTrunk(ptsOverride){
+    return ppHistoryAction("pipe.trunk",function(){
     /* [v1267] ptsOverride = 管道编辑的总管草稿（与手绘收线共用一套写库口径） */
     var ptsSrc=ptsOverride||ppState.currentLine;
+    var draftRefs=ptsOverride?null:(ppState.currentSnap||[]),refs=draftRefs?[draftRefs[0]||null]:null;
     var pts=ptsSrc;
     if(!pts||pts.length<2){ if(typeof tip==='function')tip('总管至少需要 2 个点（右键撤点，Enter 收线）。'); return false; }
     /* [v1251] 双击收线时第二击会先经 mouseup 落进 currentLine（v242 已知行为），
@@ -4403,7 +4457,8 @@
     pts=[pts[0]];
     for(var d=1;d<ptsSrc.length;d++){
       var q=ptsSrc[d],prev=pts[pts.length-1];
-      if(Math.hypot(q.x-prev.x,q.y-prev.y)>=0.5) pts.push(q);
+      if(Math.hypot(q.x-prev.x,q.y-prev.y)>=0.5){pts.push(q);if(refs)refs.push(draftRefs[d]||null);}
+      else if(refs&&draftRefs[d]&&draftRefs[d].pid){pts[pts.length-1]=q;refs[refs.length-1]=draftRefs[d];}
     }
     if(pts.length<2){ if(typeof tip==='function')tip('总管至少需要 2 个不同的点。'); return false; }
     var S=window.RyTrunkSchema,G=window.RyTrunkGeo,store=window.RyPlotLibraryStore;
@@ -4431,14 +4486,28 @@
     if(!asr||!asr.ok){
       if(typeof tip==='function')tip('地块边界与经纬度对不上（'+((asr&&asr.why)||'not-aligned')+'），拒绝保存错误对齐的总管。'); return false;
     }
+    var previousDoc=S.normalize(plot.trunk),previousMain=previousDoc&&S.pickMainTrunk(previousDoc);
+    if(!refs){
+      refs=[];
+      ((previousMain&&previousMain.params.nodeBindings)||[]).forEach(function(b){
+        var nd=window.RyTlNodes&&window.RyTlNodes.nodeById(b.nodeId),locked=nd&&ppBoundTrunkPoint(nd),proposed=pts[b.vertexIndex];
+        if(!locked||!proposed||Math.hypot(locked.x-proposed.x,locked.y-proposed.y)>0.15)refs.invalid=true;
+        refs[b.vertexIndex]=b;
+      });
+      if(refs.invalid){if(typeof tip==='function')tip('这个总管接入点由主管节点控制，请拖动节点或修改桩号；自由拐点仍可直接编辑。');return false;}
+    }
+    var prepared;
+    try{prepared=ppPrepareTrunkNodes(pts,refs);pts=prepared.points;}catch(eNodePrepare){if(typeof tip==='function')tip('接入节点未保存：'+eNodePrepare.message);return false;}
+    function failPrepared(message){var ok=ppRollbackTrunkNodes(prepared);if(typeof tip==='function')tip(message+(ok?'':'；节点回滚未确认，请保留现场'));return false;}
     var llPts=[];
     for(var k=0;k<pts.length;k++){
       var ll=G.m2ll(pts[k].x,pts[k].y,base,asr.sign);
       if(!ll||!isFinite(ll.lat)||!isFinite(ll.lng)){
-        if(typeof tip==='function')tip('落点反投经纬度失败，未保存。'); return false;
+        return failPrepared('落点反投经纬度失败，未保存。');
       }
       llPts.push({lat:+ll.lat.toFixed(7),lng:+ll.lng.toFixed(7)});
     }
+    for(var ap=1;ap<pts.length;ap++)if(Math.hypot(pts[ap].x-pts[ap-1].x,pts[ap].y-pts[ap-1].y)<0.5)return failPrepared('相邻接入点过近，未保存总管。');
     /* 组装 v2：已有库 → 替换主干 points（保留非主干线/编号/参数）；无库 → 新建单主干。 */
     var norm=S.normalize(plot.trunk),out;
     if(norm){
@@ -4451,9 +4520,12 @@
       out={schema:S.VERSION,source:'pp',coordinateSystem:'GCJ-02',revision:0,
         trunks:[{id:'T1',main:true,points:llPts,params:{}}]};
     }
+    var boundMain=S.pickMainTrunk(out);
+    if(prepared.bindings.length)boundMain.params.nodeBindings=prepared.bindings;
+    else delete boundMain.params.nodeBindings;
     out.revision=(Number(plot.trunk&&plot.trunk.revision)||0)+1;
     var chk=S.validate(out);
-    if(!chk.ok){ if(typeof tip==='function')tip('总管数据校验未通过：'+chk.errors.join('；')); return false; }
+    if(!chk.ok)return failPrepared('总管数据校验未通过：'+chk.errors.join('；'));
     var pid=String(window.currentPlotId);
     var nextPlots=state.plots.map(function(p){
         if(!p||String(p.id)!==pid) return p;
@@ -4463,7 +4535,7 @@
     });
     var wr=store.replace(nextPlots,state.revision);
     if(!wr||!wr.ok){
-      if(typeof tip==='function')tip('总管保存失败：'+((wr&&wr.error)||'地块库写入失败')); return false;
+      return failPrepared('总管保存失败：'+((wr&&wr.error)||'地块库写入失败'));
     }
     var mainEntry=S.pickMainTrunk(out);
     window.__runyeImportedTrunk={plotId:pid,revision:out.revision,
@@ -4471,10 +4543,13 @@
       points:pts.map(function(p){return {x:p.x,y:p.y};})};
     if(typeof tip==='function')tip('总管已保存：'+llPts.length+' 点 · Rev '+out.revision+'；请生成并同步管网后到在线地图演示。');
     return true;
+
+    });
   }
-  /* [v1133 二期·手绘主管] manualMain 模式下统一工作区的三级管线层（#tlWsContent，
-     v777 合并工作区把它叠在二级画布之上）必须放行点击——其分区色块 polygon 会拦截
-     mousedown，落点永远到不了 ppCanvas（探针实测 elementFromPoint 命中 polygon）。
+  /* [v1133 二期·手绘主管→v1298 纳入 editMain] manualMain / trunk / editMain 模式下统一工作区
+     的三级管线层（#tlWsContent，v777 合并工作区把它叠在二级画布之上）必须放行点击——其分区色块
+     polygon 会拦截 mousedown，落点永远到不了 ppCanvas（探针实测 elementFromPoint 命中 polygon）；
+     v1298 用户反馈「点管道编辑后总管/主管顶点都拖不动」即 editMain 漏了放行。
      只置 pointerEvents='none'：三级图保持可见（视觉参考不变），点击穿透到二级画布；
      退出模式恢复 syncLayers（inline-18）写入的原值。同步置全局标志
      __ryManualMainPassthrough，供 syncLayers 在图层开关重写 pointerEvents 时让路。 */
@@ -4527,7 +4602,7 @@
       ppSyncGroupEditUI();
       return;
     }
-    ppFinishCurrentLine();
+    if(ppState.mode!=='trunk'&&ppState.currentLine.length>=2&&ppFinishCurrentLine()!==true)return false;
     ppState.currentLine=[];ppState.currentSnap=[];ppState.mode=mode;
     /* [v1267] 管道编辑：进 editMain 时从库内主干克隆总管草稿；离模式即丢弃草稿
        （未拖动/已写库都不留残影；Esc 走 ppSetMode('main') 同一条清理路径）。 */
@@ -4538,7 +4613,8 @@
         ppState.editTrunk=__it.points.map(function(p){return {x:p.x,y:p.y};});
       }
     }
-    ppManualMainWsPassthrough(mode==='manualMain'||mode==='trunk');
+    /* [v1298 用户指令] editMain 也必须放行三级层，否则点「管道编辑」后总管/主管顶点手柄收到的是 SVG 命中、画布拖不动 */
+    ppManualMainWsPassthrough(mode==='manualMain'||mode==='trunk'||mode==='editMain');
     ppState.hoverCut=null;
     ppState.hoverSnap=null;
     /* [v1136] 模式互斥：切换任何工具栏模式都退出接驳节点放置态（放置态与 ppState.mode
@@ -4577,7 +4653,17 @@
 
   // Mode buttons
   document.querySelectorAll('#ppToolbar .pp-btn[data-mode],#ppDrawMenuList .pp-btn[data-mode]').forEach(function(btn){
-    btn.addEventListener('click',function(){ ppSetMode(btn.dataset.mode); });
+    btn.addEventListener('click',function(){
+      var m=btn.dataset.mode;
+      /* [v1303 用户指令] 「管道编辑」是开关：编辑中再点一次按钮 = 退出回默认 main 模式
+         （与 Esc 同一条退出路径；按钮 title 与进入模式提示「再点一次按钮或按 Esc 退出」自此兑现）。 */
+      if(m==='editMain'&&ppState.mode==='editMain'){
+        ppSetMode('main');
+        if(typeof tip==='function')tip('已退出管道编辑。');
+        return;
+      }
+      ppSetMode(m);
+    });
   });
 
   function ppSetLineDrawMode(mode){
@@ -4601,9 +4687,9 @@
     if(!legend)return;
     var items=legend.querySelectorAll('.pp-legend-item');
     // Rebuild legend
-    legend.innerHTML='<span class="pp-legend-item"><i style="background:#185FA5"></i>主管</span>'
+    legend.innerHTML='<span class="pp-legend-item"><i style="background:#38bdf8"></i>主管</span>'
       +'<span class="pp-legend-item"><i style="background:#16a34a"></i>支管</span>'
-      +(isThree?'<span class="pp-legend-item"><i style="background:#185FA5"></i>一级管</span><span class="pp-legend-item"><i style="background:#a78bfa;height:2px;width:18px"></i>滴灌带</span>':'')
+      +(isThree?'<span class="pp-legend-item"><i style="background:#38bdf8"></i>一级管</span><span class="pp-legend-item"><i style="background:#a78bfa;height:2px;width:18px"></i>滴灌带</span>':'')
       +'<span class="pp-legend-item"><i style="background:#f59e0b;border-radius:50%;width:10px;height:10px"></i>水源</span>'
       +'<span class="pp-legend-item"><i style="background:#ef4444;border-radius:50%;width:10px;height:10px"></i>阀门</span>';
   }
@@ -4650,6 +4736,11 @@
   })();
 
   document.getElementById('ppUndo').addEventListener('click',function(){
+    /* 大田两种视图与快捷键共用历史；独立/旧宿主未装配协调器时保留兼容实现。 */
+    if(window.RyUndo&&typeof window.RyUndo.undo==='function'){
+      window.RyUndo.undo();
+      return;
+    }
     var ok=ppUndoStep();    if(ok){
       ppUpdatePickResult(null);
       ppRender();ppUpdateAutoPipeButton();
@@ -4685,6 +4776,7 @@
   }
 
   function ppClearPipes(){
+    return ppHistoryAction("pipe.clear",function(){
     var groupPreimage=ppGroupMemberPreimage();
     if(groupPreimage&&groupPreimage.invalid)return false;
     var singlePreimage=!groupPreimage&&!ppIsGroupWhole()&&typeof window.ppGetState==='function'
@@ -4732,6 +4824,8 @@
     if(typeof window.ppRefreshDiagramIfVisible==='function') window.ppRefreshDiagramIfVisible();
     ppRefreshMaterials();
     return true;
+
+    });
   }
 
   /* [v201] 自动布管的**纯几何内核**：给一套环点 → 算出该块内部的主管 / 支管 /
@@ -5377,8 +5471,9 @@
   }
 
   function ppRepartitionDesign(opts){
-    if(!ppState.polyPts.length){alert('请先到「在线地图」画框并回传地块');return;}
-    if(ppHasPipeContent()&&!confirm('重新分区会清除当前绘制的管线、阀门、接驳节点和水源，是否继续？'))return;
+    return ppHistoryAction("partition.rebuild",function(){
+    if(!ppState.polyPts.length){alert('请先到「在线地图」画框并回传地块');return false;}
+    if(ppHasPipeContent()&&!confirm('重新分区会清除当前绘制的管线、阀门、接驳节点和水源，是否继续？'))return false;
     var groupPreimage=ppGroupMemberPreimage();
     if(groupPreimage&&groupPreimage.invalid)return false;
     var singlePreimage=!groupPreimage&&!ppIsGroupWhole()&&typeof window.ppGetState==='function'
@@ -5399,7 +5494,7 @@
     ppState.cutOverrides={x:{},y:{}};ppResetCutSnap('');
     ppState.dragCut=null;ppState.hoverCut=null;
     ppUpdatePickResult(null);
-    if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return;
+    if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return false;
     if(singlePreimage&&typeof window.ryCommitSinglePlotL2Snapshot==='function'){
       var singleCommit=window.ryCommitSinglePlotL2Snapshot(singlePreimage,window.ppGetState());
       if(singleCommit===false){
@@ -5418,6 +5513,10 @@
     ppRender();
     ppUpdateAutoPipeButton();
     ppRefreshDiagramOrReset();
+
+    return true;
+
+    });
   }
 
   /* [2026-11-02 取消「自动管路」入口] 原 click 绑定（document.getElementById('ppAutoPipe')
@@ -5441,6 +5540,7 @@
        · **不发布**：地图只认「生成施工图」（v1054 定稿口径），这里绝不碰 writeNetworkLayout。
      ══════════════════════════════════════════════════════════════════════ */
   function ppUpdatePipesNow(){
+    return ppHistoryAction("pipe.regenerate",function(){
     if(!ppState.polyPts||ppState.polyPts.length<3){alert('请先到「在线地图」画框并回传地块');return false;}
     try{ clearTimeout(ppAutoRegenTimer); }catch(eT){}
     ppAutoRegenRunning=true;          /* 防 ppRender 尾部的防抖重算在本次内递归触发 */
@@ -5486,12 +5586,13 @@
           '确认无误后点顶部「生成施工图」同步到在线地图']
         :['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
           '确认无误后点顶部「生成施工图」同步到在线地图'];
-      /* [v1118] bump 重置用户关闭标记（v1120 起无宽限期） */
-      try{ if(window.ppStatusPanel) window.ppStatusPanel.bump(); }catch(eBump){}
+      /* [v1118] bump 重置用户关闭标记（v1120 起无宽限期）。[v1279] 面板退役，bump 摘除。 */
       ppRender();
     }catch(eRcptSet){}
     try{ if(typeof window.atShowToast==='function') window.atShowToast(msg); else console.info('[ppUpdatePipes] '+msg); }catch(eMsg){}
     return true;
+
+    });
   }
 
   document.getElementById('ppRotateZones').addEventListener('click',function(){
@@ -6299,6 +6400,7 @@
     return 0.3/ps;
   }
   function ppNudgeCut(dir){
+    return ppHistoryAction("partition.nudge",function(){
     if(ppState.mode!=='adjustCut')return;
     var sel=ppState.lastSelectedCut;
     if(!sel){ sel=ppState.hoverCut; }
@@ -6330,8 +6432,8 @@
       var o2=arr2.slice();
       for(var i2=1;i2<arr2.length-1;i2++){ ppSetCutPos(ax,i2,o2[i2]+delta); }
       ppState.mergePreview=null;
-      if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return;
-      if(singlePreimage&&!ppCommitSinglePlotEdit(singlePreimage,'cut-nudge-locked',false,true))return;
+      if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return false;
+      if(singlePreimage&&!ppCommitSinglePlotEdit(singlePreimage,'cut-nudge-locked',false,true))return false;
       ppRender();
       /* v166：整轴刚性平移后同步三级简图 */
       if(typeof window.ppRefreshTLAfterCuts==='function')window.ppRefreshTLAfterCuts();
@@ -6372,12 +6474,14 @@
     if(newPos>maxBound)newPos=maxBound;
     ppSetCutPos(axis,idx,newPos);
     ppState.lastSelectedCut={axis:axis,index:idx};
-    if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return;
-    if(singlePreimage&&!ppCommitSinglePlotEdit(singlePreimage,'cut-nudge',false,true))return;
+    if(groupPreimage&&!ppCommitGroupMemberEdit(groupPreimage))return false;
+    if(singlePreimage&&!ppCommitSinglePlotEdit(singlePreimage,'cut-nudge',false,true))return false;
     ppRender();
     /* v166：微调后同步三级简图（键盘方向键与微调按钮都走这里） */
     if(typeof window.ppRefreshTLAfterCuts==='function')window.ppRefreshTLAfterCuts();
     else if(typeof window.ppRefreshDiagramIfVisible==='function')window.ppRefreshDiagramIfVisible();
+
+    });
   }
   ['ppFineUp','ppFineDown','ppFineLeft','ppFineRight'].forEach(function(id){
     var btn=document.getElementById(id);
@@ -6530,9 +6634,9 @@
     var zoneLayout=ppGetZoneLayout(b,planN);
     var zoneCuts=ppGetZoneCuts(b,zoneLayout);
     planN=zoneCuts.cols*zoneCuts.rows;
-    /* 2026-09-27：与二级画布 / 三级工作区统一 —— 4 色循环（红/琥珀/绿/蓝，α=.30） */
-    var zoneCols=['rgba(191,88,88,.30)','rgba(214,162,73,.30)','rgba(75,173,111,.30)','rgba(84,127,196,.30)'];
-    var zoneStrokes=['rgba(51,65,85,.28)','rgba(51,65,85,.28)','rgba(51,65,85,.28)','rgba(51,65,85,.28)'];
+    /* [v1287] 导出 SVG 与画布同规则：灰/彩两色棋盘，相邻分区必异色 */
+    var zoneCols=(window.RyPlotPalette&&window.RyPlotPalette.fillList)?window.RyPlotPalette.fillList():['rgba(201,206,211,.30)','rgba(91,143,168,.32)'];
+    var zoneStrokes=['rgba(51,65,85,.28)','rgba(51,65,85,.28)'];
     var labelParts=[];
     parts.push('<g clip-path="url(#ppPlotClip)" class="pp-zone-layer">');
     for(var zr=0;zr<zoneCuts.rows;zr++){
@@ -6541,7 +6645,7 @@
         var zx=zoneCuts.xPos[zc], zy=zoneCuts.yPos[zr];
         var zoneW=zoneCuts.xSrc[zc], zoneH=zoneCuts.ySrc[zr];
         var cellPts=gridCellPoints(zx,zy,zx+zoneW,zy+zoneH);
-        var ci=zi%zoneCols.length;
+        var ci=(zr+zc)%zoneCols.length;   /* v1287 棋盘：相邻分区不同色 */
         // 实际落在线段多边形内的面积（m²）与标准区比较，判定是否"非完整分区"
         var actualM2=ppZoneActualAreaM2(zc,zr,zoneCuts,plotPoly);
         var actualMu=actualM2/666.67;
@@ -6695,13 +6799,13 @@
       var md='';
       var viewLine=__ppSvgDisplay.main[idx]||l;
       for(var i=0;i<viewLine.length;i++){var p=ts(viewLine[i].x,viewLine[i].y);md+=(i===0?'M':'L')+p.x.toFixed(1)+' '+p.y.toFixed(1)+' ';}
-      parts.push('<path d="'+md+'" fill="none" stroke="#185FA5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
+      parts.push('<path d="'+md+'" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
       // Calculate actual drawn length in meters
       var actualLen=ppLineLen(l);
       actualMainTotal+=actualLen;
       if(viewLine.length>=2){
         var p1=ts(viewLine[viewLine.length-2].x,viewLine[viewLine.length-2].y),p2=ts(viewLine[viewLine.length-1].x,viewLine[viewLine.length-1].y);
-        parts.push(ppArrow(p1,p2,'#185FA5'));
+        parts.push(ppArrow(p1,p2,'#38bdf8'));
       }
     });
 
@@ -6725,7 +6829,7 @@
       var pipeNoteX=zoneDimX1+10;
       var pipeNoteY=Math.max(zoneDimY1+18,zoneDimY2-24);
       parts.push('<g text-anchor="start" font-size="9.5" font-weight="700">');
-      if(showPipeNoteMain)parts.push('<text x="'+pipeNoteX.toFixed(1)+'" y="'+pipeNoteY.toFixed(1)+'" fill="#185FA5">主管 '+mainPipeOD+'</text>');
+      if(showPipeNoteMain)parts.push('<text x="'+pipeNoteX.toFixed(1)+'" y="'+pipeNoteY.toFixed(1)+'" fill="#0369a1">主管 '+mainPipeOD+'</text>');
       if(showPipeNoteBranch)parts.push('<text x="'+pipeNoteX.toFixed(1)+'" y="'+(pipeNoteY+15).toFixed(1)+'" fill="#166534">支管 '+branchPipeOD+'</text>');
       parts.push('</g>');
     }
@@ -6780,7 +6884,7 @@
           }
         });
         if(connSvg.length){
-          parts.push('<g clip-path="url(#ppPlotClip)" stroke="#185FA5" stroke-width="3.5" stroke-linecap="round" fill="none">');
+          parts.push('<g clip-path="url(#ppPlotClip)" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" fill="none">');
           parts.push(connSvg.join(''));
           parts.push('</g>');
         }

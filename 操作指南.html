@@ -60,14 +60,12 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
   <div class="flow">
     <div class="node"><b>① 在线地图</b><span>画地块 · 量亩 · 回传</span></div>
     <div class="arrow">→</div>
-    <div class="node"><b>② 大田规划</b><span>划分区 · 画主管/总管 · 自动布管</span></div>
+    <div class="node"><b>② 大田规划</b><span>划分区 · 布管 · 改径 · 轮灌演示</span></div>
     <div class="arrow">→</div>
-    <div class="node"><b>③ 管线编辑</b><span>插节点配件 · 改径 · 轮灌演示</span></div>
-    <div class="arrow">→</div>
-    <div class="node"><b>多地形规划</b><span>不规则分区 · 扣除区域 · 管网计算</span></div>
+    <div class="node"><b>多地形规划</b><span>另一条工作流 · 不规则分区 · 扣除区域 · 管网计算</span></div>
   </div>
 
-  <div class="tip"><b>从制图到演示都在规划页：</b>大田规划页划分灌溉分区、绘制主管与总管；管线编辑页插入节点配件、调整管径、播放轮灌动画演示。在线地图负责提供真实地块，成果自动贯通这三页。</div>
+  <div class="tip"><b>从制图到演示都在规划页：</b>大田规划页划分灌溉分区、绘制主管与总管，管线生成后继续在同一规划工作区插入节点配件、调整管径、播放轮灌动画演示。在线地图负责提供真实地块，成果自动贯通规划页。</div>
 
   <div class="step">
     <h2><span class="tag">第①步</span>在线地图</h2>
@@ -86,16 +84,8 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
       <li>用工具栏 <span class="kbd">画管 ▾</span> 菜单在<b>本页绘制主管和总管</b>：<span class="kbd">手绘主管</span> 画各分区主管（靠近阀门自动吸附），<span class="kbd">手绘总管</span> 画水源到主管的输水总管；落点后点 <span class="kbd">完成绘制</span> 收线，用 <span class="kbd">管道编辑</span> 拖动顶点调整走向。</li>
       <li>改完分区角度点 <span class="kbd">更新管路</span> 可立即按新角度重排并带回执（主管/支管/阀门条数）。</li>
       <li>分区、管线改动后，系统<b>自动生成并校验管网成果</b>并落盘快照，成果供后续演示与校核直接读取。</li>
-    </ul>
-  </div>
-
-  <div class="note"><b>最容易找不到的一步：</b>顶栏菜单里<b>没有「③ 管线编辑」按钮</b>——它由第②步管线生成后<b>自动进入</b>。如果你在顶栏数序号找不到③，不是丢了，是设计如此。</div>
-
-  <div class="step">
-    <h2><span class="tag">第③步</span>管线编辑</h2>
-    <ul>
-      <li>第②步管线生成后自动进入，是规划页的共享画布。用 <span class="kbd">配件 ▾</span>（<span class="kbd">节点（配件组合）</span>）插入三通 / 弯头 / 阀门 / 变径，配件自动计入材料清单。</li>
-      <li>需要调整管径可在图上改径，结果与重排状态可从工具栏面板查看。</li>
+      <li>管线生成后会在同一工作区继续，用 <span class="kbd">配件 ▾</span>（<span class="kbd">节点（配件组合）</span>）插入三通 / 弯头 / 阀门 / 变径，配件自动计入材料清单。</li>
+      <li>需要调整管径可在图上改径，结果可从工具栏「改径结果」面板查看。</li>
       <li>左栏 <span class="kbd">轮灌动画演示</span> 直接播放或选组，就能看到<b>各分区的流量与扬程</b>（水从水源经总管 → 主管 → 阀门 → 支管逐段流动）。演示前会自动校验当前管网并生成快照；改过路线、节点、水源、分组或参数后再演示会先失效、重新生成，不会拿旧结果给你看。</li>
     </ul>
   </div>
@@ -110,12 +100,10 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:v
     </ul>
   </div>
 
-  <div class="tip"><b>辅助功能：</b>水力校核（逐段流量/流速/水损 + 泵选型）与材料清单直接在顶栏；过滤系统、系统图、滴灌带查询器折叠在顶栏「更多 ▾」面板；改径结果与重排状态面板在工具栏。</div>
+  <div class="tip"><b>辅助功能：</b>水力校核（逐段流量/流速/水损 + 泵选型）与材料清单直接在顶栏；过滤系统、系统图、滴灌带查询器折叠在顶栏「更多 ▾」面板；改径结果面板在工具栏。</div>
 
   <div class="faq">
     <h2 style="font-size:16px;color:var(--green-dark)">常见问题</h2>
-    <h3>顶栏为什么没有「管线编辑」？</h3>
-    <p>导航栏不放这个入口——它由第②步管线生成后自动进入，画完分区系统会自动把你切到这一页（导航栏按你的要求也不带步骤序号，步骤流程以本指南为准）。</p>
     <h3>「更新管路」和轮灌演示里的自动生成有什么不同？</h3>
     <p>「更新管路」按当前分区角度重排管线并带回执（主管/支管/阀门条数），方便你核对角度改动结果；管网成果的生成与快照校验是自动完成的——分区或管线改动后直接看演示即可，<b>不需要额外的定稿操作</b>。</p>
     <h3>在线地图在这里起什么作用？</h3>

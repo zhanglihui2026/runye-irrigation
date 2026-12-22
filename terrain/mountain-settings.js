@@ -104,10 +104,8 @@
 
   window.RyMountainSettings = { open: open, close: close, buildHtml: buildHtml, PRICE_ODS: PRICE_ODS };
 
-  function bindButton() {
-    var btn = document.getElementById('mtnSettingsBtn');
-    if (btn && !btn.__msBound) { btn.__msBound = true; btn.addEventListener('click', open); }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindButton);
-  else bindButton();
+  /* [v1280] 入口从左侧栏 mtnSettingsBtn 移到顶部导航栏 #fnSettings（与主页同款）。
+     绑定方式统一为按钮内联 onclick="RyMountainSettings.open()" —— 与主页
+     #fnSettings onclick="ryOpenSettings()" 完全同构；本模块只暴露 open/close，
+     不再自己做 getElementById 绑定（避免内联 onclick 与 addEventListener 双触发）。 */
 })();

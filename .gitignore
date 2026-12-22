@@ -279,3 +279,7 @@ npm-debug.log*
 !tests/v1244_split_repick.test.cjs
 !tests/v1172_keep_zone_resplit.test.cjs
 !tests/v1185_canvas_compact.test.cjs
+
+!tests/undo_reliability_u4.test.cjs
+!tests/undo_u4_browser.cjs
+!tests/v1282_plot_palette.test.cjs

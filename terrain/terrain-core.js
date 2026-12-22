@@ -595,7 +595,7 @@
     var R = input.range_m, q = input.flow_m3h, k = input.spacing_k;
     var pressure = Number(input.pressure_kpa);
     if (!(R > 0) || !(q > 0) || !(pressure > 0)) return { ok: false, error: '喷头射程、流量和工作压力必须为正数' };
-    if (!(areaM2 > 0)) return { ok: false, error: '请先在地块清单中导入或绘制地块' };
+    if (!(areaM2 > 0)) return { ok: false, error: '请先导入或绘制地块边界' };
     if (pressure > 1000) return { ok: false, error: '喷头工作压力 ' + pressure + ' kPa（' + (pressure / 1000).toFixed(2) + ' MPa）远超常见喷灌喷头范围，已停止估算。请核实是否把 2–3 bar 写成了 2–3 MPa。' };
 
     /* v384 直接填间距（任务书 20261012 P0）：spacing_m 提供且 >0 时 S=spacing_m，忽略 k 推导。
@@ -747,7 +747,7 @@
     var R = input.range_m, k = input.spacing_k;
     if (!(R > 0)) return { ok: false, error: '喷头射程必须为正数' };
     var polys = (plots || []).filter(function (p) { return Array.isArray(p && p.poly) && p.poly.length >= 3; });
-    if (!polys.length) return { ok: false, error: '请先在地块清单中导入或绘制地块' };
+    if (!polys.length) return { ok: false, error: '请先导入或绘制地块边界' };
 
     var layout = input.layout === 'square' ? 'square' : 'tri';
     /* v384 直接填间距（任务书 20261012 P0）：spacing_m >0 时 S=spacing_m 忽略 k；

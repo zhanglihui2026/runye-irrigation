@@ -48,14 +48,14 @@
     if(d.poly&&d.poly.length>=3){ s+='<polygon points="'+ptsToStr(d.poly)+'" fill="#f8fafc" fill-opacity="0.6" stroke="#000" stroke-width="1" stroke-dasharray="5,3"/>'; }
     (d.dripTapes||[]).forEach(function(seg){ s+='<polyline points="'+ptsToStr(seg)+'" stroke="#e2e8f0" stroke-width="0.8" fill="none"/>'; });
     (d.branchPipes||[]).forEach(function(seg){ s+='<polyline points="'+ptsToStr(seg)+'" stroke="#16a34a" stroke-width="1.6" fill="none"/>'; });
-    (d.mainPipes||[]).forEach(function(seg){ s+='<polyline points="'+ptsToStr(seg)+'" stroke="#185FA5" stroke-width="3" fill="none"/>'; });
+    (d.mainPipes||[]).forEach(function(seg){ s+='<polyline points="'+ptsToStr(seg)+'" stroke="#38bdf8" stroke-width="3" fill="none"/>'; });
     if(d.frontPipe){
-      s+='<polyline points="'+ptsToStr(d.frontPipe)+'" stroke="#111827" stroke-width="4.5" fill="none"/>';
+      s+='<polyline points="'+ptsToStr(d.frontPipe)+'" stroke="#7c3aed" stroke-width="4.5" fill="none"/>';
       var fp=d.frontPipe, fmx=tx((fp[0].x+fp[1].x)/2), fmy=ty((fp[0].y+fp[1].y)/2);
       s+='<text x="'+fmx+'" y="'+(fmy-8)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">总管 Ø'+c.f+'</text>';
     }
     if(d.sourcePos){ s+='<circle cx="'+tx(d.sourcePos.x)+'" cy="'+ty(d.sourcePos.y)+'" r="6" fill="#ef4444"/>'; s+='<text x="'+tx(d.sourcePos.x)+'" y="'+(ty(d.sourcePos.y)-10)+'" text-anchor="middle" font-size="10" fill="#991b1b">水源</text>'; }
-    if(d.mainPipes&&d.mainPipes.length){ var m=d.mainPipes[0]; s+='<text x="'+tx((m[0].x+m[1].x)/2)+'" y="'+(ty((m[0].y+m[1].y)/2)-10)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#0C447C" stroke="#fff" stroke-width="3" paint-order="stroke">主管 Ø'+c.m+'</text>'; }
+    if(d.mainPipes&&d.mainPipes.length){ var m=d.mainPipes[0]; s+='<text x="'+tx((m[0].x+m[1].x)/2)+'" y="'+(ty((m[0].y+m[1].y)/2)-10)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1" stroke="#fff" stroke-width="3" paint-order="stroke">主管 Ø'+c.m+'</text>'; }
     if(d.branchPipes&&d.branchPipes.length){ var b=d.branchPipes[0]; s+='<text x="'+tx((b[0].x+b[1].x)/2)+'" y="'+(ty((b[0].y+b[1].y)/2)+14)+'" text-anchor="middle" font-size="9" fill="#166534" stroke="#fff" stroke-width="3" paint-order="stroke">支管 Ø'+c.b+'</text>'; }
     s+='</svg>';
     return s;

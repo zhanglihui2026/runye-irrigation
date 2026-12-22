@@ -45,16 +45,16 @@ ok('v1128 的三行拆分格式不再残留（条数不能独占一项）', () =
     '手动路径仍是三行拆分');
 });
 
-ok('#ppStatusPanel 面板加宽：430px → 520px（长行不折行的前提）', () => {
-  assert.ok(pe.includes("width:min(520px,calc(100vw - 32px))"), '面板宽度未加宽到 520px');
-  assert.ok(!pe.includes("width:min(430px,calc(100vw - 32px))"), '旧 430px 宽度残留');
+ok('[v1279 口径移交] #ppStatusPanel 已退役：面板宽度锁失效，改锁面板串不得回潮', () => {
+  assert.ok(!pe.includes("width:min(520px,calc(100vw - 32px))"), '面板样式串必须随面板退役（防回潮）');
 });
 
-ok('警示行前缀与清空逻辑不受影响（v1052/v1118 口径）', () => {
-  assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级 — 请点「更新管路」重排（再点「生成施工图」发布到地图）'"),
-    '警示文案被动过（前 16 字是 v1052 锁）');
-  const seg = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('window.ppStatusPanel={') + 1600);
-  assert.ok(seg.includes('ppRegenReceipt=null;'), '失配清回执逻辑丢失');
+ok('[v1279 口径移交] 警示行与失配清回执逻辑随面板退役；回执数据链路保留', () => {
+  assert.ok(!pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"),
+    '警示文案必须随面板退役（防回潮）');
+  assert.ok(pe.indexOf('window.ppStatusPanel={') === -1, '面板本体必须已删除');
+  /* 回执写入链路（自动/手动成功路径 + 三条清空路径）不受本版影响 */
+  assert.ok((pe.match(/ppRegenReceipt=/g) || []).length >= 5, '回执赋值/清空点数量异常');
 });
 
 console.log(passed + ' checks passed' + (process.exitCode ? '（有失败项）' : ''));

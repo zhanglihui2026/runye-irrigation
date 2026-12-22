@@ -1,4 +1,4 @@
-/* v1241-terrain-nav-file：撤销模型升级为「全局一条线」（用户决策：「全局一条线更有利于后续软件发展」）。
+/* v1241-terrain-nav-file：撤销模型升级为「已有 redo 与状态源兼容契约（范围以 U4 覆盖矩阵为准）」（用户决策：「全局一条线更有利于后续软件发展」）。
    ① runye-undo.js 补 redo()（游标前移 + 跳过同态快照）与 Ctrl+Shift+Z / Ctrl+Y；
    ② 包装 runyeSaveProject 写库出口自动捕获（__ryUndoWrapped 标记 + __ryUndoQuiet 防自递归 + key!==KEY）；
    ③ registerSource 状态源机制：栈条目支持 __composite 复合格式（p=工程快照 + src=各源），无源时保持纯字符串；
@@ -29,16 +29,17 @@ assert.ok(/\} else \{[\s\S]{0,80}if \(!undo\(\)\)/.test(undoJs), 'Ctrl+Z 必须�
 /* ③ 写库出口自动捕获：包装 runyeSaveProject */
 assert.ok(undoJs.includes('wrapped.__ryUndoWrapped = true;'), '包装函数必须挂 __ryUndoWrapped 标记防重复包装');
 assert.ok(/r === true && !global\.__ryUndoQuiet && key !== KEY && isTarget\(\)/.test(undoJs), '出口捕获必须同时满足：写入成功 + 非 quiet + 非本模块临时 key + 目标页');
-assert.ok(/saveExitT = setTimeout\(function \(\) \{ saveExitT = 0; push\(snapshotAll\(\), 'save\.exit'\); \}, 150\)/.test(undoJs), '出口捕获必须防抖 150ms 后 push snapshotAll');
+assert.ok(undoJs.includes("if(owner===historyKey()&&!restoring)push(snapshotAll(), 'save.exit')"), '延迟捕获必须核对页面/地块所有者');
 
 /* ④ 状态源机制：registerSource + 复合快照 + applySnap 恢复 */
 assert.ok(undoJs.includes('registerSource: registerSource'), 'RyUndo 必须导出 registerSource');
 assert.ok(/JSON\.stringify\(\{ __composite: 1, p: s, src: regs \}\)/.test(undoJs), '有活跃源时快照必须为 __composite 复合格式');
-assert.ok(/if \(!o \|\| o\.__composite !== 1\) return restore\(str\);/.test(undoJs), 'applySnap 必须兼容旧纯字符串条目（无源快照逐字节不变）');
+assert.ok(undoJs.includes("if (o.__composite !== 1) o = { p: str, src: {} };"), '纯快照也进入可回滚恢复链');
 assert.ok(/var SOURCES = \[\];/.test(undoJs), 'SOURCES 必须初始化为空数组');
 
 /* ⑤ areaTool 并入目标页 + inline-10 收编 */
-assert.ok(undoJs.includes("var SECS = ['pipePlanSection', 'tlPipePlanSection', 'grPipeSection', 'areaTool'];"), 'SECS 必须含 areaTool');
+assert.ok(/var SECS = \[[^\]]*'areaTool'/.test(undoJs), 'SECS 必须含 areaTool');
+assert.ok(/var SECS = \[[^\]]*'detailsSection'/.test(undoJs), '材料页也参与当前工程历史');
 assert.ok(!in10.includes("e.ctrlKey&&e.code==='KeyZ'"), 'inline-10 私有 Ctrl+Z 弹点必须撤除（防止与全局线抢键）');
 assert.ok(in10.includes("window.RyUndo.registerSource({") && inJs_has(in10, "id:'areaTool'"), 'inline-10 必须经 registerSource 注册 areaTool 状态源');
 assert.ok(in10.includes('atRender();atCalculateArea();'), 'areaTool 源恢复后必须重绘+重算面积');

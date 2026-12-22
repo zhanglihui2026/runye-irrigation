@@ -2,7 +2,8 @@
  *
  * 为什么单独一个文件：
  *   `mod/online-map.js` 已经 3000 行，且它的 IIFE 里全是 Leaflet 状态（map/图层/命中判定）。
- *   面板要做的是「读一条干线 → 算出 11 个只读量 → 把 4 个可编辑字段写回」，
+ *   面板要做的是「读一条干线 → 算出 11 个只读量」；[v1297 用户指令] 面板只显示主要信息：
+ *   编号/管材/管径（自定义）/推算管径+采用/设计流量这组写入控件整块取消（不再写回，写库仍由宿主负责）。
  *   这套计算**与地图无任何关系**，混进宿主就没法用 Node 单测钉住了。
  *   所以：本文件 = 纯计算（compute）+ 一段 DOM 渲染；写库仍然由宿主走 commitTrunks
  *   （唯一写库口，见 online-map.js「唯一写库口」注释），本模块**不碰存储**。
@@ -445,8 +446,8 @@
 
   /* ══════════════════════════════════════════════════════════════════════
      DOM：面板本体。挂载在宿主给的 container（.map-wrap）里，绝对定位右侧。
-     所有写操作只通过 opts.onPatch(id, patch) 交给宿主 → commitTrunks；
-     本模块**不直接改 entry**（entry 是库里的对象，就地改不会触发 revision 校验）。
+     [v1297] 面板只读显示派生量（[v1295] 已取消底部三钮、[v1297] 取消输入/推算块）；
+     旧版写回口径（opts.onPatch → commitTrunks）已随输入控件退场，本模块仍**不直接改 entry**。
      ══════════════════════════════════════════════════════════════════════ */
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -466,22 +467,7 @@
         '<button type="button" class="tp-close" id="tpClose" title="关闭面板（不影响已保存的参数）">×</button>' +
       '</div>' +
       '<div class="tp-body">' +
-        '<div class="tp-row"><span class="tp-k">管线编号</span><span class="tp-v">' +
-          '<input class="tp-input" id="tpCode" type="text" maxlength="24" aria-label="管线编号"></span></div>' +
-        '<div class="tp-row"><span class="tp-k">管材</span><span class="tp-v">' +
-          '<select class="tp-sel" id="tpMaterial" aria-label="管材"></select></span></div>' +
-        '<div class="tp-row"><span class="tp-k">管径</span><span class="tp-v">' +
-          '<select class="tp-sel" id="tpDn" aria-label="管径"></select></span></div>' +
-        '<div class="tp-row" id="tpDnCustomRow" hidden><span class="tp-k">自定义管径</span><span class="tp-v">' +
-          '<input class="tp-input" id="tpDnCustom" type="number" min="20" max="1200" step="1" aria-label="自定义管径"><em>mm</em></span></div>' +
-        '<div class="tp-row" id="tpDnAdviceRow" hidden><span class="tp-k">推算管径</span><span class="tp-v">' +
-          '<b class="tp-ro" id="tpDnAdvice">—</b>' +
-          '<button type="button" class="tp-adopt" id="tpDnAdopt" title="按当前地块分区推算的外径写入本线管径">采用</button>' +
-        '</span></div>' +
-        '<div class="tp-advice-note" id="tpDnAdviceNote" hidden></div>' +
-        '<div class="tp-row"><span class="tp-k">设计流量</span><span class="tp-v">' +
-          '<input class="tp-input" id="tpFlow" type="number" min="0" step="0.1" aria-label="设计流量"><em>m³/h</em></span></div>' +
-        '<div class="tp-sep"></div>' +
+        /* [v1297 用户指令] 面板只显示主要信息：输入/推算块整块取消，只保留只读派生行。 */
         '<div class="tp-row"><span class="tp-k">投影长度</span><b class="tp-v tp-ro" id="tpProj">—</b></div>' +
         '<div class="tp-row"><span class="tp-k">管线斜长</span><b class="tp-v tp-ro" id="tpSlope">—</b></div>' +
         '<div class="tp-row"><span class="tp-k">起点高程</span><b class="tp-v tp-ro" id="tpZ0">—</b></div>' +
@@ -497,12 +483,9 @@
            要恢复：DOM 与渲染的四段代码都在 git 的 v964 提交里（`git show v964:mod/trunk-panel.js`），
            别凭记忆重写；**注释里不抄这些 id 与选择器**，否则线上 grep 永远不归零（v959 踩过）。 */
         '<div class="tp-jt-rows" id="tpLossRows"></div>' +
-      '</div>' +
-      '<div class="tp-foot">' +
-        '<button type="button" class="tp-btn" id="tpRecheck">重新复核水力</button>' +
-        '<button type="button" class="tp-btn" id="tpMarkNode">标记该节点为水源 / 分水三通</button>' +
-        '<button type="button" class="tp-btn tp-btn-quiet" id="tpWarnToggle" title="只影响这一根干线；关闭后其它干线照常提示">流速提醒：开启</button>' +
       '</div>';
+    /* [v1295 用户指令] 底部三钮取消：①流速/沿程/局部损失已在上方派生行随参数实时刷新，无需手动复核；
+       ②节点标记在实际操作入口（地图右键）完成；③流速提醒屏蔽保留在告警卡入口写入。 */
     return d;
   }
 
@@ -605,22 +588,6 @@
     var curId = null;
     var api;
     var q = function (id) { return el.querySelector('#' + id); };
-    var codeEl = q('tpCode'), matEl = q('tpMaterial'), dnEl = q('tpDn'),
-        dnCustomRow = q('tpDnCustomRow'), dnCustomEl = q('tpDnCustom'),
-        flowEl = q('tpFlow');
-
-    /* 下拉选项一次建好；管径多一个「自定义」。 */
-    matEl.innerHTML = MATERIALS.map(function (m) {
-      return '<option value="' + esc(m.key) + '">' + esc(m.label) + '</option>';
-    }).join('');
-    dnEl.innerHTML = DN_PRESETS.map(function (v) {
-      return '<option value="' + v + '">DN' + v + '</option>';
-    }).join('') + '<option value="__custom">自定义…</option>';
-
-    function patch(p) {
-      if (!curId) return;
-      if (typeof opts.onPatch === 'function') opts.onPatch(curId, p);
-    }
 
     function curEntry() {
       if (!curId || typeof opts.getEntry !== 'function') return null;
@@ -641,62 +608,7 @@
       paintLoss();
     }
 
-    /* 占位项文案：只在"外径还没选"时存在（refresh 里补的 option[value=""]）。
-       有建议值就写进占位文案，没有就退回「未选择」——不动 prm.dn，不写库。 */
-    function setDnPlaceholder(od) {
-      var ph = dnEl && dnEl.querySelector ? dnEl.querySelector('option[value=""]') : null;
-      if (!ph) return;
-      ph.textContent = (od === null || od === undefined) ? '未选择' : '未选择（建议 Ø' + od + '）';
-    }
-
-    /* [v945] 推算管径行（用户 2026-11-04）：「地图上画的总管只是路由，直径要通过实际
-       规划地块的分区推算出来」。数据由宿主 getOdAdvice 现算（算法在 mod/trunk-size.js：
-       分区面积 → 分区流量 → 最不利组合流 → 经济流速选档 → 不小于下游主管/支管外径）。
-       ★ 这里**只显示 + 一键采用**，不自动写库：自动改写会与用户手选的管径打架，
-         而且面板是"看现状"的地方，静默改数据会让人以为选了没生效。
-       [v947] 两处改动，都为了让"算不出来"和"算出来了但还没采用"不再无声：
-         ① 反推失败时**不再整行隐藏**（以前 row.hidden=true ⇒ 用户只看到「管径 未选择」，
-            连"为什么没推算"都读不到，第二次问同一个问题就是这么来的）⇒ 现在露行 + 说明原因；
-         ② 管径还没选时，把建议值挂到下拉的占位项上（「未选择（建议 Ø355）」）——
-            第一眼看的就是这个下拉，不写库、不抢值，只是别再让人对着「未选择」猜。 */
-    function paintOdAdvice(entry) {
-      var row = q('tpDnAdviceRow'), valEl = q('tpDnAdvice'), noteEl = q('tpDnAdviceNote'), btn = q('tpDnAdopt');
-      if (!row || !valEl || !btn) return;
-      var adv = (typeof opts.getOdAdvice === 'function') ? opts.getOdAdvice() : null;
-      /* 宿主根本没给反推接口（别的页面/单测裸挂）⇒ 整行不出现，不留空壳 */
-      if (!adv) {
-        row.hidden = true;
-        if (noteEl) noteEl.hidden = true;
-        setDnPlaceholder(null);
-        return;
-      }
-      if (adv.ok !== true) {
-        row.hidden = false;
-        valEl.textContent = '—';
-        btn.hidden = true;
-        if (noteEl) {
-          noteEl.textContent = adv.text || '按当前数据推算不出管径（缺分区面积 / 滴灌参数 / 轮灌分组）。';
-          noteEl.hidden = false;
-        }
-        setDnPlaceholder(null);
-        return;
-      }
-      var cur = num(entry && entry.params && entry.params.dn);
-      row.hidden = false;
-      setDnPlaceholder(cur === null ? adv.od : null);
-      valEl.textContent = 'Ø ' + adv.od + ' mm' +
-        (isFinite(adv.velocity) ? '（' + Number(adv.velocity).toFixed(2) + ' m/s）' : '');
-      /* 已一致就把按钮藏起来 —— 点了也不会有变化，留着反而是噪音。 */
-      btn.hidden = (cur !== null && cur === adv.od);
-      /* [v1095 2026-11-16 用户圈着这段说明说「这段文字也取消」] 有推算值时不写
-         「按 1 区同轮灌溉合计 113.89 m³/h（下游主管/支管外径不小于 Ø200 mm）反推；当前 DN250，与推算不一致」：
-         上面「管径 DN250」与这一行「推算管径 Ø200」并排摆着，本来就看得见差；再用三行小字把
-         用户自己定的口径称作「与推算不一致」，等于把一次人工决策报成错误。真要用就点「采用」。
-         ★ 反推**失败**时的原因仍然要写（那时没有数值可看），见上面 adv.ok !== true 分支。 */
-      if (noteEl) { noteEl.textContent = ''; noteEl.hidden = true; }
-    }
-
-    /* 只显示与在线地图当前轮灌卡同源的水力结果。 */
+    /* 只显示与在线地图当前轮灌卡同源的水力结果（[v1297] 面板只读，不含输入/推算块）。 */
     function paintLoss() {
       var rowsEl = q('tpLossRows');
       if (!rowsEl) return;
@@ -777,46 +689,7 @@
     function refresh() {
       var entry = curEntry();
       if (!entry) { hide(); return; }
-      var prm = entry.params || {};
-      /* 用库里的真值回填，而不是回填用户上次输入的字符串：
-         写库可能失败（版本冲突），面板必须显示"实际生效的是什么"。 */
-      var code = (typeof prm.code === 'string' && prm.code) ? prm.code : '';
-      if (document.activeElement !== codeEl) codeEl.value = code;
-      matEl.value = materialOf(prm.material).key;
-      var dn = num(prm.dn);
-      if (dn !== null && DN_PRESETS.indexOf(dn) >= 0) {
-        dnEl.value = String(dn);
-        dnCustomRow.hidden = true;
-      } else if (dn !== null) {
-        dnEl.value = '__custom';
-        dnCustomRow.hidden = false;
-        if (document.activeElement !== dnCustomEl) dnCustomEl.value = String(dn);
-      } else {
-        dnEl.value = '';
-        dnCustomRow.hidden = true;
-      }
-      var flow = num(prm.designFlow);
-      if (document.activeElement !== flowEl) flowEl.value = flow === null ? '' : String(flow);
-      /* 管径为空时 select 没有匹配项，补一个占位，免得它显示成 DN110（假值）。 */
-      if (dnEl.value === '') {
-        if (!dnEl.querySelector('option[value=""]')) {
-          var ph = document.createElement('option');
-          ph.value = ''; ph.textContent = '未选择';
-          dnEl.insertBefore(ph, dnEl.firstChild);
-        }
-        dnEl.value = '';
-      }
       paint(compute(entry));
-      paintOdAdvice(entry);
-      /* 屏蔽状态的唯一显示出口：用户必须能看出"这条线被我关掉提醒了"，
-         否则下次复核不弹时会以为功能坏了。 */
-      var wt = q('tpWarnToggle');
-      if (wt) {
-        var muted = prm.warnMuted === true;
-        wt.textContent = '流速提醒：' + (muted ? '已屏蔽' : '开启');
-        wt.classList.toggle('is-muted', muted);
-        wt.setAttribute('aria-pressed', muted ? 'false' : 'true');
-      }
     }
 
     function show(entry) {
@@ -836,60 +709,6 @@
       /* 告诉宿主「是用户主动关的」—— 宿主据此不再自动弹回来，
          否则改一次管径面板就自己跳出来一次，等于关不掉。 */
       if (typeof opts.onClose === 'function') opts.onClose();
-    };
-    codeEl.onchange = function () {
-      var v = String(codeEl.value || '').trim().slice(0, 24);
-      patch({ code: v });
-    };
-    matEl.onchange = function () { patch({ material: matEl.value }); };
-    dnEl.onchange = function () {
-      if (dnEl.value === '__custom') {
-        dnCustomRow.hidden = false;
-        var cur = num((curEntry() || {}).params && curEntry().params.dn);
-        dnCustomEl.value = cur === null ? '' : String(cur);
-        dnCustomEl.focus();
-        return;
-      }
-      dnCustomRow.hidden = true;
-      patch({ dn: dnEl.value === '' ? null : Number(dnEl.value) });
-    };
-    dnCustomEl.onchange = function () {
-      var v = num(dnCustomEl.value);
-      if (v === null || !(v > 0)) { patch({ dn: null }); return; }
-      patch({ dn: v });
-    };
-    flowEl.onchange = function () {
-      var v = num(flowEl.value);
-      patch({ designFlow: (v === null || v < 0) ? null : v });
-    };
-    q('tpRecheck').onclick = function () {
-      if (!curId) return;
-      if (typeof opts.onRecheck === 'function') opts.onRecheck(curId);
-      refresh();
-    };
-    q('tpDnAdopt').onclick = function () {
-      var adv = (typeof opts.getOdAdvice === 'function') ? opts.getOdAdvice() : null;
-      if (!adv || adv.ok !== true) return;
-      var entry = curEntry();
-      var prm = (entry && entry.params) || {};
-      var delta = { dn: adv.od };
-      /* 设计流量只在**用户没填**时顺带写入（它就是推算用的合流 Q）；
-         已经填过的一律不动 —— 用户的实测/经验值优先。 */
-      if (num(prm.designFlow) === null && adv.flow > 0) delta.designFlow = Math.round(adv.flow * 10) / 10;
-      patch(delta);
-      refresh();
-    };
-    q('tpMarkNode').onclick = function () {
-      if (!curId) return;
-      if (typeof opts.onMarkNode === 'function') opts.onMarkNode(curId);
-    };
-    q('tpWarnToggle').onclick = function () {
-      var entry = curEntry();
-      if (!entry) return;
-      var muted = !!(entry.params && entry.params.warnMuted === true);
-      /* 反向写回：true/false 都要落库。只写 true、取消时"不写"，会让用户点了没反应
-         （normalize 里 false 会被删掉，但那是"存了等于没存"，不是"没存"）。 */
-      patch({ warnMuted: !muted });
     };
 
     api = {

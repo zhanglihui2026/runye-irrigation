@@ -32,8 +32,9 @@ ok('改径结果图标 = result 柱状对比图（基线+三柱），clipboard �
     '缺 result 柱状对比图 SVG');
   assert.match(icons, /tlCalRecallBtn:'result'/, 'BY_ID 未指向 result');
   assert.match(icons, /clipboard:\s*'<rect[^>]+\/>/, 'clipboard 图形被误删（应保留备用）');
-  /* 与「重排状态」status 图标、施工图 sheet 图标互不相同 */
-  assert.match(icons, /ppStatusBtn:'status'/, '重排状态映射被误改');
+  /* 与施工图 sheet 图标互不相同；[v1279 口径移交] 重排状态卡片退役，
+     ppStatusBtn 映射已摘除，改锁防回潮；status 图标本体保留在 ICONS 备用 */
+  assert.ok(!icons.includes("ppStatusBtn:'status'"), '重排状态映射必须已退役（防回潮）');
   assert.match(icons, /ppGenerate:'sheet'/, '施工图映射被误改');
 });
 

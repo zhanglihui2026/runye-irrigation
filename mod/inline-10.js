@@ -593,18 +593,35 @@ window.atShoelaceArea = polyAreaM2;
             polygonClosed:atState.polygonClosed,
             calibPoints:atState.calibPoints,
             realDistance:atState.realDistance,
-            realUnit:atState.realUnit
+            realUnit:atState.realUnit,
+            metersPerPixel:atState.metersPerPixel
           });
         },
         restore:function(str){
-          var o; try{ o=JSON.parse(str); }catch(e){ return; }
-          if(!o||typeof o!=='object')return;
-          if(Array.isArray(o.polygon))atState.polygon=o.polygon;
-          atState.polygonClosed=!!o.polygonClosed;
-          if(Array.isArray(o.calibPoints))atState.calibPoints=o.calibPoints;
-          if(typeof o.realDistance==='number')atState.realDistance=o.realDistance;
-          if(typeof o.realUnit==='string')atState.realUnit=o.realUnit;
-          atRender();atCalculateArea();
+          var o; try{ o=JSON.parse(str); }catch(e){ return false; }
+          function points(a){return Array.isArray(a)&&a.every(function(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y);});}
+          if(!o||typeof o!=='object'||!points(o.polygon)||!points(o.calibPoints)||o.calibPoints.length>2||
+             typeof o.polygonClosed!=='boolean'||(o.polygonClosed&&o.polygon.length<3)||
+             !Number.isFinite(o.realDistance)||o.realDistance<0||!['m','cm','mm','km'].includes(o.realUnit)||
+             !(o.metersPerPixel===null||Number.isFinite(o.metersPerPixel)&&o.metersPerPixel>0))return false;
+          /* 比例尺是已确认的标定结果；重新选标定点的途中不能由新点反算旧比例尺。 */
+          var keys=['polygon','polygonClosed','calibPoints','realDistance','realUnit','metersPerPixel'],before={};
+          keys.forEach(function(k){before[k]=atState[k];});
+          function syncControls(){
+            document.getElementById('atRealDistance').value=atState.realDistance;
+            document.getElementById('atRealUnit').value=atState.realUnit;
+            document.getElementById('atScaleInfo').style.display=atState.metersPerPixel===null?'none':'block';
+            document.getElementById('atScaleRatio').textContent=atState.metersPerPixel===null?'':
+              '1像素 = '+atState.metersPerPixel.toFixed(4)+atState.realUnit;
+          }
+          try{
+            keys.forEach(function(k){atState[k]=o[k];});
+            syncControls();atRender();atCalculateArea();return true;
+          }catch(err){
+            keys.forEach(function(k){atState[k]=before[k];});
+            try{syncControls();atRender();atCalculateArea();}catch(rollbackError){}
+            return false;
+          }
         }
       });
       return;

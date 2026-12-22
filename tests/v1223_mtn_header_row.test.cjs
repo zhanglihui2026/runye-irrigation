@@ -10,11 +10,13 @@ const page = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain.css'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
-/* ① 页面结构：标题行带 .t-headrow，两钮与标题保留 */
+/* ① 页面结构：标题行带 .t-headrow，标题与园区钮保留；设置入口已移到顶部导航栏 */
 assert.ok(/<div class="t-btnrow t-headrow" aria-label="第⑤步 山地">/.test(page), '标题行必须带 t-headrow 修饰类');
-['山地规划', 'mtnParkBtn', 'mtnSettingsBtn'].forEach(function (k) {
+['山地规划', 'mtnParkBtn'].forEach(function (k) {
   assert.ok(page.includes(k), '标题行元素 ' + k + ' 不得丢失');
 });
+assert.ok(!page.includes('id="mtnSettingsBtn"'), '左侧栏重复设置入口不得回流');
+assert.match(page, /id="fnSettings"[^>]*>⚙️ 设置<\/button>/, '顶部导航栏设置入口在位（与主页同款）');
 
 /* ② CSS 契约：内边距脱开左缘 + 按钮钉右侧 + 对齐 .ry-cad-set-btn 口径 */
 assert.ok(/\.t-headrow[\s\S]{0,200}padding:9px 10px/.test(css), '标题行必须有 9px/10px 内边距（脱开左缘）');

@@ -30,13 +30,16 @@ const stripJs = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[
 const stripHtml = (s) => s.replace(/<!--[\s\S]*?-->/g, '');
 const stripCss = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('① 独立分区角度浮卡已从 index.html 删除（内容暂存于 #ryAngleParts）', () => {
+test('① 独立分区角度浮卡已删除；角度调整整体取消（2026-12-21），暂存容器只留提交到云端', () => {
   const live = stripHtml(html);
   assert.equal(live.includes('id="ryAnglePanel"'), false, '#ryAnglePanel 壳要删');
   assert.equal(live.includes('ryAngleHead') || live.includes('ryAngleFold'), false, '头部/折叠按钮随之删除');
-  /* 内容暂存容器必须在（hidden），等 enhance 搬进图层面板 */
+  /* 暂存容器保留（hidden），现只承载「☁ 提交到云端」，由 enhance 搬进图层面板 */
   assert.ok(live.includes('id="ryAngleParts"'), '#ryAngleParts 暂存容器要在');
-  assert.ok(live.includes('id="mapPartitionTools"'), '分区角度 section 内容要保留（随容器搬运）');
+  assert.ok(live.includes('id="mapFloatActions"'), '提交到云端按钮保留');
+  /* [2026-12-21] 角度调整整节取消：不在地图页单独做角度 */
+  assert.equal(live.includes('id="mapPartitionTools"'), false, '分区角度 section 已删除（角度调整都在大田规划页做）');
+  assert.equal(live.includes('data-angle-apply') || live.includes('data-angle-send'), false, '角度应用/返回按钮不许回来');
   /* ±1° 按钮不随内容恢复 */
   assert.equal(live.includes('data-angle-plus') || live.includes('data-angle-minus'), false, '±1° 按钮不许回来');
   /* 移动端预览页自己的角度实现不许误删 */
@@ -54,10 +57,11 @@ test('② ±1° 按钮 DOM 与 partition JS 绑定一并删除（裸 onclick 留
   assert.ok(liveJs.includes("box.querySelector('input')"), '角度输入仍由 partition JS 接管');
 });
 
-test('③ enhance 面板有宿主小节 + 判空搬运逻辑', () => {
+test('③ enhance 面板有宿主小节 + 判空搬运逻辑（标题已改「地块提交」）', () => {
   const live = stripJs(enhance);
   assert.ok(live.includes('data-rym-angle-host'), '宿主容器要存在');
   assert.ok(live.includes('rym-angle-title'), '小节标题要存在');
+  assert.ok(live.includes('地块提交'), '标题口径：角度调整取消后只剩提交到云端');
   assert.ok(live.includes("getElementById('ryAngleParts')"), '搬运逻辑要找暂存容器');
   assert.ok(live.includes('wrap.hidden = false'), '搬运成功才展开小节（判空页保持 hidden）');
   assert.ok(/while\s*\(\s*src\.firstChild\s*\)\s*host\.appendChild\(src\.firstChild\)/.test(live),
@@ -65,10 +69,12 @@ test('③ enhance 面板有宿主小节 + 判空搬运逻辑', () => {
   assert.ok(/src\.parentNode\)\s*src\.parentNode\.removeChild\(src\)/.test(live), '暂存容器搬运后移除');
 });
 
-test('④ partition JS 锚点不变：仍按 mapPartitionTools 取控件', () => {
+test('④ partition JS 业务保留（入口已摘除，取不到 box 时 early-return 无副作用）', () => {
   const live = stripJs(partition);
-  assert.ok(live.includes("getElementById('mapPartitionTools')"), '锚点 id 不变（搬运后由 getElementById 找到新位置）');
-  assert.ok(live.includes('[data-angle-apply]') && live.includes('[data-angle-send]'), '应用/回二级按钮保留');
+  /* [2026-12-21] 角度调整入口从 index.html 摘除，但 JS 业务保留（项目惯例：入口摘除、业务保留），
+     getElementById 取不到 box 时第 157 行 if(!box)return 直接退出，不会报错。 */
+  assert.ok(live.includes("getElementById('mapPartitionTools')"), '锚点 id 保留（将来恢复从 git 取回 DOM 即可）');
+  assert.ok(live.includes('[data-angle-apply]') && live.includes('[data-angle-send]'), '应用/返回按钮选择器保留在 JS（业务未删）');
 });
 
 test('⑤ CSS：壳规则退场，host 规则在场', () => {

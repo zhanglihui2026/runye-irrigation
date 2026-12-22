@@ -182,6 +182,14 @@ const scriptOrderRules = [
   ['core/terrain-bridge-store.js', 'mod/online-map.js'],
   ['mod/material-formulas.js', 'mod/material-table.js'],
   ['mod/material-table.js', 'mod/inline-09.js'],
+  /* [v1281] 档位/默认价目表唯一出处迁 mod/econ-defs.js：material-table 与 inline-09
+     load-time 引用其全局，必须后置。 */
+  ['mod/econ-defs.js', 'mod/material-table.js'],
+  ['mod/econ-defs.js', 'mod/inline-09.js'],
+  /* [v1282] 地块分区填充色板唯一出处迁 mod/plot-palette.js：plot-editor（分区填充）
+     与 map-flow-demo（轮灌圆标）运行期消费其全局，必须前置。 */
+  ['mod/plot-palette.js', 'mod/plot-editor.js'],
+  ['mod/plot-palette.js', 'mod/map-flow-demo.js'],
   /* [v836] frame 换算收口：inline-09 的同名函数只是转发，模块必须先在。 */
   ['core/coord-frame.js', 'mod/inline-09.js'],
   ['mod/tl-polyline-geometry.js', 'mod/inline-09.js'],
@@ -676,7 +684,7 @@ check('⑦ 全局滚动条只在 runye-theme.css 定义一次（容器级细条�
   (themeHasGlobal ? '' : 'runye-theme.css 缺少 *::-webkit-scrollbar 定义；') +
   (scrollbarViolations.length ? '重复定义：' + scrollbarViolations.join(', ') : ''));
 
-/* ---------- ⑧ 悬浮卡片外壳单一归属（v544） ---------- */
+/* ---------- ⑧ 悬浮卡片外壳单一归属（v544；v1300 清单扩到现行全部浮窗） ---------- */
 /* v544 的审计结论：全站有 4 张「浮在地图/画布上的卡片」——三级图层控制、驳接点面板、
    AI 侧栏面板、在线地图图层卡 —— 各自把外壳（背景/描边/圆角/阴影/字体）写在自己的
    创建代码里（3 份 JS 字符串 + 1 份 CSS），值还不一样：#fff / rgba(255,255,255,.97)、
@@ -689,8 +697,16 @@ check('⑦ 全局滚动条只在 runye-theme.css 定义一次（容器级细条�
              （定位/尺寸/z-index/overflow 这些照旧写在 cssText 上，属正当差异）。
    判定口径说明：只扫「className 赋值行 + 其后 3 行内的 style.cssText」，不做全文模糊匹配 ——
    全文匹配会被注释、图例色块、`background` 出现在 `innerHTML` 里的图例等误伤（实测 25 处误报）。 */
+/* [v1300] 清单补齐：v544 只列了最初四张卡，v1259 新增的 #ppEconPanel 因不在名单里漏挂外壳类
+   （v1299 才被用户肉眼发现标题变大），#ppParamFloat 写在 index.html 里也一直没入闸门。
+   UI面板设计规范.md §15.2 现行清单与本表必须同步增删。 */
 const FLOAT_CARD_ANCHORS = [
+  ['index.html', 'class="pp-param-float ry-float-card" id="ppParamFloat"'],
   ['mod/inline-27.js', 'panel.className = \'ry-float-card\''],
+  ['mod/inline-27.js', "recallBox.className = 'ry-float-card'"],
+  ['mod/inline-27.js', "compBox.className = 'ry-float-card'"],
+  ['mod/pp-trunk-panel.js', 'panel.className = \'ry-float-card\''],
+  ['mod/online-map.js', "el.className='ry-float-card trunk-ctx-menu'"],
   ['mod/inline-30.js', 'panel.className = \'ry-float-card\'' ],
   ['runye-ai-plan.js', 'ry-float-card' ],
   ['runye-map-enhance.js', 'ry-float-card' ],
@@ -723,7 +739,7 @@ for (const [rel, anchor] of FLOAT_CARD_ANCHORS) {
     }
   }
 }
-check('⑧ 悬浮卡片外壳单一归属：四张卡挂 .ry-float-card，且不再各自写一套壳（v544）',
+check('⑧ 悬浮卡片外壳单一归属：悬浮卡挂 .ry-float-card，且不再各自写一套壳（v544/v1300）',
   floatCardProblems.length === 0,
   floatCardProblems.slice(0, 4).join(' | '));
 

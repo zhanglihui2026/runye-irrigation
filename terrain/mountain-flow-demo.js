@@ -147,9 +147,24 @@
       title.textContent = (KIND_LABEL[s.kind] || '管段') + ' · 本组流量 ' + seg.flow.toFixed(2) + ' m³/h';
       dash.appendChild(title);
     });
-    /* 活动分区的阀门/水源端点画涟漪，一眼看出这一组从哪进水、往哪出水。 */
+    /* 活动分区的阀门/水源端点画涟漪，一眼看出这一组从哪进水、往哪出水。
+       [v1290] 分区阀门单独画「圆体 + 会转的手柄」，其余端点仍是涟漪圆点。 */
     var nodeById = Object.create(null);
     (d.network.nodes || []).forEach(function (n) { if (n && n.id) nodeById[n.id] = n; });
+    /* 只画本活动组分区的阀门：分区入口 -> valve device -> nodeId */
+    var deviceById = Object.create(null);
+    (d.devices || []).forEach(function (v) { if (v && v.id) deviceById[v.id] = v; });
+    var inletByZone = Object.create(null);
+    ((d.network && d.network.zoneInlets) || (d.network && d.network.outletDemands) || []).forEach(function (x) {
+      if (!x) return;
+      var zid = x.zoneId != null ? x.zoneId : x.id;
+      if (zid != null) inletByZone[zid] = x.valveDeviceId;
+    });
+    var valveNodeIds = Object.create(null);
+    (g.zoneIds || []).forEach(function (zid) {
+      var dev = deviceById[inletByZone[zid]];
+      if (dev && dev.kind === 'valve' && dev.nodeId) valveNodeIds[dev.nodeId] = 1;
+    });
     var seen = Object.create(null);
     g.segments.forEach(function (seg) {
       var s = byId[seg.id]; if (!s) return;
@@ -157,10 +172,30 @@
         if (!nid || seen[nid]) return;
         var node = nodeById[nid]; if (!node || !Array.isArray(node.point)) return;
         seen[nid] = 1;
-        var q = toSvg(node.point), c = document.createElementNS(SVG_NS, 'circle');
+        var q = toSvg(node.point), x = Number(q[0]).toFixed(2), y = Number(q[1]).toFixed(2);
+        if (valveNodeIds[nid]) {
+          var vg = document.createElementNS(SVG_NS, 'g');
+          vg.setAttribute('class', 't-mtn-flow-valve');
+          vg.setAttribute('transform', 'translate(' + x + ',' + y + ')');
+          var ring = document.createElementNS(SVG_NS, 'circle');
+          ring.setAttribute('class', 't-mtn-flow-valve-ring');
+          ring.setAttribute('r', '5.5');
+          vg.appendChild(ring);
+          var handle = document.createElementNS(SVG_NS, 'g');
+          handle.setAttribute('class', 't-mtn-flow-valve-handle');
+          var stem = document.createElementNS(SVG_NS, 'path');
+          stem.setAttribute('d', 'M0 -5.5V0');
+          var bar = document.createElementNS(SVG_NS, 'path');
+          bar.setAttribute('d', 'M-3.5 -5.5H3.5');
+          handle.appendChild(stem); handle.appendChild(bar);
+          vg.appendChild(handle);
+          layer.appendChild(vg);
+          return;
+        }
+        var c = document.createElementNS(SVG_NS, 'circle');
         c.setAttribute('class', 't-mtn-flow-node');
-        c.setAttribute('cx', Number(q[0]).toFixed(2));
-        c.setAttribute('cy', Number(q[1]).toFixed(2));
+        c.setAttribute('cx', x);
+        c.setAttribute('cy', y);
         c.setAttribute('r', '4');
         layer.appendChild(c);
       });

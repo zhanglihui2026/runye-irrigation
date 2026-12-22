@@ -65,13 +65,13 @@ assert.ok(/if\(e\.code==='Enter'&&ppState\.mode==='trunk'&&ppState\.currentLine\
   'Enter 经成功检查后才清线');
 assert.ok(/if\(ppState\.mode==='trunk'\)\{\s*\n\s*ppFinishPlotTrunk\(\);/.test(js.slice(js.indexOf("ppCanvas.addEventListener('dblclick'"), js.indexOf("ppCanvas.addEventListener('dblclick'") + 700)),
   'dblclick 与 Enter 共用失败保留入口');
-assert.ok(js.includes("if(ppState.mode==='trunk')return;\n    ppPushHistory();"),
-  'ppFinishCurrentLine 必须对 trunk 提前 return（切模式=丢草稿，不产生空 undo 点）');
+assert.ok(js.includes("if(ppState.mode==='trunk')return false;\n    ppPushHistory();"),
+  '通用收线拒绝 trunk；总管只由独立提交入口记录历史');
 
 /* ---------- ⑤ 常驻显示 ---------- */
-assert.ok(/__runyeImportedTrunk[\s\S]{0,300}ppDrawLine\(tk,'#7c2d12',5\)/.test(js),
-  'ppRender 必须常驻显示 plot.trunk 主干（深棕 #7c2d12 粗线，区别主管蓝）');
-assert.ok(/ppState\.mode==='trunk'\?'#7c2d12'/.test(js), '草稿渲染用同款深棕');
+assert.ok(/__runyeImportedTrunk[\s\S]{0,300}ppDrawLine\(tk,'#7c3aed',5\)/.test(js),
+  'ppRender 必须常驻显示 plot.trunk 主干（v1296 紫色 #7c3aed 粗线，区别主管浅蓝）');
+assert.ok(/ppState\.mode==='trunk'\?'#a78bfa'/.test(js), '草稿渲染用浅紫 #a78bfa（与已保存总管紫区分）');
 assert.ok(/ppState\.mode==='trunk'\?'crosshair'/.test(js), 'trunk 模式画布光标必须 crosshair');
 
 /* ---------- ⑥ 零改动锁（用户关切链路的字面契约） ---------- */

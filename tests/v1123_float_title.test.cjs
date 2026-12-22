@@ -29,13 +29,15 @@ function ok(name, fn) {
 
 console.log('[v1123_float_title]');
 
-const TITLE = 'flex:1 1 auto;font-size:12px;color:#334155;font-weight:400';
-
-ok('两个面板标题与「灌溉参数」(.ry-float-title) 同规格：12px / #334155 / 不加粗', () => {
-  assert.ok(i27.includes('<b style="' + TITLE + '">改径结果</b>'), '改径结果标题未统一');
-  assert.ok(pe.includes('<b style="' + TITLE + '">重排状态</b>'), '重排状态标题未统一');
-  /* 旧规格（12.5px/琥珀色）不得残留 */
+ok('面板标题与「灌溉参数」(.ry-float-title) 同规格：12px / #334155 / 不加粗（v1301 起改径结果走标准 .ry-float-card 外壳；[v1279 口径移交] 重排状态面板退役）', () => {
+  /* v1301：标题不再写 inline 字体样式，统一挂 .ry-float-title（规格由 .ry-float-head .ry-float-title 决定） */
+  assert.ok(i27.includes('<b class="ry-float-title">改径结果</b>'), '改径结果标题未挂 .ry-float-title');
+  assert.ok(i27.includes("recallBox.className = 'ry-float-card'"), '改径结果面板未并入 .ry-float-card 外壳');
+  /* [v1279] 重排状态面板已退役：标题串不得回潮 */
+  assert.ok(!pe.includes('<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">重排状态</b>'), '重排状态标题必须随面板退役（防回潮）');
+  /* 旧规格（12.5px/琥珀色）与旧 inline 标题样式不得残留 */
   assert.ok(!i27.includes('font-size:12.5px;color:#92400e">改径结果'), '改径结果旧标题样式残留');
+  assert.ok(!i27.includes('<b style="flex:1 1 auto;font-size:12px;color:#334155;font-weight:400">改径结果</b>'), '改径结果 inline 标题样式残留');
   assert.ok(!pe.includes('font-size:12.5px;color:#92400e">重排状态'), '重排状态旧标题样式残留');
   /* 基准锚点：ry-panel.css 的 .ry-float-title 定义在位 */
   const css = read('mod/ry-panel.css');

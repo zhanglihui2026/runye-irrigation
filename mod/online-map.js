@@ -739,16 +739,18 @@
     return S.normalize(plot.trunk);
   }
   /* [v841] 总管线型（规格五「图层顺序 / 线宽：总管粗深蓝」）。
-     深蓝取 #1e3a8a —— 与 DXF 的 ZG_TRUNK 图层同一个色值，图纸与地图对得上；
-     比原来的深灰 #475569 在卫星图上结实得多（深灰跟田埂、道路几乎同色）。
+     [v1292 用户指令] 总管颜色改橙色 #f97316 —— 与 DXF 的 ZG_TRUNK 图层同一个色值。
+     [v1296 用户指令] 总管改紫色 #7c3aed：红色水流动画（#ef4444 / 光晕 #f87171）经过橙色总管时
+     暖色相邻、对比不足「看起来不明显」，换冷色紫后红虚线与总管一眼可辨；且与规划页图例
+     「总管（本页编辑） #7c3aed」、成组页跨块总管同色，全站一致。
      主次只靠**粗细**分开（6 / 4），不用两套颜色：同一根总管换条线就换个色，
      用户会以为是两种东西。选中用亮蓝加粗（编辑态需要"哪根被选中"一眼可辨）。
-     草稿仍留紫色：它**还不是总管**（没保存），与深蓝实线区分开才不会误以为已完成。 */
+     草稿用**浅紫 #a78bfa**：它**还不是总管**（没保存），与已保存的紫 #7c3aed 区分开才不会误以为已完成。 */
   var TRUNK_STYLE = {
-    main:   { color: '#1e3a8a', weight: 6, opacity: 1 },
-    sub:    { color: '#1e3a8a', weight: 4, opacity: 0.75 },
+    main:   { color: '#7c3aed', weight: 6, opacity: 1 },
+    sub:    { color: '#7c3aed', weight: 4, opacity: 0.75 },
     active: { color: '#2563eb', weight: 7, opacity: 1 },
-    draft:  { color: '#7c3aed', weight: 6, opacity: 0.95 }
+    draft:  { color: '#a78bfa', weight: 6, opacity: 0.95 }
   };
   function trunkLineStyle(entry, isActive){
     if(isActive) return TRUNK_STYLE.active;
@@ -2030,7 +2032,7 @@
   var trunkNodeLayers=[];
   var NODE_STYLE={
     source:{radius:8,color:'#1d4ed8',weight:2,fillColor:'#2563eb',fillOpacity:1},
-    tee:{radius:5,color:'#9a3412',weight:1.5,fillColor:'#f97316',fillOpacity:1}
+    tee:{radius:5,color:'#4c1d95',weight:1.5,fillColor:'#7c3aed',fillOpacity:1}
   };
   var NODE_LABEL={plain:'普通拐点',source:'水源进水口',tee:'分水三通节点'};
   var V_LABEL={low:'偏低',good:'经济',warn:'偏高',bad:'超标'};
@@ -2093,8 +2095,6 @@
       },
       getOdAdvice:currentOdAdvice,
       onPatch:function(id,patch){ patchTrunkParams(id,patch); },
-      onRecheck:function(id){ recheckTrunk(id); },
-      onMarkNode:function(id){ openNodeDialog(id,activeVertexIdx); },
       onClose:function(){ trunkPanelMutedId=trunkPanel?trunkPanel.currentId():null; }
     });
     return trunkPanel;
@@ -2207,30 +2207,6 @@
       });
       return {ok:true,trunk:nx};
     },{silent:true,noHistory:true,tipText:rollback?null:'手绘总管已更新为 Ø'+Number(od)+' mm'});
-  }
-
-  /* 【重新复核水力】：按当前参数重算本条干线并回话。
-     ★ 现在只算**本条线**（海曾-威廉沿程 + 弯头/三通局部）。规格五要求的
-       「总管 + 下游所有分区管网整套复核」还缺地图页的 AI 管网图层，
-       那部分不是这里补得出来的（见 AGENT_HANDOFF §26.77 未完成项）。 */
-  function recheckTrunk(id){
-    var entry=findSavedTrunk(id);
-    if(!entry){ tip('先选中一条干线，再复核水力。'); return false; }
-    var P=trunkPanelApi();
-    if(!P){ tip('属性面板模块未加载，请刷新页面后重试。'); return false; }
-    var d=P.compute(entry);
-    var code=(entry.params&&entry.params.code)||String(entry.id);
-    if(d.v==null){
-      tip('总管本线复核尚缺参数（'+code+'）：请在右侧面板填写管径与设计流量；分区流量和扬程按下游管网单独计算。');
-      return false;
-    }
-    var msg='已复核 '+code+'：流速 '+P.fmtV(d.v)+'（'+(V_LABEL[d.vLevel]||'—')+'），沿程 '+P.fmtM(d.hf)+'，局部 '+P.fmtM(d.hj);
-    if(d.vLevel==='warn'||d.vLevel==='bad') msg+='。建议加大管径或降低设计流量。';
-    else msg+='。';
-    tip(msg);
-    /* 超标就出黄色提示卡（非阻断：它不遮罩、不抢焦点，后面的点/拖/保存照常）。 */
-    maybeWarnTrunk(id);
-    return true;
   }
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -2573,10 +2549,18 @@
     });
     var el=ensureTrunkMenu();
     el.innerHTML='';
+    /* [v1301 用户指令「都统一」] 右键菜单并入 .ry-float-card 标准外壳结构：
+       头 = .ry-float-head + .ry-float-title（12px/#334155/不加粗），项收进 .ry-float-body。 */
     var head=document.createElement('div');
-    head.className='tcm-head';
-    head.textContent='干线 '+activeTrunkId+(connected.length?(' · 相连 '+connected.length+' 条'):'');
+    head.className='ry-float-head tcm-head';
+    var title=document.createElement('b');
+    title.className='ry-float-title';
+    title.textContent='干线 '+activeTrunkId+(connected.length?(' · 相连 '+connected.length+' 条'):'');
+    head.appendChild(title);
+    var body=document.createElement('div');
+    body.className='ry-float-body tcm-body';
     el.appendChild(head);
+    el.appendChild(body);
     items.forEach(function(it,order){
       var b=document.createElement('button');
       b.type='button';
@@ -2585,7 +2569,7 @@
       b.textContent=(order+1)+'. '+it.label;
       b.disabled=!it.enabled;
       b.onclick=function(ev){ if(ev) ev.preventDefault(); runTrunkMenuAction(it.key); };
-      el.appendChild(b);
+      body.appendChild(b);
     });
     el.hidden=false;
     /* 先落 0 再量：隐藏元素量不出尺寸，贴边翻转就永远不生效。 */
@@ -3784,17 +3768,10 @@
       t=setTimeout(function(){ t=null; if(mapSectionVisible()){
         try{restoreActiveMapPlotSelection();}catch(eSelect){}
         try{if(typeof window.tlPublishCurrentNodesToMapSnapshot==='function')window.tlPublishCurrentNodesToMapSnapshot();}catch(ePublishNodes){}
-        /* [v1069] 节点未自动发布（管线快照待更新）时提示用户走「生成施工图」——
-           此前拒绝是纯静默的，用户在地图上等不到节点还以为功能坏了。 */
-        try{
-          var ps=window.__tlNodesPublishState;
-          if(ps&&!ps.ok&&ps.reason==='network-stale'&&typeof tip==='function'){
-            if(window.__tlNodesStaleTipAt==null||Date.now()-(window.__tlNodesStaleTipAt||0)>15000){
-              window.__tlNodesStaleTipAt=Date.now();
-              tip('施工节点已保存在设计页，但管线快照待更新——请到「大田规划」页点击「生成施工图」，节点就会同步到地图。');
-            }
-          }
-        }catch(eTip){}
+        /* [v1069 原地图端 tip 已移除：用户口径「没有生成施工图了」——该提示指向的
+           #tlGenerateDiagram 按钮早已不存在，指向失效动作。节点同步是几何同代时自动
+           完成，network-stale 属内部状态，不再弹提示打扰用户；状态仍由
+           window.__tlNodesPublishState 可观测，供需要时排查。] */
         try{refreshSnapTargets();}catch(eRf){}
       } },300);
     }

@@ -39,7 +39,7 @@ const ENHANCE_CODE = stripComments(ENHANCE);
 
 function hex6(n) { return '#' + Number(n).toString(16).padStart(6, '0').toLowerCase(); }
 
-test('① 地图总管与 DXF 的 ZG_TRUNK 是同一个色值（深蓝）', () => {
+test('① 地图总管与 DXF 的 ZG_TRUNK 是同一个色值（紫色 #7c3aed）', () => {
   const dxf = DXF.match(/var TRUNK_RGB\s*=\s*0x([0-9a-fA-F]{6})\s*;/);
   assert.ok(dxf, 'runye-dxf.js 里找不到 TRUNK_RGB = 0x……');
   const want = hex6(parseInt(dxf[1], 16));
@@ -47,7 +47,7 @@ test('① 地图总管与 DXF 的 ZG_TRUNK 是同一个色值（深蓝）', () =
   assert.ok(mainMatch, 'mod/online-map.js 的 TRUNK_STYLE.main 找不到色值');
   assert.equal(mainMatch[1].toLowerCase(), want,
     '屏幕上画的总管与图纸 ZG_TRUNK 层必须是同一个颜色，实际 ' + mainMatch[1] + ' vs ' + want);
-  assert.equal(want, '#1e3a8a', '规格「粗深蓝」的取值被改动了，确认是有意的再改这里');
+  assert.equal(want, '#7c3aed', '总管紫色（v1296 用户指令：红色水流动画在橙底上不明显）的取值被改动了，确认是有意的再改这里');
 });
 
 test('② 旧的深灰/浅灰已从总管样式里彻底退场', () => {
@@ -58,7 +58,7 @@ test('② 旧的深灰/浅灰已从总管样式里彻底退场', () => {
   }
 });
 
-test('③ 主次只差粗细、不差颜色；草稿仍是紫色（还不是总管）', () => {
+test('③ 主次只差粗细、不差颜色；草稿仍是浅紫（还不是总管）', () => {
   const styles = {};
   const re = /(\w+):\s*\{\s*color:\s*'(#[0-9a-fA-F]{6})',\s*weight:\s*(\d+)/g;
   let m;
@@ -68,8 +68,8 @@ test('③ 主次只差粗细、不差颜色；草稿仍是紫色（还不是总�
   assert.equal(styles.main.color, styles.sub.color,
     '主干/次干必须同色 —— 同一根总管换条线就换个色，用户会以为是两种东西');
   assert.ok(styles.main.weight > styles.sub.weight, '主干要比次干粗');
-  assert.equal(styles.draft.color, '#7c3aed',
-    '草稿必须与总管区分开（它还没保存，不是总管）；改成深蓝会让人以为已完成');
+  assert.equal(styles.draft.color, '#a78bfa',
+    '草稿必须与已保存总管紫 #7c3aed 区分开（它还没保存，不是总管）');
   assert.notEqual(styles.active.color, styles.main.color, '选中态需要明显区别');
 });
 

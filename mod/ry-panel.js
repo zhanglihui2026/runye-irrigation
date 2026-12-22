@@ -204,7 +204,10 @@
     }
     var dragging = false, moved = false, startRect = null, startX = 0, startY = 0;
     handle.addEventListener('pointerdown', function (event) {
-      if (event.target.closest('[data-ry-fold]')) return;
+      /* [v1301] 标题栏内嵌的动作按钮（chip/关闭/重画/输入等）不启动拖动：
+         否则 setPointerCapture 会把后续 pointerup/click 重定向到 handle，
+         按钮 click 永远不触发（改径结果/组件面板的按钮就在 .ry-float-head 里）。 */
+      if (event.target.closest('[data-ry-fold],button,input,select,textarea,a,[data-ry-no-drag]')) return;
       if (event.button !== undefined && event.button !== 0) return;
       dragging = true; moved = false;
       placeCancelled = true;                       /* 作废挂起的自动落位 */

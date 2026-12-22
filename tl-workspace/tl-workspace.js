@@ -59,9 +59,9 @@
     plotFill: '#f6faf7', plotLine: '#3f7a55',
     zone: '#8fae9b', zoneDash: '5,5',
     zoneFill: '#e6f2ea', zoneFillPartial: 'rgba(245,158,11,.18)',   /* 分区底色：标准=浅绿、非标=琥珀（2026-09-15 用户要求二色区分） */
-    branch: '#16a34a', main: '#185FA5', front: '#111827',
+    branch: '#16a34a', main: '#38bdf8', front: '#7c3aed',
     valve: '#ef4444', source: '#f59e0b',
-    manualMain: '#185FA5', manualBranch: '#16a34a',
+    manualMain: '#38bdf8', manualBranch: '#16a34a',
     draft: '#7c3aed', snap: '#7c3aed',
     label: '#47555e',
     manTee: '#e11d48', manElbow: '#7c3aed',   /* 手工配件（2026-09-16）：三通玫红 / 弯头紫（玫红区别于蓝主管，易辨认） */
@@ -1300,7 +1300,7 @@
    * ① 改长管线按简图原色重画有效几何 + 琥珀长度标注；
    * ② 配件标记（三通/阀门，按沿管弧长定位在有效几何上，改长随动/clamp）；
    * ③ 选中高亮（琥珀虚线加粗）。 */
-  var AUTO_STYLE = { front: { c: '#111827', w: 6 }, main: { c: '#185FA5', w: 5 }, branch: { c: '#16a34a', w: 3 } };
+  var AUTO_STYLE = { front: { c: '#7c3aed', w: 6 }, main: { c: '#38bdf8', w: 5 }, branch: { c: '#16a34a', w: 3 } };
   /* v163：front-N 段沿用整管 front 样式 */
   function autoStyle(pid) { return AUTO_STYLE[(pid === 'front' || /^front-\d+$/.test(String(pid))) ? 'front' : (pid.indexOf('main-') === 0 ? 'main' : 'branch')]; }
   /* 沿折线取弧长 [a,b]（米）的子折线（v165：总管分段绘制用；单段/越界都安全） */
@@ -3110,7 +3110,10 @@
           否则长页眉（如「… | 非标准 19 区」）会把汇总条第一行盖掉一半（用户截图即此）；
        ③ pointer-events 由 none 改 auto：要能拖就必须收指针事件；按下/点击/右键一律 stopPropagation，
           避免落到画布上被当成平移或拾取管线。 */
-  var CHIP_CSS = 'display:block;position:absolute;top:10px;right:10px;max-width:46%;background:rgba(255,255,255,.96);border:1px solid #f59e0b;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 12px;font:11px/1.6 system-ui,sans-serif;color:#92400e;pointer-events:auto;cursor:move;text-align:left;z-index:6';
+  /* [v1282d 用户指令] 字号 11px/1.6 → 11.5px/1.55：与轮灌演示浮卡（#tlWsGroupInfo，
+     font:11.5px/1.55）描述文字完全一致；chip 由共享宿主 homeCalChip 搬出仿射层后
+     字号固定不再随地块缩放，两卡观感统一。 */
+  var CHIP_CSS = 'display:block;position:absolute;top:10px;right:10px;max-width:46%;background:rgba(255,255,255,.96);border:1px solid #f59e0b;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:5px 12px;font:11.5px/1.55 system-ui,sans-serif;color:#92400e;pointer-events:auto;cursor:move;text-align:left;z-index:6';
   var CHIP_POS_KEY = 'runye_tlWsCalChip_pos';
   var chipPos = null;                     /* {x,y} 相对 .tl-ws-canvas 左上角；null = 默认（右上角） */
   function loadChipPos() {
@@ -3212,7 +3215,18 @@
     var ctn = currentCTN(); if (!ctn) return;
     var t = (typeof window !== 'undefined' && window.tlCalSummaryText) ? window.tlCalSummaryText() : '';
     var chip = ctn.querySelector('#' + id);
-    if (!t) { if (chip && chip.parentNode) chip.parentNode.removeChild(chip); return; }
+    if (!t) { if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+      /* [v1282d] 无改径时层外常驻那份也要摘掉，否则残留旧文案 */
+      var outer = document.getElementById(id);
+      if (outer && outer.parentNode && outer !== chip) outer.parentNode.removeChild(outer);
+      return; }
+    if (!chip) {
+      /* [v1282d] chip 常驻覆盖层（宿主 canvasStack）——层内找不到时优先就地更新
+         层外那份；绝不在层内新建（新建会被 syncCamera 仿射矩阵跟着地块缩放，
+         v1282d 用户指令「固定大小」的根因）。找不到才走旧路径新建（纯 tl 页无宿主时）。 */
+      chip = document.getElementById(id);
+      if (chip && chip.parentNode && ctn.contains(chip)) chip = null;
+    }
     if (!chip) {
       var host = ctn.querySelector('.tl-ws-canvas') || ctn;
       chip = document.createElement('div'); chip.id = id;
@@ -3221,6 +3235,9 @@
     chip.innerHTML = t;
     chip.style.cssText = chipCss();
     wireCalChipDrag(chip);
+    /* [v1282d] 内容就绪后立刻请宿主把 chip 搬出仿射层（层内新建路径；层外常驻
+       路径调用为无操作）。纯 tl 页无宿主时跳过（无 syncCamera 不缩放，行为同旧）。 */
+    try { if (global.RyDrawingWorkspace && typeof global.RyDrawingWorkspace.homeCalChip === 'function') global.RyDrawingWorkspace.homeCalChip(); } catch (eHC) { }
   }
   /* ---------- 渲染入口 ---------- */
   /* 2026-09-28 标注显隐开关状态（true=隐藏图面标注：文字+标注线；api.setLabelsOff/toggleLabels 切换） */
@@ -3283,13 +3300,35 @@
     /* [v1259] 桩兼容：纯逻辑单测无 document，探浮卡需守卫（先例：wireCalChipDrag） */
     var existingInfo = (typeof document !== 'undefined') ? document.getElementById('tlWsGroupInfo') : null;
     var keepFloating = existingInfo && ctn.contains && !ctn.contains(existingInfo);
-    ctn.innerHTML = '<div class="tl-ws-canvas" id="tlWsCanvas">' + __wsSvgAll + calChipHtml('tlWsCalChip') + (keepFloating?'':groupInfoHtml()) + '</div>';
+    /* [v1282d] 汇总条同款 keepFloating：chip 被共享宿主 homeCalChip 搬出变换层
+       （canvasStack 覆盖层）后常驻层外，render 不得再往层内拼副本（否则两个 chip，
+       层内那份随地块缩放）；层外那份由 updateCalChip/rerenderKeepView 就地刷新内容。 */
+    var existingChip = (typeof document !== 'undefined') ? document.getElementById('tlWsCalChip') : null;
+    var keepChipFloating = existingChip && ctn.contains && !ctn.contains(existingChip);
+    ctn.innerHTML = '<div class="tl-ws-canvas" id="tlWsCanvas">' + __wsSvgAll + (keepChipFloating ? '' : calChipHtml('tlWsCalChip')) + (keepFloating ? '' : groupInfoHtml()) + '</div>';
     /* [v1259] 重建后重挂浮卡拖拽（共享宿主随后会把卡片搬出变换层，节点不换、监听仍在） */
     wireGroupInfoDrag(ctn.querySelector ? ctn.querySelector('#tlWsGroupInfo') : null);
     /* 第四十九轮：汇总条重建后重挂拖拽。
        ⚠ 必须守卫 querySelector：纯逻辑单测（tests/tl_workspace.test.cjs）传的是最小桩容器
-       `{ innerHTML: '' }`，直接调用会 TypeError（2026-09-17 实测踩到，单测 20/22 报红）。 */
-    if (ctn.querySelector) wireCalChipDrag(ctn.querySelector('#tlWsCalChip'));
+       `{ innerHTML: '' }`，直接调用会 TypeError（2026-09-17 实测踩到，单测 20/22 报红）。
+       [v1282d] keepChipFloating 时层内没有 chip，querySelector 落空 → 挂层外那份
+       （getElementById 守卫；wireCalChipDrag 自带 __chipDragWired 去重）。 */
+    if (ctn.querySelector) {
+      var __chipForDrag = ctn.querySelector('#tlWsCalChip')
+        || ((typeof document !== 'undefined') ? document.getElementById('tlWsCalChip') : null);
+      wireCalChipDrag(__chipForDrag);
+    }
+    /* [v1282d] 渲染完成后立刻请共享宿主把 chip 搬出仿射层（固定大小不随地块缩放）。
+       纯 tl 页无宿主时 api 不存在 → 跳过，chip 留在层内（无 syncCamera 不缩放，行为同旧）。 */
+    try { if (global.RyDrawingWorkspace && typeof global.RyDrawingWorkspace.homeCalChip === 'function') global.RyDrawingWorkspace.homeCalChip(); } catch (eHC) { }
+    /* [v1282e 用户实测回归修复] keepChipFloating 跳过「重建」≠ 跳过「内容刷新」：
+       旧版每次 render 都经 calChipHtml 重建求值 tlCalSummaryText，数据换代完成后
+       文案必然刷新；v1282d 跳过重建后 render 路径不再求值，数据就绪前（如工程
+       刚恢复、水力路径尚未算完）写入的「图面路径未就绪」会一直 stale 在卡片上。
+       此处对层外常驻份强制按当前数据重求值，与旧版 render 行为等价。 */
+    if (keepChipFloating && typeof document !== 'undefined') {
+      try { updateCalChip('tlWsCalChip'); } catch (eUC) { }
+    }
     view.z = 1; view.x = 0; view.y = 0;
     var c2 = currentCTN(), el = currentEL(c2);
     if (c2) {

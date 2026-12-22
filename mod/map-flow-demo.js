@@ -41,9 +41,13 @@
   /* [v1084] 最近一次建图的诊断（详见 buildFlowRoutes 开头）。宿主失败时读它生成人话；
      探针/单测也读它 —— 这是"为什么没连上"的唯一机器可读出口。 */
   var lastDiag = null;
-  var DOT_FILLS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6'];
-  var DOT_FILLS_LT = ['#fca5a5', '#fcd34d', '#86efac', '#93c5fd'];
-  var DOT_INKS_LT = ['#7f1d1d', '#78350f', '#14532d', '#1e3a8a'];
+  /* [v1293] 分区编号圆标不再跟随地块色板：只用两色交替——浅灰 + 绿色；
+     [v1294 用户指令] 绿色改与左栏「1区」选中态同款（工具主题 --g-700 = #196544），
+     原 #173e32 导航深绿太暗。 */
+  var CHIP_TONES = [
+    { bg: '#e9edf0', ink: '#475569', brd: '#cbd5e1' },
+    { bg: '#196544', ink: '#ffffff', brd: '#196544' }
+  ];
 
   /* ── 纯函数（Node 单测锁） ─────────────────────────────────────────── */
   /* 分区 zi（行主序下标）→ 组下标 g。手动分组优先（mg=数组的数组）；
@@ -1355,8 +1359,9 @@
     (d.zonePolygons||[]).forEach(function(z){
       var on=groupOf(z.zi,d.manual,d.nPer)===g;
       ly.addLayer(window.L.polygon(z.ll.map(function(p){return[p.lat,p.lng];}),{
-        pane:FLOW_PANE,color:on?'#fff7ed':'#475569',weight:on?2.5:1,opacity:on?1:0.4,
-        fillColor:on?'#fb923c':'#0f172a',fillOpacity:on?0.5:0.14,
+        /* [v1282c 用户指令] 演示高亮：橙 → 浅绿（与规划页 ppRenderPublishedFlow 同步换色） */
+        pane:FLOW_PANE,color:on?'#f0fdf4':'#475569',weight:on?2.5:1,opacity:on?1:0.4,
+        fillColor:on?'#4ade80':'#0f172a',fillOpacity:on?0.5:0.14,
         dashArray:on?'7 4':null,interactive:false,
         className:on?'mapflow-zone-active':'mapflow-zone-dim'
       }));
@@ -1422,7 +1427,7 @@
              取不到投影层（老页面/未挂载）⇒ 原样返回，宁可不偏移也不乱偏。 */
           shownPoints=seg.points.map(shiftToShown);
         }
-        ly.addLayer(poly(shownPoints,seg.key.indexOf('branch:')===0?'#16a34a':'#185FA5',seg.key.indexOf('branch:')===0?3:5,true));
+        ly.addLayer(poly(shownPoints,seg.key.indexOf('branch:')===0?'#f87171':'#ef4444',seg.key.indexOf('branch:')===0?2.5:4,true));
       });
     });
     /* [v916] 接驳节点标记（常驻）：全部节点小橙点——用户能看见「水路入口在哪」；
@@ -1604,10 +1609,11 @@
 
   function demoChipsHtml(M,planning) {
     var h='',attr=planning?'data-planning-demo-group':'data-mapdemo-g',prefix=planning?'tlDemo':'mapDemo';
+    /* [v1293] 分区编号圆标=浅灰/导航深绿两色交替（不再读地块色板） */
     for (var g = 0; g < M; g++) {
-      var ci = g % DOT_FILLS.length, lite = g >= DOT_FILLS.length;
+      var tone = CHIP_TONES[g % CHIP_TONES.length];
       h += '<button type="button" class="tl-demo-dot" '+attr+'="' + g + '"' +
-        ' style="background:' + (lite ? DOT_FILLS_LT[ci] : DOT_FILLS[ci]) + ';color:#fff"' +
+        ' style="background:' + tone.bg + ';color:' + tone.ink + ';border:1.5px solid ' + tone.brd + '"' +
         ' title="高亮第 ' + (g + 1) + ' 轮灌组（在线地图实际地块上演示水流）">' + (g + 1) + '</button>';
     }
     h += '<button type="button" id="'+prefix+'Play" class="tl-demo-ctl" aria-label="轮播" title="自动轮流演示各组，再点暂停">▶</button>';
@@ -1620,6 +1626,13 @@
     box.innerHTML = demoChipsHtml(d.gCount,false);
     syncChipsState();
   }
+  /* [v1282] 填充样式切换 → 地图演示 chips 立即按新色板重建（选中态由
+     syncChipsState 复原；未在演示时 renderSnapshotD 为空则不动）。 */
+  try{
+    window.addEventListener('ry-plot-palette-change',function(){
+      try{ if(renderSnapshotD && renderSnapshotD.gCount) rebuildChips(renderSnapshotD); }catch(ePal){}
+    });
+  }catch(ePalListen){}
   function wireChips() {
     var box = document.getElementById('mapDemoChips');
     if (!box || box.__mapDemoWired) return;

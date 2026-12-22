@@ -453,7 +453,7 @@
       var zMain = (hb && hb.zoneCount === (s.mainPipes || []).length) ? zoneByIndex : null;
       var zBr = (hb && hb.zoneCount === (s.branchPipes || []).length) ? zoneByIndex : null;
       (s.mainPipes || []).forEach(function (l, z) {
-        if (l && l.length >= 2 && zMain && zMain[z]) grLabel('\u00d8' + zMain[z].mainDn, grMidOf(l), '#185FA5');
+        if (l && l.length >= 2 && zMain && zMain[z]) grLabel('\u00d8' + zMain[z].mainDn, grMidOf(l), '#0369a1');
       });
       (s.branchPipes || []).forEach(function (l, z) {
         if (l && l.length >= 2 && zBr && zBr[z]) grLabel('\u00d8' + zBr[z].branchDn, grMidOf(l), '#15803d');
@@ -532,12 +532,12 @@
         }
       }
       var a = toC(ax, ay), vp = toC(v.x, v.y);
-      /* 斜向连接管（三级页 4518 行同规格：#185FA5，透明度 0.92） */
-      ctx.strokeStyle = '#185FA5'; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.92;
+      /* 斜向连接管（三级页 4518 行同规格：#38bdf8，透明度 0.92） */
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.92;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(vp.x, vp.y); ctx.stroke();
       ctx.globalAlpha = 1;
       /* [v1127] 先画主管上的三通小方块，再画阀门 —— 阀门永远在最上层，落在主管上时盖住方块 */
-      ctx.fillStyle = '#0C447C';
+      ctx.fillStyle = '#0284c7';
       ctx.fillRect(a.x - 4.5, a.y - 4.5, 9, 9);
       ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff';
       ctx.strokeRect(a.x - 4.5, a.y - 4.5, 9, 9);

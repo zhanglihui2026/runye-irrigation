@@ -8,11 +8,13 @@ const SDR = 13.6;
    ② CAL_SERIES ：**手动改径菜单 + 单价表**的档位，= ① + 用户点名的非标规格 Ø220
       （菜单里该档带「（非标）」角标；见 19119 行起的「图面改径菜单」注释），共 19 档。
    历史上 ② 被抄成三份（改径菜单内联 / 设置页 SERIES / 经济面板单价表），任何一处改档
-   都会悄悄漂移 —— 现统一由本处 CAL_SERIES 提供，其余位置只引用。
+   都会悄悄漂移 —— 现统一由 mod/econ-defs.js 唯一提供（v1281 迁出：terrain 页装总设置
+   也需要它，但不能为两个常量加载本文件），本文件与其余位置只引用全局绑定。
    契约：`_p1/_verify_series_contract.cjs`（CAL_SERIES ⊇ PE_OD_SERIES 且恰多 Ø220；
-   全文件只允许出现这一份 19 档字面量）。 */
+   全站只允许出现这一份 19 档字面量）。 */
 const PE_OD_SERIES = [50, 63, 75, 90, 110, 125, 140, 160, 180, 200, 225, 250, 280, 315, 355, 400, 450, 500];
-const CAL_SERIES = [50, 63, 75, 90, 110, 125, 140, 160, 180, 200, 220, 225, 250, 280, 315, 355, 400, 450, 500];
+/* [v1281] CAL_SERIES 定义已迁 mod/econ-defs.js（必须先于本文件加载，ci_check ④ 顺序契约）。
+   顶层 const 跨 script 全局可见 —— 与 material-table.js 引用本文件全局符号同一模式。 */
 const SAFETY_FACTOR = 1.10;
 const MARGIN_HEAD = 2;
 const MU_TO_SQM = 666.67;
@@ -2947,6 +2949,7 @@ function tlTrunkOdHost() {
 }
 
 window.tlApplyHeadCapAdvice = function (advice) {
+  function action(){
   if (!advice || !advice.ok || !advice.changes || !advice.changes.length || !Array.isArray(advice.groups) ||
       !Array.isArray(advice.velocityBaselineByGroup) || advice.velocityBaselineByGroup.length !== advice.groups.length) return false;
   var AE = window.RyTlAutoEdits, data = window.tlDiagramData, saved = {};
@@ -2968,9 +2971,11 @@ window.tlApplyHeadCapAdvice = function (advice) {
   try { advice.changes.forEach(function (change) {
     if (change.pid !== 'front' && !AE.setCaliber(change.pid, change.to, data, 'head-cap')) applied = false;
   }); }
+  catch(eApplyHeadCap){applied=false;}
   finally { AE.endBatch(); }
   tlBuildPipeOverride();
-  var valid = applied && advice.groups.every(function (group, gi) {
+  var valid = false;
+  try{valid = applied && advice.groups.every(function (group, gi) {
     var x = window.tlMapGroupHydraulicsOf(group, { groups: advice.groups });
     if (!x || x.estimated || !isFinite(x.head) || x.head > advice.limit + 0.01) return false;
     var p = x.pipes || {}, detailed = p.velocitiesByPipe;
@@ -2985,7 +2990,7 @@ window.tlApplyHeadCapAdvice = function (advice) {
       var v = Number(values[pid]), prior = Number(advice.velocityBaselineByGroup[gi][pid]) || 0;
       return isFinite(v) && v >= 0 && (v <= 2.001 || (prior > 2.001 && v <= prior + 0.001));
     });
-  });
+  });}catch(eVerifyHeadCap){valid=false;}
   if (!valid) {
     AE.beginBatch();
     try { advice.changes.forEach(function (change) {
@@ -3003,6 +3008,9 @@ window.tlApplyHeadCapAdvice = function (advice) {
   if (typeof window.tlPumpUpdateRun === 'function') window.tlPumpUpdateRun();
   if (window.RyMapFlowDemo && window.RyMapFlowDemo.refresh) window.RyMapFlowDemo.refresh();
   return true;
+  }
+  var history=window.RyUndo;
+  return history&&typeof history.transact==='function'?history.transact('pipe.head-cap-advice',action):action();
 };
 
 /* ── [v1157] 管径经济比选（用户 2026-12-11）───────────────────────────────────
@@ -3875,7 +3883,7 @@ function tlFlowClear(svg) {
    斜切进支管起点 ⇒ 水流线与阀门位置对不上。现在水流沿「主管取水点 → 阀门中心
    → 支管」走，与图面画法（三通→连接管→阀→支管）一一对应。
    [v471]（2026-10-15 用户实测：大分区/合并组水流不走斜管）阀门识别升级：
-   首选「45° 连接管 <line stroke=#185FA5> 两端坐标」直接关联（末端=阀心/首端=主管锚点，
+   首选「45° 连接管 <line stroke=#38bdf8> 两端坐标」直接关联（末端=阀心/首端=主管锚点，
    零阈值、随图面自动成立），v354 的固定像素阈值（8px/40px/6px）降级为兜底——
    分区面积/合并方式/缩放变化会使阀与支管线的屏幕距离超出固定阈值 ⇒ 误判无阀、
    水流退化成垂足直插。 */
@@ -3956,7 +3964,7 @@ function tlFlowRoute(svg, fPts, zi) {
       var bp = (s0 && (!s1 || s0.d <= s1.d)) ? bPts : bPts.slice().reverse();
       /* [v471] 阀门识别改为「连接管线段直接关联」为主、v354 阈值判据为兜底。
          根因（用户实测：大分区/合并组失效、小分区正常）：图面上每枚分区阀都画有 45° 连接管
-         <line stroke="#185FA5">（首端=主管上的三通锚点、末端=阀心，见本文件 3716 行绘制处），
+         <line stroke="#38bdf8">（首端=主管上的三通锚点、末端=阀心，见本文件 3716 行绘制处），
          但 v354 用固定像素阈值找阀（阀到支管垂距≤8px / 三通≤40px / 锚点≤6px）——分区面积、
          合并方式、缩放比例一变，阀与支管线的屏幕距离就超出 8px ⇒ 找不到阀 ⇒ 水流退化成
          「主管垂足直插支管」，看起来不再沿斜接管走。连接管两端坐标是画图时写死的确定性关联，
@@ -3964,7 +3972,7 @@ function tlFlowRoute(svg, fPts, zi) {
          同一主管上有多枚阀（合并组）时，取「离本区支管线最近」的那枚（相对排序，无硬阈值）。 */
       var vv = null, anchorQ = null, bestScore = Infinity;
       var vs = svg.querySelectorAll('circle[fill="#ef4444"]');
-      var lns = svg.querySelectorAll('line[stroke="#185FA5"]');
+      var lns = svg.querySelectorAll('line[stroke="#38bdf8"]');
       for (var w = 0; w < vs.length; w++) {
         if (vs[w].closest && vs[w].closest('[data-junction-valve]')) continue;
         var vx = +vs[w].getAttribute('cx'), vy = +vs[w].getAttribute('cy');
@@ -4124,12 +4132,12 @@ function tlDemoRenderFlow(svg, g) {
       for (var p = 0; p < routes[t].length; p++) d += (p ? ' L' : 'M') + routes[t][p][0].toFixed(1) + ' ' + routes[t][p][1].toFixed(1);
       var halo = document.createElementNS(NS, 'path');
       halo.setAttribute('data-tlflow', 'halo'); halo.setAttribute('d', d); halo.setAttribute('fill', 'none');
-      halo.setAttribute('stroke', '#38bdf8'); halo.setAttribute('stroke-width', '9'); halo.setAttribute('stroke-opacity', '.3');
+      halo.setAttribute('stroke', '#f87171'); halo.setAttribute('stroke-width', '7'); halo.setAttribute('stroke-opacity', '.3');
       halo.setAttribute('stroke-linecap', 'round'); halo.setAttribute('stroke-linejoin', 'round');
       halo.setAttribute('class', 'tl-demo-flow-halo');
       var flow = document.createElementNS(NS, 'path');
       flow.setAttribute('data-tlflow', 'flow'); flow.setAttribute('d', d); flow.setAttribute('fill', 'none');
-      flow.setAttribute('stroke', '#0284c7'); flow.setAttribute('stroke-width', '2.6');
+      flow.setAttribute('stroke', '#ef4444'); flow.setAttribute('stroke-width', '2.2');
       flow.setAttribute('stroke-linecap', 'round'); flow.setAttribute('stroke-linejoin', 'round');
       flow.setAttribute('class', 'tl-demo-flow');
       layer.appendChild(halo); layer.appendChild(flow);
@@ -4161,19 +4169,25 @@ function tlDemoRenderFlow(svg, g) {
       ri.setAttribute('cx', vx2); ri.setAttribute('cy', vy2); ri.setAttribute('r', vr2 + 4.5);
       ri.setAttribute('fill', 'none'); ri.setAttribute('stroke', '#16a34a'); ri.setAttribute('stroke-width', '2');
       ri.setAttribute('class', 'tl-demo-valve-ring');
-      /* 阀杆：初始横向（关），动画转到纵向（开）—— 视觉上就是「阀门打开了」 */
+      /* [v1294 用户指令] 「阀门转动效果没看出来」：对称细手柄在缩放后几乎不可辨。
+         改为阀体外围「琥珀色虚线转盘（r=vr+9.5，比阀体大一圈）+ 偏心指针（线端带实心圆点）」
+         整体绕阀心 360° 持续旋转——虚线滚转 + 指针扫过，演示时一眼看出阀门在转。 */
       var hb = document.createElementNS(NS, 'g');
       hb.setAttribute('class', 'tl-demo-valve-open');
       hb.setAttribute('style', 'transform-origin:' + vx2.toFixed(1) + 'px ' + vy2.toFixed(1) + 'px');
+      var wR = vr2 + 9.5;
+      var wc = document.createElementNS(NS, 'circle');
+      wc.setAttribute('cx', vx2); wc.setAttribute('cy', vy2); wc.setAttribute('r', wR);
+      wc.setAttribute('fill', 'none'); wc.setAttribute('stroke', '#f59e0b');
+      wc.setAttribute('stroke-width', '3'); wc.setAttribute('stroke-dasharray', '5 4'); wc.setAttribute('stroke-linecap', 'round');
       var ln = document.createElementNS(NS, 'line');
-      ln.setAttribute('x1', vx2 - vr2 - 3.2); ln.setAttribute('y1', vy2);
-      ln.setAttribute('x2', vx2 + vr2 + 3.2); ln.setAttribute('y2', vy2);
-      ln.setAttribute('stroke', '#166534'); ln.setAttribute('stroke-width', '2.6'); ln.setAttribute('stroke-linecap', 'round');
-      var hb2 = document.createElementNS(NS, 'rect');
-      hb2.setAttribute('x', vx2 + vr2 + 1.4); hb2.setAttribute('y', vy2 - 3.4);
-      hb2.setAttribute('width', '7'); hb2.setAttribute('height', '6.8'); hb2.setAttribute('rx', '1.6');
-      hb2.setAttribute('fill', '#16a34a');
-      hb.appendChild(ln); hb.appendChild(hb2);
+      ln.setAttribute('x1', vx2); ln.setAttribute('y1', vy2);
+      ln.setAttribute('x2', vx2 + wR); ln.setAttribute('y2', vy2);
+      ln.setAttribute('stroke', '#ea580c'); ln.setAttribute('stroke-width', '3.2'); ln.setAttribute('stroke-linecap', 'round');
+      var tip = document.createElementNS(NS, 'circle');
+      tip.setAttribute('cx', vx2 + wR); tip.setAttribute('cy', vy2); tip.setAttribute('r', '3.1');
+      tip.setAttribute('fill', '#ea580c');
+      hb.appendChild(wc); hb.appendChild(ln); hb.appendChild(tip);
       gv.appendChild(ri); gv.appendChild(hb);
       layer.appendChild(gv);
     }
@@ -5471,16 +5485,9 @@ function tlAutoGenerate(options) {
   // ===== v114（2026-09-23 用户示意确认）：尺寸标注线可拖 —— 抓住尺寸线沿法向平移，
   //   两端界线锚点固定、自动加长；偏移记忆 localStorage('tl-dim-offs')（带布局签名，布局变化自动重置）。
   var tlDimSig=[cols,rows,tlGN,tlManualActive?JSON.stringify(window.tlManualGroups||[]):'-',Math.round(b.w),Math.round(b.h)].join('|');
-  if(!window._tlDimState||window._tlDimState.sig!==tlDimSig){
-    /* v125：保存开关（localStorage 'tl-dim-save'）—— 关(默认)=不读存档并清掉旧档（刷新即恢复初始位置）；
-       开=照旧读档（用户点过「保存」后刷新数据保留）。 */
-    var _dimSaveOn=false;try{_dimSaveOn=localStorage.getItem('tl-dim-save')==='1';}catch(e){}
-    var _dimSaved=null;
-    if(_dimSaveOn){try{_dimSaved=JSON.parse(localStorage.getItem('tl-dim-offs')||'null');}catch(e){}}
-    else{try{localStorage.removeItem('tl-dim-offs');}catch(e){}}
-    window._tlDimState=(_dimSaved&&_dimSaved.sig===tlDimSig&&_dimSaved.offs)?{sig:tlDimSig,offs:_dimSaved.offs}:{sig:tlDimSig,offs:{}};
-  }
+  tlPrepareDimensionLayout(tlDimSig);
   window._tlDimHits=[];
+  window._tlDimState.dtot={}; // 新图已按 offs 生成，不能沿用上一份 SVG 的累计位移。
   function tlDimOffOf(id){return window._tlDimState.offs[id]||0;}
 
   /* 任务M（2026-09-26 用户：「标注线的文字跟箭头尺寸有点大…做一个控制按钮，可以适当的调整他们比例」）：
@@ -5605,7 +5612,7 @@ function tlAutoGenerate(options) {
     tlTextBox((plotLeft+plotRight)/2,dimHAbove?(dimBottomY-GAP-DESC):(dimBottomY+GAP+ASC),tlDimLabel(plotW),'middle',false);
     parts.push('</g>');
     /* 左侧垂直尺寸线（gplot-v）：界线锚 = 地块左上/左下角（固定），off 正=向左远离 */
-    window._tlDimHits.push({id:'gplot-v',axis:'x',x1:dimLeftX,y1:plotTop,x2:dimLeftX,y2:plotBottom,
+    window._tlDimHits.push({id:'gplot-v',axis:'x',direction:-1,x1:dimLeftX,y1:plotTop,x2:dimLeftX,y2:plotBottom,
       minOff:-(plotLeft-dimLeftBase-6)});
     parts.push('<g data-dim="gplot-v" data-axis="x" stroke="#111111" stroke-width="0.95" fill="none" opacity="0.98" stroke-linecap="square">');
     parts.push('<line data-dimext="gplot-v" data-dimextfix="x1" x1="'+(plotLeft-4).toFixed(1)+'" y1="'+plotTop.toFixed(1)+'" x2="'+(dimLeftX-4).toFixed(1)+'" y2="'+plotTop.toFixed(1)+'"/>');
@@ -6170,7 +6177,7 @@ function tlAutoGenerate(options) {
     var viewLine=tlPipeDisplay.main[mi]||l;
     for(var i=0;i<viewLine.length;i++){var p=tsGrid(viewLine[i].x,viewLine[i].y);md+=(i===0?'M':'L')+p.x.toFixed(1)+' '+p.y.toFixed(1)+' ';}
     var tlHidM=window.tlIsPipeHidden('main-'+mi);
-    parts.push('<path data-tlpipe="main-'+mi+'" d="'+md+'" fill="none" stroke="'+(tlHidM?'#64748b':'#185FA5')+'" stroke-width="5"'+(tlHidM?' stroke-dasharray="8,5" opacity="0.55"':'')+' stroke-linecap="round" stroke-linejoin="round"/>');
+    parts.push('<path data-tlpipe="main-'+mi+'" d="'+md+'" fill="none" stroke="'+(tlHidM?'#64748b':'#38bdf8')+'" stroke-width="5"'+(tlHidM?' stroke-dasharray="8,5" opacity="0.55"':'')+' stroke-linecap="round" stroke-linejoin="round"/>');
   });
 
   // Draw branch pipes (green) — clipped to plot boundary
@@ -6269,7 +6276,7 @@ function tlAutoGenerate(options) {
          显示不受影响；三级工作区克隆底图时按此标记整组透明化 —— 阀门只由二级
          画布 ryValveCanvas 显示一份（单一可见线体层）。三通/弯头方块（标注符号，
          二级不画）留在标记之外保持可见。 */
-      parts.push('<g data-tlvalve="1"><line x1="'+ap.x.toFixed(1)+'" y1="'+ap.y.toFixed(1)+'" x2="'+vp.x.toFixed(1)+'" y2="'+vp.y.toFixed(1)+'" stroke="#185FA5" stroke-width="3.5" stroke-linecap="round" opacity="0.92"/></g>');
+      parts.push('<g data-tlvalve="1"><line x1="'+ap.x.toFixed(1)+'" y1="'+ap.y.toFixed(1)+'" x2="'+vp.x.toFixed(1)+'" y2="'+vp.y.toFixed(1)+'" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" opacity="0.92"/></g>');
       /* 任务⑧（2026-09-24 用户要求）：主管×支管交接处补三通方块 —— 与总管×主管交接
          （data-junction-tee，深蓝白边 9×9）同款式，交接符号全覆盖。
          [v553] 最外一排分区的主管末端是**90°弯头**（不再向下延伸）：同一方块内叠一个白色
@@ -6280,10 +6287,10 @@ function tlAutoGenerate(options) {
         var elP=elH
           ? 'M'+(ap.x-2.8).toFixed(1)+' '+(ap.y-2.8).toFixed(1)+'L'+(ap.x-2.8).toFixed(1)+' '+(ap.y+2.8).toFixed(1)+'L'+(ap.x+2.8).toFixed(1)+' '+(ap.y+2.8).toFixed(1)
           : 'M'+(ap.x-2.8).toFixed(1)+' '+(ap.y-2.8).toFixed(1)+'L'+(ap.x+2.8).toFixed(1)+' '+(ap.y-2.8).toFixed(1)+'L'+(ap.x+2.8).toFixed(1)+' '+(ap.y+2.8).toFixed(1);
-        parts.push('<rect data-junction-tee data-junction-elbow="1" x="'+(ap.x-4.5).toFixed(1)+'" y="'+(ap.y-4.5).toFixed(1)+'" width="9" height="9" fill="#0C447C" stroke="#ffffff" stroke-width="1.5"/>');
+        parts.push('<rect data-junction-tee data-junction-elbow="1" x="'+(ap.x-4.5).toFixed(1)+'" y="'+(ap.y-4.5).toFixed(1)+'" width="9" height="9" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/>');
         parts.push('<path data-junction-elbow-mark="1" d="'+elP+'" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>');
       }else{
-        parts.push('<rect data-junction-tee x="'+(ap.x-4.5).toFixed(1)+'" y="'+(ap.y-4.5).toFixed(1)+'" width="9" height="9" fill="#0C447C" stroke="#ffffff" stroke-width="1.5"/>');
+        parts.push('<rect data-junction-tee x="'+(ap.x-4.5).toFixed(1)+'" y="'+(ap.y-4.5).toFixed(1)+'" width="9" height="9" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/>');
       }
     }
     /* [M13] 阀门圆包 data-tlvalve：工作区克隆时整组 opacity=0，简图本身不变。 */
@@ -6536,7 +6543,7 @@ function tlAutoGenerate(options) {
      图例不再保留失配条目。整组右缘不变：lx 由 svgW-378 → svgW-318（原总管项占 60），其余步进不变。 */
   var lx=svgW-318, ly=iy+17;
   parts.push('<g id="tlLegendGroup" font-size="10" font-weight="600">');
-  parts.push('<rect x="'+lx+'" y="'+ly+'" width="14" height="4" fill="#185FA5" rx="2"/><text x="'+(lx+20)+'" y="'+(ly+2)+'" dominant-baseline="central" fill="#0C447C">主管</text>');
+  parts.push('<rect x="'+lx+'" y="'+ly+'" width="14" height="4" fill="#38bdf8" rx="2"/><text x="'+(lx+20)+'" y="'+(ly+2)+'" dominant-baseline="central" fill="#0369a1">主管</text>');
   parts.push('<rect x="'+(lx+60)+'" y="'+ly+'" width="14" height="3" fill="#16a34a" rx="2"/><text x="'+(lx+80)+'" y="'+(ly+2)+'" dominant-baseline="central" fill="#166534">支管</text>');
   parts.push('<circle cx="'+(lx+125)+'" cy="'+(ly+2)+'" r="5" fill="#f59e0b"/><text x="'+(lx+136)+'" y="'+(ly+2)+'" dominant-baseline="central" fill="#92400e">水源</text>');
   parts.push('<circle cx="'+(lx+185)+'" cy="'+(ly+2)+'" r="5" fill="#ef4444"/><text x="'+(lx+196)+'" y="'+(ly+2)+'" dominant-baseline="central" fill="#991b1b">阀门</text>');
@@ -6800,8 +6807,10 @@ function tlAutoGenerate(options) {
        简图 SVG 内 tlParamsGroup（下载/打印口径）保留不取消 */
     /* 左上角：面积是用户要看的重点，把「面积 X 亩」加粗，其余页眉信息照旧 */
     if(oh)oh.innerHTML=tlHeaderLines.join('<br>').replace(/面积\s*([0-9.]+\s*亩)/,'面积 <b style="color:#0f172a">$1</b>');
-    /* [v1017b] 工作区图例撤「总管」项（图面已不画段总管黑线，见生成块 if(false) 注释） */
-    if(ol)ol.innerHTML='<span style="display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin:0 9px"><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:#185FA5"></i>主管</span>'
+    /* [v1017b→v1295 用户指令] 工作区图例补回「总管」项；[v1296] 总管改紫色 #7c3aed（红水流动画在橙底上不明显），
+       图例须与图面一致（原 v1017b 撤项的前提「图面不画总管」已不成立）。 */
+    if(ol)ol.innerHTML='<span style="display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin:0 9px"><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:#7c3aed"></i>总管</span>'
+      +'<span style="display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin:0 9px"><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:#38bdf8"></i>主管</span>'
       +'<span style="display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin:0 9px"><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:#16a34a"></i>支管</span>'
       +'<span style="display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin:0 9px"><i style="display:inline-block;width:14px;height:2px;border-top:2px dashed #0e7490"></i>滴灌带</span>'
       +'<span style="display:inline-flex;align-items:center;vertical-align:middle;gap:5px;margin:0 9px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b"></i>水源</span>'
@@ -6819,6 +6828,7 @@ function tlAutoGenerate(options) {
   // 平面管网几何快照已在参数块之前写入并重算
   tlInitDrag();
   tlInitHeaderDrag();
+  tlRecordDrawingView();
   document.getElementById('tlDiagramWrap').style.display='block';
   // 下载/打印按钮已取消（2026-09-16 第三十三轮）：元素已从左栏移除，不再显示
   tlRefreshGroupLegend();   /* 联合灌溉分组图例已于第五十九轮取消（本调用现为空操作，保留以便一行恢复） */
@@ -7493,6 +7503,164 @@ function tlPrintDiagram() {
   w.document.write('</body></html>');
   w.document.close();
 }
+/* 尺寸图面基线随 SVG 克隆，恢复和再次拖动都按绝对偏移计算，不累加旧缓存。 */
+function tlBindDimensionBaseline(svg){
+  var ds=window._tlDimState;if(!ds)return;
+  var hits=window._tlDimHits||[],byId={};
+  hits.forEach(function(h){byId[h.id]=h;if(!h.__ryBase)h.__ryBase={x1:h.x1,y1:h.y1,x2:h.x2,y2:h.y2,off:ds.offs[h.id]||0};});
+  svg.querySelectorAll('[data-dim],[data-dimext]').forEach(function(n){
+    var id=n.getAttribute('data-dim')||n.getAttribute('data-dimext'),h=byId[id];if(!h||n.hasAttribute('data-ry-dim-origin'))return;
+    n.setAttribute('data-ry-dim-origin',String(ds.offs[id]||0));n.setAttribute('data-ry-dim-sig',ds.sig);
+    n.setAttribute('data-ry-dim-axis',h.axis);
+    n.setAttribute('data-ry-dim-direction',String(h.direction||1));
+    if(n.hasAttribute('data-dim'))n.setAttribute('data-ry-dim-transform',n.getAttribute('transform')||'');
+    else{var fix=n.getAttribute('data-dimextfix');if(fix)n.setAttribute('data-ry-dim-anchor',n.getAttribute(fix));}
+  });
+}
+function tlSyncDimensionLayout(onlyId,preview){
+  var ds=window._tlDimState;if(!ds)return true;
+  var offs=preview||ds.offs||{},ok=true,dtot={};
+  document.querySelectorAll('[data-ry-dim-origin]').forEach(function(n){
+    var id=n.getAttribute('data-dim')||n.getAttribute('data-dimext');
+    if((onlyId&&id!==onlyId)||n.getAttribute('data-ry-dim-sig')!==ds.sig)return;
+    var origin=Number(n.getAttribute('data-ry-dim-origin')),value=offs[id]||0,delta=(value-origin)*(Number(n.getAttribute('data-ry-dim-direction'))||1);
+    if(!Number.isFinite(origin)||!Number.isFinite(value)){ok=false;return;}
+    var axis=n.getAttribute('data-ry-dim-axis');dtot[id]=delta;
+    if(n.hasAttribute('data-dim')){
+      var base=n.getAttribute('data-ry-dim-transform')||'';
+      n.setAttribute('transform',(base?base+' ':'')+'translate('+(axis==='x'?delta.toFixed(1):'0')+','+(axis==='y'?delta.toFixed(1):'0')+')');
+    }else{
+      var fix=n.getAttribute('data-dimextfix'),anchor=Number(n.getAttribute('data-ry-dim-anchor'));
+      if(fix&&Number.isFinite(anchor))n.setAttribute(fix,(anchor-delta).toFixed(1));else ok=false;
+    }
+  });
+  (window._tlDimHits||[]).forEach(function(h){
+    if(onlyId&&h.id!==onlyId)return;var b=h.__ryBase;if(!b)return;var d=((offs[h.id]||0)-b.off)*(h.direction||1);
+    h.x1=b.x1+(h.axis==='x'?d:0);h.x2=b.x2+(h.axis==='x'?d:0);
+    h.y1=b.y1+(h.axis==='y'?d:0);h.y2=b.y2+(h.axis==='y'?d:0);
+  });
+  ds.dtot=Object.assign({},ds.dtot||{},dtot);
+  return ok;
+}
+function tlReadDimensionLayout(){
+  var pending=window.__ryPendingDimensionLayout;
+  var ds=pending&&pending.plotId===String(window.currentPlotId||'')?pending.value:window._tlDimState;
+  if(ds&&ds.plotId!==undefined&&ds.plotId!==String(window.currentPlotId||''))return null;
+  return ds&&ds.sig&&ds.offs&&Object.keys(ds.offs).length?JSON.parse(JSON.stringify({sig:ds.sig,offs:ds.offs})):null;
+}
+function tlPrepareDimensionLayout(sig){
+  var pending=window.__ryPendingDimensionLayout,id=String(window.currentPlotId||'');
+  if(pending&&pending.plotId!==id){window.__ryPendingDimensionLayout=null;pending=null;}
+  if(pending&&(!pending.value||pending.value.sig===sig)){
+    window._tlDimState={sig:sig,offs:pending.value?JSON.parse(JSON.stringify(pending.value.offs)):{},dtot:{}};
+    window.__ryPendingDimensionLayout=null;window.__ryDimensionRestoreNotice=null;
+  }else{
+    if(!window._tlDimState||window._tlDimState.sig!==sig||(window._tlDimState.plotId!==undefined&&window._tlDimState.plotId!==id)){
+      var saveOn=false,saved=null;try{saveOn=localStorage.getItem('tl-dim-save')==='1';}catch(e){}
+      if(saveOn){try{saved=JSON.parse(localStorage.getItem('tl-dim-offs')||'null');}catch(readError){}}
+      else{try{localStorage.removeItem('tl-dim-offs');}catch(removeError){}}
+      window._tlDimState=saved&&saved.sig===sig&&saved.offs?{sig:sig,offs:saved.offs}:{sig:sig,offs:{}};
+    }
+    if(pending)window.__ryDimensionRestoreNotice='尺寸标注布局尚不匹配，已保留恢复数据，未套用到当前图。';
+  }
+  window._tlDimState.dtot={};
+  window._tlDimState.plotId=id;
+}
+function tlRestoreDimensionLayout(value){
+  if(value==null)value=null;
+  var ds=window._tlDimState;
+  var next={};
+  if(value!=null){
+    if(typeof value!=='object'||Array.isArray(value)||typeof value.sig!=='string'||!value.offs||typeof value.offs!=='object'||Array.isArray(value.offs))return false;
+    if(Object.keys(value.offs).some(function(k){return /^(?:__proto__|constructor|prototype)$/.test(k)||!Number.isFinite(value.offs[k]);}))return false;
+    next=JSON.parse(JSON.stringify(value.offs));
+  }
+  var queued=!ds||(ds.plotId!==undefined&&ds.plotId!==String(window.currentPlotId||''))||(value&&value.sig!==ds.sig),previous=ds&&ds.offs,previousPending=window.__ryPendingDimensionLayout,stored,post;
+  try{
+    stored=localStorage.getItem('tl-dim-offs');
+    post=window._tlDimSaveOn?(queued?JSON.stringify(value):JSON.stringify({sig:ds.sig,offs:next})):null;
+    if(stored!==post){if(post===null)localStorage.removeItem('tl-dim-offs');else localStorage.setItem('tl-dim-offs',post);}
+    if(queued)window.__ryPendingDimensionLayout={plotId:String(window.currentPlotId||''),value:value?JSON.parse(JSON.stringify(value)):null};
+    else{
+      window.__ryPendingDimensionLayout=null;window.__ryDimensionRestoreNotice=null;ds.offs=next;ds.dtot={};ds.plotId=String(window.currentPlotId||'');
+      if(!tlSyncDimensionLayout())throw new Error('尺寸标注图面同步失败');
+    }
+    return true;
+  }catch(e){
+    window.__ryPendingDimensionLayout=previousPending;
+    if(ds){ds.offs=previous;ds.dtot={};}
+    try{if(localStorage.getItem('tl-dim-offs')===post){if(stored===null)localStorage.removeItem('tl-dim-offs');else localStorage.setItem('tl-dim-offs',stored);}}catch(rollbackError){}
+    try{tlSyncDimensionLayout();}catch(renderError){}
+    window.__ryDimLayoutError=String(e&&e.message||e);return false;
+  }
+}
+function tlSetDimensionLayout(value){
+  var ds=window._tlDimState;if(!ds||!value||value.sig!==ds.sig)return false;
+  var action=function(){return tlRestoreDimensionLayout(value);},h=window.RyUndo;
+  return h&&typeof h.transact==='function'?h.transact('layout.dimensions',action):action();
+}
+/* 会话内的可丢弃图面缓存，绑定当前几何，不参与水力或工程模型计算。 */
+function tlDrawingViewBinding(){
+  var d=window.tlDiagramData,a=window.RyTlAutoEdits;
+  if(!d||!a||typeof a.geometryKey!=='function')return null;
+  return JSON.stringify({plotId:String(window.currentPlotId||''),geometry:a.geometryKey(d),zones:d.zones||null,groups:window.tlManualGroups||[]});
+}
+function tlRecordDrawingView(){
+  var c=document.getElementById('tlDiagramContent'),svg=c&&c.querySelector('svg'),binding=tlDrawingViewBinding();
+  if(!svg||!binding||!window._tlDimState||!window.tlPlanView)return;
+  window.__ryDrawingView={version:1,binding:binding,svg:svg.outerHTML,
+    view:JSON.parse(JSON.stringify(window.tlPlanView)),dimSig:window._tlDimState.sig,
+    hits:JSON.parse(JSON.stringify(window._tlDimHits||[])),
+    nodeGeo:window.__tlPlanGeo?JSON.parse(JSON.stringify({frontPipe:window.__tlPlanGeo.frontPipe,mainPipes:window.__tlPlanGeo.mainPipes,branchPipes:window.__tlPlanGeo.branchPipes})):null,
+    header:{segs:JSON.parse(JSON.stringify(window._tlHeaderSegs||[])),x:window._tlHeaderX0||34,y:window._tlHeaderY0||70,width:window._tlHeaderDefW||960}};
+}
+function tlCaptureDrawingView(){
+  var v=window.__ryDrawingView;
+  return JSON.stringify(v&&v.binding===tlDrawingViewBinding()?v:null);
+}
+function tlRestoreDrawingView(raw){
+  function fail(reason){window.__ryDrawingViewError=reason;return false;}
+  var v;try{v=JSON.parse(raw);}catch(e){return false;}
+  var c=document.getElementById('tlDiagramContent');if(!c)return v===null;
+  if(v!==null){
+    if(!v||v.version!==1||v.binding!==tlDrawingViewBinding()||typeof v.svg!=='string'||typeof v.dimSig!=='string'||!Array.isArray(v.hits)||!v.view||!v.header||!Array.isArray(v.header.segs))return fail('图面缓存与当前地块或几何不匹配');
+    if(!['s','ox','oy','minX','minY'].every(function(k){return Number.isFinite(v.view[k]);})||v.view.s<=0)return false;
+    if(v.hits.some(function(h){return !h||typeof h.id!=='string'||!['x','y'].includes(h.axis)||!['x1','x2','y1','y2','minOff'].every(function(k){return Number.isFinite(h[k]);});}))return fail('尺寸命中缓存无效');
+    var parsed=new DOMParser().parseFromString(v.svg,'image/svg+xml');
+    if(parsed.querySelector('parsererror')||!parsed.documentElement||parsed.documentElement.localName!=='svg')return false;
+    if(parsed.querySelector('script,foreignObject,iframe,object'))return false;
+    if(Array.from(parsed.querySelectorAll('*')).some(function(n){return Array.from(n.attributes).some(function(a){return /^on/i.test(a.name)||/^(?:href|xlink:href)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value);});}))return false;
+    if(!v.header.segs.every(function(s){return typeof s==='string';})||!['x','y','width'].every(function(k){return Number.isFinite(v.header[k]);})||v.header.width<=0)return false;
+    if(!v.nodeGeo||!['frontPipe','mainPipes','branchPipes'].every(function(k){return Array.isArray(v.nodeGeo[k]);}))return false;
+  }
+  if(window._tlDimCancel)window._tlDimCancel();
+  if(v===null){
+    [['mousemove','_tlDragMove'],['mouseup','_tlDragUp'],['mousemove','_tlDimMove'],['mouseup','_tlDimUp'],['touchmove','_tlDimTouchMove'],['touchend','_tlDimTouchUp'],['pointerdown','_tlDimWsDown',true],['pointermove','_tlDimWsMove'],['pointerup','_tlDimWsUp'],['pointercancel','_tlDimCancel'],['touchcancel','_tlDimCancel'],['keydown','_tlDimKey',true]].forEach(function(p){if(window[p[1]])document.removeEventListener(p[0],window[p[1]],!!p[2]);});
+    c.innerHTML='';window.__ryDrawingView=null;window._tlDimHits=[];window.tlPlanView=null;window.__tlPlanGeo=null;tlDiagramSVG=null;
+    if(window.tlDiagramData)window.__ryLazyReplay=true;
+    if(typeof tlInitHeaderDrag==='function')tlInitHeaderDrag();
+  }else{
+    c.innerHTML=v.svg;window.tlPlanView=JSON.parse(JSON.stringify(v.view));window._tlDimHits=JSON.parse(JSON.stringify(v.hits));
+    window._tlHeaderSegs=v.header.segs.slice();window._tlHeaderX0=v.header.x;window._tlHeaderY0=v.header.y;window._tlHeaderDefW=v.header.width;
+    tlPrepareDimensionLayout(v.dimSig);
+    tlInitDrag();tlInitHeaderDrag();
+    if(!tlSyncDimensionLayout())return false;
+    if(v.nodeGeo){
+      window.__tlPlanGeo=JSON.parse(JSON.stringify(v.nodeGeo));
+      window.__tlPlanGeo.ts=function(x,y){var p=window.tlPlanView;return{x:(x-p.minX)*p.s+p.ox,y:(y-p.minY)*p.s+p.oy};};
+      if(typeof tlRefreshTlNodesLayer==='function')tlRefreshTlNodesLayer();
+    }
+    var rotation=0;try{rotation=Number(localStorage.getItem('tlOutputRotationDeg'))||0;}catch(readRotationError){}
+    if(typeof tlApplyOutputRotation==='function')tlApplyOutputRotation(rotation,false);
+    tlDiagramSVG=c.innerHTML;
+    window.__ryDrawingView=JSON.parse(JSON.stringify(v));window.__ryLazyReplay=false;
+  }
+  var ws=window.RyTlWs,host=document.getElementById('tlWsContent');
+  if(ws&&host&&typeof ws.render==='function'){
+    var camera=ws.getView&&ws.getView();ws.render(host,window.tlDiagramData);if(camera&&ws.setView)ws.setView(camera);
+  }
+  return true;
+}
 function tlInitDrag(){
   var ctn=document.getElementById('tlDiagramContent');
   if(!ctn)return;
@@ -7500,6 +7668,8 @@ function tlInitDrag(){
   if(!svgEl)return;
   var plotG=svgEl.querySelector('#tlPlotGroup');
   if(!plotG)return;
+  if(window._tlDimCancel)window._tlDimCancel();
+  tlBindDimensionBaseline(svgEl);
   /* 清理上一次生成的 document 级监听器（重新生成图纸时旧 SVG 已被替换） */
   if(window._tlDragMove)document.removeEventListener('mousemove',window._tlDragMove);
   if(window._tlDragUp)document.removeEventListener('mouseup',window._tlDragUp);
@@ -7507,6 +7677,9 @@ function tlInitDrag(){
   if(window._tlDimUp)document.removeEventListener('mouseup',window._tlDimUp);
   if(window._tlDimTouchMove)document.removeEventListener('touchmove',window._tlDimTouchMove);
   if(window._tlDimTouchUp)document.removeEventListener('touchend',window._tlDimTouchUp);
+  if(window._tlDimCancel)document.removeEventListener('pointercancel',window._tlDimCancel);
+  if(window._tlDimCancel)document.removeEventListener('touchcancel',window._tlDimCancel);
+  if(window._tlDimKey)document.removeEventListener('keydown',window._tlDimKey,true);
   /* A3 图纸范围（SVG user units）*/
   var svgW=1190, svgH=900, frameX=8, frameY=8, frameW=svgW-16, frameH=svgH-16;
   /* 地块组原始包围盒 */
@@ -7719,30 +7892,7 @@ function tlInitDrag(){
     return best;
   }
   function tlDimApplyDD(id,axis,dd){
-    /* v123b：ws 工作区（三级管线编辑视图）克隆渲染了同一份图纸（同样带 [data-dim]/[data-dimext]），
-       文档级应用让简图与 ws 两份渲染同步平移（此前只动简图那份，ws 视图里尺寸线纹丝不动）。
-       v176（2026-10-01 用户：「拖尺寸线时端线超出量在变、端线都不超出箭头了」）：
-        原来组用【绝对偏移 tot】、端线活动端又 +=dd ⇒ 端线被计入两次位移，
-        端线超出量 = DG.ext + off（拖到上限时整条端线跑到尺寸线上方）。
-        现改为：① 组位移按 dd【累加】（_tlDimState.dtot，两份渲染共用）——
-                累加和恒等于「相对渲染基线的位移」，与是否存在已保存偏移无关；
-              ② 端线【锚端】（data-dimextfix 指定的坐标）反补 -dd ⇒ 渲染后锚端恒定不动；
-              ③ 端线另一头（活动端）不再改 ⇒ 随组平移，恰好保持「超出 DG.ext」。
-       v176b：删掉已死的第 4 参 tot（全仓库唯一调用点；保留死参数=「闸门看得见但没用」的隐患）。 */
-    var gs=document.querySelectorAll('[data-dim="'+id+'"]');
-    if(window._tlDimState&&!window._tlDimState.dtot)window._tlDimState.dtot={};
-    var _dt=window._tlDimState?window._tlDimState.dtot:null;
-    var _t=((_dt&&_dt[id])||0)+dd;
-    if(_dt)_dt[id]=_t;
-    for(var gi=0;gi<gs.length;gi++){
-      gs[gi].setAttribute('transform','translate('+(axis==='x'?_t.toFixed(1):'0')+','+(axis==='y'?_t.toFixed(1):'0')+')');
-    }
-    var exts=document.querySelectorAll('[data-dimext="'+id+'"]');
-    for(var i=0;i<exts.length;i++){
-      var ln=exts[i], fix=ln.getAttribute('data-dimextfix');
-      if(!fix)continue;
-      ln.setAttribute(fix,(parseFloat(ln.getAttribute(fix))-dd).toFixed(1));
-    }
+    tlSyncDimensionLayout(id,dimDrag?dimDrag.offs:null);
   }
   /* v125：多选拖动 —— 按住「已选」尺寸线拖动 = 全部已选一起平移。
      每条线沿自己的法向取位移分量（y 轴线取 dy、x 轴线取 dx），minOff 约束逐条生效。 */
@@ -7751,14 +7901,14 @@ function tlInitDrag(){
     var grp=[],hits=window._tlDimHits||[];
     for(var i=0;i<hits.length;i++){
       var h=hits[i];
-      if(window._tlDimSel.indexOf(h.id)>=0)grp.push({id:h.id,axis:h.axis,minOff:h.minOff,off0:window._tlDimState.offs[h.id]||0});
+      if(window._tlDimSel.indexOf(h.id)>=0)grp.push({id:h.id,axis:h.axis,direction:h.direction||1,minOff:h.minOff,off0:window._tlDimState.offs[h.id]||0});
     }
     return grp.length?grp:null;
   }
   function tlDimDragObj(hit,g,x0,y0,k,src){
-    var grp=g||[{id:hit.id,axis:hit.axis,minOff:hit.minOff,off0:window._tlDimState.offs[hit.id]||0}];
+    var grp=g||[{id:hit.id,axis:hit.axis,direction:hit.direction||1,minOff:hit.minOff,off0:window._tlDimState.offs[hit.id]||0}];
     var lo={};for(var i=0;i<grp.length;i++)lo[grp[i].id]=grp[i].off0;
-    return {hit:hit,grp:grp,lastOffs:lo,x0:x0,y0:y0,k:k,src:src||''};
+    return {hit:hit,grp:grp,lastOffs:lo,offs:JSON.parse(JSON.stringify(window._tlDimState.offs||{})),original:JSON.parse(JSON.stringify(window._tlDimState.offs||{})),x0:x0,y0:y0,k:k,src:src||'',cursorHost:svgEl,previousCursor:svgEl.style.cursor,previousSelect:document.body.style.userSelect};
   }
   window._tlDimMove=function(ev){
     if(!dimDrag)return;
@@ -7766,11 +7916,12 @@ function tlInitDrag(){
     for(var i=0;i<dimDrag.grp.length;i++){
       var h=dimDrag.grp[i];
       /* v114fix：d = 按下时偏移 + 总位移×k（此前误用 lastOff+总位移 → 每次 move 累计多加，e2e 实测 65.6≠43.7） */
-      var d=h.off0+((h.axis==='y')?dimDrag.dy:dimDrag.dx)*dimDrag.k;
-      d=Math.max(h.minOff,Math.min(320,d));
+      var d=h.off0+((h.axis==='y')?dimDrag.dy:dimDrag.dx)*dimDrag.k*(h.direction||1);
+      d=Math.max(Number.isFinite(h.minOff)?h.minOff:-320,Math.min(320,d));
       var dd=d-(dimDrag.lastOffs[h.id]||0);
       if(!dd)continue;
-      window._tlDimState.offs[h.id]=d;
+      if(d===0&&!Object.prototype.hasOwnProperty.call(dimDrag.original,h.id))delete dimDrag.offs[h.id];
+      else dimDrag.offs[h.id]=d;
       tlDimApplyDD(h.id,h.axis,dd);
       dimDrag.lastOffs[h.id]=d;
     }
@@ -7778,22 +7929,37 @@ function tlInitDrag(){
   window._tlDimUp=function(){
     if(!dimDrag)return;
     /* v125：多选模式下「无位移的点击」= 加选/取消该尺寸线（与水管多选同口径，<4px 视为点击） */
-    if(window._tlDimMulti&&dimDrag.hit&&Math.abs(dimDrag.dx||0)<4&&Math.abs(dimDrag.dy||0)<4){
+    var selectionOnly=window._tlDimMulti&&dimDrag.hit&&Math.abs(dimDrag.dx||0)<4&&Math.abs(dimDrag.dy||0)<4;
+    if(selectionOnly){
       var _id=dimDrag.hit.id,_ix=window._tlDimSel.indexOf(_id);
       if(_ix>=0)window._tlDimSel.splice(_ix,1);else window._tlDimSel.push(_id);
       if(window.tlDimSelSync)window.tlDimSelSync();
     }
+    var target=dimDrag.offs;
+    document.body.style.userSelect=dimDrag.previousSelect;
+    if(dimDrag.cursorHost)dimDrag.cursorHost.style.cursor=dimDrag.previousCursor;
     dimDrag=null;
-    document.body.style.userSelect='';
-    svgEl.style.cursor='';
     /* v125：保存开关 —— 开=写入本地；关(默认)=不保存并清掉旧档（刷新即恢复初始位置） */
-    try{
-      if(window._tlDimSaveOn)localStorage.setItem('tl-dim-offs',JSON.stringify({sig:window._tlDimState.sig,offs:window._tlDimState.offs}));
-      else localStorage.removeItem('tl-dim-offs');
-    }catch(e){}
+    if(selectionOnly)tlSyncDimensionLayout();
+    else tlSetDimensionLayout({sig:window._tlDimState.sig,offs:target});
+  };
+  window._tlDimCancel=function(){
+    if(!dimDrag)return false;
+    document.body.style.userSelect=dimDrag.previousSelect;
+    if(dimDrag.cursorHost)dimDrag.cursorHost.style.cursor=dimDrag.previousCursor;
+    dimDrag=null;tlSyncDimensionLayout();return true;
+  };
+  window._tlDimKey=function(e){
+    if(e.defaultPrevented||e.isComposing)return;
+    if((e.key==='Escape'||((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'))&&window._tlDimCancel()){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
   };
   document.addEventListener('mousemove',window._tlDimMove);
   document.addEventListener('mouseup',window._tlDimUp);
+  document.addEventListener('pointercancel',window._tlDimCancel);
+  document.addEventListener('touchcancel',window._tlDimCancel);
+  document.addEventListener('keydown',window._tlDimKey,true);
   /* v121：触摸/触屏 —— mouse 系列在触屏上不触发（此前尺寸线拖动在手机/平板完全无效）。
      touchstart 命中后复用同一 dimDrag；touchmove 把 touches[0] 伪装成 mouse 事件转调 _tlDimMove。 */
   svgEl.addEventListener('touchstart',function(e){
@@ -7836,6 +8002,7 @@ function tlInitDrag(){
     var _vb=(wsSvg.viewBox&&wsSvg.viewBox.baseVal)?wsSvg.viewBox.baseVal.width:svgW;
     var _k=_r.width>0?_vb/_r.width:1;
     dimDrag=tlDimDragObj(_dimHit,tlDimGroupFor(_dimHit),e.clientX,e.clientY,_k,'ws');
+    dimDrag.cursorHost=wsSvg;dimDrag.previousCursor=wsSvg.style.cursor;
     document.body.style.userSelect='none';
     wsSvg.style.cursor=_dimHit.axis==='y'?'ns-resize':'ew-resize';
   }
@@ -8120,7 +8287,13 @@ document.querySelectorAll('#tlZoneCountGroup button').forEach(function(btn){
     if (window.tlDiagramData) {
       window.tlDiagramData.combinedN = tlGetZoneCount();
       if (document.querySelector('#tlDiagramContent svg') && window.measuredPolygon && window.measuredPolygon.length >= 3) {
-        try { tlAutoGenerate(); } catch (e) {}
+        /* [v1304] 联合分区数改变必须连同发布快照一起重建：hydraulicSignature 含
+           zoneCount，只重算不发布会让已发布快照过期，routesAll 读到过期快照返回
+           null ⇒ 图面汇总条误报「图面路径未就绪，暂无法校核水泵扬程」。
+           发布不成功（缺水源/框线等）再退回仅重算，保持原降级行为。 */
+        var _zcRepublished = false;
+        try { _zcRepublished = tlAutoGenerate({ scroll: false, publishToMap: true, rethrowError: true }) === true; } catch (eZcPub) { _zcRepublished = false; }
+        if (!_zcRepublished) { try { tlAutoGenerate(); } catch (e) {} }
       } else {
         var _wsc = document.getElementById('tlWsContent');
         /* [v1030] 原「统计表显隐先定」调用随统计表整套删除，工具轨同步与画布渲染保留。 */
@@ -8197,6 +8370,7 @@ render = function() {
 
 // delegated listener for price inputs — survives re-renders
 document.addEventListener('input', function(e) {
+  if(e.target.classList.contains('mat-editing'))return; // 单元格编辑先预览，Enter/失焦提交，Esc 不落盘。
   if (e.target.classList.contains('price-input') ||
       e.target.classList.contains('custom-name') ||
       e.target.classList.contains('custom-spec') ||

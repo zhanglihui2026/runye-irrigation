@@ -1,0 +1,246 @@
+const {chromium}=require('playwright');
+const fs=require('fs'),assert=require('node:assert/strict');
+const path=require('node:path'),{pathToFileURL}=require('node:url');
+(async()=>{
+ const b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+ try{
+ const c=await b.newContext({serviceWorkers:'block',viewport:{width:1600,height:1000}});
+ const errors=[];const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('PAGE-'+m.type(),m.text());});
+ p.on('dialog',d=>{console.log('DIALOG',d.message());d.dismiss();});
+ await c.route(/^https?:\/\//,r=>r.abort());
+ await p.goto(pathToFileURL(path.join(__dirname,'../index.html')).href+'?full=1#pipePlanSection',{waitUntil:'domcontentloaded',timeout:60000});
+ console.log('READY',await p.evaluate(()=>({state:document.readyState,pp:typeof ppGetState,flow:typeof RyFlowPublication,demo:typeof RyMapFlowDemo})),errors);
+ console.log('SEED',await p.evaluate(()=>{const q={id:'pub-test',name:'验收地块',sqm:20000,polyLatLng:[[18.2,109.5],[18.2,109.502],[18.201,109.502],[18.201,109.5]]};RyPlotLibraryStore.replace([q],null);return {ret:runyeApplyMapPayload({ryPlotRef:{id:q.id}}),poly:window.ppGetPolyPts?.(),state:window.ppGetState?.()};}));
+ console.log('GENERATE',await p.evaluate(()=>{var ret=ppRunGenerateFlow();return {ret,state:ppGetState(),dd:window.tlDiagramData};}));
+ await p.evaluate(()=>{window.RyAnnounce?.close?.();window.RyDrawingWorkspace?.setToolMode?.('pipeline');});
+ if(await p.locator('#guideGateStart').isVisible())await p.locator('#guideGateStart').click();
+ await p.waitForTimeout(700);
+ await p.locator('#ppDrawMenuBtn').click();await p.locator('#ppTrunkDrawBtn').click();
+ await p.waitForTimeout(200);
+ const canvas=p.locator('#ppCanvas');const rect=await canvas.boundingBox();
+ const pts=await p.evaluate(()=>{const ps=ppGetPolyPts();return [ppMapToCanvas(ps[0].x+10,ps[0].y-10),ppMapToCanvas(ps[0].x+10,0)];});
+ const dim=await canvas.evaluate(e=>({w:e.width,h:e.height}));
+ for(const q of pts)await p.mouse.click(rect.x+q.x*rect.width/dim.w,rect.y+q.y*rect.height/dim.h);
+ assert(await p.locator('#ppTrunkFinish').isEnabled(),'two real canvas clicks enable finish');
+ await p.locator('#ppTrunkFinish').click();
+ const saved=await p.evaluate(()=>RyPlotLibraryStore.read().plots[0].trunk);
+ assert(saved?.trunks?.[0]?.points?.length>=2,'real trunk drawing persisted');
+ console.log('TRUNK-MOUSE PASS',JSON.stringify(saved));
+ await p.waitForTimeout(900);
+ await p.evaluate(()=>document.activeElement?.blur());
+ await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+ assert.equal(await p.evaluate(()=>RyPlotLibraryStore.read().plots[0].trunk),undefined,'真实收线后撤销应删除刚创建的总管');
+ assert.equal(await p.evaluate(()=>window.__runyeImportedTrunk),null,'总管渲染缓存同时清除');
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(400);
+ const redone=await p.evaluate(()=>({trunk:RyPlotLibraryStore.read().plots[0].trunk,points:window.__runyeImportedTrunk?.points}));
+ assert.deepEqual(redone.trunk.trunks,saved.trunks,'重做恢复同一总管几何和参数');
+ assert(redone.trunk.revision>saved.revision,'删除后重做仍推进总管修订');
+ assert(redone.points?.length>=2&&redone.points.every(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)),'重做投影为有限米坐标');
+ console.log('TRUNK-HISTORY PASS');
+ await p.locator('[data-planning-demo-group="0"]').waitFor({state:'visible'});
+ assert.equal(await p.locator('[data-planning-demo-group]').count(),4,'未发布成功时也显示当前4个轮灌圆点');
+ console.log('UNPUBLISHED-DOTS PASS');
+ console.log('PUBLISH',JSON.stringify(await p.evaluate(()=>RyUndo.transact('accept.publish',()=>{
+   const pre=ppGetState(),s=ppGetState(),v=s.valves;
+   s.mainPipes=[[{x:10,y:0},{x:211,y:5}]];s.pipeIds.main=['audit-main'];s.manualMeta={'audit-main':{anchors:[null,null],stale:false,zoneAngleDeg:0}};s.source=null;
+   ppSetState(s); console.log(ryCommitSinglePlotL2Snapshot(pre,ppGetState()));tlAutoGenerate({scroll:false});
+   RyTlNodes.addAt('main-0',0);
+   try{const ret=tlAutoGenerate({scroll:false,publishToMap:true,rethrowError:true});return {ret,view:RyFlowPublication.read(currentPlotId),sync:tlSyncGeneratedMapSnapshot()};}
+   catch(e){return {error:e.message,nodes:RyTlNodes.list(),mains:tlDiagramData.mainPipes};}
+ }))));
+ assert(await p.evaluate(()=>RyFlowPublication.read(currentPlotId).ok&&RyFlowPublication.read(currentPlotId).presentation.source===null),'无水源标记正常发布且不伪造水源');
+ await p.locator('[data-planning-demo-group="0"]').waitFor({state:'visible'});
+
+ await p.waitForTimeout(1000);
+ console.log('UNDO-START',await p.evaluate(()=>({debug:RyUndo.debug(),budget:RyUndo.budget(),value:document.getElementById('planLift').value})));
+
+ // 使用真实反推按钮与明细事件委托；程序化 click 不依赖 pointerdown 捕获兜底。
+ await p.evaluate(()=>{
+   window.__u4PipeProbeState=()=>{const view=RyFlowPublication.read(currentPlotId);return {cals:JSON.parse(JSON.stringify(RyTlAutoEdits.calibersMap())),manual:JSON.parse(JSON.stringify(tlManualCals)),head:computeThreeLevel().pumpHead,cards:view.ok?view.presentation.results:null};};
+   window.__u4PipeProbeBefore=__u4PipeProbeState();
+   window.__u4ProbeDebug=()=>({result:computeThreeLevel(),diagram:tlDiagramData,pp:ppGetState(),override:tlPipeOdOverride,network:RyIrrigationDataStore.readNetworkLayout(),trunk:tlMapTrunkLen()});window.__u4ProbeDebugBefore=JSON.parse(JSON.stringify(__u4ProbeDebug()));
+   const r=computeThreeLevel();document.getElementById('mapOdFront').value=String(r.frontPipe.od);
+   document.getElementById('mapOdMain').value=[r.mainPipe.od,110,160,200].join(',');document.getElementById('mapOdBranch').value=[r.branchPipe.od,63,90,140].join(',');
+   document.getElementById('mapOdProbeRun').click();
+ });
+ await p.waitForFunction(()=>document.querySelectorAll('[data-od-apply]').length>0,{timeout:30000});
+ const probeChoice=await p.evaluate(()=>{const r=computeThreeLevel();return Array.from(document.querySelectorAll('[data-od-apply]')).map(b=>b.getAttribute('data-od-apply')).find(v=>{const a=v.split('/').map(Number);return a[0]===r.frontPipe.od&&(a[1]!==r.mainPipe.od||a[2]!==r.branchPipe.od);});});
+ console.log('PIPE-PROBE-CHOICE',await p.evaluate(()=>({ods:[computeThreeLevel().frontPipe.od,computeThreeLevel().mainPipe.od,computeThreeLevel().branchPipe.od],rows:Array.from(document.querySelectorAll('[data-od-apply]')).map(b=>b.getAttribute('data-od-apply')),result:document.getElementById('mapOdProbeResult').textContent})));
+ assert(probeChoice,'存在实际改变主管或支管口径的组合');
+ const probeDepth=await p.evaluate(()=>RyUndo.depth());
+ await p.evaluate(choice=>document.querySelector('[data-od-apply="'+choice+'"]').click(),probeChoice);await p.waitForTimeout(500);
+ const probeAfter=await p.evaluate(()=>__u4PipeProbeState());console.log('PIPE-PROBE-APPLY',await p.evaluate(()=>({error:window.__ryUndoLastError,result:document.getElementById('mapOdProbeResult').textContent,trace:RyUndo.trace(6)})));assert.equal(await p.evaluate(()=>RyUndo.depth()),probeDepth+1,'整组应用只记一步');
+ assert(probeAfter.cards&&probeAfter.cards.length,'改径后演示卡同版结果有效');
+ assert.notDeepEqual(probeAfter.cals,await p.evaluate(()=>__u4PipeProbeBefore.cals));
+ await p.evaluate(()=>document.activeElement?.blur());await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+ console.log('PIPE-PROBE-UNDO-DIFF',await p.evaluate(()=>{const changes=[];function diff(a,b,p){if(JSON.stringify(a)===JSON.stringify(b))return;if(a&&b&&typeof a==='object'&&typeof b==='object'){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diff(a[k],b[k],p+'.'+k);}else changes.push({path:p,before:a,after:b});}diff(__u4ProbeDebugBefore,JSON.parse(JSON.stringify(__u4ProbeDebug())),'root');return changes;}));
+ assert.deepEqual(await p.evaluate(()=>__u4PipeProbeState()),await p.evaluate(()=>__u4PipeProbeBefore),'撤销同时恢复口径及计算扬程');
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(400);console.log('PIPE-PROBE-REDO',await p.evaluate(()=>({error:window.__ryUndoLastError,debug:RyUndo.debug(),state:__u4PipeProbeState(),pub:RyFlowPublication.read(currentPlotId).ok})));assert.deepEqual(await p.evaluate(()=>__u4PipeProbeState()),probeAfter);
+ await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+ console.log('PIPE-PROBE-HISTORY PASS');
+
+ // 旧经济面板 DOM 已退役；其兼容 API 由真实模块 Node 用例验证，不制造旧 UI。
+ assert.equal(await p.locator('#tlEconPanel').count(),0);console.log('LEGACY-ECONOMIC-UI ABSENT (API covered by Node tests)');
+
+ const equality=await p.evaluate(()=>{const a=RyUndo.capture(),rev=__runyeSingleCanonicalDesign.revision,b=RyUndo.capture();return {same:a===b,revStable:rev===__runyeSingleCanonicalDesign.revision};});
+ assert(equality.same&&equality.revStable,'repeated capture must not create invisible revision-only history');
+ const input=p.locator('#planLift');assert(await input.isVisible());const before=await input.inputValue();
+ await input.fill('11');await input.press('Tab');await p.waitForTimeout(900);
+ assert.equal(await input.inputValue(),'11');
+ await p.evaluate(()=>document.activeElement?.blur());
+ await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+ console.log('UNDO-RESULT',await input.inputValue(),await p.evaluate(()=>({debug:RyUndo.debug(),err:window.__ryUndoLastError,trace:RyUndo.trace(6)})));
+ assert.equal(await input.inputValue(),before,'actual parameter edit undo restores old value');
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(400);
+
+ assert.equal(await input.inputValue(),'11','actual keyboard redo restores edit');
+ assert(!(await p.evaluate(()=>RyFlowPublication.read(currentPlotId).ok)),'pending edits cannot masquerade as current hydraulics');
+ const outside=await p.evaluate(()=>runyeSaveProject(true,'u4-invalid-external',true));assert.equal(outside,false,'ordinary export still rejects mismatched generation');
+
+ const beforeText=await p.evaluate(()=>RyUndo.depth());
+ await input.focus();await input.press('Control+z');
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),beforeText,'native input undo must not move project cursor');
+ assert.deepEqual(errors,[]);
+
+ await p.evaluate(()=>document.activeElement?.blur());await p.waitForTimeout(900);
+ const node=await p.evaluate(()=>{RyDrawingWorkspace.setToolMode('partition');return RyTlNodes.addAt('main-0',50);});
+ assert(node&&node.id,'programmatic node creation is a committed undoable operation');
+ await p.evaluate(id=>{RyDrawingWorkspace.setToolMode('pipeline');RyTlNodes.setFittings(id,{valve:2});},node.id);
+ assert.equal(await p.evaluate(id=>RyTlNodes.nodeById(id)?.fittings.valve,node.id),2);
+ await p.evaluate(()=>RyDrawingWorkspace.setToolMode('partition'));
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(id=>RyTlNodes.fitTotal(RyTlNodes.nodeById(id)),node.id),0,'first undo removes only last fitting edit');
+ await p.locator('#ppUndo').click();await p.waitForTimeout(350);
+ console.log('NODE-TOOLBAR-UNDO',await p.evaluate(()=>({error:window.__ryUndoLastError,conflict:window.__ryUndoConflict,debug:RyUndo.debug(),trace:RyUndo.trace(10)})));
+ assert.equal(await p.evaluate(id=>RyTlNodes.nodeById(id),node.id),null,'toolbar undo shares same time line');
+ await p.evaluate(()=>{document.activeElement?.blur();RyDrawingWorkspace.setToolMode('pipeline');});
+ await p.keyboard.press('Control+y');await p.waitForTimeout(350);
+ assert(await p.evaluate(id=>!!RyTlNodes.nodeById(id),node.id));
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(id=>RyTlNodes.nodeById(id)?.fittings.valve,node.id),2);
+ assert.deepEqual(errors,[]);
+
+ const flipBefore=await p.evaluate(()=>({depth:RyUndo.depth(),line:ppGetState().mainPipes[0]}));
+ const flip=await p.evaluate(()=>ppFlipPipeDir('main-0'));assert(flip&&flip.ok,'bulk pipe flip remains usable with nested node transactions');
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),flipBefore.depth+1,'bulk flip records one whole operation');
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);
+ const backLine=await p.evaluate(()=>ppGetState().mainPipes[0]);
+ assert(Math.hypot(backLine[0].x-flipBefore.line[0].x,backLine[0].y-flipBefore.line[0].y)<1e-6);
+ assert.deepEqual(errors,[]);
+ console.log('CROSS-VIEW NODE TRANSACTIONS PASS');
+ await p.evaluate(()=>ryJumpToSection('detailsSection'));await p.waitForTimeout(900);
+ const price=p.locator('.materials-card tbody tr:not(.custom-row) .price-input').first();
+ await price.waitFor({state:'visible'});const oldPrice=await price.inputValue();
+ await price.fill('123.45');await price.press('Tab');await p.waitForTimeout(900);
+ assert.equal(await price.inputValue(),'123.45');await p.evaluate(()=>document.activeElement?.blur());
+ await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+ assert.equal(await price.inputValue(),oldPrice,'材料页价格撤销同时恢复持久化覆盖与显示');
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(400);
+ assert.equal(await price.inputValue(),'123.45','材料页价格可重做');
+ await p.evaluate(()=>document.activeElement?.blur());await p.waitForTimeout(500);
+ const preview=await p.evaluate(()=>({snapshot:RyMaterialTableHistory.snapshot(),depth:RyUndo.depth()}));
+ await price.dblclick();await price.fill('777');await p.waitForTimeout(700);await price.press('Escape');
+ await price.press('Tab');await p.waitForTimeout(900);
+ assert.equal(await price.inputValue(),'123.45','Esc 取消已有单价输入框的预览');
+ assert.equal(await p.evaluate(()=>RyMaterialTableHistory.snapshot()),preview.snapshot);
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),preview.depth,'取消预览不创建历史');
+ for(const amount of ['124.45','125.45']){await price.dblclick();await price.fill(amount);await price.press('Enter');await p.waitForTimeout(400);assert.equal(await price.inputValue(),amount,'同一输入框可重复进入编辑并提交');}
+ await p.evaluate(()=>document.activeElement?.blur());await p.waitForTimeout(500);
+ const failedEdit=await p.evaluate(()=>{window.__u4StorageWrite=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='runyeMatTable_v1')throw new Error('U4 quota fixture');return window.__u4StorageWrite.call(this,k,v);};return {depth:RyUndo.depth(),snapshot:RyMaterialTableHistory.snapshot()};});
+ await price.fill('888');await price.press('Tab');await p.waitForTimeout(700);
+ await p.evaluate(()=>{Storage.prototype.setItem=window.__u4StorageWrite;delete window.__u4StorageWrite;document.activeElement?.blur();});
+ assert.equal(await price.inputValue(),'125.45','写入失败恢复当前材料价格');
+ assert.equal(await p.evaluate(()=>RyMaterialTableHistory.snapshot()),failedEdit.snapshot);
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),failedEdit.depth,'失败编辑不推进历史位置');
+ const customBefore=await p.evaluate(()=>JSON.parse(RyMaterialTableHistory.snapshot()).custom.length);
+ await p.locator('#matAddRow').click();await p.waitForTimeout(400);
+ assert.equal(await p.evaluate(()=>JSON.parse(RyMaterialTableHistory.snapshot()).custom.length),customBefore+1);
+ await p.evaluate(()=>document.activeElement?.blur());await p.keyboard.press('Control+z');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(()=>JSON.parse(RyMaterialTableHistory.snapshot()).custom.length),customBefore);
+ await p.keyboard.press('Control+y');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(()=>JSON.parse(RyMaterialTableHistory.snapshot()).custom.length),customBefore+1);
+ await p.evaluate(()=>matInsertCol('note',true,'U4 验收列'));
+ const paste=await p.evaluate(()=>{const snap=RyMaterialTableHistory.snapshot(),depth=RyUndo.depth(),state=JSON.parse(snap),id=state.custom.at(-1).id;
+   const row=matRows().findIndex(r=>r.dataset.key===id)+1;matSelect(row,0,false);matPaste('验收材料\tPE');
+   return {snap,depth,id,after:RyMaterialTableHistory.snapshot(),afterDepth:RyUndo.depth()};});
+ assert.equal(paste.afterDepth,paste.depth+1,'多格粘贴仅一步');
+ assert.equal(JSON.parse(paste.after).custom.find(r=>r.id===paste.id).name,'验收材料');
+ await p.evaluate(()=>{ryJumpToSection('pipePlanSection');document.activeElement?.blur();});await p.waitForTimeout(500);
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(()=>RyMaterialTableHistory.snapshot()),paste.snap,'返回规划页也能撤销整块材料粘贴');
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(()=>RyMaterialTableHistory.snapshot()),paste.after);
+ assert.deepEqual(errors,[]);
+ console.log('MATERIAL-HISTORY PASS');
+ await p.evaluate(()=>document.activeElement?.blur());await p.waitForTimeout(500);
+ const layout=await p.evaluate(()=>({raw:RyTlHeaderLayout.snapshot(),depth:RyUndo.depth()}));
+ assert(await p.evaluate(()=>RyTlHeaderLayout.commit({position:{x:25,y:18},width:420})));
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),layout.depth+1);
+ assert.equal(await p.locator('#tlDiagramContent #tlHeaderGroup').getAttribute('transform'),'translate(25.0,18.0)');
+ assert.equal(await p.locator('#tlDiagramContent #tlHeaderBg').getAttribute('width'),'436');
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);
+ assert.equal(await p.evaluate(()=>RyTlHeaderLayout.snapshot()),layout.raw);
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(350);
+ assert.equal(await p.locator('#tlDiagramContent #tlHeaderGroup').getAttribute('transform'),'translate(25.0,18.0)');
+ assert(await p.evaluate(()=>RyTlHeaderLayout.commit({position:null,width:null})));
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);
+ assert.equal(await p.locator('#tlDiagramContent #tlHeaderBg').getAttribute('width'),'436');
+ assert.deepEqual(errors,[]);
+ console.log('OUTPUT-LAYOUT-HISTORY PASS');
+ await p.evaluate(()=>{document.activeElement?.blur();RyDrawingWorkspace.setToolMode('pipeline');RyTlWs.zoomFit();});await p.waitForTimeout(700);
+ const dimBefore=await p.evaluate(()=>{
+   window.__u4DimState=()=>({offs:JSON.parse(JSON.stringify(_tlDimState.offs)),nodes:Array.from(document.querySelectorAll('[data-dim="gplot-h"]')).map(g=>{const m=g.transform.baseVal.consolidate()?.matrix,ln=g.querySelector('[data-dimextfix]');return {host:g.closest('#tlDiagramContent')?'diagram':'workspace',x:m?.e||0,y:m?.f||0,anchor:ln?Number(ln.getAttribute(ln.getAttribute('data-dimextfix'))):null};})});
+   return {state:__u4DimState(),depth:RyUndo.depth(),sig:_tlDimState.sig};});
+ assert(dimBefore.state.nodes.some(n=>n.host==='diagram')&&dimBefore.state.nodes.some(n=>n.host==='workspace'),'两份尺寸图面均存在');
+ assert(await p.evaluate(()=>tlSetDimensionLayout({sig:_tlDimState.sig,offs:{..._tlDimState.offs,'gplot-h':(_tlDimState.offs['gplot-h']||0)+10}})));
+ const dimAfter=await p.evaluate(()=>__u4DimState());assert.equal(await p.evaluate(()=>RyUndo.depth()),dimBefore.depth+1);
+ assert.equal(dimAfter.nodes[0].y,dimAfter.nodes[1].y,'简图和工作区位移一致');
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);assert.deepEqual(await p.evaluate(()=>__u4DimState()),dimBefore.state);
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(350);assert.deepEqual(await p.evaluate(()=>__u4DimState()),dimAfter);
+ const dimPoint=await p.evaluate(()=>{const svg=document.querySelector('#tlWsCanvas svg.tl-ws-svg'),h=_tlDimHits.find(h=>h.id==='gplot-h');const pt=svg.createSVGPoint();pt.x=(h.x1+h.x2)/2;pt.y=h.y1;const p=pt.matrixTransform(svg.getScreenCTM());return {x:p.x,y:p.y};});
+ assert(Number.isFinite(dimPoint.x)&&Number.isFinite(dimPoint.y));
+ const dragDepth=await p.evaluate(()=>RyUndo.depth());await p.mouse.move(dimPoint.x,dimPoint.y);await p.mouse.down();await p.mouse.move(dimPoint.x,dimPoint.y+16,{steps:5});
+ assert.deepEqual(await p.evaluate(()=>_tlDimState.offs),dimAfter.offs,'真实拖动预览不改已提交偏移');
+ await p.mouse.up();await p.waitForTimeout(500);
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),dragDepth+1,'真实尺寸拖动仅一步');
+ const dragged=await p.evaluate(()=>__u4DimState());assert(dragged.nodes[0].y>dimAfter.nodes[0].y,'真实拖动已生效');
+ assert(Math.abs((dragged.nodes[0].anchor+dragged.nodes[0].y)-(dimAfter.nodes[0].anchor+dimAfter.nodes[0].y))<0.11,'拖动后界线固定锚点不漂移');
+ await p.keyboard.press('Control+z');await p.waitForTimeout(350);assert.deepEqual(await p.evaluate(()=>__u4DimState()),dimAfter);
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(350);assert.deepEqual(await p.evaluate(()=>__u4DimState()),dragged);
+ const cancelPoint=await p.evaluate(()=>{const svg=document.querySelector('#tlWsCanvas svg.tl-ws-svg'),h=_tlDimHits.find(h=>h.id==='gplot-h'),pt=svg.createSVGPoint();pt.x=(h.x1+h.x2)/2;pt.y=h.y1;const p=pt.matrixTransform(svg.getScreenCTM());return{x:p.x,y:p.y,depth:RyUndo.depth()};});
+ await p.mouse.move(cancelPoint.x,cancelPoint.y);await p.mouse.down();await p.mouse.move(cancelPoint.x,cancelPoint.y+12,{steps:4});await p.keyboard.press('Control+z');await p.mouse.up();await p.waitForTimeout(500);
+ assert.deepEqual(await p.evaluate(()=>__u4DimState()),dragged,'拖动中的 Ctrl+Z 只取消预览，不能撤销上一条工程操作');
+ assert.equal(await p.evaluate(()=>RyUndo.depth()),cancelPoint.depth);
+ assert.deepEqual(errors,[]);console.log('DIMENSION-HISTORY PASS');
+ const oldLayout=await p.evaluate(()=>({sig:_tlDimState.sig,dims:tlReadDimensionLayout(),binding:tlDrawingViewBinding(),svg:document.querySelector('#tlDiagramContent svg').getAttribute('viewBox')}));
+ assert(await p.evaluate(()=>RyUndo.transact('accept.layout-change',()=>{const n=document.getElementById('planZoneMuManual');n.value='5';n.dispatchEvent(new Event('input',{bubbles:true}));if(typeof updatePlan==='function')updatePlan();ppRunGenerateFlow();return {ok:!!window.tlDiagramData};})));
+ await p.waitForTimeout(1000);
+ const newLayout=await p.evaluate(()=>({sig:_tlDimState.sig,binding:tlDrawingViewBinding(),depth:RyUndo.depth()}));assert.notEqual(newLayout.sig,oldLayout.sig,'确实切换了分区布局');
+ assert.equal(await p.evaluate(()=>JSON.parse(tlCaptureDrawingView())?.binding),newLayout.binding,'新布局有匹配的视图缓存');
+ assert(await p.evaluate(()=>tlSetDimensionLayout({sig:_tlDimState.sig,offs:{'gplot-h':27}})));
+ await p.keyboard.press('Control+z');await p.waitForTimeout(400); // 先撤新布局的标注编辑
+ await p.keyboard.press('Control+z');await p.waitForTimeout(600); // 再撤布局改变
+ console.log('CROSS-UNDO',await p.evaluate(()=>({debug:RyUndo.debug(),error:window.__ryUndoLastError,viewError:window.__ryDrawingViewError,sig:_tlDimState.sig,pending:window.__ryPendingDimensionLayout,cacheSig:window.__ryDrawingView?.dimSig,cacheReady:window.__ryDrawingView?.binding===tlDrawingViewBinding(),active:document.activeElement?.tagName,trace:RyUndo.trace(4)})));
+ assert.equal(await p.evaluate(()=>_tlDimState.sig),oldLayout.sig);
+ assert.deepEqual(await p.evaluate(()=>tlReadDimensionLayout()),oldLayout.dims,'跨布局撤销保留旧标注偏移');
+ assert.equal(await p.evaluate(()=>tlDrawingViewBinding()),oldLayout.binding);
+ assert.equal(await p.evaluate(()=>document.querySelector('#tlDiagramContent [data-dim="gplot-h"]').getAttribute('data-ry-dim-sig')),oldLayout.sig,'图面也切回旧布局');
+ await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(500);await p.keyboard.press('Control+Shift+z');await p.waitForTimeout(500);
+ assert.equal(await p.evaluate(()=>_tlDimState.sig),newLayout.sig);assert.equal(await p.evaluate(()=>_tlDimState.offs['gplot-h']),27);
+ const mismatch=await p.evaluate(()=>{const raw=JSON.parse(tlCaptureDrawingView()),before=document.getElementById('tlDiagramContent').innerHTML;raw.binding='other-project';return {ret:tlRestoreDrawingView(JSON.stringify(raw)),same:before===document.getElementById('tlDiagramContent').innerHTML};});
+ assert.equal(mismatch.ret,false);assert(mismatch.same,'错误几何绑定不能覆盖图面');
+ const projectFixture=await p.evaluate(()=>{if(!runyeSaveProject(true,'u4-lazy-project',true))throw Error('fixture export failed');return {raw:localStorage.getItem('u4-lazy-project'),plot:RyPlotLibraryStore.read().plots.find(p=>p.id===currentPlotId),dims:tlReadDimensionLayout()};});
+ const c2=await b.newContext({serviceWorkers:'block',viewport:{width:1600,height:1000}});
+ try{
+   await c2.route(/^https?:\/\//,r=>r.abort());const fresh=await c2.newPage();fresh.on('pageerror',e=>errors.push(e.message));fresh.on('dialog',d=>d.dismiss());
+   await fresh.goto(pathToFileURL(path.join(__dirname,'../index.html')).href+'?full=1#onlineMapSection',{waitUntil:'domcontentloaded',timeout:60000});
+   const pending=await fresh.evaluate(f=>{RyPlotLibraryStore.replace([f.plot],null);localStorage.setItem('u4-lazy-project',f.raw);const ok=runyeLoadProject('u4-lazy-project',true);const before=tlReadDimensionLayout();const saved=runyeSaveProject(true,'u4-resaved',true);return {ok,before,saved,resaved:saved?JSON.parse(localStorage.getItem('u4-resaved')).tlAux.dims:null,hasSVG:!!document.querySelector('#tlDiagramContent svg')};},projectFixture);
+   assert(pending.ok&&pending.saved);assert(!pending.hasSVG,'新上下文恢复时尚未生成图面');assert.deepEqual(pending.before,projectFixture.dims);assert.deepEqual(pending.resaved,projectFixture.dims,'未绘图就再次保存，标注不丢');
+   const rendered=await fresh.evaluate(()=>{tlAutoGenerate({scroll:false,stay:true,rethrowError:true});return {dims:tlReadDimensionLayout(),pending:window.__ryPendingDimensionLayout,sig:document.querySelector('#tlDiagramContent [data-dim="gplot-h"]').getAttribute('data-ry-dim-sig')};});
+   assert.deepEqual(rendered.dims,projectFixture.dims);assert.equal(rendered.pending,null);assert.equal(rendered.sig,projectFixture.dims.sig);
+ }finally{await c2.close();}
+ assert.deepEqual(errors,[]);console.log('LAZY-CROSS-LAYOUT-HISTORY PASS');
+ console.log('U4 BROWSER PASS',JSON.stringify({before,after:'11',budget:await p.evaluate(()=>RyUndo.budget()),errors}));
+ }finally{await b.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -122,7 +122,11 @@
     } catch (e) { }
     return o;
   }
+  /* [v1281] 空集守卫加在源头：terrain/index.html 也装载本模块（总设置弹窗），但该页
+     没有主页工具栏的 10 项输入 ⇒ planDomValues() 为空对象。绝不能把空集写进
+     runye_plan_params_v1（会清掉主页已存的参数记忆）。主页 DOM 恒有 10 项，行为不变。 */
   function planStoreWrite(vals) {
+    if (!vals || !Object.keys(vals).length) return;
     try { localStorage.setItem(PLAN_KEY, JSON.stringify({ version: 1, params: vals, at: Date.now() })); } catch (e) { }
   }
   function planPersistSoon() {
@@ -185,7 +189,7 @@
       el.addEventListener('input', planPersistSoon);
       el.addEventListener('change', planPersistSoon);
     });
-    planStoreWrite(planDomValues());   /* 从第一天起就有参数集，消费方不用判空 */
+    planStoreWrite(planDomValues());   /* 从第一天起就有参数集，消费方不用判空（空集由 planStoreWrite 源头守卫，v1281 terrain 装载安全） */
     var sb = document.getElementById('ryCadGrpPipeSet');
     if (sb) sb.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();   /* 别触发分组折叠 */
@@ -282,7 +286,36 @@
       + '<p class="rs-note" id="ryRecipeStatus" role="status"></p>';
     return h;
   }
-  var RENDER = { price: htmlPrice, assum: htmlAssum, scale: htmlScale, geo: htmlGeo, eng: htmlEng, irrig: htmlIrrig };
+  var RENDER = { price: htmlPrice, assum: htmlAssum, scale: htmlScale, geo: htmlGeo, eng: htmlEng, irrig: htmlIrrig, mtn: htmlMtn };
+
+  /* [v1280 用户指令] 「多地形规划」页签：多地形规划（山地）页的设置并入总设置作为一项。
+     山地页 mountain-settings.js 的全部内容 = 角色单价 + 按管径单价表 + 造价假设，
+     与「管材单价 / 造价假设」两页签读写同一份 RyEconomicSettingsStore —— 本页签是
+     同一数据的聚合视图（一页看全、一次保存）：在这里改 = 在多地形规划页设置面板里改，
+     两边即时互通。样式复用主页 rs-* 体系，不引山地 ms-* 样式。 */
+  function htmlMtn() {
+    var p = loadPrices(), a = loadAssum();
+    var cells = SERIES.map(function (d) {
+      return '<div class="rs-cell"><span class="rs-phi">Ø' + d + '</span><input type="number" min="0" step="0.5" data-pd="' + d + '" value="' + (p[d] > 0 ? fmt(p[d]) : '') + '"></div>';
+    }).join('');
+    return '<h4>多地形规划 · 管材单价与造价</h4>'
+      + '<p class="rs-note">「多地形规划」页导航栏的 ⚙️设置 打开的也是本弹窗 —— 同一份数据（存浏览器），在哪改都生效。</p>'
+      + '<h4>角色单价（元/m）</h4>'
+      + '<p class="rs-note">留空 = 该角色按各自管径查下面的表；一旦填写，该角色的<b>所有管段统一按此价</b>。</p>'
+      + rowNum('总管', 'pf', a.pf > 0 ? fmt(a.pf) : '', '元/m', 'min="0" step="1"')
+      + rowNum('主管', 'pm', a.pm > 0 ? fmt(a.pm) : '', '元/m', 'min="0" step="1"')
+      + rowNum('支管', 'pb', a.pb > 0 ? fmt(a.pb) : '', '元/m', 'min="0" step="1"')
+      + '<hr class="rs-sep">'
+      + '<h4>按管径单价表（元/m · ' + SERIES.length + ' 档）</h4>'
+      + '<p class="rs-note">必须 &gt; 0 才生效；留空或 0 表示该档未填（按默认价计）。</p>'
+      + '<div class="rs-grid">' + cells + '</div>'
+      + '<hr class="rs-sep">'
+      + '<h4>造价假设</h4>'
+      + '<p class="rs-note">用于山地造价与经济指标：年均总成本 = 管材投入 ÷ 折旧年限 + 功率 × 年运行小时 × 电价。</p>'
+      + rowNum('电价', 'price', fmt(a.price), '元/度', 'min="0" step="0.05"')
+      + rowNum('年运行小时', 'hours', fmt(a.hours), 'h', 'min="0" step="100"')
+      + rowNum('折旧年限', 'years', fmt(a.years), '年', 'min="0" step="1"');
+  }
 
   /* ---- CSV ---- */
   function csvExport() {
@@ -434,6 +467,16 @@
         if (isFinite(v)) patch[d.id] = v;
       });
       window.RyPlanParams.set(patch);
+    } else if (tab === 'mtn') {
+      /* [v1280] 山地聚合页保存：与 price（覆盖层+角色）+ assum（假设）两个页签的
+         写入语义完全一致——覆盖层只留 >0 的档、0 值删键 = 恢复默认（store 语义）。 */
+      var prm = {};
+      Array.prototype.slice.call(body.querySelectorAll('input[data-pd]')).forEach(function (inp) {
+        var d = parseInt(inp.getAttribute('data-pd'), 10), v = num(inp.value);
+        if (v > 0) prm[d] = v;
+      });
+      window.RyEconomicSettingsStore.writePriceOverrides(prm);
+      setAssumRaw({ pf: f.pf || 0, pm: f.pm || 0, pb: f.pb || 0, price: f.price || 0, hours: f.hours || 0, years: f.years || 0 });
     }
   }
   function pageDefault() {
@@ -451,6 +494,10 @@
       window.RyBuryDepth.set(window.RyBuryDepth.DEF);
     } else if (tab === 'irrig') {
       window.RyPlanParams.reset();
+    } else if (tab === 'mtn') {
+      /* [v1280] 山地聚合页恢复默认：覆盖层清空 + 假设/角色清零（0 值删键 = 回默认） */
+      window.RyEconomicSettingsStore.clearPriceOverrides();
+      setAssumRaw({ pf: 0, pm: 0, pb: 0, price: 0, hours: 0, years: 0 });
     }
     render(); refresh();
   }

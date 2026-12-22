@@ -328,8 +328,8 @@ ok(iso.computeStats({ version: 2 }) === null, 'version 非 1 → computeStats �
   ok(!svg.includes('isoPlotClip') && !svg.includes('<clipPath') && !svg.includes('clip-path='), '地块裁剪已取消（无 isoPlotClip / clip-path）');
   ok(svg.includes('stroke-dasharray="6,4"'), '地块轮廓以虚线参考线保留（可见但不裁剪）');
   /* 总管绘制组（4c）与接入段组（4a）仍须存在 —— 管线完整显示，不因裁剪消失 */
-  ok(/<g><path data-tlpipe="front"[^>]*d="[^"]+" fill="none" stroke="#f97316" stroke-width="2.2"/.test(svg), '总管绘制组保留完整（不再被裁）');
-  ok(svg.includes('<g fill="none" stroke="#f97316" stroke-width="1.5">'), '总管接入段组保留完整（不再被裁）');
+  ok(/<g><path data-tlpipe="front"[^>]*d="[^"]+" fill="none" stroke="#7c3aed" stroke-width="2.2"/.test(svg), '总管绘制组保留完整（不再被裁）');
+  ok(svg.includes('<g fill="none" stroke="#7c3aed" stroke-width="1.5">'), '总管接入段组保留完整（不再被裁）');
   ok(svg.includes('>P</text>'), '水源符号保留');
   const d2 = mkData(); d2.poly = [];
   const svg2 = iso.renderSVG(d2);

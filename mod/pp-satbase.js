@@ -67,7 +67,8 @@
       scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false,
       keyboard: false, touchZoom: false, zoomSnap: 0
     });
-    L.tileLayer(TILE_URL, { subdomains: ['1', '2', '3', '4'], maxZoom: 18, minZoom: 3 }).addTo(st.map);
+    /* [v1306b 对齐修复] 同 terrain：maxNativeZoom=18 + maxZoom 放开，超原生层级放大渲染，比例跟随矢量不偏移 */
+    L.tileLayer(TILE_URL, { subdomains: ['1', '2', '3', '4'], minZoom: 2, maxZoom: 22, minNativeZoom: 3, maxNativeZoom: 18 }).addTo(st.map);
     return st.map;
   }
 
@@ -104,7 +105,7 @@
     if (!map) { d.hidden = true; return; }
     d.hidden = false;
     map.invalidateSize({ animate: false });
-    map.setView([centerLat, centerLng], Math.max(3, Math.min(18, zoom)), { animate: false });
+    map.setView([centerLat, centerLng], Math.max(2, Math.min(22, zoom)), { animate: false });   /* [v1306b] 钳制与图层 min/maxZoom 同口径 */
   }
 
   function whyText(why) {

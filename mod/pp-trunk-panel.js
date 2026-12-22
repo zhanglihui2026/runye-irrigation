@@ -150,8 +150,6 @@
             return { ok: true, trunk: doc };
           }, null);
         },
-        onRecheck: function (id) { recheckEntry(id); },
-        onMarkNode: function (id) { tip('节点类型请在面板的「节点」下拉里设置（规划页不弹顶点对话框）。'); },
         onClose: function () { }
       });
     }
@@ -179,28 +177,6 @@
       }
     }
   }
-  function recheckEntry(id) {
-    var P = root.RyTrunkPanel, entry = null;
-    var doc = trunkDoc();
-    if (doc) {
-      for (var i = 0; i < doc.trunks.length; i++) {
-        if (String(doc.trunks[i].id) === String(id)) { entry = doc.trunks[i]; break; }
-      }
-    }
-    if (!entry) { tip('当前地块还没有总管可复核。'); return false; }
-    if (!P || typeof P.compute !== 'function') { tip('面板计算模块未加载，请刷新页面。'); return false; }
-    var d = P.compute(entry);
-    var code = (entry.params && entry.params.code) || String(entry.id);
-    if (d.v == null) {
-      tip('总管复核尚缺参数（' + code + '）：请填写管径与设计流量。');
-      return false;
-    }
-    var label = { econ: '经济', low: '偏低', high: '偏高', warn: '超标', bad: '超标' }[d.vLevel] || '—';
-    tip('已复核 ' + code + '：流速 ' + d.v.toFixed(2) + ' m/s（' + label + '），沿程 ' +
-      (isFinite(d.hf) ? d.hf.toFixed(2) + ' m' : '—') + '，局部 ' + (isFinite(d.hj) ? d.hj.toFixed(2) + ' m' : '—'));
-    return true;
-  }
-
   /* ---- 轮灌组（规划页口径）---- */
   function groupsNow() {
     if (typeof root.tlResolveGroups === 'function') {
@@ -247,6 +223,9 @@
     host.appendChild(tab);
     var panel = document.createElement('div');
     panel.id = 'ppEconPanel';
+    /* [v1299 用户指令] 明细面板标题字太大：补挂 .ry-float-card 外壳（v1259 注释写的就是走它，代码漏加类），
+       字体继承外壳 12px/1.6，与「图层控制」面板的 .ry-float-title 同档；同时获得同款底色/边框/内距。 */
+    panel.className = 'ry-float-card';
     panel.hidden = true;
     panel.style.cssText = 'position:absolute;top:8px;right:300px;z-index:9994;width:330px;max-height:70vh;overflow:auto';
     panel.innerHTML = '<div class="ry-float-head"><b class="ry-float-title">管径反推明细</b></div>' +
@@ -417,27 +396,39 @@
 
   /* ---- 应用一组口径（tlApplyEconCombo 规划页版：AE 图面 + 总管写库 + 校验回滚） ---- */
   function applyCombo(combo, out) {
+    var history = root.RyUndo;
+    var action = function () { return applyComboNow(combo, out); };
+    return history && typeof history.transact === 'function'
+      ? history.transact('pipe.probe-combo', action) : action();
+  }
+  function applyComboNow(combo, out) {
     var advice = st.advice;
     if (!advice || !advice.ok || !combo || !Array.isArray(advice.groups) || !advice.groups.length ||
         !Array.isArray(advice.pids) || !advice.baseCalibers) {
       if (out) out.textContent = '未应用：比选数据不完整，请重新反推';
-      return;
+      return false;
+    }
+    if (!Object.keys(combo).every(function (k) { var n=Number(combo[k]); return ['front','main','branch'].includes(k)&&Number.isFinite(n)&&n>0&&n<=2000; }) ||
+        !advice.pids.every(function(pid){return combo[pid==='front'?'front':pid.indexOf('main-')===0?'main':'branch']!=null;})) {
+      if (out) out.textContent = '未应用：管径组合无效，请重新反推'; return false;
     }
     var AE = root.RyTlAutoEdits, data = root.tlDiagramData;
-    if (!AE || !data) { if (out) out.textContent = '未应用：图面数据不可用'; return; }
-    if (AE.geometryKey(data) !== advice.geometryKey) { if (out) out.textContent = '未应用：管网已变化，请重新反推'; return; }
+    if (!AE || !data) { if (out) out.textContent = '未应用：图面数据不可用'; return false; }
+    if (AE.geometryKey(data) !== advice.geometryKey) { if (out) out.textContent = '未应用：管网已变化，请重新反推'; return false; }
     var baseResult;
     try {
       baseResult = root.computeThreeLevel();
       if (JSON.stringify(baseResult.zoneAreas) !== advice.areasKey) {
-        if (out) out.textContent = '未应用：分区面积已变化，请重新反推'; return;
+        if (out) out.textContent = '未应用：分区面积已变化，请重新反推'; return false;
       }
-    } catch (eCk) { }
+    } catch (eCk) { if (out) out.textContent = '未应用：当前计算数据不可用，请重新反推'; return false; }
     function tierOf(pid) { return pid === 'front' ? 'front' : (pid.indexOf('main-') === 0 ? 'main' : 'branch'); }
     var changes = [];
     advice.pids.forEach(function (pid) {
       var tier = tierOf(pid), to = Number(combo[tier]);
-      var from = Number(advice.baseCalibers[pid] || advice.design[tier] || 0);
+      /* 撤销会恢复现场口径，但面板建议仍可能是上次应用后的基线；差异必须按现场计算。 */
+      var from = Number((AE.caliberOf && AE.caliberOf(pid)) || (root.tlManualCals && root.tlManualCals[tier]) ||
+        (baseResult[tier + 'Pipe'] && baseResult[tier + 'Pipe'].od) || advice.baseCalibers[pid] || advice.design[tier] || 0);
       if (to > 0 && to !== from) changes.push({ pid: pid, tier: tier, from: from, to: to });
     });
     /* [v1275 用户实测] 明细表点「用」选的那行恰好是当前口径（蓝行）时，过去没有一处
@@ -447,21 +438,21 @@
     if (!changes.length) {
       refreshPublishedHead(out, '当前已是 Ø' + combo.front + '/' + combo.main + '/' + combo.branch +
         '，口径无需改动；水泵扬程与演示已按它重算');
-      return;
+      return true;
     }
     var trunkChange = changes.filter(function (c) { return c.pid === 'front'; })[0];
     var trunkIsStored = !!(advice.frontFromMapTrunk);
     var trunkBefore = (trunkChange && trunkIsStored) ? root.tlMapTrunkLen() : null;
     if (trunkChange && trunkIsStored && (!trunkBefore || trunkBefore.plotId !== advice.trunkPlotId ||
         trunkBefore.revision !== advice.trunkRevision)) {
-      if (out) out.textContent = '手绘总管已变化，请重新反推后再应用'; return;
+      if (out) out.textContent = '手绘总管已变化，请重新反推后再应用'; return false;
     }
     var manualFrontBefore = root.tlManualCals && root.tlManualCals.front;
     var saved = {};
     changes.forEach(function (c) { if (c.pid !== 'front') saved[c.pid] = AE.caliberOf(c.pid); });
     if (trunkChange && trunkIsStored) {
       var r1 = setTrunkOd(trunkChange.to);
-      if (!r1 || !r1.ok) { if (out) out.textContent = '总管写入失败：' + ((r1 && r1.error) || '存储不可用'); return; }
+      if (!r1 || !r1.ok) { if (out) out.textContent = '总管写入失败：' + ((r1 && r1.error) || '存储不可用'); return false; }
       root.tlManualCals.front = trunkChange.to;
     } else if (trunkChange) {
       root.tlManualCals.front = trunkChange.to;
@@ -531,7 +522,7 @@
         if (restoredTrunk && restoredTrunk.plotId === advice.trunkPlotId) advice.trunkRevision = restoredTrunk.revision;
       }
       if (out) tip(out.textContent);
-      return;
+      return false;
     }
     try { if (typeof root.tlPumpUpdateRun === 'function') root.tlPumpUpdateRun(); } catch (eP) { }
     /* 同步基线：几何没变但手绘总管 revision +1、各 pid 的 from 已变；不同步的话
@@ -553,6 +544,7 @@
       tip(out.textContent);
     }
     renderDetail(advice);
+    return true;
   }
 
   /* ---- 绑定（守卫标记占用，地图页同名绑定自动空跑） ---- */

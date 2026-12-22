@@ -24,15 +24,25 @@ const css = read('mod/online-map.css');
 const demo = read('mod/map-flow-demo.js');
 const sw = read('sw.js');
 
-/* ---- ① index.html DOM 迁移 ---- */
+/* ---- ① index.html DOM 迁移 ----
+   [v1279 口径移交] 合并组 #ryCadGrpTrunk「总管参数 · 管径反推」拆成两个独立折叠区
+   （用户指令）：#ryCadGrpTrunk「总管参数」只留宿主；新组 #ryCadGrpProbe「管径反推」
+   装扬程上限 + 管径→反推扬程。控件 id 全不变，只改所在组。 */
 {
   const grpStart = index.indexOf('<details class="ry-cad-grp" id="ryCadGrpTrunk" open>');
   assert.ok(grpStart >= 0, '#ryCadGrpTrunk 组存在');
   const grp = index.slice(grpStart, index.indexOf('</details>', grpStart));
-  for (const id of ['ppTrunkPanelHost', 'mapHeadCap', 'mapHeadCapApply', 'mapHeadCapResult',
+  assert.ok(grp.includes('<summary>总管参数</summary>'), '[v1279] 总管参数组标题');
+  assert.ok(grp.includes('id="ppTrunkPanelHost"'), '宿主在 #ryCadGrpTrunk');
+  assert.ok(!grp.includes('mapHeadCap') && !grp.includes('mapOdProbeRun'), '[v1279] 反推两块不得再住 #ryCadGrpTrunk');
+  const probeStart = index.indexOf('<details class="ry-cad-grp" id="ryCadGrpProbe" open>');
+  assert.ok(probeStart > grpStart, '[v1279] #ryCadGrpProbe 反推组存在且排在总管参数组之后');
+  const probe = index.slice(probeStart, index.indexOf('</details>', probeStart));
+  assert.ok(probe.includes('<summary>管径反推</summary>'), '[v1279] 管径反推组标题');
+  for (const id of ['mapHeadCap', 'mapHeadCapApply', 'mapHeadCapResult',
     'mapOdFront', 'mapOdMain', 'mapOdBranch', 'mapOdProbeRun', 'mapOdProbeApply',
     'mapOdProbeResult', 'mapOdDetailBox']) {
-    assert.ok(grp.includes('id="' + id + '"'), id + ' 已迁入 #ryCadGrpTrunk');
+    assert.ok(probe.includes('id="' + id + '"'), '[v1279] ' + id + ' 已迁入 #ryCadGrpProbe（id 不变）');
   }
   const barStart = index.indexOf('<div id="mapDemoBar"');
   const bar = index.slice(barStart, index.indexOf('</div>', index.indexOf('mapDemoChips', barStart)));
@@ -143,6 +153,12 @@ function extractFunc(src, anchor) {
   assert.ok(css.includes(':is(#pipePlanSection,#ryCadSide) .ry-trunk-panel{\n  position:static;'), '规划页/左栏静态流式（不吸右下）');
   assert.ok(css.includes('#onlineMapSection .ry-trunk-panel{\n  position:absolute;right:12px;bottom:30px'),
     '地图页悬浮定位原样保留');
+  /* [v1286 用户截图指令] 规划页左栏只留外层「总管参数」一个标题：
+     内层 .tp-head 隐藏、内容强制展开，折叠统一由 #ryCadGrpTrunk 承担。 */
+  assert.ok(css.includes('#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-head{display:none!important}'),
+    '规划页左栏隐藏内层「总管参数设置」标题（v1286）');
+  assert.ok(css.includes('#ryCadSide #ryCadGrpTrunk .ry-trunk-panel.is-folded .tp-body'),
+    '内层折叠态强制展开、内容保留');
   /* sw.js：VERSION + CORE 清单 */
   assert.ok(/const VERSION = 'v\d+-/.test(sw), 'SW VERSION 有发布身份');
   assert.ok(sw.includes('"mod/pp-trunk-panel.js",'), '新模块入 CORE 离线清单');

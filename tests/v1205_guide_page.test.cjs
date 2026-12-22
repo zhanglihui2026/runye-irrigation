@@ -16,8 +16,8 @@ test('guide page describes one plot with field or mountain workflow, without a n
   ['第①步', '第②步', '第③步', '山地', '绘制扣除区域'].forEach(s =>
     assert.ok(g.includes(s), '指南页应有 ' + s));
   assert.ok(!g.includes('<b>④ 多地块</b>'), '不再引导新建多地块联合规划');
-  assert.ok(g.includes('<h3>顶栏为什么没有「管线编辑」？</h3>'), 'FAQ：管线编辑不在导航栏的说明');
-  assert.ok(g.includes('自动进入'), '② 生成后自动进入③');
+  assert.ok(g.includes('同一规划工作区')&&g.includes('插入节点配件'), '现行流程：在规划工作区继续编辑节点配件');
+  assert.ok(g.includes('管线生成后会在同一工作区继续'), '生成后在同一工作区继续，不再要求跳入单独的管线编辑页');
   assert.ok(g.includes('轮灌动画演示'), '规划页演示入口');
   assert.ok(g.includes('手绘总管') && g.includes('画管 ▾'), '现行口径：总管在规划页画');
   assert.ok(!g.includes('点「生成施工图」定稿') && !g.includes('回在线地图画总管 · 看演示'), '不回流旧「生成施工图定稿/回地图画总管」口径');
@@ -55,8 +55,11 @@ test('version-hash contract covers the new page', () => {
   assert.ok(vh.includes("'操作指南.html'"), 'version-hash PAGES 同入契约');
 });
 
-test('step bars explain the step-3 handoff', () => {
+test('step bar explains field-plan pipeline refinement (no separate step-3)', () => {
   const h = read('index.html');
-  /* [v1219] ①② 顶部提示条按用户指令取消，② 条断链文案随之移除（防回流锁在 v1203 ③） */
-  assert.ok(h.includes('由第②步管线生成后自动进入（导航栏无此入口）'), '③ 条来源文案');
+  /* [2026-12-21 用户指令] 不再把「管线编辑」当独立步骤单独说：属大田规划的一部分。
+     层级条改为「大田规划 · 管路细化」，去掉 第③步 编号与「导航栏无此入口」措辞。 */
+  assert.ok(h.includes('aria-label="大田规划 · 管路细化"'), '层级条口径：大田规划的一部分');
+  assert.ok(h.includes('管线生成后在同一规划工作区继续'), '来源文案：同一工作区继续，不强调独立入口');
+  assert.ok(!h.includes('第③步 管线编辑') && !h.includes('导航栏无此入口'), '不回流「第③步/独立入口」口径');
 });

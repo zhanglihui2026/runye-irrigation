@@ -49,7 +49,7 @@ function region(src, from, to) {
 /* 锁 3：地图演示完整闭环 —— 流动层不可消失。
    [v916 改版后的现实] 旧「实线骨架 #111827 + 青色叠层 #38bdf8」两笔制已被替换：
    底态=全部总管/段总管淡灰（#cbd5e1），流动=按水源到当前分区裁剪的路线
-   （干线 #185FA5 w5 动画、支管 #16a34a w3），无 routes 时退回整条 mains 绘制。
+   （v1292 用户指令：水流动画=红色虚线，干线 #ef4444 w5、支管 #f87171 w3），无 routes 时退回整条 mains 绘制。
    本锁钉住改版后仍必须成立的不变量：淡色底图、裁剪路线入口、动画流动层、兜底分支。 */
 {
   const render = region(demo, 'function render(g)', 'function stop(');
@@ -57,9 +57,9 @@ function region(src, from, to) {
   assert.ok(render.includes("poly(d.segLL, '#cbd5e1', 2, false)"), '段总管淡色底图必须保留');
   assert.ok(render.includes('(d.trunkLinesLL ||'), '多条总管必须逐线渲染，不能拼出虚构线段');
   assert.ok(render.includes('buildFlowRoutes(d,g)'), '流动路线必须经 buildFlowRoutes 裁剪（不许整条干线都在流动）');
-  /* [v1082] 干线/支管流动层合并为一条三元配色：branch: → #16a34a w3，其余 → #185FA5 w5；
+  /* [v1082] 干线/支管流动层合并为一条三元配色（v1292 改红）：branch: → #f87171 w3，其余 → #ef4444 w5；
      描边走显示副本（shownPoints），不再浮在可见管线旁。 */
-  assert.ok(render.includes("seg.key.indexOf('branch:')===0?'#16a34a':'#185FA5',seg.key.indexOf('branch:')===0?3:5,true"),
+  assert.ok(render.includes("seg.key.indexOf('branch:')===0?'#f87171':'#ef4444',seg.key.indexOf('branch:')===0?2.5:4,true"),
     '干线/支管流动层（三元配色动画描边）必须保留');
   assert.ok(render.includes('var shownPoints=seg.points') && render.includes('poly(shownPoints,'),
     '流动描边必须走显示副本（v1082 所见即所连）');

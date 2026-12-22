@@ -107,7 +107,8 @@ body.ry-tool #designInput .ryp-body > .panel-foot { margin-top: auto; flex: 0 0 
 }
 #designInput .input-panel > .ryp-sidebar-head {
   min-height: 44px;
-  padding: 0 10px 0 14px;
+  /* [v1317] padding-left 14px→12px：与 .ryp-row 12px 同线（用户指令：面板标题文字与正文左侧对齐） */
+  padding: 0 10px 0 12px;
   border: 0;
   border-radius: 9px 9px 0 0;
   background: #173e32;
@@ -1308,6 +1309,10 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
   cursor:move;user-select:none;position:sticky;top:0;touch-action:none;
 }
 .ry-float-title{flex:1;color:#334155}
+/* [v1300 用户指令] 四块面板标题字统一：图层控制 / 管径反推明细标题是 <b class="ry-float-title">，
+   UA 默认加粗会让它比「灌溉参数」的 <span> 粗一号。按 v1123 口径（12px / #334155 / 不加粗）
+   显式钉死字号与字重，标题内 b/span 一律同规格。 */
+.ry-float-head .ry-float-title{font-size:12px;font-weight:400;line-height:1.6}
 .ry-float-grip{cursor:ew-resize;color:#94a3b8;padding:0 3px;user-select:none;touch-action:none}
 /* [2026-11-08 用户反馈] 折叠/展开按钮周边的黑色方框 = 浏览器 UA 默认 button 边框
    （2px outset，项目从未给本按钮定义过边框），补扁平样式取消：无边框、透明底、

@@ -1,3 +1,49 @@
+/* 输出布局只记录已提交的位置和宽度；拖动中的 DOM 预览不写入历史。 */
+var tlHeaderBinding=null;
+function tlHeaderLayoutSnapshot(){
+  var position=null,width=null;
+  var rawPos=localStorage.getItem('tl-header-pos'),p=null;
+  try{p=JSON.parse(rawPos||'null');}catch(parseError){}
+  if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))position={x:p.x,y:p.y};
+  var raw=localStorage.getItem('tl-header-w');
+  if(raw!==null&&Number.isFinite(Number(raw))&&Number(raw)>0)width=Number(raw);
+  return JSON.stringify({position:position,width:width});
+}
+function tlHeaderLayoutRestore(raw){
+  var before={},written=[],next;
+  try{
+    var s=JSON.parse(raw);
+    if(!s||Array.isArray(s)||!Object.prototype.hasOwnProperty.call(s,'position')||!Object.prototype.hasOwnProperty.call(s,'width'))return false;
+    if(s.position!==null&&(!s.position||!Number.isFinite(s.position.x)||!Number.isFinite(s.position.y)))return false;
+    if(s.width!==null&&(!Number.isFinite(s.width)||s.width<=0))return false;
+    next={'tl-header-pos':s.position===null?null:JSON.stringify({x:s.position.x,y:s.position.y}),'tl-header-w':s.width===null?null:String(s.width)};
+    Object.keys(next).forEach(function(k){before[k]=localStorage.getItem(k);});
+    Object.keys(next).forEach(function(k){
+      if(before[k]===next[k])return;
+      if(next[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,next[k]);
+      written.push(k);
+    });
+    tlInitHeaderDrag();
+    if(tlHeaderLayoutSnapshot()!==JSON.stringify({position:s.position===null?null:{x:s.position.x,y:s.position.y},width:s.width}))throw new Error('标题布局读回不一致');
+    return true;
+  }catch(e){
+    var rolledBack=true;
+    written.reverse().forEach(function(k){try{
+      if(localStorage.getItem(k)!==next[k]){rolledBack=false;return;}
+      if(before[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,before[k]);
+    }catch(err){rolledBack=false;}});
+    window.__ryHeaderLayoutError=String(e&&e.message||e)+(rolledBack?'；存储原值已保留':'；回滚未完整确认');
+    try{tlInitHeaderDrag();}catch(renderError){}
+    return false;
+  }
+}
+function tlCommitHeaderLayout(state){
+  function action(){return tlHeaderLayoutRestore(JSON.stringify(state));}
+  var h=window.RyUndo;
+  return h&&typeof h.transact==='function'?h.transact('layout.header',action):action();
+}
+window.RyTlHeaderLayout={snapshot:tlHeaderLayoutSnapshot,restore:tlHeaderLayoutRestore,commit:tlCommitHeaderLayout};
+
 /* 三级管线简图：左上角文字区域动态重排（按宽度自动换行） */
 function tlRewrapHeader(maxW){
   var segs=window._tlHeaderSegs;
@@ -50,6 +96,17 @@ function tlRewrapHeader(maxW){
 
 /* 三级管线简图：左上角文字区域可拖动 + 宽度可调（参考系统图 zb-block 设计逻辑） */
 function tlInitHeaderDrag(){
+  if(tlHeaderBinding){
+    tlHeaderBinding.group.removeEventListener('mousedown',tlHeaderBinding.down);
+    tlHeaderBinding.handle.removeEventListener('mousedown',tlHeaderBinding.resize);
+    tlHeaderBinding.group.removeEventListener('dblclick',tlHeaderBinding.reset);
+    document.removeEventListener('keydown',tlHeaderBinding.key,true);
+    document.removeEventListener('pointercancel',tlHeaderBinding.abort);
+    tlHeaderBinding.cancel();
+    tlHeaderBinding=null;
+  }
+  if(window._tlHdrMove)document.removeEventListener('mousemove',window._tlHdrMove);
+  if(window._tlHdrUp)document.removeEventListener('mouseup',window._tlHdrUp);
   var ctn=document.getElementById('tlDiagramContent');
   if(!ctn)return;
   var svgEl=ctn.querySelector('svg');
@@ -67,10 +124,9 @@ function tlInitHeaderDrag(){
   var pos={x:0,y:0};
   var hdrW=window._tlHeaderDefW||960;
   try{
-    var saved=JSON.parse(localStorage.getItem('tl-header-pos'));
-    if(saved&&typeof saved.x==='number')pos=saved;
-    var savedW=parseFloat(localStorage.getItem('tl-header-w'));
-    if(savedW>0)hdrW=savedW;
+    var saved=JSON.parse(tlHeaderLayoutSnapshot());
+    if(saved.position)pos=saved.position;
+    if(saved.width!==null)hdrW=saved.width;
   }catch(e){}
   function applyPos(){
     hdrG.setAttribute('transform','translate('+pos.x.toFixed(1)+','+pos.y.toFixed(1)+')');
@@ -83,25 +139,29 @@ function tlInitHeaderDrag(){
   tlRewrapHeader(hdrW);
   applyPos();
   /* Dragging (mousedown on header group, excluding handle) */
-  var dragStart=null;
-  hdrG.addEventListener('mousedown',function(e){
+  var dragStart=null,selectionBefore=null;
+  function headerDown(e){
     if(e.button!==0)return;
     if(e.target===handle||(e.target.closest&&e.target.closest('#tlHeaderHandle')))return;
     e.preventDefault();
     var scale=getScale();
     dragStart={x:e.clientX,y:e.clientY,ox:pos.x,oy:pos.y,scale:scale};
+    selectionBefore=document.body.style.userSelect;
     document.body.style.userSelect='none';
-  });
+  }
+  hdrG.addEventListener('mousedown',headerDown);
   /* Resize (mousedown on handle) */
   var resizeStart=null;
-  handle.addEventListener('mousedown',function(e){
+  function resizeDown(e){
     if(e.button!==0)return;
     e.preventDefault();
     e.stopPropagation();
     var scale=getScale();
     resizeStart={x:e.clientX,y:e.clientY,ow:hdrW,scale:scale};
+    selectionBefore=document.body.style.userSelect;
     document.body.style.userSelect='none';
-  });
+  }
+  handle.addEventListener('mousedown',resizeDown);
   /* Combined move handler */
   window._tlHdrMove=function(ev){
     if(dragStart){
@@ -121,23 +181,42 @@ function tlInitHeaderDrag(){
     }
   };
   window._tlHdrUp=function(){
-    if(dragStart){dragStart=null;document.body.style.userSelect='';}
-    if(resizeStart){resizeStart=null;document.body.style.userSelect='';}
-    localStorage.setItem('tl-header-pos',JSON.stringify(pos));
-    localStorage.setItem('tl-header-w',hdrW.toString());
+    if(!dragStart&&!resizeStart)return;
+    var changed=dragStart?(pos.x!==dragStart.ox||pos.y!==dragStart.oy):hdrW!==resizeStart.ow;
+    dragStart=resizeStart=null;
+    document.body.style.userSelect=selectionBefore;
+    selectionBefore=null;
+    if(changed)tlCommitHeaderLayout({position:{x:pos.x,y:pos.y},width:hdrW});
   };
   document.addEventListener('mousemove',window._tlHdrMove);
   document.addEventListener('mouseup',window._tlHdrUp);
   /* Double-click resets position + width */
-  hdrG.addEventListener('dblclick',function(e){
+  function resetHeader(e){
     e.stopPropagation();
     e.preventDefault();
-    pos={x:0,y:0};
-    hdrW=window._tlHeaderDefW||960;
-    tlRewrapHeader(hdrW);
-    applyPos();
-    localStorage.setItem('tl-header-pos',JSON.stringify(pos));
-    localStorage.setItem('tl-header-w',hdrW.toString());
-  });
+    tlCommitHeaderLayout({position:null,width:null});
+  }
+  hdrG.addEventListener('dblclick',resetHeader);
+  function abortHeader(){
+    if(!dragStart&&!resizeStart)return false;
+    if(dragStart)pos={x:dragStart.ox,y:dragStart.oy};
+    if(resizeStart)hdrW=resizeStart.ow;
+    dragStart=resizeStart=null;
+    document.body.style.userSelect=selectionBefore;selectionBefore=null;
+    tlRewrapHeader(hdrW);applyPos();
+    return true;
+  }
+  function headerKey(e){
+    if(e.defaultPrevented||e.isComposing)return;
+    if((e.key==='Escape'||((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&String(e.key).toLowerCase()==='z'))&&abortHeader()){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  }
+  document.addEventListener('keydown',headerKey,true);
+  document.addEventListener('pointercancel',abortHeader);
+  tlHeaderBinding={group:hdrG,handle:handle,down:headerDown,resize:resizeDown,reset:resetHeader,key:headerKey,abort:abortHeader,cancel:function(){
+    if(selectionBefore!==null)document.body.style.userSelect=selectionBefore;
+    dragStart=resizeStart=null;selectionBefore=null;
+  }};
 }
 

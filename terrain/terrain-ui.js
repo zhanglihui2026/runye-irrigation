@@ -148,9 +148,11 @@
 
   function renderPlots() {
     var box = $('plotList');
-    if (!state.plots.length) {
+    /* [v1307 用户指令] 地块清单 UI 已撤（地块全部在在线地图页面中存储）：
+       plotList 元素不存在时跳过列表渲染，面积卡（areaProj/areaSurf）照常刷新。 */
+    if (box && !state.plots.length) {
       box.innerHTML = '<div class="t-empty">暂无地块。请「导入 shp 边界」「导入 RTK 边界 CSV」或「手绘/粘贴顶点」。</div>';
-    } else {
+    } else if (box && state.plots.length) {
       box.innerHTML = state.plots.map(function (p, i) {
         var a = D.polygonAreaM2(p.poly);
         return '<div class="t-plot" data-i="' + i + '">' +
@@ -160,13 +162,11 @@
           '<span class="t-area">' + fmtArea(a) + '</span>' +
           '<button class="t-del" data-del="' + i + '" title="删除该子多边形">✕</button></div>';
       }).join('');
-    }
+    }   /* [v1307] plotList 不存在时上面两分支均跳过 */
     /* 子多边形单独统计 + 汇总（梯田分层预留：level 字段） */
     var total = D.plotsTotalAreaM2(state.plots);
     $('areaProj').textContent = fmtArea(total);
-    $('areaProjNote').textContent = state.plots.length > 1
-      ? '共 ' + state.plots.length + ' 个子多边形（含梯台预留位），已汇总'
-      : '鞋带公式 · 水平投影';
+    /* [v1310] areaProjNote 注释行已撤（用户：实现细节无需告知使用者） */
     /* 地表斜面面积卡（v298 P1-5）：有 RTK 高程 → 平均坡度近似开放；无 → 置灰锁定 */
     var surf = $('areaSurfCard');
     var has = hasElevation();
@@ -185,7 +185,6 @@
     }
     $('areaSurf').textContent = surfTxt;
     $('areaSurfNote').textContent = surfNote;
-    $('btnSendHome').disabled = total <= 0;
   }
 
   function fmtArea(sqm) {
@@ -586,7 +585,7 @@
       svg.setAttribute('hidden', '');
       emptyBox.style.display = '';
       meta.textContent = '暂无地块数据';
-      if ($('mtnFlowSummary')) $('mtnFlowSummary').textContent = '流量待计算';
+      if ($('mtnFlowSummary')) $('mtnFlowSummary').textContent = ''; /* [v1311] 相邻行已有「分区流量待计算」，此处留空避免重复 */
       $('elevTools').hidden = true;
       canvasView = null; canvasFitKey = '';
       return;
@@ -715,7 +714,7 @@
     });
     if ($('mtnFlowSummary')) $('mtnFlowSummary').textContent = flowResult && flowResult.ok
       ? '最大同时流量 ' + flowResult.designFlowM3h.toFixed(2) + ' m³/h' + (operation.groups && operation.groups.length ? '（按轮灌组）' : '（单区轮灌）')
-      : '流量待计算';
+      : ''; /* [v1311] 未算出时留空：分区流量状态已由 mtnZoneParamSummary 表达，避免「待计算」重复出现 */
     var pipeSegments = state.mountain && state.mountain.network && Array.isArray(state.mountain.network.segments) ? state.mountain.network.segments : [];
     var pipeFlows = hydraulic.networkFlow, peakByPipe = Object.create(null);
     if (pipeFlows && pipeFlows.ok) pipeFlows.segmentFlows.forEach(function (item) { peakByPipe[item.segmentId] = item.peakFlowM3h; });
@@ -767,7 +766,8 @@
       var flowHints = { 'source-required': '请在总管端点标记水源', 'inlets-incomplete': '请为每个分区连接支管阀门',
         'network-disconnected': '有未连通管段', 'network-cycle': '管网有环路，当前仅支持树状供水',
         'design-inputs-missing': '请填写滴灌参数', 'invalid-inlet': '支管接驳无效' };
-      $('mtnFlowSummary').textContent += ' · 管路流量待计算：' + (flowHints[pipeFlows && pipeFlows.error] || '请检查水源、管段和分区接驳');
+      var mfsEl = $('mtnFlowSummary'); /* [v1311] 基础文案可能已留空，拼接时避免行首出现「 · 」 */
+      mfsEl.textContent = (mfsEl.textContent ? mfsEl.textContent + ' · ' : '') + '管路流量待计算：' + (flowHints[pipeFlows && pipeFlows.error] || '请检查水源、管段和分区接驳');
     }
     if (headLoss && headLoss.ok && $('mtnFlowSummary')) $('mtnFlowSummary').textContent += ' · 最不利路径沿程损失 ' + headLoss.worst.frictionLossM.toFixed(2) + ' m';
     if (elevationHead && elevationHead.ok && $('mtnFlowSummary')) {
@@ -1092,8 +1092,12 @@
       boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: 0
     });
     /* 高德卫星瓦片（免 Key 直连，与在线地图同一数据源、同一 GCJ-02 网格）。 */
+    /* [v1306b 对齐修复] 高德瓦片原生只到 z18；此前 maxZoom:18 把影像层钳在 18 级，
+       矢量层放大到 mpp<0.52m/px（zoom>18.3）后影像比例比矢量粗 26%，离中心越远偏得
+       越大（实测四角 56.7m）——用户实测「地块与底图对不上」。改用 maxNativeZoom：
+       超出原生层级由 Leaflet 把 18 级瓦片放大渲染（略糊但对齐），比例始终跟随矢量。 */
     L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', {
-      subdomains: ['1', '2', '3', '4'], maxZoom: 18, minZoom: 3
+      subdomains: ['1', '2', '3', '4'], minZoom: 2, maxZoom: 22, minNativeZoom: 3, maxNativeZoom: 18
     }).addTo(mtnSat.map);
     mtnSat.map.on('click', function (e) {
       if (mtnSat.picking) mountainSatPlaceMarker(e.latlng);
@@ -1112,28 +1116,45 @@
     var ctm = svgEl.getScreenCTM && svgEl.getScreenCTM();
     var rect = wrap.getBoundingClientRect();
     if (!ctm || !rect.width || !rect.height) return;
-    var p1 = svgEl.createSVGPoint(); p1.x = canvasView.x; p1.y = canvasView.y;
-    var p2 = svgEl.createSVGPoint(); p2.x = canvasView.x + canvasView.w; p2.y = canvasView.y + canvasView.h;
-    var c1 = p1.matrixTransform(ctm), c2 = p2.matrixTransform(ctm);
-    var left = Math.min(c1.x, c2.x) - rect.left, top = Math.min(c1.y, c2.y) - rect.top;
-    var wpx = Math.abs(c2.x - c1.x), hpx = Math.abs(c2.y - c1.y);
-    if (wpx < 8 || hpx < 8) { div.style.display = 'none'; return; }
-    div.style.left = left.toFixed(1) + 'px';
-    div.style.top = top.toFixed(1) + 'px';
-    div.style.width = wpx.toFixed(1) + 'px';
-    div.style.height = hpx.toFixed(1) + 'px';
+    /* [v1306 满布] 用户实测「影像不满布制图区」：旧实现把影像层贴在 viewBox 的投影矩形上，
+       viewBox 之外（meet 模式留白、平移缩放后 viewBox 未盖到的可视区）没有影像。
+       现改为影像层恒铺满制图区可视面（canvasWrap 全幅），wrap 四角经 CTM 逆变换
+       反算 SVG 用户坐标（viewBox 外仍线性有效，preserveAspectRatio 已含在 CTM 内）
+       → 世界米（worldY = mountainFlip - svgY）→ 经纬度，以此定 Leaflet 中心与层级；
+       矢量叠绘与影像走同一 CTM 正逆变换，任何视口仍像素级对齐。 */
+    var inv = ctm.inverse();
+    /* [v1312 对齐修复] getScreenCTM 的矩阵已包含 SVG 在视口中的原点（user 空间 → client 像素），
+       逆变换必须直接喂 client 坐标。旧代码把 wrap 角点先减 srect.left/top 再逆变换＝把原点减了
+       两次，四角 user 坐标整体偏移 (srect 原点 / 比例)＝(176.9m, 43.6m)（本机 1148×830 视口实测），
+       影像中心被推偏——真链路探针 _probe_v1312_realflow.js 四角统一偏 182~524m。
+       大田规划页（pp-satbase.js）走 canvas 相对坐标（ppCanvasToWorld），无此坑，故大田对得上。
+       同文件 svgPointFromEvent(4053) 一直是直接喂 clientX/Y 的正确用法，交互定位从无此问题。 */
+    var cornerLL = [[rect.left, rect.top], [rect.right, rect.top],
+                    [rect.left, rect.bottom], [rect.right, rect.bottom]].map(function (pt) {
+      var p = svgEl.createSVGPoint();
+      p.x = pt[0]; p.y = pt[1];   /* client 坐标直入逆变换（见上 v1312 注释） */
+      var u = p.matrixTransform(inv);
+      return mountainSatLocalToLL(u.x, mountainFlip - u.y);
+    });
+    if (cornerLL.some(function (c) { return !c; })) { div.style.display = 'none'; return; }
+    div.style.left = '0px';
+    div.style.top = '0px';
+    div.style.width = rect.width.toFixed(1) + 'px';
+    div.style.height = rect.height.toFixed(1) + 'px';
     div.style.display = '';
     mtnSat.map.invalidateSize({ animate: false });
-    /* viewBox（SVG y 向下）→ 世界米（北为上）→ 经纬度；比例 = 米/像素 → Web Mercator 层级 */
-    var north = mountainSatLocalToLL(0, mountainFlip - canvasView.y);
-    var south = mountainSatLocalToLL(0, mountainFlip - (canvasView.y + canvasView.h));
-    var west = mountainSatLocalToLL(canvasView.x, 0);
-    var east = mountainSatLocalToLL(canvasView.x + canvasView.w, 0);
-    if (!north || !south || !west || !east) return;
-    var centerLat = (north.lat + south.lat) / 2, centerLng = (west.lng + east.lng) / 2;
-    var mpp = canvasView.w / wpx;
+    /* wrap 四角经纬度取中心；东向跨度（米）/ 屏幕像素宽 = 米/像素 → Web Mercator 层级 */
+    var geoNow = mountainSatGeoBase();
+    if (!geoNow) { div.style.display = 'none'; return; }
+    var lats = cornerLL.map(function (c) { return c.lat; });
+    var lngs = cornerLL.map(function (c) { return c.lng; });
+    var centerLat = (Math.max.apply(null, lats) + Math.min.apply(null, lats)) / 2;
+    var centerLng = (Math.max.apply(null, lngs) + Math.min.apply(null, lngs)) / 2;
+    var spanMeters = Math.abs(cornerLL[1].lng - cornerLL[0].lng) * geoNow.kx;
+    var mpp = spanMeters / rect.width;
+    if (!(mpp > 0)) { div.style.display = 'none'; return; }
     var zoom = Math.log2(156543.03392 * Math.cos(centerLat * Math.PI / 180) / mpp);
-    mtnSat.map.setView([centerLat, centerLng], Math.max(3, Math.min(18, zoom)), { animate: false });
+    mtnSat.map.setView([centerLat, centerLng], Math.max(2, Math.min(22, zoom)), { animate: false });   /* [v1306b] 钳制与图层 min/maxZoom 同口径 */
   }
 
   function mountainSatToggle() {
@@ -1552,7 +1573,15 @@
     }
     if ((draft.zones || []).some(function (z) { return op.zoneParams && op.zoneParams[z.id] && op.zoneParams[z.id].mode === 'sprinkler'; })) { box.textContent = '旧喷灌参数待重新确认：请填写滴灌参数并保存后计算'; return; }
     var flow = MountainF && MountainF.calculate(draft.zones || [], op.agronomy, op.groups, op.zoneParams, draft.site);
-    if (!flow || !flow.ok) { box.textContent = '分区流量待计算：' + (flow && flow.error || '填好三项灌溉参数后点「保存并计算分区流量」'); return; }
+    /* [v1311] 流量未就绪提示：错误码映射为中文行动指引，未知码只显示「分区流量待计算」，不再暴露英文码 */
+    if (!flow || !flow.ok) {
+      var flowErrHint = ({ 'zones-missing':'请先在第①步划定分区', 'site-required':'请先建立地块园区', 'design-inputs-missing':'请先填写滴灌参数',
+        'zone-params-missing':'还有分区参数未填全，请到第②步逐区补齐', 'invalid-zone':'分区几何无效，请回第①步检查', 'invalid-flow':'分区流量参数无效',
+        'invalid-group':'轮灌组设置无效，请检查分组', 'invalid-group-zone':'轮灌组包含了无效分区', 'geometry-unavailable':'几何模块未就绪，请刷新页面',
+        'irrigation-params-conflict':'灌溉参数不一致，请检查第②步', 'outlet-demands-missing':'流量来源未就绪，请检查第②步',
+        'invalid-outlet-demand':'末端流量无效', 'reserved-group-id':'轮灌组编号无效', 'sprinkler-count-needs-review':'喷头数量待确认' })[flow && flow.error];
+      box.textContent = flowErrHint ? '分区流量待计算：' + flowErrHint : '分区流量待计算'; return;
+    }
     var byMode = {}, zoneFlow = Object.create(null);
     (flow.zoneFlows || []).forEach(function (z) { byMode[z.mode || 'drip'] = (byMode[z.mode || 'drip'] || 0) + 1; zoneFlow[z.zoneId] = z.flowM3h; });
     var bits = Object.keys(byMode).map(function (k) { return ZP_LABEL[k] + ' ' + byMode[k] + ' 区'; });
@@ -4268,7 +4297,7 @@
       });
     });
 
-    $('btnSendHome').addEventListener('click', sendHome);
+    /* [v1307] 回传主页按钮已撤（地块全部在在线地图页存储）；sendHome 函数与 RyTerrainUI.sendHome API 保留 */
     $('btnAddManual').addEventListener('click', addManual);
     $('elevDots').addEventListener('change', drawCanvas);
     /* [v410-fix] 着色/等高线开关同样触发重绘（v410 遗漏监听，勾选后画面不刷新） */
@@ -4282,10 +4311,8 @@
     /* [v1215] DEM 一键填高程入口 */
     var demBtn = $('mtnDemSampleBtn');
     if (demBtn) demBtn.addEventListener('click', mountainDemSampleFill);
-    $('btnClear').addEventListener('click', function () {
-      if (!state.plots.length && !state.elevations.length) return;
-      if (confirm('清空全部地块与高程登记记录？（不可恢复）')) { state.plots = []; state.elevations = []; persistAndRender(); }
-    });
+    /* [v1307] 「清空」按钮已随地块清单撤除（地块全部在在线地图页存储）；
+       高程登记如需批量清理，直接清 localStorage runye_terrain_module_v1 或在在线地图页管理。 */
 
     document.addEventListener('click', function (ev) {
       var t = ev.target.closest('[data-del],[data-edelete]');

@@ -81,11 +81,12 @@ test('②c terrain 页加载 ry-icons.js 并调用 decorate（幂等、失败兜
   assert.ok(html.includes('.t-mountain-tools'), '装饰目标为山地工具轨');
 });
 
-test('②d 图标钮 CSS：32×32、font-size:0、18px SVG；文字 11px 仅作加载失败兜底', () => {
+test('②d 图标钮 CSS：28×28、font-size:0、18px SVG；文字 11px 仅作加载失败兜底', () => {
   /* [v1185 首轮实测修正] 图标钮选择器必须带 .t-btn.ghost 才能在特异性上
      压过兜底 ghost 规则 (0,4,1) 的 11px（否则文字叠在图标上）。
-     [v1245] 模式钮图标化分支删除（用户指令恢复文字钮），断言同步。 */
-  assert.ok(/body\.t-page \.t-mountain-tools button\.t-btn\.ghost\[data-ry-icon\][\s\S]{0,40}?\{[^}]*32px[^}]*font-size:0/.test(css), '图标钮 32×32/font-size:0（ghost 前缀压特异性）');
+     [v1245] 模式钮图标化分支删除（用户指令恢复文字钮），断言同步。
+     [2026-12-21] 工具栏 40→34，图标钮 32→28，断言同步。 */
+  assert.ok(/body\.t-page \.t-mountain-tools button\.t-btn\.ghost\[data-ry-icon\][\s\S]{0,40}?\{[^}]*28px[^}]*font-size:0/.test(css), '图标钮 28×28/font-size:0（ghost 前缀压特异性）');
   assert.ok(!/button\.t-modebtn\[data-ry-icon\]/.test(css), '模式钮不得有图标化规则（保持文字按钮）');
   assert.ok(/body\.t-page \.t-mountain-tools \.ry-ico\{[^}]*stroke-width:1\.7/.test(css), '.ry-ico 基础描边自带（本页不加载 style-01.css）');
   assert.ok(/body\.t-page \.t-mountain-tools \.t-btn\.ghost\{[^}]*font-size:11px(?! !important)/.test(css), '兜底文字 11px 无 !important（v1179 架构）');
@@ -155,9 +156,10 @@ test('③h 预览渲染：橡皮筋 + 顶点圆点（与折线分区同款）', 
 });
 
 /* ---------- ④ 版本号右上角（v1184 纠错） ---------- */
-test('④ 版本号胶囊 margin-left:auto 钉 fn-nav 右上角（山地页无设置钮兜底）', () => {
-  assert.ok(/id="ryNavVersion"[^>]*margin-left:auto/.test(html), '版本号自己吸走剩余空白');
-  assert.ok(!/id="ryNavVersion"[^>]*margin-left:8px/.test(html), '旧 8px 间距已撤');
+test('④ 版本号胶囊紧随 fn-nav 设置按钮右侧（v1280 设置入口回归导航栏）', () => {
+  assert.ok(/id="fnSettings"[^>]*margin-left:auto/.test(html), '设置按钮吸走剩余空白，钉右侧（主页同款）');
+  assert.ok(/id="ryNavVersion"[^>]*margin-left:8px/.test(html), '版本号改用 8px 间距紧随设置右侧');
+  assert.ok(!/id="ryNavVersion"[^>]*margin-left:auto/.test(html), '版本号不再自己吸走空白（否则与设置钮两者争抢）');
 });
 
 /* ---------- 拖画类不受影响：道路仍是拖画（用户未要求改道路） ---------- */

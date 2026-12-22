@@ -7,7 +7,8 @@
  * 这个文件守四件事（每件都能独立红）：
  *   ① 位置：条带吸附在画布顶部（不再是浮在卫星图上、位置可拖的浮条）。
  *      浮条的两个"味道"标记 ryp-float / data-ry-panel 一旦回来就是回潮。
- *   ② 让位：条带 40px ⇒ #map 的 top 必须同步 40px，否则地图顶进条带底下（地图交互被压）。
+ *   ② 让位：条带 34px ⇒ #map 的 top 必须同步 34px，否则地图顶进条带底下（地图交互被压）。
+ *      （2026-12-21 用户指令由 40 下调到 34；本测试基准值随之更新）
  *   ③ 图标 + 提示：11 个按钮**每个**都要有 title（悬停说明）且在 ry-icons.js 的 BY_ID 有映射，
  *      且映射到的图标名在 P 里真实存在（拼错名字 = 空白方块，静态期就抓）。
  *   ④ 文案不许用 textContent：v824 踩过 —— decorate() 只在启动跑一次，之后任何
@@ -83,14 +84,14 @@ test('① 条带吸附画布顶部：不带浮动/可拖标记', () => {
 });
 
 /* ---------- ② 让位：条带高度 = #map top ---------- */
-test('② 条带 40px 高 ⇒ #map top 同步 40px（地图不被压）', () => {
+test('② 条带 34px 高 ⇒ #map top 同步 34px（地图不被压）', () => {
   const css = stripCss(cssMap);
   const i = css.indexOf('.map-draw-tools{');
   const rule = css.slice(i, css.indexOf('}', i));
   const m = rule.match(/height:(\d+)px/);
   assert.ok(m, '条带必须写死高度（靠 min-height 会被 padding+border 撑成 41px，实测过）');
   const h = Number(m[1]);
-  assert.equal(h, 40, '分区与管路那条是 40px，两边必须同高');
+  assert.equal(h, 34, '分区与管路那条是 34px（2026-12-21 由 40 下调），两边必须同高');
   const mapRule = css.match(/#onlineMapSection #map\{(?:[^}]*\})/g) || [];
   const topDecl = mapRule.map((r) => (r.match(/top:(\d+)px/) || [])[1]).filter(Boolean);
   assert.ok(topDecl.includes(String(h)),
@@ -160,7 +161,7 @@ test('⑥ 图标未挂上前先显示文案（慢网不许闪一排空方块）'
 test('⑦ 外观数值在两份 CSS 里逐项同名同值（改一边不改另一边 = 红）', () => {
   /* 这些字面值必须在 #ryDrawingHost 那条工具栏（style-01.css）与
      地图条（online-map.css）里**同时**出现，否则就是「样式没统一」。 */
-  const tokens = ['#e4ebee', '#eef2f6', '#e6f2ec', '#1c6b4f', '32px', '18px', '40px'];
+  const tokens = ['#e4ebee', '#eef2f6', '#e6f2ec', '#1c6b4f', '28px', '18px', '34px'];
   const a = stripCss(cssTool);
   const b = stripCss(cssMap);
   for (const t of tokens) {

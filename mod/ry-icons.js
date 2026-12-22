@@ -133,7 +133,11 @@
        为什么必须新图标：v1250 加「卫星底图」按钮时没登记图标，工具栏其他按钮
        都是同笔画的 32×32 图标钮，唯独它落成文字钮（用户实测「图标补齐」）。
        与 water（水滴）区分：这是航天器语义，直接对应「卫星影像底图」。 */
-    sat:       '<rect x="9.6" y="9.6" width="4.8" height="4.8" rx="0.9"/><rect x="2.6" y="10" width="5.4" height="4" rx="0.7"/><rect x="16" y="10" width="5.4" height="4" rx="0.7"/><path d="M8 12h1.6M14.4 12H16"/><path d="M12 9.6V6.9"/><circle cx="12" cy="5.7" r="1.2"/>'
+    sat:       '<rect x="9.6" y="9.6" width="4.8" height="4.8" rx="0.9"/><rect x="2.6" y="10" width="5.4" height="4" rx="0.7"/><rect x="16" y="10" width="5.4" height="4" rx="0.7"/><path d="M8 12h1.6M14.4 12H16"/><path d="M12 9.6V6.9"/><circle cx="12" cy="5.7" r="1.2"/>',
+    /* [v1306] 图上取水源：地图定位针（泪滴 + 内圆孔）。与 water（水滴）区分——
+       同一条工具轨上 mtnSourceMode（标记水源）已是 water，两个 water 并排等于没有图标；
+       这是「在图上点选落点」的语义，用定位针。 */
+    pin:       '<path d="M12 21.2s-6.6-5.8-6.6-10.6A6.6 6.6 0 0 1 12 4a6.6 6.6 0 0 1 6.6 6.6C18.6 15.4 12 21.2 12 21.2z"/><circle cx="12" cy="10.4" r="2.3"/>'
   };
 
   /* 按钮 id → 图标名（精确表，优先于标签正则）。
@@ -168,8 +172,8 @@
     tlWsFitMenuBtn:'fitmenu',
     /* [v1111] 改径结果常驻按钮：原仅命中旧字形兜底 ↔/🔧，未挂 SVG ⇒ 空白方块 */
     tlCalRecallBtn:'result',
-    /* [v1118] 重排状态面板开关（回执+警示合并面板） */
-    ppStatusBtn:'status',
+    /* [v1118] 重排状态面板开关（回执+警示合并面板）[v1279] 卡片退役（用户指令），
+       #ppStatusBtn 按钮已删，映射同步摘除；status 图标本体保留（history 里可考）。 */
     /* [v1124] 组件面板开关（阀门样式调出，将来扩展更多组件） */
     ryComponentBtn:'components',
     tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',
@@ -199,6 +203,8 @@
     mtnExcludeMode:'mask', mtnPipeMenuBtn:'line',
     mtnBranchMode:'branch', mtnMainMode:'main', mtnTrunkMode:'trunk',
     mtnDeletePipeMode:'trash', mtnInletMode:'tee', mtnSourceMode:'water',
+    /* [v1306] 卫星底图/图上取水源两钮迁入工具轨（原在左栏卡内），图标化跟大田页 ppSatToggle:'sat' 同款。 */
+    mtnSatToggle:'sat', mtnSatPick:'pin',
     mtnElevationMode:'elev', mtnUndo:'undo', mtnRedo:'redo',
     mtnDrawingPreview:'print', mtnDrawingDxf:'cad'
     /* [v1245] modePreview 与 modeEng 两条成果模式登记删除（用户指令「预览/工程模式切换

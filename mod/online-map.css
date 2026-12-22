@@ -30,13 +30,14 @@
    为什么那条不能直接复用：它的每条规则都挂在 `#ryDrawingHost ...` 三层 id 下，
    本工具条不在那个宿主里；所以这里按值镜像一份，并由
    tests/map_toolbar_unified.test.cjs 把两边的关键数值逐项比对锁住（改一边不改另一边 = 红）。
-   几何：条带 40px 高（含 1px 下边框，box-sizing:border-box）⇒ #map 的 top 必须同步 40px，
+   几何：条带 34px 高（含 1px 下边框，box-sizing:border-box）⇒ #map 的 top 必须同步 34px（2026-12-21 由 40 下调），
    否则地图会顶到条带底下（见下方 #map 那条）。
    撤功能：删 index.html #mapDrawTools + 本段，并把 #map 的 top 改回 0。 ===== */
 #onlineMapSection .map-draw-tools{
+  /* [2026-12-21 用户指令] 顶部工具栏适当变低：40→34（按钮 32→28、padding 4→3）；#map top 同步 34。 */
   position:absolute;left:0;top:0;right:0;z-index:1040;
-  display:flex;align-items:center;gap:2px;min-width:0;height:40px;
-  padding:4px 10px;box-sizing:border-box;
+  display:flex;align-items:center;gap:2px;min-width:0;height:34px;
+  padding:3px 10px;box-sizing:border-box;
   background:#fff;border:0;border-bottom:1px solid #e4ebee;box-shadow:none;
   overflow-x:auto;overflow-y:hidden;white-space:nowrap;
 }
@@ -52,7 +53,7 @@
 /* 按钮：32×32、透明底、无边框、字号 0（图标独占）；图标尺寸与描边由 .ry-ico 全局段给。 */
 #onlineMapSection .map-draw-tools .mdt-btn{
   display:flex;align-items:center;justify-content:center;
-  min-width:32px;height:32px;margin:0;box-sizing:border-box;
+  min-width:28px;height:28px;margin:0;box-sizing:border-box;
   font-family:inherit;line-height:1;
   color:#3f4a45;background:transparent;border:1px solid transparent;cursor:pointer;
   /* [v952] 未挂图标时先显示文案（11px，宽度自适应）—— 这一步是**降级兜底**不是最终态：
@@ -62,10 +63,10 @@
      宁可先看到旧文字钮再收成图标。 */
   padding:0 8px;font-size:11px;
 }
-/* 图标态（decorate 挂了 SVG 才生效）：32×32、字号 0、图标独占。
+/* 图标态（decorate 挂了 SVG 才生效）：28×28（配合条带 34）、字号 0、图标独占。
    !important 压页面级 button 的 13px（分区与管路那条也这么写）。 */
 #onlineMapSection .map-draw-tools .mdt-btn[data-ry-ico-svg]{
-  flex:0 0 32px;width:32px;min-width:32px;padding:0;
+  flex:0 0 28px;width:28px;min-width:28px;padding:0;
   font-size:0 !important;
 }
 #onlineMapSection .map-draw-tools .mdt-btn:hover{color:#1f2a24;background:#eef2f6}
@@ -87,9 +88,9 @@
   fill:none;stroke:currentColor;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
 }
-/* 地图让出条带高度：条带 40px（含边框）⇒ #map 从 40px 起。
+/* 地图让出条带高度：条带 34px（含边框）⇒ #map 从 34px 起。
    Leaflet 初始化时读的就是这个盒子的尺寸，静态 CSS 改到位即可，不需要 invalidateSize。 */
-#onlineMapSection #map{top:40px}
+#onlineMapSection #map{top:34px}
 /* [v1257] dock 内距清零规则已随「分组组合 · 轮灌演示」dock 卡整体下线删除
    （用户拍板：规划页演示已够用，地图页不再提供演示入口），dock 搬移机制同步移除。 */
 #onlineMapSection .leaflet-container.placing-reservoir{cursor:crosshair}
@@ -104,9 +105,9 @@
 #onlineMapSection .map-draw-tools #btnPlaceReservoir.btn-on{background:#e0f2fe;border-color:#38bdf8;color:#075985}
 
 /* [v924] 轮灌动画当前组水力摘要：固定在地图上沿工具条下方，播放切组时同步更新。
-   [v951] top 68→52：工具条从「12px 起浮 + 38px 高」变成「0 起吸附 + 40px 高」，
-   卡片贴条带下沿留 12px。 */
-:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info{position:absolute;left:12px;top:52px;z-index:1160;width:min(320px,calc(100% - 24px));
+   [v951] top 68→52：工具条从「12px 起浮 + 38px 高」变成「0 起吸附 + 40px 高」，卡片贴条带下沿留 12px。
+   [2026-12-21] 条带 40→34 ⇒ 卡片 52→46（仍留 12px 间距）。 */
+:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info{position:absolute;left:12px;top:46px;z-index:1160;width:min(320px,calc(100% - 24px));
   padding:10px 12px;background:rgba(255,255,255,.96);border:1px solid #94a3b8;box-shadow:0 2px 10px rgba(15,23,42,.22);
   color:#334155;font-size:12px;line-height:1.45;
   /* [v957] 用户要求可拖动 ⇒ 必须吃指针事件（v924 起是 pointer-events:none 的纯展示浮层）。
@@ -115,7 +116,10 @@
   pointer-events:auto;cursor:grab;touch-action:none}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info.is-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info[hidden]{display:none!important}
-:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info .mfg-title{font-size:13px;font-weight:800;color:#0f172a}
+/* [v1300 用户指令] 四块面板标题字统一（12px / #334155 / 不加粗，对齐 v1123 口径）：
+   联合灌溉组卡标题原为 13px/800/#0f172a，在线地图页明显比其余三块面板大一号；
+   基准改为 12px/400/#334155，v1271 规划页覆盖段（只管字号）继续保留。 */
+:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info .mfg-title{font-size:12px;font-weight:400;color:#334155}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info .mfg-members{margin-top:2px;color:#475569}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info .mfg-count{font-size:11px;color:#64748b}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .map-flow-group-info .mfg-trunk-advice{margin-top:5px;padding:4px 6px;background:#ecfdf5;border-left:3px solid #059669;color:#047857;font-weight:800}
@@ -137,13 +141,13 @@
 #onlineMapSection .mapflow-valve-ring{fill:#fff;stroke:#94a3b8;stroke-width:1.7}
 #onlineMapSection .mapflow-valve-pipe{fill:none;stroke:#64748b;stroke-width:1.8;stroke-linecap:round}
 #onlineMapSection .mapflow-valve-body{fill:#cbd5e1;stroke:#475569;stroke-width:1.2;stroke-linejoin:round}
-#onlineMapSection .mapflow-valve-handle{fill:none;stroke:#475569;stroke-width:1.8;stroke-linecap:round;transform-box:view-box;transform-origin:12px 7px}
-#onlineMapSection .mapflow-valve.is-open .mapflow-valve-ring{stroke:#15803d;stroke-width:2.6;animation:mapflowValvePulse .52s ease-in-out infinite alternate}
+#onlineMapSection .mapflow-valve-handle{fill:none;stroke:#475569;stroke-width:1.8;stroke-linecap:round;transform-box:view-box;transform-origin:12px 12px}
+#onlineMapSection .mapflow-valve.is-open .mapflow-valve-ring{stroke:#15803d;stroke-width:2.8;stroke-dasharray:5 4;transform-box:view-box;transform-origin:12px 12px;animation:mapflowValveSpin 1.05s linear infinite,mapflowValvePulse .52s ease-in-out infinite alternate}
 #onlineMapSection .mapflow-valve.is-open .mapflow-valve-pipe{stroke:#16a34a;stroke-width:2.4}
 #onlineMapSection .mapflow-valve.is-open .mapflow-valve-body{fill:#4ade80;stroke:#15803d;stroke-width:1.7}
-#onlineMapSection .mapflow-valve.is-open .mapflow-valve-handle{stroke:#166534;stroke-width:2.4;animation:mapflowValveOpen .52s cubic-bezier(.22,.85,.25,1) both}
+#onlineMapSection .mapflow-valve.is-open .mapflow-valve-handle{stroke:#166534;stroke-width:2.4;animation:mapflowValveSpin 1.05s linear infinite}
 #onlineMapSection .mapflow-valve.is-closed .mapflow-valve-handle{transform:rotate(0deg)}
-@keyframes mapflowValveOpen{0%{transform:rotate(0deg)}72%{transform:rotate(108deg)}100%{transform:rotate(90deg)}}
+@keyframes mapflowValveSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes mapflowValvePulse{from{stroke-width:1.8;opacity:.68}to{stroke-width:3.4;opacity:1}}
 
 /* [v497-map-side-font → v807 退役] 左栏字号/高度统一改由 style-01.css 的 v807 段管理
@@ -236,13 +240,13 @@ body:has(.ry-pwa-install) #onlineMapSection .map-trunk-hint{max-width:calc(100% 
 /* 右键菜单：position:fixed + z-index 2200。
    2200 是硬要求 —— .ry-pwa-install 是 body 级 fixed、z-index:2000，
    菜单若低于它，首访未安装时右下角那一截会被安装条盖住、点了没反应。 */
+/* [v1301 用户指令「都统一」] 外壳/标题/正文全部交给 .ry-float-card 一族（mod/ry-panel.css），
+   本段只留定位、层级与菜单项排版；菜单不可拖动/折叠，所以标题条 cursor 回默认。 */
 .trunk-ctx-menu{
-  position:fixed;z-index:2200;min-width:180px;padding:4px;
-  font-size:12px;line-height:1.5;user-select:none}
+  position:fixed;z-index:2200;min-width:180px;user-select:none}
 .trunk-ctx-menu[hidden]{display:none!important}
-.trunk-ctx-menu .tcm-head{
-  padding:3px 8px 5px;margin-bottom:3px;border-bottom:1px solid #e2e8f0;
-  color:#64748b;font-size:11px;font-weight:600;white-space:nowrap}
+.trunk-ctx-menu .tcm-head{cursor:default;position:static;white-space:nowrap}
+.trunk-ctx-menu .tcm-body{padding:4px}
 .trunk-ctx-menu .tcm-item{
   display:block;width:100%;text-align:left;
   padding:5px 8px;border:0;background:transparent;color:#1f2937;
@@ -455,6 +459,14 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-fold:hover{color:#0f172a}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel.is-folded .tp-body,
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel.is-folded .tp-foot{display:none!important}
+/* ═══ [v1286 用户截图指令] 规划页左栏只留一层「总管参数」════════════════════════
+   外层 details#ryCadGrpTrunk 的 summary「总管参数」已是唯一标题；内层 .tp-head
+   （「总管参数设置」+ 折叠/关闭钮）不再重复显示。面板内容 .tp-body/.tp-foot 全部
+   保留，且即便内层记住过折叠态也强制展开——折叠/展开统一交给外层 details。
+   选择器只锁 #ryCadSide #ryCadGrpTrunk，在线地图悬浮面板原样不动。 ═══ */
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-head{display:none!important}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel.is-folded .tp-body,
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel.is-folded .tp-foot{display:flex!important}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel.is-dragging{
   user-select:none;-webkit-user-select:none;box-shadow:0 8px 24px rgba(15,23,42,.28)}
 
@@ -467,7 +479,7 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
      会顶掉这里的 12px（v825 实测踩过，两个参照标签当时都是 13px）。
    ★ 标签条只占右缘 26px、只在自身矩形吃事件，卡外地图照常拖拽缩放。 */
 #onlineMapSection .ry-map-rail{
-  position:absolute;right:0;top:52px;z-index:1180;
+  position:absolute;right:0;top:46px;z-index:1180;
   display:flex;flex-direction:column;gap:8px;align-items:flex-end;
   pointer-events:none}
 #onlineMapSection .ry-map-rail-tab{

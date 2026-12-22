@@ -13,7 +13,8 @@
  * 锁四件事：
  *   ① 管线生成时必须记录分区切割签名（两条成功路径 + ppGenerate 的 v355 记签）；
  *   ② 快照必须带 ppGenCutSig，恢复链必须做异代校验并清空过期管线；
- *   ③ 画布必须对过时管线常驻警示（右上，避开 v251 左上像素禁区）；
+ *   ③ [v1279 口径移交] 过时警示/重排回执面板已随「重排状态」卡片退役（用户指令），
+ *      签名异代清空由 ppRender 尾部自动重算段承担；
  *   ④ 生成时签名必须挂在 ppCurrentCutSignature 单一出口（含角度与末排并入）。
  */
 const test = require('node:test');
@@ -48,16 +49,17 @@ test('② 恢复链必须校验切割签名：异代清空管线，快照必须�
   assert.match(i12, /window\.__ryPpGenCutSig=null/, '切地块时切割签名必须随边界签名一起清');
 });
 
-test('③ 过时管线警示必须常驻（v1118 起由 #ppStatusPanel 面板承载，画布绘制退役）', () => {
-  /* [v1118 口径移交] 用户拍板警示+回执合并进一个可关闭 DOM 面板；画布丸壳绘制退役。
-     本测试改为锁：ppRender 尾部刷新面板 + 面板 refresh 内仍做签名比对与 v1052 文案。 */
+test('③ 过时管线警示面板已退役（v1279 用户拍板「重排状态卡片没什么意义了，取消吧，工具栏按钮一并取消吧」）', () => {
+  /* [v1279 口径移交] v1118 合并面板（回执+警示）随卡片整体退役：#ppStatusPanel 面板、
+     index.html #ppStatusBtn 按钮全部删除；签名比对与异代清空由 ppRender 尾部 v1054
+     自动重算段承担，「数据唯一性」语义不回退。本条从「面板必须常驻」改锁「退役防回潮」。 */
+  assert.ok(pe.indexOf('window.ppStatusPanel={') === -1, 'ppStatusPanel 面板本体必须已删除（防回潮）');
+  assert.ok(!/getElementById\('ppStatusPanel'\)/.test(pe), '面板 DOM 引用必须清干净');
   const render = pe.slice(pe.indexOf('function ppRender()'), pe.indexOf('var ppRenderBase=ppRender'));
-  assert.match(render, /window\.ppStatusPanel\) window\.ppStatusPanel\.refresh\(\)/, 'ppRender 尾部必须刷新状态面板');
-  assert.match(pe, /管线为旧分区布局生成，与当前分区不一致/, '过时警示文案必须在场（面板 warn 行）');
-  const panel = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('bump:function'));
-  assert.match(panel, /ppState\.__ppGenCutSig/, '面板警示判定必须读生成时签名');
-  assert.match(panel, /ppCurrentCutSignature\(\)/, '面板警示判定必须与现算签名比对');
-  assert.ok(panel.indexOf("getElementById('ppCanvas')") > -1, '面板仍锚定画布区域显示');
+  assert.ok(!/if\(window\.ppStatusPanel\)/.test(render), 'ppRender 尾部不得再刷新状态面板（注释提及不算）');
+  const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!/id="ppStatusBtn"/.test(idx), 'index.html 不得再挂 #ppStatusBtn 按钮');
+  assert.match(pe, /ppCurrentCutSignature\(\)/, '签名现算出口必须仍在（ppRender 尾部自动重算段消费）');
 });
 
 test('④ 分区切割签名单一出口：含角度与末排并入，挂 window 供恢复链调用', () => {

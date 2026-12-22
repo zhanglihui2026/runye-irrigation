@@ -64,10 +64,11 @@ ok('手动「更新管路」成功后同样画常驻回执（含当前角度与�
 });
 
 /* ---------- ③ 四条清空路径 ---------- */
-ok('分区再变 ⇒ 面板警示接管，旧回执立即清空（v1118 面板口径）', () => {
-  /* [v1118 口径移交] 画布警示块已删除，失配清回执逻辑搬进 window.ppStatusPanel.refresh */
-  const seg = pe.slice(pe.indexOf('window.ppStatusPanel={'), pe.indexOf('window.ppStatusPanel={') + 1600);
-  assert.ok(seg.includes('ppRegenReceipt=null;'), '面板 refresh 失配分支未清空回执');
+ok('分区再变 ⇒ 自动重算段接管（[v1279 口径移交] 面板退役，失配清回执逻辑随面板下线）', () => {
+  assert.ok(pe.indexOf('window.ppStatusPanel={') === -1, '面板本体必须已退役（防回潮）');
+  /* 数据唯一性语义不回退：ppRender 尾部 v1054 自动重算段仍比对生成/现算签名 */
+  const tail = pe.slice(pe.indexOf('ppAutoRegenTimer=setTimeout'), pe.indexOf('ppAutoRegenTimer=setTimeout') + 2600);
+  assert.ok(tail.includes('ppRegenReceipt=null;'), '自动重算失败清空分支仍须清回执');
 });
 ok('自动重算失败清空管线 ⇒ 回执一并清掉（不得残留「已重排」假象）', () => {
   assert.ok(pe.includes('ppRegenReceipt=null;              /* [v1112] 管线已清空，旧回执不得残留 */'),
@@ -76,7 +77,7 @@ ok('自动重算失败清空管线 ⇒ 回执一并清掉（不得残留「已�
 ok('历史快照（ppPushHistory）⇒ 回执作废清空', () => {
   const seg = pe.slice(pe.indexOf('function ppPushHistory'), pe.indexOf('function ppPushHistory') + 900);
   assert.ok(seg.includes('ppRegenReceipt=null;'), 'ppPushHistory 未清回执（撤销后旧回执不再代表图面）');
-  assert.ok(seg.includes('window.ppStatusPanel'), 'ppPushHistory 未同步刷新状态面板');
+  /* [v1279 口径移交] 面板同步刷新调用已随面板退役摘除 */
 });
 ok('发布成功（inline-09 tlGenerateDiagramToMap）⇒ 调 window.ppClearRegenReceipt 清空', () => {
   assert.ok(i09.includes("if(typeof window.ppClearRegenReceipt==='function') window.ppClearRegenReceipt();"),
@@ -91,21 +92,20 @@ ok('画布绘制退役：ppTopRightAvoidPx 与两段 canvas 丸壳不再存在',
   assert.ok(!pe.includes("fillStyle='rgba(236,253,245,.96)'"), '画布绿色回执丸壳残留');
   assert.ok(!pe.includes("fillStyle='rgba(255,251,235,.96)'"), '画布橙色警示丸壳残留');
 });
-ok('ppRender 尾部改为刷新状态面板（签名再变清回执 + 同步内容由面板承担）', () => {
-  assert.ok(/try\{ if\(window\.ppStatusPanel\) window\.ppStatusPanel\.refresh\(\); \}catch\(ePanel\)\{\}/.test(pe),
-    'ppRender 尾部缺面板刷新钩子');
+ok('ppRender 尾部不再刷新状态面板（[v1279 口径移交] 面板退役）', () => {
+  assert.ok(!/if\(window\.ppStatusPanel\)/.test(pe), '面板刷新钩子必须清干净（注释提及不算）');
 });
-ok('面板 API：refresh/open/close/toggle/bump 齐备，成功路径调 bump 重置关闭标记', () => {
+ok('面板 API 已整体退役（[v1279 口径移交] 用户拍板取消重排状态卡片）', () => {
   for (const k of ['refresh:function', 'open:function', 'close:function', 'toggle:function', 'bump:function']) {
-    assert.ok(pe.includes(k), '缺面板方法 ' + k);
+    assert.ok(!pe.includes(k), '面板方法残留 ' + k);
   }
   const n = (pe.match(/window\.ppStatusPanel\) window\.ppStatusPanel\.bump\(\)/g) || []).length;
-  assert.strictEqual(n, 2, '两条成功路径应各调一次 bump，实际 ' + n);
+  assert.strictEqual(n, 0, '成功路径 bump 调用必须清零');
 });
 
-/* ---------- ⑤ 警示文案锁（v1052/v1083 前 16 字不得改动） ---------- */
-ok('v1052 警示前缀保持不变（历史测试锁依赖）', () => {
-  assert.ok(pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致或生成版本已升级"), 'v1052 警示文案被改动');
+/* ---------- ⑤ 警示文案锁（v1279 口径移交：警示随面板退役，改锁防回潮） ---------- */
+ok('v1052 警示文案随 #ppStatusPanel 面板退役（v1279 用户拍板卡片无意义）', () => {
+  assert.ok(!pe.includes("'⚠ 管线为旧分区布局生成，与当前分区不一致"), '旧警示文案必须随面板退役（防回潮）');
 });
 
 /* ---------- ⑥ 版本串 ----------

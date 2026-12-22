@@ -1,81 +1,48 @@
 'use strict';
-/* v1213-mtn-settings：山地页设置入口（精简版）。
-   ① 入口：层级条 ⚙️设置按钮 + 两个脚本装载 + sw CORE 预缓存；
-   ② 单一来源纪律：山地模块绝不复制 TL_PIPE_PRICE_DEF 字面量（价目默认表唯一出处仍是 mod/material-table.js）；
-   ③ buildHtml：19 档价目输入（键集含 220）+ 角色单价 + 造价假设，值来自共享 store；
-   ④ store 行为：patchAssumptions 非正数删除键（恢复默认语义）、覆盖层写读清。 */
+/* tests/v1213_mtn_settings.test.cjs —— v1281 改口径：多地形规划页设置并入总设置。
+ *
+ * 沿革：v1213 山地页精简设置面板（mountain-settings.js + 左侧栏按钮）
+ *   → v1280 入口移到导航栏（仍打开精简面板）
+ *   → v1280+ 用户指令「多地形规划中的设置作为总设置中的一项合并」+「导航栏设置点击
+ *     之后应该进入总设置」⇒ terrain 页装载与主页同一套总设置弹窗（#rySetModal，
+ *     7 页签含「多地形规划」聚合页），mountain-settings.js 精简面板退役。
+ * 防回流：删总设置装载、回引 mountain-settings.js、DOM 后置于模块均红。
+ */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
-const vm = require('node:vm');
 
 const R = path.join(__dirname, '..');
 function read(p) { return fs.readFileSync(path.join(R, p), 'utf8'); }
 
-test('① 山地页设置入口：按钮 + 脚本装载 + sw CORE', () => {
+test('① terrain 页装载总设置：DOM + 皮肤 + 共享常量 + 模块', () => {
   const html = read('terrain/index.html');
-  assert.match(html, /id="mtnSettingsBtn"/, '层级条 ⚙️设置按钮在位');
-  assert.match(html, /id="mtnSettingsBtn"[^>]*>设置<\/button>/, '设置文字按钮在位');
-  assert.ok(html.indexOf('mtnSettingsBtn') < html.indexOf('id="mtnStepNav"'), '设置按钮在层级条（步骤导航之前）');
-  assert.match(html, /<script src="\.\.\/core\/economic-settings-store\.js">/, '装载共享经济设置存储');
-  assert.match(html, /<script src="mountain-settings\.js">/, '装载山地设置模块');
+  assert.match(html, /<link rel="stylesheet" href="\.\.\/mod\/style-05\.css/, '总设置弹窗皮肤与主页同一份');
+  assert.match(html, /<div id="rySetModal" role="dialog" aria-modal="true" aria-label="设置">/, '总设置弹窗 DOM 在位');
+  assert.match(html, /<button type="button" data-tab="mtn">多地形规划<\/button>/, '「多地形规划」页签在位');
+  assert.match(html, /<script src="\.\.\/mod\/econ-defs\.js">/, '共享常量模块装载（inline-28 load-time 硬引用 SERIES/PDEF）');
+  assert.match(html, /<script src="\.\.\/mod\/inline-28\.js\?v=/, '总设置模块与主页同一份文件');
+  const domPos = html.indexOf('<div id="rySetModal"');
+  const i28Pos = html.indexOf('<script src="../mod/inline-28.js');
+  assert.ok(domPos > 0 && i28Pos > domPos, 'DOM 必须先于 inline-28（其 load-time 绑定弹窗元素）');
+  assert.match(html, /<script src="\.\.\/core\/economic-settings-store\.js">/, '共享经济设置存储继续装载');
+});
+
+test('② 导航栏 ⚙️设置打开总设置并定位「多地形规划」页签', () => {
+  const html = read('terrain/index.html');
+  assert.match(html, /id="fnSettings"[^>]*onclick="ryOpenSettings\('mtn'\)"/, '导航栏设置按钮打开总设置（主页同款入口）');
+  /* 锁真实 onclick 属性（注释里的沿革记录不算引用） */
+  assert.ok(!/onclick="[^"]*RyMountainSettings/.test(html), '山地精简面板 API 引用不残留');
+});
+
+test('③ 山地面板退役不回流 + sw CORE 同步', () => {
+  const html = read('terrain/index.html');
+  /* 锁真实 script 标签（注释提及退役沿革不算引用） */
+  assert.ok(!/<script src="mountain-settings\.js">/.test(html), 'terrain 页不得再装载 mountain-settings.js');
   const sw = read('sw.js');
-  assert.ok(sw.includes('"core/economic-settings-store.js"'), 'store 进 sw CORE 预缓存');
-  assert.ok(sw.includes('"terrain/mountain-settings.js"'), '设置模块进 sw CORE 预缓存');
-});
-
-test('② 单一来源纪律：山地模块不复制价目表字面量，只做键集枚举', () => {
-  const ms = read('terrain/mountain-settings.js');
-  assert.ok(!/var TL_PIPE_PRICE_DEF\s*=/.test(ms) && !/TL_PIPE_PRICE_DEF\s*=/.test(ms),
-    '不得赋值主页价目表变量（注释提及出处可以，长出第二份字面量不行）');
-  assert.ok(!/\{ 50: 6/.test(ms), '不得复制 19 档价目字面量');
-  assert.ok(ms.includes('window.RyEconomicSettingsStore'), '读写走共享 store');
-  assert.match(ms, /PRICE_ODS = \[[^\]]*220[^\]]*\]/, '键集含 220（水力 PE_OD_SERIES 没有，须显式列）');
-  assert.ok(ms.includes('两边改动互通') || ms.includes('共用同一份数据'), '面板须注明与主页互通');
-});
-
-test('③ buildHtml：19 档 + 角色单价 + 假设，值读自 store', () => {
-  const saved = {};
-  let writes = 0;
-  const store = {
-    readPriceOverrides: () => Object.assign({}, saved.prices),
-    readAssumptions: () => Object.assign({}, saved.assum),
-    writePriceOverrides: (p) => { writes++; saved.prices = p; return true; },
-    patchAssumptions: (patch) => {
-      writes++;
-      saved.assum = saved.assum || {};
-      for (const k in patch) { const v = patch[k]; if (typeof v === 'number' && isFinite(v) && v > 0) saved.assum[k] = v; else delete saved.assum[k]; }
-      return true;
-    },
-    clearPriceOverrides: () => { writes++; saved.prices = null; return true; }
-  };
-  const ctx = {
-    window: { RyEconomicSettingsStore: store },
-    document: { readyState: 'loading', addEventListener() {}, getElementById: () => null, createElement: () => { throw new Error('open 之前不应建 DOM'); } }
-  };
-  ctx.globalThis = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(read('terrain/mountain-settings.js'), ctx, { filename: 'mountain-settings.js' });
-  const S = ctx.window.RyMountainSettings;
-  assert.ok(S && typeof S.buildHtml === 'function', '模块挂载 RyMountainSettings');
-  saved.prices = { 160: 50, 220: 90 };
-  saved.assum = { price: 0.8, pf: 12 };
-  const html = S.buildHtml();
-  const priceInputs = html.match(/data-ms-price=/g) || [];
-  assert.equal(priceInputs.length, 19, '19 档价目输入');
-  assert.match(html, /data-ms-price="220"/, '含 220 档');
-  assert.match(html, /value="50"/, '覆盖值回显 Ø160=50');
-  assert.match(html, /value="90"/, '覆盖值回显 Ø220=90');
-  const roleInputs = html.match(/data-ms-role=/g) || [];
-  assert.equal(roleInputs.length, 3, '三个角色单价');
-  assert.match(html, /data-ms-role="pf"[\s\S]{0,120}value="12"/, '角色单价回显');
-  const assumInputs = html.match(/data-ms-assum=/g) || [];
-  assert.equal(assumInputs.length, 3, '三个造价假设');
-  assert.match(html, /value="0.8"/, '电价回显');
-  assert.match(html, /data-ms-act="save"/, '保存按钮');
-  /* 未填的键不预填 0（0 = 覆盖层语义里的「未填」） */
-  assert.doesNotMatch(html, /value="0"/, '不得把 0 写成默认值');
-  assert.equal(writes, 0, 'buildHtml 只读不写');
+  assert.ok(!sw.includes('"terrain/mountain-settings.js"'), 'sw CORE 移除退役面板');
+  assert.ok(sw.includes('"mod/econ-defs.js"'), 'sw CORE 收编共享常量模块');
+  assert.ok(sw.includes('"mod/style-05.css"') && sw.includes('"mod/inline-28.js"'), '总设置皮肤与模块已在 CORE（terrain 页离线可用）');
 });
 
 test('④ store 真身行为：非正数删除键 + 覆盖层写读清', () => {
@@ -87,6 +54,7 @@ test('④ store 真身行为：非正数删除键 + 覆盖层写读清', () => {
   };
   const ctx = { window: { localStorage: stub }, localStorage: stub };
   ctx.globalThis = ctx;
+  const vm = require('node:vm');
   vm.createContext(ctx);
   vm.runInContext(read('core/economic-settings-store.js'), ctx, { filename: 'economic-settings-store.js' });
   const st = ctx.window.RyEconomicSettingsStore;

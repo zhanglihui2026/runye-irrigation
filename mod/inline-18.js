@@ -168,6 +168,107 @@
          要恢复：从 git 历史恢复本注释上方被删除的创建块（v775 引入，
          [['＋','放大视图（也可用鼠标滚轮）',1.25],…].forEach … ry-drawing-zoom-btn）。 */
       toolbarStack.appendChild(mkSep());
+      /* [v1282] 地块分区填充样式切换（用户指令：顶部工具栏加按钮，四组样式切换
+         地块填充颜色；左侧轮灌区动画演示的分区颜色联动配套）：色源唯一出处
+         mod/plot-palette.js（四组基色+α，默认雾霭海岸色，localStorage 记忆）。
+         切换后广播 'ry-plot-palette-change'，plot-editor 画布与轮灌演示 chips
+         （#tlDemoChips/#mapDemoChips）各自重绘。按钮本体放 2 个小圆点（灰/彩）实时
+         预览当前组，点开弹出四组色卡；点色卡切换并收起。 */
+      var paletteBtn=document.createElement('button');
+      paletteBtn.type='button';
+      paletteBtn.className='ry-drawing-layer-toggle';
+      paletteBtn.id='ryPaletteBtn';
+      paletteBtn.title='地块分区填充样式';
+      paletteBtn.setAttribute('aria-label','切换地块分区填充样式');
+      paletteBtn.setAttribute('aria-haspopup','true');
+      paletteBtn.setAttribute('aria-expanded','false');
+      var paletteDots=document.createElement('span');
+      paletteDots.className='ry-palette-btn-dots';
+      paletteDots.appendChild(document.createElement('i'));
+      paletteDots.appendChild(document.createElement('i'));
+      paletteBtn.appendChild(paletteDots);
+      var palettePop=document.createElement('div');
+      palettePop.id='ryPalettePop';
+      palettePop.hidden=true;
+
+      /* [v1282b] 弹层挂 body（fixed 定位随按钮实时摆放）：不能挂工具栏 —— 工具栏是
+         34px 行高 + overflow-x:auto/overflow-y:hidden 的滚动盒（style-01 v1280 段），
+         共享宿主自身还有 overflow:hidden；盒外弹层会被这两层裁剪上下文整块裁掉
+         （v1282 首版「点击没反应」的根因：弹层有布局尺寸但视觉为空、点不中）。
+         挂 body 后用 getBoundingClientRect 定位，点色卡/点外/滚动/缩放均可靠收起。
+         Node 沙箱探针可能没有 body → 回退挂工具栏。 */
+      try{
+        (document.body||toolbarStack).appendChild(palettePop);
+      }catch(ePopMount){
+        toolbarStack.appendChild(palettePop);
+      }
+      function palettePaint(){
+        var pal=window.RyPlotPalette;if(!pal)return;
+        var fills=pal.fillListOf?pal.fillListOf(pal.getIndex()):[];
+        var dots=paletteDots.querySelectorAll('i');
+        for(var i=0;i<dots.length&&i<fills.length;i++)dots[i].style.background=fills[i];
+      }
+      function paletteBuild(){
+        var pal=window.RyPlotPalette;
+        if(!pal){palettePop.textContent='色板模块未加载';return;}
+        var cur=pal.getIndex(),h='';
+        for(var i=0;i<pal.PALETTES.length;i++){
+          var p=pal.PALETTES[i],fs=pal.fillListOf(i);
+          h+='<button type="button" class="ry-palette-opt'+(i===cur?' selected':'')+'" data-ry-palette="'+i+'">'+
+             '<span class="ry-palette-swatches">'+
+             '<i style="background:'+fs[0]+'"></i><i style="background:'+fs[1]+'"></i>'+
+             '</span><span class="ry-palette-name">'+p.name+'</span></button>';
+        }
+        palettePop.innerHTML=h;
+        palettePaint();
+      }
+      function paletteClose(){
+        palettePop.hidden=true;
+        paletteBtn.setAttribute('aria-expanded','false');
+      }
+      /* [v1282b] fixed 定位：贴按钮左缘、按钮下缘 6px；贴右缘时内收防溢出屏幕 */
+      function palettePlace(){
+        try{
+          var r=paletteBtn.getBoundingClientRect();
+          var left=r.left;
+          var vw=(typeof window.innerWidth==='number')?window.innerWidth:1600;
+          if(palettePop.offsetWidth&&left+palettePop.offsetWidth>vw-8)left=vw-8-palettePop.offsetWidth;
+          palettePop.style.position='fixed';
+          palettePop.style.left=Math.max(8,left)+'px';
+          palettePop.style.top=(r.bottom+6)+'px';
+        }catch(ePlace){}
+      }
+      paletteBtn.addEventListener('click',function(e){
+        e.stopPropagation();
+        if(palettePop.hidden){paletteBuild();palettePop.hidden=false;palettePlace();paletteBtn.setAttribute('aria-expanded','true');}
+        else paletteClose();
+      });
+      palettePop.addEventListener('click',function(e){
+        var t=e.target&&e.target.closest?e.target.closest('[data-ry-palette]'):null;
+        if(!t)return;
+        e.stopPropagation();
+        var pal=window.RyPlotPalette;if(!pal)return;
+        pal.setIndex(parseInt(t.getAttribute('data-ry-palette'),10));
+        paletteBuild();
+        paletteClose();
+      });
+      /* 点外收起：判空守卫 + try/catch（Node 沙箱探针的 document 可能缺 addEventListener） */
+      try{
+        if(document&&document.addEventListener)document.addEventListener('click',function(e){
+          if(palettePop.hidden)return;
+          if(!palettePop.contains(e.target)&&!paletteBtn.contains(e.target))paletteClose();
+        });
+      }catch(ePalDoc){}
+      /* [v1282b] 弹层 fixed 跟按钮定位：页面滚动/画布滚动/缩放都会让按钮挪位，
+         捕获段滚动一监听到就收起（下次点击重新摆放），resize 同理。 */
+      try{
+        if(window&&window.addEventListener){
+          window.addEventListener('scroll',paletteClose,true);
+          window.addEventListener('resize',paletteClose);
+        }
+      }catch(ePalSR){}
+      try{window.addEventListener('ry-plot-palette-change',palettePaint);}catch(e){}
+      palettePaint();
       /* [v775 修复] 面板入host与开关绑定必须发生在工具组被摘入工具栏之前：
          工具组一旦 appendChild 到尚未入档的 toolbarStack（detached），
          document.getElementById 只查文档树就再也查不到组内按钮 —— 旧顺序下
@@ -324,6 +425,43 @@
         document.getElementById('ppCanvas').dispatchEvent(new WheelEvent('wheel',{clientX:e.clientX,clientY:e.clientY,deltaY:e.deltaY,cancelable:true}));
       },{capture:true,passive:false});
       sharedHost.appendChild(toolbarStack);sharedHost.appendChild(canvasStack);
+      /* [v1285] 用户截图指令：分区填充色板按钮换个样式（调色盘造型），与背景色切换
+         按钮并排放在工具栏末尾；popup 位置由 palettePlace() 按按钮实时计算，搬位零影响。 */
+      toolbarStack.appendChild(paletteBtn);
+      /* [v1284] 制图区背景色切换按钮（用户截图指令：从画布右上孤立足移到顶部工具栏最右侧）：
+         · canvas 铺底色唯一出处 = plot-editor ppRenderBase 读 window.__ryCanvasBg；
+         · 宿主/画布容器 CSS 背景由 data-canvas-bg 属性切换（style-01 v1284 段）；
+         · localStorage runye_pp_canvas_bg 记忆，刷新保持；
+         · 按钮挂 toolbarStack 且排在分区组/管路组之后 ⇒ 视觉上是整条工具栏最右一枚，
+           与其余按钮同尺寸同 hover（复用 .ry-drawing-layer-toggle 皮肤）。 */
+      var bgBtn=document.createElement('button');
+      bgBtn.type='button';
+      bgBtn.className='ry-drawing-layer-toggle';
+      bgBtn.id='ryCanvasBgBtn';
+      bgBtn.title='切换制图区背景色';
+      bgBtn.setAttribute('aria-label','切换制图区背景色（灰绿 / 白）');
+      var bgSwatch=document.createElement('span');
+      bgSwatch.className='ry-canvas-bg-swatch';
+      bgBtn.appendChild(bgSwatch);
+      toolbarStack.appendChild(bgBtn);
+      function canvasBgCur(){
+        try{ return localStorage.getItem('runye_pp_canvas_bg')==='white'?'white':'gray'; }catch(e){ return 'gray'; }
+      }
+      function applyCanvasBg(rerender){
+        var v=canvasBgCur();
+        window.__ryCanvasBg=v;
+        try{ if(canvasStack)canvasStack.setAttribute('data-canvas-bg',v); }catch(e){}
+        try{ if(sharedHost)sharedHost.setAttribute('data-canvas-bg',v); }catch(e){}
+        bgSwatch.style.background=(v==='white'?'#dfe4e2':'#ffffff');
+        bgBtn.title='切换制图区背景色（当前：'+(v==='white'?'白色':'灰绿')+'；点击切换）';
+        if(rerender){ try{ if(typeof window.ppRender==='function')window.ppRender(); }catch(eBR){} }
+      }
+      bgBtn.addEventListener('click',function(e){
+        e.stopPropagation();
+        try{ localStorage.setItem('runye_pp_canvas_bg',canvasBgCur()==='white'?'gray':'white'); }catch(eBS){}
+        applyCanvasBg(true);
+      });
+      applyCanvasBg(false);
       stageHomes.partition={parent:pp.parentNode,next:pp.nextSibling};
       stageHomes.pipeline={parent:tl.parentNode,next:tl.nextSibling};
       stageByMode.partition=pp;stageByMode.pipeline=tl;
@@ -470,9 +608,33 @@
         canvasStack.appendChild(card);
       }
     }
+    /* [v1282d 用户指令] 图面改径汇总条（#tlWsCalChip）与轮灌演示浮卡同款待遇：
+       ① 固定大小 —— 它原本住 #tlWsContent 层内，syncCamera 对整层加仿射矩阵，
+          文字随地块放大缩小（v1259 注释同款根因）；搬出层住 canvasStack 覆盖层即固定。
+          tl-workspace render 会把 chip 重建回层内（浮卡有 keepFloating 保护、chip 没有），
+          所以每次 syncLayers 兜一次位；重复份（层内新拼+层外旧驻）保留内容最长的一份。
+          搬移前 rememberNode，宿主卸载时 restoreStageHomes 能把它送回原处。
+       ② 位置可移动 —— 拖拽/双击复位/localStorage 记忆 tl-workspace wireCalChipDrag
+          原本就有；搬层后 parentNode 变为 canvasStack，drag/clamp 动态取父容器自适应。 */
+    function homeCalChip(){
+      if(!canvasStack)return;
+      var chips=[];
+      try{ if(document.querySelectorAll)chips=Array.prototype.slice.call(document.querySelectorAll('#tlWsCalChip')); }catch(eQ){ return; }
+      if(!chips.length)return;
+      var keep=chips[0];
+      for(var i=1;i<chips.length;i++){
+        if((chips[i].textContent||'').length>(keep.textContent||'').length)keep=chips[i];
+      }
+      chips.forEach(function(c){ if(c!==keep&&c.parentNode)c.parentNode.removeChild(c); });
+      if(keep.parentNode!==canvasStack){
+        rememberNode(keep);
+        canvasStack.appendChild(keep);
+      }
+    }
     function syncLayers(){
       if(!canvasStack)return;
       homeGroupCard();
+      homeCalChip();
       /* [v1056 用户实测「管线有多层数据」] 管路开关必须同时控制二级 canvas 的静态
          管线层（主管/支管/一级管/阀门/接驳节点）：统一工作区两层叠放，开关原本只
          隐藏三级层，二级层的线留在图上——用户隐藏后仍看到一层管（两套管线的来源
@@ -498,9 +660,9 @@
         tl.style.visibility=layerState.pipeline&&ready?'visible':'hidden';
         /* [v777 合并工具栏] 交互不再按档位切换：管线层 ready 即可交互；
            SVG 空白区域默认不接收指针事件，点击自动穿透到底图画布。
-           [v1133 二期·手绘主管] ppState.mode==='manualMain'（plot-editor 置全局标志
-           __ryManualMainPassthrough）时三级层整体放行点击——否则分区色块 polygon
-           挡住二级画布落点，手绘主管无法绘制。 */
+           [v1133 二期·手绘主管 / v1298 纳入 editMain] manualMain/trunk/editMain（plot-editor 置
+           全局标志 __ryManualMainPassthrough）时三级层整体放行点击——否则分区色块 polygon
+           挡住二级画布落点，手绘主管无法绘制；管道编辑的顶点拖拽（总管/主管）同理。 */
         tl.style.pointerEvents=layerState.pipeline&&ready&&!window.__ryManualMainPassthrough?'auto':'none';
       }
       if(toolbarStack)Array.prototype.forEach.call(toolbarStack.querySelectorAll('[data-ry-layer-toggle]'),function(b){var key=b.getAttribute('data-ry-layer-toggle');b.setAttribute('aria-pressed',String(!!layerState[key]));});
@@ -673,6 +835,12 @@
         return true;
       },
       syncCamera:syncCamera,
+      /* [v1282d] tl-workspace render/updateCalChip 后主动调它把 #tlWsCalChip 搬出
+         仿射层——observeCanvas 的 MutationObserver 兜位在实测中未生效
+         （全页 hook MutationObserver.prototype.observe：无一条挂在 tlWsContent 上），
+         浮卡 v1259 起靠 mountSharedHost 等确定性时机兜位，chip 同款待遇：渲染方
+         直呼兜位，确定性强于 observer。函数自带去重与守卫。 */
+      homeCalChip:function(){ try{ homeCalChip(); }catch(eHC){} },
       zoomBy:function(factor){return typeof window.ppZoomView==='function'&&window.ppZoomView(factor);},
       fitView:function(){return typeof window.ppFitView==='function'&&window.ppFitView();},
       panBy:function(dx,dy){
