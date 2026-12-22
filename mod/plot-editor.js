@@ -2576,7 +2576,9 @@
        显示避让只影响命中位置，不写入真实水路。草稿阶段不创建节点。 */
     if(ppState.mode==='trunk')try{
       var ctx=ppCouplerCtx(),AE=window.RyTlAutoEdits;
-      if(ctx&&AE&&AE.effPts){
+      /* v1326 同代口径：三级图面异代（mainPipes 数量与二级不符）时不提供主线体吸附，
+         避免沿旧 effPts 记录错误桩号（与渲染层消费三级覆盖的同代回落口径一致）。 */
+      if(ctx&&AE&&AE.effPts&&ctx.dd.mainPipes.length===(ppState.mainPipes||[]).length){
         var mouse=ppToCanvas(p.x,p.y);
         ctx.dd.mainPipes.forEach(function(_,idx){
           if(!ppIsManualMainAt(idx))return;
@@ -2789,8 +2791,11 @@
     if(ppState.mode==='pickPipe'||ppState.mode==='maskPipe'||ppState.mode==='source'||ppState.mode==='valve')return false;
     /* [v1139b] 手绘主管模式排除切割拖拽：否则网格线悬停命中把光标改回 grab（用户实测
        「手绘主管时鼠标是小手不是十字」），且点击网格线附近会误触拖拽分区线、吞掉落点。
-       [v1143 需求 D] 主管编辑模式同款排除：顶点手柄拖拽优先，网格线不许抢。 */
-    if(ppState.mode==='manualMain'||ppState.mode==='editMain')return false;
+       [v1143 需求 D] 主管编辑模式同款排除：顶点手柄拖拽优先，网格线不许抢。
+       [v1329] 手绘总管（trunk）同款排除——v1327 探针 S0b 实锤：空草稿时点击靠近切割线
+       （planN 即时切割线 + thr=9px 小画布放大命中）被 dragCut 吞掉落点，用户体感
+       「点了没反应」。三个画线模式（manualMain/trunk）+ 编辑模式（editMain）统一名单。 */
+    if(ppState.mode==='manualMain'||ppState.mode==='editMain'||ppState.mode==='trunk')return false;
     return ppState.currentLine.length===0;
   }
 
@@ -4379,11 +4384,33 @@
     if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
     return ctx.F.frameToGrid(ctx.frame,point);
   }
+  /* [v1327] dd 原始线（不叠 AE 长度覆盖）上的同桩号投影（格系）——用于甄别画线/投影分歧
+     是「AE 改长显示覆盖」（渲染口径，不动水力，可放行）还是「图面本体分歧」（v1325 显式报错）。 */
+  function ppTrunkRawPointAt(dd,idx,atM){
+    var ctx=ppCouplerCtx(),line=dd&&Array.isArray(dd.mainPipes)?dd.mainPipes[idx]:null;
+    if(!ctx||!line||line.length<2||!isFinite(atM))return null;
+    var left=Math.max(0,atM),w=null;
+    for(var k=1;k<line.length;k++){
+      var ax=line[k-1].x,ay=line[k-1].y,bx=line[k].x,by=line[k].y;
+      var seg=Math.hypot(bx-ax,by-ay);
+      if(seg<=0)continue;
+      if(left<=seg){var t=left/seg;w={x:ax+(bx-ax)*t,y:ay+(by-ay)*t};break;}
+      left-=seg;
+    }
+    if(!w)w=line[line.length-1];
+    var g=ctx.F.frameToGrid(ctx.frame,w);
+    return (g&&Number.isFinite(g.x)&&Number.isFinite(g.y))?g:null;
+  }
   function ppPrepareTrunkNodes(points,refs){
-    var N=window.RyTlNodes,A=window.RyTlAutoEdits,dd=window.tlDiagramData;
+    var N=window.RyTlNodes;
     var result={points:points.map(function(p){return{x:p.x,y:p.y};}),bindings:[],before:null};
     if(!(refs||[]).some(function(r){return r&&/^main-\d+$/.test(String(r.pid));}))return result;
-    if(!N||!N.addAt||!N.restore||!N._internals||!N._internals.serialize||!A||!dd)throw new Error('主管节点模块未就绪');
+    /* [v1327] 终版口径（用户拍板「不应该有三级页面什么事了」）：总管提交彻底不看三级图面——
+       顶点永远尊重画线/草稿落点（二级口径，所见即所得=真实水路），绑定仍按 pid+nodeId+mainPipeId
+       写入（节点拖动同步 ppSyncBoundTrunkNode 既有三级定义域不变）。节点本身只是参数对象
+       （pid+atM），创建/查找都不依赖 dd；三级分歧一律保留画线落点，不再报错卡死提交。
+       语义演进详见 sw.js v1319→v1327 沿革。 */
+    if(!N||!N.addAt||!N.restore||!N._internals||!N._internals.serialize)throw new Error('主管节点模块未就绪');
     result.before=JSON.parse(JSON.stringify(N._internals.serialize()));
     try{
       (refs||[]).forEach(function(ref,vi){
@@ -4397,9 +4424,9 @@
           nd=(N.list()||[]).filter(function(n){return n.pid===ref.pid&&Math.abs(n.atM-ref.atM)<=0.11;})[0];
           if(!nd)nd=N.addAt(ref.pid,ref.atM);
         }
-        var point=ppBoundTrunkPoint(nd);
-        if(!nd||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))throw new Error('接入节点创建失败');
-        result.points[vi]=point;
+        var drawnPt=points[vi]||null;
+        if(!drawnPt||!Number.isFinite(drawnPt.x)||!Number.isFinite(drawnPt.y))throw new Error('接入节点创建失败');
+        result.points[vi]={x:drawnPt.x,y:drawnPt.y};
         result.bindings.push({vertexIndex:vi,nodeId:nd.id,pid:nd.pid,mainPipeId:stable});
       });
       return result;
@@ -4489,12 +4516,32 @@
     var previousDoc=S.normalize(plot.trunk),previousMain=previousDoc&&S.pickMainTrunk(previousDoc);
     if(!refs){
       refs=[];
+      /* v1326 绑定自愈：管道编辑路径（ptsOverride）refs 恒空，逐条校验旧 nodeBindings。
+         ① 节点已不存在（几何换代被 resyncGeometry 剔除/localStorage 丢失/换设备）⇒ 孤儿绑定
+            自动解除、顶点保留原位，提交后写库整体替换 bindings（不再永久卡死编辑）；
+         ② 节点在但三级图面缺失/异代 ⇒ 跳过 0.15m 锁定校验（ppPrepareTrunkNodes 按同代
+            口径回落画线落点），不再拿旧几何当真值误拒；
+         ③ 节点在且同代但顶点被拖离 >0.15m ⇒ 照旧拒绝（绑定顶点不可自由拖动的既有语义）。 */
+      var orphanDetached=0;
+      var ddSame=!!(window.tlDiagramData&&Array.isArray(window.tlDiagramData.mainPipes)&&Array.isArray(ppState.mainPipes)&&window.tlDiagramData.mainPipes.length===ppState.mainPipes.length);
       ((previousMain&&previousMain.params.nodeBindings)||[]).forEach(function(b){
-        var nd=window.RyTlNodes&&window.RyTlNodes.nodeById(b.nodeId),locked=nd&&ppBoundTrunkPoint(nd),proposed=pts[b.vertexIndex];
-        if(!locked||!proposed||Math.hypot(locked.x-proposed.x,locked.y-proposed.y)>0.15)refs.invalid=true;
+        var nd=window.RyTlNodes&&window.RyTlNodes.nodeById(b.nodeId);
+        if(!nd){orphanDetached++;return;}
+        var locked=ddSame?ppBoundTrunkPoint(nd):null,proposed=pts[b.vertexIndex];
+        if(locked&&proposed){
+          var dLock=Math.hypot(locked.x-proposed.x,locked.y-proposed.y);
+          if(dLock>0.15){
+            /* v1327：锁定偏差若纯来自 AE 改长显示覆盖（dd 原始线同桩号投影 ≈ 存量顶点），
+               不误拒——与 ppPrepareTrunkNodes 的分歧甄别同口径。 */
+            var rawPt=ppTrunkRawPointAt(window.tlDiagramData,Number(String(b.pid).slice(5)),nd.atM);
+            var rawOk=rawPt&&Math.hypot(rawPt.x-proposed.x,rawPt.y-proposed.y)<=0.15;
+            if(!rawOk)refs.invalid=true;
+          }
+        }
         refs[b.vertexIndex]=b;
       });
       if(refs.invalid){if(typeof tip==='function')tip('这个总管接入点由主管节点控制，请拖动节点或修改桩号；自由拐点仍可直接编辑。');return false;}
+      if(orphanDetached&&typeof tip==='function')tip('已有 '+orphanDetached+' 个接入节点不存在，接入绑定已自动解除，顶点保留原位。');
     }
     var prepared;
     try{prepared=ppPrepareTrunkNodes(pts,refs);pts=prepared.points;}catch(eNodePrepare){if(typeof tip==='function')tip('接入节点未保存：'+eNodePrepare.message);return false;}
@@ -4541,10 +4588,29 @@
     window.__runyeImportedTrunk={plotId:pid,revision:out.revision,
       trunkId:(mainEntry&&mainEntry.id)||'T1',
       points:pts.map(function(p){return {x:p.x,y:p.y};})};
-    if(typeof tip==='function')tip('总管已保存：'+llPts.length+' 点 · Rev '+out.revision+'；请生成并同步管网后到在线地图演示。');
+    /* [v1331 重发布去抖] 顶点拖拽每次 mouseup 落定都提交保存（v1267 口径），完整重发布
+       （tlAutoGenerate 生成管线+发布快照+水力设计快照）秒级耗时会让连续拖拽卡顿。
+       去抖 600ms：连续保存只跑最后一次（最后一次保存的几何即最终几何，天然正确）；
+       期间用户立刻改径由 v1328 应用自愈兜底再发布一次。发布失败 tip 手动指引。 */
+    ppQueueTrunkRepublish();
+    if(typeof tip==='function')tip('总管已保存：'+llPts.length+' 点 · Rev '+out.revision+'；扬程校核随图面自动刷新。');
     return true;
 
     });
+  }
+  /* [v1331] 总管保存 → 自动重发布（v1330 引入，v1331 去抖化）：600ms 内的连续保存
+     （顶点连拖）合并为一次 tlAutoGenerate publishToMap。无地块边界/模块未就绪时静默跳过。 */
+  var __trunkRepublishTimer=null;
+  function ppQueueTrunkRepublish(){
+    if(typeof window.tlAutoGenerate!=='function')return;
+    if(!(window.measuredPolygon&&window.measuredPolygon.length>=3))return;
+    if(__trunkRepublishTimer)clearTimeout(__trunkRepublishTimer);
+    __trunkRepublishTimer=setTimeout(function(){
+      __trunkRepublishTimer=null;
+      var okPub=false;
+      try{okPub=window.tlAutoGenerate({scroll:false,publishToMap:true,rethrowError:true})===true;}catch(ePubTrunk){okPub=false;}
+      if(!okPub&&typeof tip==='function')tip('图面自动刷新未完成，请点「生成施工图」同步后再校核扬程。');
+    },600);
   }
   /* [v1133 二期·手绘主管→v1298 纳入 editMain] manualMain / trunk / editMain 模式下统一工作区
      的三级管线层（#tlWsContent，v777 合并工作区把它叠在二级画布之上）必须放行点击——其分区色块
@@ -7460,6 +7526,10 @@
     setTimeout(function(){w.print();},500);
   });
 
+  /* [v1327] 探针/回归测试出口：无头探针（_p1/_probe_trunk_commit_v1327.cjs）经此注入
+     currentLine/currentSnap 草稿并直接驱动 ppFinishPlotTrunk，复现手绘总管提交链。
+     指向模块内同一 ppState（只读引用），不改变任何行为。 */
+  window.__ppProbeState=ppState;
   window.ppGetState=function(){
     return {
       /* [v677 成组继承] polyPts / cutSnap / cutOverrides / areaLocked 进导出：

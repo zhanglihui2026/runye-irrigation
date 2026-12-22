@@ -277,24 +277,8 @@ body.t-page .t-side .t-btnrow .t-btn,
 body.t-page .t-side .t-btnrow .t-btn:disabled,
 #terrainSection .t-side .t-btnrow .t-btn:disabled{ opacity: .45; }
 
-/* [v1223] 山地规划标题行（.t-headrow）：用户实测「山地规划几个字距离左侧太近，要脱开一定空间；
-   园区/设置要放在右侧；两个按钮样式跟分区与布管左栏顶部的设置按钮（.ry-cad-set-btn）一样」。
-   .t-side 自身 padding:0（v1174），标题行自带 9px/10px 内边距脱开左缘；园区钮 margin-left:auto
-   吸走剩余空白把两钮钉到右侧；按钮改白底+1px #c9d8d0 描边+#33604f 字色（= .ry-cad-set-btn 口径）。
-   特异性 (0,4,2)/(0,5,1) 压过 v1162 的 body.t-page .t-side .t-btn（(0,3,2)），不新增 important 用量。 */
-body.t-page .t-side .t-headrow,
-#terrainSection .t-side .t-headrow{
-  display:flex;align-items:center;gap:8px;margin:0;padding:9px 10px;border-bottom:1px solid #e3e9e5;
-}
-body.t-page .t-side .t-headrow strong{font-size:11px;color:#1e4630;letter-spacing:.5px} /* [v1314] 10px→11px（用户指令：页题与步骤标题「地块/分区」「灌溉参数」同字号） */
-body.t-page .t-side .t-headrow .t-btn,
-#terrainSection .t-side .t-headrow .t-btn{
-  margin-left:auto;background:#fff;border:1px solid #c9d8d0;color:#33604f;font-weight:500;
-  padding:2px 8px;min-height:0;line-height:1.5;
-}
-body.t-page .t-side .t-headrow .t-btn:hover,
-#terrainSection .t-side .t-headrow .t-btn:hover{border-color:#173e32;color:#14532d;background:#fff}
-body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
+/* [v1321 2026-12-22 用户要求] 「山地规划」栏头（.t-headrow）整行取消：步骤导航顶上来贴住顶部导航栏，
+   园区按钮降级进第①步「地块与底图」卡（走 .t-btncol 通用样式）。v1223 的 .t-headrow 规则组随之删除。 */
 /* [v308 2026-10-08 用户要求] 山地喷灌设计按钮行：估算/恢复默认/轮灌演示三钮一行对齐
    （窄栏 272px 时 wrap 下三钮内容总宽 ~241px 超 cardbody 可用 ~228px，轮灌演示被挤到第二行；
    实测最宽钮「▶ 轮灌演示」文本 93px，故不做三等分——改为 nowrap + 缩 gap/padding 压总需求
@@ -323,6 +307,8 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
 .t-unit { display: inline-flex; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs); overflow: hidden; margin-bottom: 8px; }
 .t-unit button { border: none; background: var(--u-panel); padding: 4px 12px; cursor: pointer; font-size: 11px !important; color: var(--u-ink-2); }
 .t-unit button.on { background: var(--g-600); color: #fff; }
+/* [v1318] 单位切换按钮移入折叠卡标题后：卡体内专用下间距撤销，避免顶歪标题基线 */
+details.t-fold > summary .t-unit { margin-bottom: 0; }
 .t-arearow {
   display: flex; align-items: baseline; gap: 8px;
   padding: 8px 10px; border: 1px solid var(--u-line-2); border-radius: var(--radius-xs);
@@ -457,8 +443,11 @@ body.t-page .t-side .t-headrow .t-btn+.t-btn{margin-left:0}
 /* [v1241 2026-12-20 用户指令] 导航栏左侧留边（一套标准）：主页（含大田规划）的导航容器
    .fn-inner 在工具模式有 padding:0 12px（mod/style-01.css），整幅排布页（如地图测量页）
    同口径；本页此前无任何内距规则 ⇒ 导航首项紧贴左边缘，切换页面时观感不一致。
-   补齐同一标准：容器整幅排布 + 左右各 12px 内距。 */
-.fn-nav .fn-inner{max-width:none;margin:0;padding:0 12px}
+   [v1322 2026-12-22 用户指令] 导航文字整体左移对齐：容器内距 12px→0（左距由 .fn-link
+   的 padding:0 10px 供给）。
+   [v1323 2026-12-22 用户指令] 左距 +2px：导航文字整体右移 2px 落 12px 线
+   （容器级 padding 平移，各项相对间距不变）。 */
+.fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
 #terrainSection.ry-embedded-page .t-body{height:calc(100vh - 42px)}
 /* ⚠ 顺序是承重的：本条与上一条特异性同为 (1,1,0)，靠文档序决胜 —— 高度必须由 flex:1 接管
    （容器是 flex column，内容再高也不许撑破视口）。**必须写在上面的 height:calc 之后**，

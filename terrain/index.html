@@ -8,18 +8,18 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      原降级路径从 runye-nav.js 的内容哈希取开头数字，本地 file:// 显示成无意义的「v916」；
      meta 先行后，本地/线上、主页/山地页显示的都是真版本号。 -->
-<meta name="ry-app-version" content="v1317-align-sweep">
+<meta name="ry-app-version" content="v1331-trunk-republish-debounce">
 <!-- [NEW MODULE: 地形模块] 阶段1 基础框架：边界导入(shp/RTK CSV) + CGCS2000 校验
      + 水平投影面积(㎡/亩) + 高程数据源统一接口(RTK CSV / DTM / DSM 仅预览)
      + 预览/工程模式 + 回传主页。禁止范围：航飞/点云/DTM生成/RTK驱动/在线DEM下载。
      布局（2026-10-07 用户要求）：跟「地块分区」页同款 —— 顶部功能区导航 + 左侧工具栏
      （全部功能按钮竖排）+ 右侧制图区（SVG 画布绘地块轮廓）。
      卸载：删除 terrain/ 目录 + runye-nav.js 清单中「地形模块」项 + sw.js 缓存条目。 -->
-<link rel="stylesheet" href="../runye-nav.css?v=f117944d">
+<link rel="stylesheet" href="../runye-nav.css?v=d59e1a38">
 <!-- [v1248] 卫星底图垫层：与主页同一份本地 Leaflet（sw.js 已缓存），样式须先于 terrain.css 无所谓，
      但必须在画布 CSS 之后不冲突；这里按主页口径直接引入无 ?v= 版本参数。 -->
 <link rel="stylesheet" href="../pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="terrain.css?v=b0055503">
+<link rel="stylesheet" href="terrain.css?v=415c8e47">
 <!-- [v1281] 总设置弹窗皮肤：与主页 index.html 同一份 mod/style-05.css（⚙️设置打开的
      总设置弹窗在本页直接可用，不再另做第二套设置 UI）。 -->
 <link rel="stylesheet" href="../mod/style-05.css?v=cd0ed1f4">
@@ -125,14 +125,11 @@
 <main class="t-body">
 
   <aside class="t-side">
-    <!-- [v1223] 标题行加 t-headrow：舒展排版——自带内边距脱开左缘（.t-side 自身 padding:0），
-         园区/设置钉右侧，按钮样式对齐分区与布管左栏顶部设置钮 .ry-cad-set-btn（白底+描边）。 -->
-    <div class="t-btnrow t-headrow" aria-label="第⑤步 山地">
-      <strong>山地规划</strong>
-      <button class="t-btn ghost" type="button" id="mtnParkBtn" title="园区管理">园区</button>
-      <!-- [v1280] 设置入口已移到顶部导航栏 #fnSettings（与主页 / 在线地图 / 大田规划同款），
-           左侧栏不再保留重复入口，避免「两处设置」被当成遗漏。 -->
-    </div>
+    <!-- [v1321 2026-12-22 用户要求] 「山地规划」栏头整行取消，四步导航（地块/分区…）顶上来贴住顶部导航栏；
+         「园区」按钮降级为第①步「地块与底图」卡内的「园区」小节（地块/分区下一级）。
+         id 不变 ⇒ terrain-ui.js 点击接线与 plot 绑定模式隐藏逻辑（mountainParkBtnSync）零改动。
+         [v1223 旧注] 设置入口已移到顶部导航栏 #fnSettings（与主页 / 在线地图 / 大田规划同款），
+         左侧栏不再保留重复入口。 -->
     <!-- [v1174c] 用户要求取消「⚙ 工具栏」栏头及其绿色底条，DOM 已移除。 -->
     <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
          高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
@@ -180,6 +177,11 @@
     <details class="t-card t-fold" id="mtnSetupCard" data-mtn-step="1" open>
       <summary>地块与底图 <small>边界导入 · 方案 · 底图</small></summary>
       <div class="t-cardbody">
+        <div class="t-mtn-subttl">园区</div>
+        <div class="t-btncol">
+          <!-- [v1321] 原「山地规划」栏头右侧的园区管理入口降级到这里（用户指令：园区放 地块/分区 下一级）。 -->
+          <button class="t-btn ghost" type="button" id="mtnParkBtn" title="园区管理">园区</button>
+        </div>
         <div class="t-mtn-subttl">边界导入</div>
         <div class="t-btncol">
           <button class="t-btn" onclick="document.getElementById('fileSHP').click()">📁 导入 shp 边界</button>
@@ -210,13 +212,11 @@
 
     <!-- [v1308 2026-12-22 用户指令] 「面积」与「有效灌溉面积」合并为一张卡（用户：不要单独分两个折叠面板）。
          原 #mtnExclusionCard 卡壳撤除；mtnAreaSummary/mtnExclusionList id 原样保留（JS 按 id 取数零改动）。 -->
+    <!-- [v1318 2026-12-22 用户指令] 面积单位切换按钮从卡体内移到标题「面积」后面（原辅助小注撤销腾出位置）。
+         按钮 id 不变 ⇒ terrain-ui.js 接线零改动；仅补 preventDefault/stopPropagation 防点按钮误折叠卡。 -->
     <details class="t-card t-fold" data-mtn-step="1" open>
-      <summary>面积 <small>投影 · 地表 · 有效灌溉（扣除）</small></summary>
+      <summary>面积 <span class="t-unit" data-ry-summary-unit><button id="unitSqm" class="on" type="button">㎡</button><button id="unitMu" type="button">亩</button></span></summary>
       <div class="t-cardbody">
-        <div class="t-unit">
-          <button id="unitSqm" class="on">㎡</button>
-          <button id="unitMu">亩</button>
-        </div>
         <div class="t-arearow">
           <span>水平投影</span>
           <span class="t-big" id="areaProj">—</span>
@@ -515,7 +515,7 @@
 <!-- [v1248] 卫星底图垫层依赖：本地 Leaflet（与主页同一份，sw.js 已缓存），须在 terrain-ui.js 之前就绪。 -->
 <script src="../pwa/vendor/leaflet.js"></script>
 <script type="module" src="../core/bootstrap.js?v=992d944c"></script>
-<script src="terrain-ui.js?v=ab9d43d1"></script>
+<script src="terrain-ui.js?v=74eecd9d"></script>
 <!-- [v1281] 总设置弹窗（与主页 index.html 完全同一模块、同一 DOM 结构，7 页签含
      「多地形规划」聚合页）：多地形规划的设置已并入总设置（v1280 用户指令），
      导航栏 ⚙️设置 直接打开本弹窗并定位「多地形规划」页签；原山地精简面板

@@ -1176,8 +1176,15 @@ body.ry-cad-pp-flat #ryCadSideGrip{display:none}
   position:sticky;top:0;z-index:3;
 }
 #ryCadSide .ry-cad-grp>summary::-webkit-details-marker{display:none}
-#ryCadSide .ry-cad-grp>summary::before{content:'▸';font-size:10px;color:#7d8f86}
-#ryCadSide .ry-cad-grp[open]>summary::before{content:'▾'}
+/* [v1320 2026-12-22 用户要求] 折叠箭头统一移到文字右侧（与多地形 terrain.css 同口径）：
+   原来是 ::before 左置（▸/▾ 在标题文字前），三页左栏里只有这里还在左置，
+   用户要求「都改为文字右侧，这样文字就可以左侧对齐」。
+   ⇒ 改 ::after + margin-left:auto 推到行尾（= 多地形 .t-fold summary 的做法）。
+   例外：#ryCadGrpPipe 的 summary 里还有个 margin-left:auto 的「设置」钮，
+   箭头若再吃一份 auto 空间会把钮挤离行尾 ⇒ 该组箭头 margin-left:0，紧跟设置钮贴行尾。 */
+#ryCadSide .ry-cad-grp>summary::after{content:'▸';margin-left:auto;font-size:10px;color:#7d8f86}
+#ryCadSide .ry-cad-grp[open]>summary::after{content:'▾'}
+#ryCadGrpPipe>summary::after{margin-left:0}
 /* [v573] 分组标题底色统一：原来 `:not(#ryCadGrpPipe)` 把「二级 · 地块与灌溉参数」排除在外，
    用户截图对比「三级/地形高程都有浅绿底、就它没有」⇒ 去掉排除，三者同底色。 */
 #ryCadSide .ry-cad-grp>summary{background:#f4f9f6}
@@ -1413,13 +1420,17 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
    底色与描边仍按场景各自保留 —— 地图条浮在卫星影像上要纯白，画布条用面板的浅绿底，
    这是背景差异不是规格差异（同 AI 面板保留语义配色的道理）。
    ═══════════════════════════════════════════════════════════════════════════ */
-.ry-hbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 7px;max-width:calc(100% - 24px)}
+/* [v1320 UI 标准迁移] 34px 条 + 28px 钮（三页顶部工具栏统一口径）：
+   原 5px 7px + 26px 钮 = 38px 条；现 3px 7px + 28px 钮 = 34px，与在线地图/多地形一致。 */
+.ry-hbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 7px;max-width:calc(100% - 24px)}
 .ry-hbar .ry-hbar-btn{
-  height:26px;padding:0 8px;border:1px solid #cbd5e1;background:#fff;color:#334155;
+  height:28px;padding:0 8px;border:1px solid #cbd5e1;background:#fff;color:#334155;
   font-family:inherit;font-size:11px!important;font-weight:400;line-height:1;cursor:pointer;white-space:nowrap;
   /* [v848 用户反馈] 工具栏文字不加粗（原 600）。显式写 400 不省略：
      全局 button 有 --ry-btn-weight 等来源，省略会回到继承/UA 的加粗。 */
 }
+/* [v1320] 键盘可达：focus-visible 描边（标准二 checklist ⑥） */
+.ry-hbar .ry-hbar-btn:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
 .ry-hbar .ry-hbar-btn:hover{border-color:#16a34a;color:#15803d;background:#f0fdf4}
 .ry-hbar .ry-hbar-btn.btn-on{background:#22c55e;border-color:#22c55e;color:#fff}
 /* [v831] 总管绘制激活态单独用蓝色：.btn-on 是绿色（侧栏与快捷条共用），

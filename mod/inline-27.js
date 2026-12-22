@@ -182,7 +182,15 @@
     var cals = AE.calibersMap(), pids = Object.keys(cals);
     if (!pids.length) return '';
     var pair = pumpComparison(), r = pair.current;
-    if (!r.hydraulicPath) return '图面路径未就绪，暂无法校核水泵扬程';
+    /* [v1328] 文案可操作化：只说「未就绪」用户无从下手。最常见缺因 = 手绘总管未画/未
+       与主管接通（routesAll validation 门禁），一句话诊断直说缺什么。 */
+    if (!r.hydraulicPath) {
+      var whySum = null;
+      try { whySum = (window.RyMapFlowDemo && typeof window.RyMapFlowDemo.whyNot === 'function') ? window.RyMapFlowDemo.whyNot() : null; } catch (eWhySum) { }
+      var hintSum = (whySum && whySum.hint) ? whySum.hint
+        : '请在在线地图绘制总管（与主管接通）后即可校核';
+      return '图面路径未就绪，暂无法校核水泵扬程 —— ' + hintSum;
+    }
     return '改径 <b>' + pids.length + '</b> 段 · 最大损失路径：第 ' + (r.hydraulicPath.zoneIndex + 1) + ' 区'
       + ' · 路径损失 ' + r.totalPipeLoss.toFixed(2) + ' m（总管 ' + r.frontPipeLoss.toFixed(2)
       + ' + 主管 ' + r.mainLoss.toFixed(2) + ' + 支管 ' + r.branchLoss.toFixed(2) + '）'
@@ -421,9 +429,27 @@
       menu.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('button') : null;
         if (!b || !target) return;
+        /* [v1324 用户指令] 「应用」：与管径反推明细面板「用」/「⇧ 更新水泵扬程」同一收口
+           （window.tlPumpUpdateRun）——把当前图面改径写入 tlPipeOdOverride 重算扬程，
+           轮灌动画演示卡片（tlGroupLossOf 实时读口）与损失卡同步刷新，
+           应用结果随方案存档（save data.pipeOdOverride，零额外序列化改动）。 */
+        if (b.getAttribute('data-apply') != null) {
+          hide();
+          var okApply = true;
+          if (typeof window.tlPumpUpdateRun === 'function') {
+            try { okApply = window.tlPumpUpdateRun() !== false; } catch (eApplyRun) { okApply = false; }
+          }
+          if (typeof window.atShowToast === 'function') {
+            try { window.atShowToast(okApply ? '已按新管径重算扬程，轮灌演示与损失卡已同步刷新' : '无图面路径，未能重算（请先生成管线图）'); } catch (eApplyToast) { }
+          }
+          return;
+        }
         if (b.getAttribute('data-od')) {
           apply(target.view, target.pid, b.getAttribute('data-od') === 'base' ? null : parseFloat(b.getAttribute('data-od')));
-          hide(); return;
+          /* [v1324] 改径后菜单保持打开并原位重绘：当前档打勾、出现/刷新「应用」按钮；
+             用户点「应用」才写 tlPipeOdOverride 重算（显式确认，不自动重算）。 */
+          openMenu(target.view, target.pid, target.x, target.y);
+          return;
         }
         /* v162：遮蔽/取消遮蔽（工作区右键菜单） */
         if (b.getAttribute('data-mask') != null) {
@@ -447,6 +473,17 @@
     var h = '';
     if (isMulti) h += '<div style="padding:4px 10px;font-weight:700;border-bottom:1px solid #e5e7eb;margin-bottom:2px">整体改径 · 共 ' + pid.length + ' 段（同类型）</div>';
     else h += '<div style="padding:4px 10px;font-weight:700;border-bottom:1px solid #e5e7eb;margin-bottom:2px">' + name + ' · 计算值 ' + (base ? 'Ø' + base : '—') + '</div>';
+    /* [v1328 用户指令] 「应用」按钮置顶：挪到标题正下方 —— 原位置在 19 档管径列表 +
+       遮蔽项之后，菜单 max-height:62vh 内部滚动时被截断在屏外，用户「选完档找不到
+       应用按钮」。选档 → 眼前就是应用，一屏闭环。显示条件与收口不变（v1324 契约）。 */
+    var stApply = (typeof window.tlPumpOverrideStat === 'function') ? window.tlPumpOverrideStat() : null;
+    if (stApply && stApply.n > 0) {
+      var appliedNow = (typeof window.tlAppliedPipeOverride === 'function') ? window.tlAppliedPipeOverride() : null;
+      var appliedCnt = appliedNow ? Object.keys(appliedNow.calibers).length : 0;
+      h += '<button type="button" data-apply="1" title="等同「⇧ 更新水泵扬程」/管径反推面板「用」：按当前图面管径重算扬程，轮灌动画演示卡片同步刷新，结果随方案存档"'
+        + ' style="' + btnCss + ';margin:2px 0;background:#2d604b;color:#fff;font-weight:700;border-bottom:1px solid #e5e7eb;border-radius:0">'
+        + (appliedCnt ? '✔ 重新校核扬程（已应用 ' + appliedCnt + ' 段管径）' : '✔ 应用改径 · 重算扬程') + '</button>';
+    }
     CAL_SERIES.forEach(function (odv) {
       var cur = (od == null && base === odv) || od === odv;
       h += '<button type="button" data-od="' + odv + '" style="' + btnCss + (cur ? ';background:#f0fdf4;font-weight:700' : '') + '">Ø' + odv + (odv === 220 ? '（非标）' : '') + (cur ? ' ✓' : '') + '</button>';
@@ -895,7 +932,25 @@
   };
   window.tlPumpUpdateRun = function () {
     var st = window.tlPumpOverrideStat();
-    if (st.n > 0 && (!window.RyPipePathLoss || !tlWorstPathLen().fromFigure)) return false;
+    /* [v1328 规划页自足] 有图面改径但最不利路径未就绪时，先自动重发布（v1304 同款
+       tlAutoGenerate publishToMap；同布局重发布 geometryKey 不变 ⇒ 已改径标注保留），
+       复查仍不就绪才拒绝，且给一句可操作诊断（RyMapFlowDemo.whyNot）——
+       不再让用户对着「无图面路径」无解。常见缺因：手绘总管未画/未与主管接通。 */
+    if (st.n > 0 && (!window.RyPipePathLoss || !tlWorstPathLen().fromFigure)) {
+      var healed = false;
+      try {
+        if (typeof window.tlAutoGenerate === 'function' && window.measuredPolygon && window.measuredPolygon.length >= 3) {
+          healed = window.tlAutoGenerate({ scroll: false, publishToMap: true, rethrowError: true }) === true;
+        }
+      } catch (eHeal) { healed = false; }
+      if (!healed || !tlWorstPathLen().fromFigure) {
+        var why = null;
+        try { why = (window.RyMapFlowDemo && typeof window.RyMapFlowDemo.whyNot === 'function') ? window.RyMapFlowDemo.whyNot() : null; } catch (eWhy) { }
+        var hint = (why && why.hint) ? why.hint : '请在「大田规划」生成施工图，并在在线地图绘制总管（与主管接通）后重试';
+        try { if (typeof tip === 'function') tip('图面路径未就绪，暂无法校核扬程：' + hint); } catch (eTipRun) { }
+        return false;
+      }
+    }
     var before = null;
     try {
       var r0 = pumpComparison().design;

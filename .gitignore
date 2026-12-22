@@ -283,3 +283,18 @@ npm-debug.log*
 !tests/undo_reliability_u4.test.cjs
 !tests/undo_u4_browser.cjs
 !tests/v1282_plot_palette.test.cjs
+
+# v1318 面积单位按钮移入「面积」标题回归
+!tests/v1318_area_unit_in_summary.test.cjs
+
+# v1319 总管-主管自动捕捉成节点：v1267 沙箱补桩修复入库
+!tests/v1267_pipe_edit.test.cjs
+!tests/v1320_ui_standard_migration.test.cjs
+!tests/v1324_pipe_cal_apply.test.cjs
+!tests/v1325_trunk_commit_drawn.test.cjs
+!tests/v1326_trunk_bindings_selfheal.test.cjs
+!tests/v1327_trunk_commit_tier2_final.test.cjs
+!tests/v1328_pipe_apply_fig_selfheal.test.cjs
+!tests/v1329_trunk_cut_drag_exclude.test.cjs
+!tests/v1330_trunk_save_republish.test.cjs
+!tests/v1331_trunk_republish_debounce.test.cjs

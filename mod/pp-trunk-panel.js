@@ -293,7 +293,7 @@
     var byHead = !!(result && result.ok && result.orderBy === 'head');
     if (!byHead) {
       box.innerHTML = '<div style="padding:6px 0;color:#475569;line-height:1.6;font-size:11px">还没有明细。先点「反推扬程」，算完把逐组的口径 / 扬程 / 总损 / 流速列在这里。</div>' +
-        '<div style="margin-top:6px"><button type="button" id="mapEconJump" style="height:24px;padding:0 10px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-family:inherit;font-size:10.5px;font-weight:500;line-height:1;cursor:pointer">去点「反推扬程」</button></div>';
+        '<div style="margin-top:6px"><button type="button" id="mapEconJump" style="height:24px;padding:0 10px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-family:inherit;font-size:11px;font-weight:500;line-height:1;cursor:pointer">去点「反推扬程」</button></div>';
       return;
     }
     var list = Array.isArray(result.rows) ? result.rows : [];
@@ -309,8 +309,8 @@
       '<div style="font-size:11px;color:#085041;font-weight:600;overflow-wrap:anywhere">扬程最低 Ø' + bestRow.front + '/' + bestRow.main + '/' + bestRow.branch +
       ' · ' + fmt(bestRow.head, 2) + ' m' + (bestRow.lossM == null ? '' : '（管损 ' + fmt(bestRow.lossM, 1) + ' m）') +
       ' · ' + fmt(bestRow.kw, 2) + ' kW</div>' +
-      '<div style="margin-top:3px;font-size:10.5px;color:#475569;overflow-wrap:anywhere">按你填的三档口径逐组算（与轮灌演示同一套逐区路径），扬程升序；组合强制 支 ≤ 主 ≤ 总。点「用」把这组写回图面。</div>' +
-      '<table class="pp-econ-table" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:10.5px"><thead><tr>' +
+      '<div style="margin-top:3px;font-size:11px;color:#475569;overflow-wrap:anywhere">按你填的三档口径逐组算（与轮灌演示同一套逐区路径），扬程升序；组合强制 支 ≤ 主 ≤ 总。点「用」把这组写回图面。</div>' +
+      '<table class="pp-econ-table" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px"><thead><tr>' +
       ['口径', '扬程', '总损', '总/主流速', 'kW', ''].map(function (t, i) {
         return '<th style="text-align:' + (i ? 'right' : 'left') + ';padding:2px 0;color:#475569;font-weight:400;white-space:nowrap">' + t + '</th>';
       }).join('') + '</tr></thead><tbody>';
@@ -325,9 +325,9 @@
         '<td style="' + td + 'text-align:right;' + color + '">' + fmt(r.maxFrontMainV, 2) + '</td>' +
         '<td style="' + td + 'text-align:right;' + color + '">' + fmt(r.kw, 2) + '</td>' +
         '<td style="' + td + 'text-align:right;padding-left:4px"><button type="button" class="pp-econ-use" data-od-apply="' + r.front + '/' + r.main + '/' + r.branch +
-        '" style="height:17px;padding:0 4px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-family:inherit;font-size:10.5px;font-weight:500;line-height:1;cursor:pointer" title="把这组口径写回图面（应用后水泵扬程按新口径重算）">用</button></td></tr>';
+        '" style="height:17px;padding:0 4px;border:1px solid #c9d8d0;background:#fff;color:#33604f;font-family:inherit;font-size:11px;font-weight:500;line-height:1;cursor:pointer" title="把这组口径写回图面（应用后水泵扬程按新口径重算）">用</button></td></tr>';
     });
-    h += '</tbody></table><div style="font-size:10.5px;color:#475569;margin-top:3px;overflow-wrap:anywhere">共 ' + list.length + ' 组';
+    h += '</tbody></table><div style="font-size:11px;color:#475569;margin-top:3px;overflow-wrap:anywhere">共 ' + list.length + ' 组';
     if (list.length > lim) h += '（表内列前 ' + lim + ' 组，其余按同一规则算好未列出）';
     if (overN) h += ' · ' + overN + ' 组总/主流速超 ' + (result.velocityCap || 2) + ' m/s（橙色，施工需复核）';
     if (design && design.front) {

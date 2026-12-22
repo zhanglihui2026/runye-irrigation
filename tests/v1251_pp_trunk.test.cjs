@@ -43,7 +43,7 @@ assert.ok(js.includes('function ppCommitPlotTrunk(ptsOverride)'),
 assert.ok(/var ptsSrc=ptsOverride\|\|ppState\.currentLine;/.test(js),
   'v1267：无 override 时仍走 ppState.currentLine（手绘收线路径不变）');
 const commit = js.slice(js.indexOf('function ppCommitPlotTrunk(ptsOverride)'),
-  js.indexOf('function ppCommitPlotTrunk(ptsOverride)') + 6200);
+  js.indexOf('function ppCommitPlotTrunk(ptsOverride)') + 9500);  /* v1327：重建块/孤儿自愈后函数约 9.1k 字符 */
 assert.ok(commit.includes('G.autoSign(poly,plot.polyLatLng,base)'),
   '反投前必须 autoSign 实测 ±y 符号（与 v1250 底图同一对齐链，绝不硬编码方向）');
 assert.ok(commit.includes('G.m2ll(pts[k].x,pts[k].y,base,asr.sign)'),

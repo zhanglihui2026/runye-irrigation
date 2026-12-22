@@ -22,11 +22,13 @@ html{--fn-nav-h:36px}
 }
 .fn-nav .fn-inner::-webkit-scrollbar{display:none}
 /* 导航项：深绿底同款（与主页最终生效样式一致）
-   12.5px/字重500/内距14px、亮字 #d9e9df；
-   选中 = 深绿底 #2d604b + 白字 + 2px 浅绿下划条 #76d2a4 */
+   12.5px/字重500、亮字 #d9e9df；
+   [v1322 2026-12-22 用户要求] 内距 14px→10px：导航文字整体左移，
+   「文件」左缘对齐下方工具栏文字（三页工具栏容器 padding 统一 3px 10px，
+   左栏步骤页签/分组条文字也在 10px 基准线）；窄屏原本就是 10px，两档合一。 */
 .fn-nav .fn-link{
   flex:none;display:inline-flex;align-items:center;
-  height:var(--fn-nav-h);padding:0 14px;
+  height:var(--fn-nav-h);padding:0 10px;
   font-size:12.5px;font-weight:500;color:var(--u-nav-ink);
   text-decoration:none;background:none;border:0;
   border-bottom:2px solid transparent;border-radius:0;

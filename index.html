@@ -35,8 +35,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1317-align-sweep"/>
-<link rel="stylesheet" href="mod/style-01.css?v=fe8cecd7">
+<meta name="ry-app-version" content="v1331-trunk-republish-debounce"/>
+<link rel="stylesheet" href="mod/style-01.css?v=8375fbfb">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -64,11 +64,11 @@
 <link rel="stylesheet" href="modeling/workspace.css">
 
 <link rel="stylesheet" href="tl-workspace/tl-workspace.css">
-<link rel="stylesheet" href="runye-nav.css?v=f117944d">
+<link rel="stylesheet" href="runye-nav.css?v=d59e1a38">
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="mod/online-map.css?v=0b2b9670">
+<link rel="stylesheet" href="mod/online-map.css?v=4fffa8b6">
 <link rel="stylesheet" href="hydraulics-main.css?v=0a04d6d5">
 <style id="ryCadTwinCss">
 /* --- CAD global toolbar · generated selector twins ---
@@ -259,7 +259,7 @@
 <link rel="stylesheet" href="pwa/pwa.css?v=ef2ef4c2">
 <script defer src="pwa/pwa.js?v=82170a2e"></script>
     <link rel="stylesheet" href="runye-theme.css?v=13046282">
-    <link rel="stylesheet" href="mod/ry-panel.css?v=4c5c89d2">
+    <link rel="stylesheet" href="mod/ry-panel.css?v=f7008113">
     <!-- Shoelace 2.15.1（与紧凑分组样板一致）；Shoelace 不可用时保留原生输入控件。 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/themes/light.css">
   <link rel="stylesheet" href="runye-typography.css?v=d6843e04">
@@ -2374,7 +2374,7 @@
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
 <!-- [v1282] 地块分区填充色板唯一出处：plot-editor / map-flow-demo / inline-18 之前同步加载（同 econ-defs 无 ?v= 契约，SW CORE 收编） -->
 <script src="mod/plot-palette.js"></script>
-<script src="mod/plot-editor.js?v=a047cb0b"></script>
+<script src="mod/plot-editor.js?v=62b36a1d"></script>
 <script src="mod/inline-12.js?v=833863a2"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
@@ -2434,7 +2434,7 @@
 <!-- defer: <script src="filter-system/filter-system.js"></script> -->
 <script src="mod/inline-24.js?v=500d8bfc"></script>
 <script src="mod/inline-25.js?v=362b0ee3"></script>
-<script src="mod/inline-27.js?v=d5df3ac2"></script>
+<script src="mod/inline-27.js?v=0e55cd1d"></script>
 <!-- ═══ CAD 单一操作区：全局左工具栏（2026-09-14；右上角视口切换条已取消） ═══════════
      需求：按 CAD 方式所有工作在一个操作区进行 —— 地块信息是基础底图，不同图纸作为
      图层叠加切换；原三块左属性栏折叠进本工具栏（details 分组，默认全部折叠，
@@ -2621,7 +2621,7 @@
 <!-- [v1252] 规划页总管参数面板宿主：把 trunk-panel 挂到规划页左栏 #ppTrunkPanelHost +
      承接「分区扬程上限 / 管径→反推扬程」绑定（DOM 已迁入 #ryCadGrpTrunk）。
      依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
-<script src="mod/pp-trunk-panel.js?v=97d817f3"></script>
+<script src="mod/pp-trunk-panel.js?v=5dec642b"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
 <script src="mod/flow-publication.js?v=6edd91ab"></script>
 <script src="mod/map-flow-demo.js?v=7a9b5246"></script>

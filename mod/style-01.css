@@ -1945,8 +1945,10 @@ input[type="reset"],
    全站各处（区块满屏高、跳转落点 scroll-margin-top、JS stickyOffset）均按
    var(--fn-nav-h) 相对计算。 */
 /* 布局差异（仅本页保留）：非工具模式下 .fn-inner 与内容容器（.container：1120px 居中）
-   对齐，使首个导航项左边缘 = 各功能板块左边缘；工具模式由 body.ry-tool 段覆盖为整幅 */
-.fn-nav .fn-inner{max-width:1120px;margin:0 auto;padding:0}
+   对齐，使首个导航项左边缘 = 各功能板块左边缘；工具模式由 body.ry-tool 段覆盖为整幅；
+   [v1323 用户指令] 左距 2px（10px 基准线 + 2）：导航文字整体右移 2px 落 12px 线，
+   用容器级 padding 实现（各项相对间距不变，只整体平移）。 */
+.fn-nav .fn-inner{max-width:1120px;margin:0 auto;padding:0 0 0 2px}
 /* 导航精简：隐藏主导航（精准灌溉 / 滴灌带查询）—— 内容已并入下方功能区导航，避免两行导航重复
    仅作用于页面主导航（body 直接子级），不影响三级视图遮罩内的同名导航；DOM 保留，删掉本行即恢复 */
 body > .ry-nav .main-nav,body > .ry-nav .main-nav.open{display:none!important}
@@ -2391,16 +2393,16 @@ body > .ry-nav .main-header{display:none!important}
   pointer-events:auto;
 }
 #pipePlanSection .pp-canvas-wrap>.pp-quick>.pp-zone-angle-control{
-  display:flex;align-items:center;gap:4px;height:26px;padding:0 7px;
+  display:flex;align-items:center;gap:4px;height:28px;padding:0 7px; /* [v1320] 26→28px */
   border:1px solid #d8e4dc;background:#fff;color:#315b47;font-size:11.5px;white-space:nowrap;
 }
 #pipePlanSection .pp-canvas-wrap>.pp-quick>.pp-zone-angle-control>input{
-  width:58px;height:22px;box-sizing:border-box;padding:1px 4px;border:1px solid #cbd8d0;
+  width:58px;height:24px;box-sizing:border-box;padding:1px 4px;border:1px solid #cbd8d0; /* [v1320] 22→24px 随 28px 行 */
   background:#fff;color:#24342d;font:inherit;text-align:center;
 }
 #pipePlanSection .pp-canvas-wrap>.pp-quick>.pp-zone-angle-control>input:focus{outline:2px solid rgba(22,163,74,.22);border-color:#16a34a}
-#pipePlanSection .pp-canvas-wrap>.pp-quick>#ppRotateZones{height:26px;padding:0 8px;font-size:11.5px;white-space:nowrap}
-#pipePlanSection .pp-canvas-wrap>.pp-quick>#ppGenerate{height:26px;padding:0 10px;font-size:11.5px;white-space:nowrap}
+#pipePlanSection .pp-canvas-wrap>.pp-quick>#ppRotateZones{height:28px;padding:0 8px;font-size:11.5px;white-space:nowrap} /* [v1320] 26→28px */
+#pipePlanSection .pp-canvas-wrap>.pp-quick>#ppGenerate{height:28px;padding:0 10px;font-size:11.5px;white-space:nowrap} /* [v1320] 26→28px */
 #pipePlanSection .pp-canvas-wrap>.pp-quick .pp-quick-grip{cursor:grab;font-size:13px;line-height:1;color:#93a1a8;user-select:none;padding:0 3px;touch-action:none}
 #pipePlanSection .pp-canvas-wrap>.pp-quick.pp-quick-dragging{cursor:grabbing;box-shadow:0 6px 18px rgba(15,23,42,.14)}
 @media(max-width:680px){#pipePlanSection .pp-canvas-wrap>.pp-quick{flex-wrap:wrap;max-width:calc(100% - 16px)}}
@@ -2574,7 +2576,9 @@ body > .ry-nav .main-header{display:none!important}
 
   /* ============================================================
      [v1183] 「② 分区与布管」左侧工具栏字号 —— 单源块（唯一出处）
-     口径（v1178 定）：「工具栏」栏头 10.5px；下一级一律 10.5px，不得大于栏头。
+     口径：[v1320 UI 标准迁移] 原「栏头 10.5px、下一级 10.5px」（v1178 定）
+     已按《三页UI落地标准》正文口径迁移：全栏 11px（层级靠字重+颜色表达），
+     容器级 font-size:11px/line-height:16px 见本块后方的 .pp-side 容器规则。
      左侧栏的 font-size 只允许出现在本块；改字号只动这里，其他文件禁止再写。
      v1179 字号架构下类级普通声明即压过裸元素默认层，无需 !important；
      图标符号（« / ⚙ / ▸）非文字，视觉尺寸留在各自组件规则里。
@@ -2600,7 +2604,17 @@ body > .ry-nav .main-header{display:none!important}
   #ryCadSide [data-pp="pipePlanSection"] #ppZoneCalDetail,
   #pipePlanSection .pp-zone-cal-header,
   #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-header{
-    font-size:10.5px;
+    font-size:11px; /* [v1320 UI 标准迁移] 10.5px→11px，正文行高统一 16px */
+    line-height:16px;
+  }
+  /* [v1320 UI 标准迁移] 容器级兜底：pp 左栏两个宿主此前继承 body 13px，
+     个别无显式字号的行落 13px；按标准钉 11px/16px（子元素有显式声明的不受影响）。
+     三级 tlPipePlanSection 的 .pp-side 同口径。 */
+  #pipePlanSection .pp-side,
+  #ryCadSide [data-pp="pipePlanSection"] .pp-side,
+  #tlPipePlanSection .pp-side,
+  #ryCadSide [data-pp="tlPipePlanSection"] .pp-side{
+    font-size:11px;line-height:16px;
   }
   /* [v254 2026-10-06 用户要求] 折叠态把手升级为竖排文字标签条：贴右缘、写「工具栏」（竖向），
      点它展开；展开态仍是 24px 小把手（»）。默认状态即折叠（见 ppRailCollapse v254 改）。 */
@@ -2972,7 +2986,7 @@ body > .ry-nav .main-header{display:none!important}
 #tlPipePlanSection .pp-side .tl-flat-note, #ryCadSide [data-pp="tlPipePlanSection"] .pp-side .tl-flat-note{
   display:block;
   margin:0!important;padding:5px 10px!important;
-  font-size:10.5px;line-height:1.5;color:#64748b;
+  font-size:11px;line-height:16px;color:#64748b; /* [v1320 UI 标准迁移] 10.5px/1.5(16.5px)→11px/16px */
 }
 /* 单行长文本（「设计 → 改径重算 · 水泵扬程 39.3 → 39.3 m (+0.0 m)」这类）：
    不是「标签左 / 值右」两栏，故单独一个类，只保证 22px 行网格与左右缩进一致。 */
@@ -3183,7 +3197,7 @@ body > .ry-nav .main-header{display:none!important}
 .tl-grp-cap{font-size:11px;font-weight:700;color:#2f6d43;margin:0 0 4px}
 .tl-grp-table{border-collapse:collapse;width:100%;margin:0 0 2px;font-size:11px;line-height:1.4}
 .tl-grp-table th,.tl-grp-table td{border:1px solid #e4ece7;padding:2px 6px;text-align:left;vertical-align:middle}
-.tl-grp-table thead th{background:#f2f7f4;color:#475569;font-weight:600;font-size:10.5px;white-space:nowrap}
+.tl-grp-table thead th{background:#f2f7f4;color:#475569;font-weight:600;font-size:11px;white-space:nowrap} /* [v1320] 10.5px→11px */
 .tl-grp-table td.tl-grp-g{font-weight:700;color:#0f172a;white-space:nowrap}
 .tl-grp-table td.tl-grp-z{color:#334155;word-break:break-word}
 .tl-grp-table th.tl-grp-a,.tl-grp-table td.tl-grp-a{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#0f172a}
@@ -3303,8 +3317,10 @@ body.ry-tool{
 /* ── 2. 顶部导航 → 深色工程工具条 ───────────────────────────────────────── */
 body.ry-tool > .ry-nav{position:relative;z-index:60}
 /* 2026-09-13 去重：工具模式导航的底色/文字/选中态皮肤统一在 runye-nav.css（两模式同款）；
-   本页只保留工具模式的布局差异（.fn-inner 整幅排布） */
-body.ry-tool .fn-nav .fn-inner{max-width:none;margin:0;padding:0 12px}
+   本页只保留工具模式的布局差异（.fn-inner 整幅排布）；
+   [v1322] 内距 12px→0；[v1323 用户指令] 左距 +2px：导航文字整体右移落 12px 线
+   （容器级 padding 平移，各项相对间距不变；下方工具栏仍走 10px 基准线） */
+body.ry-tool .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
 
 /* ── 3. 视口高度 / 底部状态栏 ───────────────────────────────────────────── */
 body.ry-tool > main{
@@ -4943,7 +4959,7 @@ body.ry-tool #tlPipePlanSection[data-ry-rail="1"] > .pp-body>.pp-grip-side,
 #ryDrawingHost>.ry-drawing-toolbar::-webkit-scrollbar{height:4px}
 #ryDrawingHost>.ry-drawing-toolbar::-webkit-scrollbar-thumb{background:#d4dde2;border-radius:2px}
 #ryDrawingHost .ry-drawing-tool-mode,#ryDrawingHost .ry-drawing-layer-toggle{
-  flex:0 0 32px;width:32px;height:32px;padding:0;border:1px solid #c7d7ce;background:#fff;
+  flex:0 0 28px;width:28px;height:28px;padding:0;border:1px solid #c7d7ce;background:#fff; /* [v1320] 32×32→28×28，对齐 v802 图标钮口径 */
   color:#244b39;font:600 17px/1 system-ui,sans-serif;cursor:pointer;
 }
 #ryDrawingHost [data-ry-drawing-mode-button][aria-pressed="true"],
@@ -4960,7 +4976,7 @@ body.ry-tool #tlPipePlanSection[data-ry-rail="1"] > .pp-body>.pp-grip-side,
 }
 #ryDrawingHost #ppToolbar[hidden],#ryDrawingHost #tlWsToolbar[hidden],#ryDrawingHost #ppQuickBar[hidden]{display:none!important}
 body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-row:auto;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;min-width:max-content;max-height:none;overflow:visible!important;border:0!important}
-#ryDrawingHost #tlWsToolbar .tl-ws-btn{width:auto;min-width:32px;max-width:150px;padding:0 8px}
+#ryDrawingHost #tlWsToolbar .tl-ws-btn{width:auto;min-width:28px;max-width:150px;padding:0 8px} /* [v1320] min-width 32→28px */
 #ryDrawingHost #tlWsToolbar .tl-ws-hint{display:none}
 /* [v824 收口] 此处原有三组规则，全部删除：
    ① #ppToolbar>.pp-sep / #tlWsToolbar .tl-ws-sep 的 1×24px 竖分隔线尺寸 —— 下方
@@ -4987,8 +5003,8 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryDrawingHost #ppQuickBar{
   position:absolute!important;top:52px;left:16px;bottom:auto;right:auto;
   display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;gap:4px!important;
-  width:auto;max-width:none;min-height:36px;box-shadow:0 4px 14px rgba(15,23,42,.12);
-  border:1px solid #e0e7ea;border-radius:8px;background:#fff;padding:5px 8px;margin:0;
+  width:auto;max-width:none;min-height:34px;box-shadow:0 4px 14px rgba(15,23,42,.12); /* [v1320] 36→34px，条高对齐三页口径 */
+  border:1px solid #e0e7ea;border-radius:8px;background:#fff;padding:3px 8px;margin:0; /* [v1320] 5px 8px→3px 8px（28px 钮 + 3px×2 = 34px） */
   overflow:visible;z-index:60;white-space:nowrap;
 }
 /* [v824] 这里原有 `#ryDrawingHost #ppQuickBar[hidden]{display:none!important}`，
@@ -5163,7 +5179,10 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    online-map.css 在本表之后加载且 .sec-t/.mbtn/input 带 !important（v490 字号对抗），
    对抗属性同载 !important——除对抗外不写 !important。
    要回退：删本段即可，online-map.css 原样仍完整可用。 */
-#onlineMapSection .side{gap:0;padding:0;background:#fff}
+/* [v1320 UI 标准迁移] 容器字号/行高归档：此前 .side 无显式字号，继承 body 13px，
+   左栏个别无显式声明的行落 13px；按《三页UI落地标准》正文口径钉 11px/16px
+   （子元素已有显式 font-size/line-height 的不受影响，仍走各自规则）。 */
+#onlineMapSection .side{gap:0;padding:0;background:#fff;font-size:11px;line-height:16px}
 #onlineMapSection .side section{margin:0;padding:0;background:transparent}
 /* 灰分组条：值 = ry-panel.css v609 .ry-props-head 同款（全站灰条唯一形制） */
 #onlineMapSection .side .sec-t{
@@ -5177,7 +5196,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 /* 「地图」组：内容块统一左右 10px、上下 8px；组内 hint 不再加横向内边距（免双层） */
 #onlineMapSection .side .tools{display:flex;flex-direction:column;gap:6px;padding:8px 10px}
 #onlineMapSection .side .tools .hint{padding:0;margin:0}
-#onlineMapSection .side .hint{font-size:11px;line-height:1.5;color:#888780}
+#onlineMapSection .side .hint{font-size:11px;line-height:16px;color:#888780} /* [v1320] 行高 1.5(=16.5px) 归 16px，对齐三页正文口径 */
 /* 「测量结果 / 我的地块」组：直插组内的行/列/提示自带左右 10px */
 #onlineMapSection .side .results .row{
   display:flex;justify-content:space-between;align-items:baseline;
@@ -5462,7 +5481,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    hover #eef2f6+#1f2a24）；v1261 首版误加 #cbd5e1 描边+白底，与两条工具轨不一致。 */
 #pipePlanSection #ppTrunkFinish{
   white-space:nowrap;flex:0 0 auto;
-  height:32px;line-height:1;padding:0 8px;
+  height:28px;line-height:1;padding:0 8px; /* [v1320] 32→28px，对齐 v802 图标钮行高 */
   font-size:11px!important;font-weight:400;color:#3f4a45;
   background:transparent;border:1px solid transparent;
 }
@@ -5505,7 +5524,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
          ② 本段按左栏面板口径收敛文字样式（#ryCadSide #ryCadGrpTrunk 三层 id
            压过 online-map.css 的 :is 两层 id，载入顺序无关）：
            正文/标签 11px #475569（--ry-s-600 同族）、值 #1e293b（--ry-s-800）、
-           组内标题 #24443a（summary 同色）、按钮 10.5px #33604f w500（.ry-cad-set-btn 口径）、
+           组内标题 #24443a（summary 同色）、按钮 11px #33604f w500（[v1320] 原 10.5px 按标准归 11px）、
            静音字 #7d8f86、边框 #c9d8d0/#e4ede7（面板绿系）。
    状态色语义保留不动：流速绿黄红 / 建议 amber（tp-adopt）/ 当前口径蓝 / 超速橙。 */
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel{font-size:11px!important;color:#475569}
@@ -5521,7 +5540,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-sel{color:#1e293b;border-color:#c9d8d0}
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-input:focus,
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-sel:focus{outline:1px solid #39795b}
-#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-btn{color:#33604f;font-size:10.5px!important;font-weight:500}
+#ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-btn{color:#33604f;font-size:11px!important;font-weight:500} /* [v1320] 10.5px→11px */
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-btn:hover{color:#085041;border-color:#39795b;background:#f2f8f4}
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-advice-note{color:#475569}
 #ryCadSide #ryCadGrpTrunk .ry-trunk-panel .tp-jt-h2>span{color:#7d8f86}
@@ -5536,7 +5555,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryCadSide #ryCadGrpProbe .map-head-cap-row input,
 #ryCadSide #ryCadGrpProbe .map-od-row input{color:#1e293b}
 #ryCadSide #ryCadGrpProbe .map-head-cap-row button,
-#ryCadSide #ryCadGrpProbe .map-od-probe .map-head-cap-row button{font-size:10.5px!important;color:#33604f;font-weight:500}
+#ryCadSide #ryCadGrpProbe .map-od-probe .map-head-cap-row button{font-size:11px!important;color:#33604f;font-weight:500} /* [v1320] 10.5px→11px */
 #ryCadSide #ryCadGrpProbe .map-od-probe-title{color:#24443a}
 #ryCadSide #ryCadGrpTrunk .tp-empty-hint{font-size:11px!important;color:#475569!important}
 
@@ -5552,7 +5571,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    hover #eef2f6、32px 高对齐图标轨；两处图标循环例外保证不插 SVG/data-ry-icon。 */
 #pipePlanSection #ppMainEditBtn{
   white-space:nowrap;flex:0 0 auto;
-  height:32px;line-height:1;padding:0 8px;
+  height:28px;line-height:1;padding:0 8px; /* [v1320] 32→28px */
   font-size:11px!important;font-weight:400;color:#3f4a45;
   background:transparent;border:1px solid transparent;
 }

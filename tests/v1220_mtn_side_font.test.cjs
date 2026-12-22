@@ -61,8 +61,10 @@ test('④ 弹窗正文与计算面板头同步 11px（同页不再有 12px 级�
 test('⑤ 强调与小注层级保留（不是一刀切抹平）', () => {
   assert.match(ruleBody('.t-arearow .t-big {'), /font-size:\s*17px/, '面积数字 17px 保留');
   assert.match(ruleBody('.t-del {'), /font-size:\s*14px/, '清单 × 图标 14px 保留');
+  /* [v1315] 用户指令 B 口径：10px 档全部归 11px，全栏只留正文 11px + 大数字 17px 两档，
+     卡片头 small 同步归 11px（terrain.css 行内注释有记录），本断言随口径更新。 */
   assert.match(ruleBody('body.t-page .t-side>details.t-fold>summary small'),
-    /font-size:\s*10px\s*!important/, '卡片头 small 10px 保留');
+    /font-size:\s*11px\s*!important/, '卡片头 small 11px（v1315 口径）');
   /* [v1255] .t-zone-param-row label 小注规则已随灌溉参数彻底精简整块删除 */
   assert.match(css, /body\.t-page \.t-side #mtnZoneParamSummary,\nbody\.t-page \.t-side #mtnStep3Summary\{font-size:11px/,
     '状态摘要行补规则保留（11px）');

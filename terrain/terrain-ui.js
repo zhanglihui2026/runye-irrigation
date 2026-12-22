@@ -4279,8 +4279,9 @@
   function bind() {
     $('modePreview').addEventListener('click', function () { setMode('preview'); });
     $('modeEng').addEventListener('click', function () { setMode('engineering'); });
-    $('unitSqm').addEventListener('click', function () { setUnit('sqm'); });
-    $('unitMu').addEventListener('click', function () { setUnit('mu'); });
+    /* [v1318] 单位按钮已移入折叠卡 summary：须挡住 details 默认折叠与冒泡，避免点「㎡/亩」把卡收起 */
+    $('unitSqm').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setUnit('sqm'); });
+    $('unitMu').addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setUnit('mu'); });
 
     bindFile('fileSHP', importSHP, ['.shp']);
     bindFile('filePRJ', importPRJ, ['.prj']);

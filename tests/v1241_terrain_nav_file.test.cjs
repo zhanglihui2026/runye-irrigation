@@ -24,10 +24,15 @@ for (const id of ['fileSHP', 'fileBoundaryCSV', 'fileElevCSV', 'filePRJ']) {
 }
 assert.ok(i32.includes("window.open('terrain/index.html', '_blank')"), '非地形页时保留跳独立页兜底（v974 口径不变）');
 
-/* ② 导航左侧留边（一套标准） */
-assert.ok(/\.fn-nav \.fn-inner\{max-width:none;margin:0;padding:0 12px\}/.test(terrainCss), 'terrain.css 必须补 .fn-inner 12px 内距（整幅页标准）');
-assert.ok(style01.includes('body.ry-tool .fn-nav .fn-inner{max-width:none;margin:0;padding:0 12px}'), '主页工具模式 12px 内距标准不得被改动');
-assert.ok(style01.includes('.fn-nav .fn-inner{max-width:1120px;margin:0 auto;padding:0}'), '主页非工具模式 1120px 居中标准不得被改动');
+/* ② 导航左侧留边 → [v1322 用户指令] 导航文字整体左移对齐：容器内距 12px→0，
+   左距由 .fn-link padding:0 10px 供给，「文件」文字对齐 10px 基准线（下方工具栏容器
+   padding:3px 10px / 左栏 10px 同一竖线）。v1241 的 12px 内距标准随之退役。 */
+assert.ok(/\.fn-nav \.fn-inner\{max-width:none;margin:0;padding:0 0 0 2px\}/.test(terrainCss), 'terrain.css .fn-inner 容器左距必须 2px（10px 基准 +2，v1323 用户指令）');
+assert.ok(style01.includes('body.ry-tool .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}'), '主页工具模式容器左距 2px 同步');
+assert.ok(style01.includes('.fn-nav .fn-inner{max-width:1120px;margin:0 auto;padding:0 0 0 2px}'), '主页非工具模式 1120px 居中 + 左距 2px 同步');
+const navCss = read('runye-nav.css');
+assert.ok(/\.fn-nav \.fn-link\{[^}]*padding:0 10px/.test(navCss), 'runye-nav.css .fn-link 必须是 padding:0 10px（导航文字 10px 基准线）');
+assert.ok(!navCss.includes('padding:0 14px'), '.fn-link 14px 旧内距不得回流');
 
 /* ③ 版本契约 */
 require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);

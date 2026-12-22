@@ -78,7 +78,8 @@ test('③ 层级条新口径（[v1219] 用户指令：①② 顶部提示条取�
 
 test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
   const t = read('terrain/index.html');
-  assert.ok(t.includes('第⑤步'), '山地层级条徽章');
+  /* [v1321] 原「第⑤步 山地」栏头整行取消，步骤导航 aria-label="山地设计步骤" 成为层级条锚点 */
+  assert.match(t, /id="mtnStepNav"[^>]*aria-label="山地设计步骤"/, '山地层级条徽章');
   ['地块 / 分区','灌溉参数','连接管网','计算结果'].forEach((label,i)=>assert.match(t,new RegExp('data-mtn-goto="'+(i+1)+'"[^>]*>'+label+'<'), '四步流程各有唯一可点击入口'));
   assert.ok(!t.includes('独立工作区：①'), '删除占据额外网格行的重复长说明');
 });

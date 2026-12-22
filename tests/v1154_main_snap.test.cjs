@@ -42,6 +42,9 @@ function sandboxOf(opts) {
     valves:(opts && opts.valves) || []};
   var ppGapM=function(){return 20;};
   var ppGetPipeDisplayGeometry=function(){return __DISP;};
+  /* [v1319] 节点命中分支 now 组装 nodeRef 时调用 ppMainPipeIdAt 取稳定主管 id；
+     沙箱补桩（原先缺失⇒ReferenceError 被 catch(eN) 吞掉⇒节点不命中、阀门误胜）。 */
+  var ppMainPipeIdAt=function(){return 'manual-1';};
   var ppIsManualMainAt=__MANUAL;
   ${sliceFn('ppSnapPxToM')}
   ${sliceFn('ppArcPointAt')}

@@ -314,7 +314,7 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
   font-family:inherit;font-size:11px!important}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-input:focus,
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-sel:focus{outline:1px solid #38bdf8}
-:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-v em{flex:none;font-style:normal;color:#94a3b8;font-size:10px!important}
+:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-v em{flex:none;font-style:normal;color:#94a3b8;font-size:11px!important} /* [v1320] 10px→11px 三页 UI 标准 */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-sep{height:1px;background:#e2e8f0;margin:4px 0}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-foot{
   display:flex;flex-direction:column;gap:4px;
@@ -329,12 +329,12 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
    「采用」用琥珀色描边：它是**建议值**，不是系统已生效的值，视觉上要和只读行区分开。 */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-adopt{
   margin-left:6px;height:20px;padding:0 7px;border:1px solid #d97706;border-radius:4px;
-  background:#fffbeb;color:#b45309;font-family:inherit;font-size:10.5px!important;
+  background:#fffbeb;color:#b45309;font-family:inherit;font-size:11px!important; /* [v1320] 10.5px→11px */
   font-weight:700;cursor:pointer;white-space:nowrap}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-adopt:hover{background:#fef3c7;border-color:#b45309}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-adopt[hidden]{display:none!important}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-advice-note{
-  font-size:10.5px!important;line-height:1.5;color:#64748b;padding:0 0 2px 0}
+  font-size:11px!important;line-height:16px;color:#64748b;padding:0 0 2px 0} /* [v1320] 10.5px/1.5→11px/16px */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-advice-note[hidden]{display:none!important}
 /* 流速分色：绿=经济、黄=偏低/偏高、红=超标。**纯提示，不阻断任何操作**。 */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-v-good{color:#15803d}
@@ -358,7 +358,7 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
    收窄会连带改掉那一行「207.3 m · 地图实测 · 0.53 m」的实测结论，得重测才敢动。
    标签都是定长词，折行永远不是想要的效果 —— 宁可窄一点的值列，也不折标签。 */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-row>span{
-  flex:0 0 52px;color:#64748b;font-size:10px!important;white-space:nowrap}
+  flex:0 0 52px;color:#64748b;font-size:11px!important;white-space:nowrap} /* [v1320] 10px→11px */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-row>b{
   flex:1 1 auto;min-width:0;font-weight:600;color:#1e293b;font-size:11px!important;
   font-variant-numeric:tabular-nums;word-break:break-word}
@@ -368,9 +368,9 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
 /* [v843] 损失拆分：三段 + 合计。合计单独加一条上边线，让"加起来是几"一眼能看出来。 */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-h2{
   display:flex;align-items:baseline;gap:5px;margin-bottom:2px;
-  font-size:10.5px!important;font-weight:700;color:#334155}
-:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-h2>span{font-weight:400;color:#94a3b8;font-size:10px!important}
-:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-note{color:#64748b;font-size:10px;line-height:1.4}
+  font-size:11px!important;font-weight:700;color:#334155} /* [v1320] 10.5px→11px */
+:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-h2>span{font-weight:400;color:#94a3b8;font-size:11px!important} /* [v1320] 10px→11px */
+:is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-jt-note{color:#64748b;font-size:11px;line-height:16px} /* [v1320] 10px/1.4→11px/16px */
 /* 三段共用的标签列：v954 起统一吃上面的 52px，不再单设 48px（两套不同宽度会让值列左沿差 18px）。
    [v1094] 「合计」那行取消后，它专用的 3 条样式（虚线分隔 + 加粗深蓝值 + 上外边距）一起删了，
    没有 DOM 再用得上的部分不留。 */
