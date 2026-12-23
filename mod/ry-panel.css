@@ -669,7 +669,7 @@ body.ry-tool :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-to
   background:#244f3e;
 }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-recipe-status{
-  display:block;min-height:14px;padding:0 12px;
+  display:block;min-height:14px;padding:0 10px;   /* [v1372] 12→10：与灰条/参数库标题左缩进同基准（用户要求左栏全部左对齐） */
   font-size:10px;line-height:1.4;color:var(--ry-s-500,#64748b);
 }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-recipe-status.pp-recipe-err{ color:#dc2626; }
@@ -720,7 +720,7 @@ body.ry-tool :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-to
 }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-recipe-lib-item:last-child{ border-bottom-color:#e8ecea; }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-recipe-lib-name{
-  display:block;font-weight:600;color:var(--ry-s-800,#1e293b);
+  display:block;font-weight:400;color:var(--ry-s-800,#1e293b);   /* [v1372] 600→400：用户要求「各个参数名字别加黑」 */
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-recipe-lib-meta{
@@ -1447,14 +1447,15 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
 /* 地块分区快捷条沿用面板绿皮，只把按钮几何/字号并到同一档（原 26px 保留，字号 11.5→11） */
 #ppQuickBar .pp-btn-ghost,#ppQuickBar .pp-btn-generate{height:26px;padding:0 8px;font-size:11px!important;line-height:1}
 
-/* 分区管径明细：紧凑五列，值与表头均居中；单位省略以节省侧栏宽度。 */
-#pipePlanSection #ppZoneCalHead,#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{/* [v1183] 字号=单源块 */font-weight:400}
+/* 分区管径明细：紧凑五列，[v1372] 值与表头改左对齐（用户要求左栏全部左对齐）；单位省略以节省侧栏宽度。 */
+#pipePlanSection #ppZoneCalHead,#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{/* [v1183] 字号=单源块；[v1372] 原 font-weight:400 覆盖删除——回归灰条 600，与其他标题一致 */}
 #pipePlanSection #ppZoneCalDetail{width:100%;/* [v1183] 字号=单源块 */line-height:1.2;color:#334155}
 #pipePlanSection .pp-zone-cal-table{width:100%;background:#fff}
 #pipePlanSection .pp-zone-cal-row{
   display:grid;grid-template-columns:.82fr 1fr 1fr 1fr 1fr;align-items:center;
   min-height:24px;box-sizing:border-box;border-bottom:1px solid #e8ecea;
-  font:inherit;text-align:center;
+  font:inherit;text-align:left;   /* [v1372] center→left：用户要求左栏所有文字左对齐 */
+  padding:0 10px;   /* [v1372] 首列文字与灰条/参数库 10px 左缩进对齐 */
 }
 #pipePlanSection .pp-zone-cal-row>span{min-width:0;padding:2px 1px;box-sizing:border-box;white-space:nowrap}
 #pipePlanSection .pp-zone-cal-header{
@@ -1462,13 +1463,14 @@ body.ry-tool #ryCadSide [data-pp="pipePlanSection"][data-ry-view="edit"] .ry-pan
   border-bottom:1px solid #dce2df;
 }
 /* CAD宿主将管路面板移出#pipePlanSection；这一组显式宿主选择器与上方桌面规则同值。 */
-#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{/* [v1183] 字号=单源块 */font-weight:400}
+#ryCadSide [data-pp="pipePlanSection"] #ppZoneCalHead{/* [v1183] 字号=单源块；[v1372] 400 覆盖删除，同上 */}
 #ryCadSide [data-pp="pipePlanSection"] #ppZoneCalDetail{width:100%;/* [v1183] 字号=单源块 */line-height:1.2;color:#334155}
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-table{width:100%;background:#fff}
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-row{
   display:grid;grid-template-columns:.82fr 1fr 1fr 1fr 1fr;align-items:center;
   min-height:24px;box-sizing:border-box;border-bottom:1px solid #e8ecea;
-  font:inherit;text-align:center;
+  font:inherit;text-align:left;   /* [v1372] center→left：与桌面规则同源 */
+  padding:0 10px;
 }
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-row>span{min-width:0;padding:2px 1px;box-sizing:border-box;white-space:nowrap}
 #ryCadSide [data-pp="pipePlanSection"] .pp-zone-cal-header{

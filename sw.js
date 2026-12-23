@@ -1860,7 +1860,7 @@
 /* VERSION 沿革：v1287-two-tone-zones（用户指令：分区四色太花，改为灰/彩两色交替；新增相邻分区必异色规则（棋盘取色）；改 CORE 内 mod/plot-palette.js、mod/plot-editor.js、mod/map-flow-demo.js、mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
 /* v1291-gray-lighter（用户指令「分区颜色填充的灰色再浅一些」：中性灰 #9aa0a6→#b7bdc3，plot-palette 唯一色源 + plot-editor/map-flow-demo 回退字面量同步 + version-hash 重派生） */
 /* v1290-flow-valve（用户要求：规划页轮灌演示总管/主管水流动画提亮、虚线加粗加快；分区阀门改「圆体+手柄」并绕阀心转动） */
-const VERSION = 'v1371-retire-da-member-switch';
+const VERSION = 'v1372-ppside-align-10px';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -2112,6 +2112,7 @@ const CORE = [
   /* [v1369-label-tweak] 2026-12-23 用户指令截图文案微调：左栏「灌溉参数库」→「参数库」（标题 :848 + 操作说明 ppParamNote :1214）；「区际扬程差上限」→「扬程差值上限」（label :2818 + inline-09:3404 报错 reason 同步）。历史注释保留原称。 */
   /* [v1370-pipe-copy-unify] 2026-12-23 交互深挖实锤：「生成管线图」手动按钮早已下线（管线图改自动链生成，手动重排唯一入口=「更新管路」），但 31 处运行时文案仍教用户去找不存在的按钮。按用户逐类拍板统一：①死引导 5 处（三级/系统简图空态「点击上方生成管线图」、inline-07 经济面板、inline-12 恢复 toast、在线地图 hint）→「管线图自动生成；改动后用『更新管路』重排」；②发布同步 alert 9 处（inline-09:5121-5192/2637/3147/3563/6039）→「请用『更新管路』重排管线后重试」；③状态描述 13 处 →「管线图生成后/完成管线规划」；④清尸体：inline-18 ppGenerate:'▣' 死图标映射删除、三级区副标题改「管线自动生成」。注释保留原称；tests/v1053/v1083 断言同步演进；tests/v1112/v1128 锁的 plot-editor 回执文案不在本批范围。 */
   /* [v1371-retire-da-member-switch] 2026-12-24 用户拍板「孤岛网页彻底剥离，会员按方案收口加开关」：①数字农业板块 29 文件整体剥离（peanut-tool.html / 数字农业.html 跳转壳 + 根级兼容壳 qicai-huasheng/ lajiao-zhibao/ decision-engine/ + digital-agriculture/ 本体 6MB，外部零引用、eslint 忽略条目同步清）；tests/irrigation_bridge 重写为防回流锁（板块文件不得存在 + 主入口/导航/插件清单零引用）。②会员收口（保留可恢复）：runye-entitle.js 加 MEMBER_NET_ENABLED=false 网络总闸（entFetchAllowed 短路 syncMemberConfig/callServer 两处云端 fetch，MEMBER_GATE_ENABLED 声明不动）；core/loader.js controlUrl 消费 plugins.json 新增 memberEnabled 开关（false=跳过云端插件控制请求，controlEndpoint 原值保留）；恢复会员 = entitle 两开关改 true + plugins.json memberEnabled 改 true。member-ui「登录与云同步」弹窗是云同步活功能入口，保留不动。 */
+  /* [v1372-ppside-align-10px] 2026-12-24 用户指令「大田规划页左侧面板所有文字左侧对齐，参数名字别加黑」：mod/ry-panel.css 六处统一到左缩进 10px 基准线——①.pp-recipe-status padding 0 12px→0 10px（全栏唯一异类）；②.pp-recipe-lib-name font-weight 600→400（「参数名字别加黑」实锤）；③.pp-zone-cal-row 两处宿主（#pipePlanSection 与 #ryCadSide 前缀）text-align center→left + padding:0 10px（分区管径明细表）；④#ppZoneCalHead 两处 font-weight:400 覆盖删除（回归灰条 600 体系，明细头 .pp-zone-cal-header 400 保留）。探针仲裁：空态提示 pp-recipe-lib-empty 折行「第二行顶格」经 Range rects/逐字符 rect/像素扫描三方法交叉实测两行均 x=10 渲染正确，无法在当前代码复现——判定为真机 SW 缓存旧 CSS 所致（旧版 status 12px 异类+明细表居中+lib-name 加粗正是截图不对齐来源），刷新新版本后自然消除。改 CORE 内 mod/ry-panel.css，按规矩抬 VERSION。 */
   /* [v1365-satpick-remove] 升 VERSION 刷新 CORE：工具轨「图上取水源」按钮撤除（与「标记水源」重复，用户拍板）；取水源模式函数族守卫保留。 */
   /* [v1364-terrain-toolbar-align] 升 VERSION 刷新 CORE：多地形规划工具轨模式钮 32→28（34px 轨内容区裁切修正）+ 图纸下拉 select 统一 28px 高。 */
   /* [v1363-terrain-grip-align] 升 VERSION 刷新 CORE：多地形规划拖拽把手定位漏加 .t-body padding-left 8px 致与边线分离，竖条修正到压在边框中心线上。 */
