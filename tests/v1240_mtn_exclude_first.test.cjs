@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const page = fs.readFileSync(path.join(ROOT, 'terrain/index.html'), 'utf8');
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
 /* ① 唯一性：全页只允许一个按钮形态（v1235 契约延续） */

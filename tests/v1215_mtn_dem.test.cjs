@@ -224,9 +224,10 @@ test('⑤ terrain-ui 接线：importRaster 真解析、点集聚合扩展、DEM 
   assert.match(ui, /elevationSource: 'dem-sample'/, '采样值标 dem-sample 来源');
   assert.match(ui, /typeof n\.elevationM === 'number'[^}]*skip|跳过已填/, '已有实测高程的节点不覆盖') ;
   assert.match(ui, /mtnDemSampleBtn/, '工具轨 DEM 采样按钮接线在位');
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 断言宿主移交 index.html（解码器由主页以 terrain/ 前缀 + 内容哈希装载） */
+  const html = read('index.html');
   assert.match(html, /id="mtnDemSampleBtn"/, '工具轨按钮在位');
-  assert.match(html, /<script src="mountain-geotiff\.js">/, '解码器脚本装载');
+  assert.match(html, /<script src="terrain\/mountain-geotiff\.js\?v=/, '解码器脚本装载');
   const sw = read('sw.js');
   assert.ok(sw.includes('"terrain/mountain-geotiff.js"'), '解码器进 sw CORE 预缓存');
   assert.ok(sw.includes('v1215-mtn-dem'), 'sw VERSION 抬号 v1215-mtn-dem');

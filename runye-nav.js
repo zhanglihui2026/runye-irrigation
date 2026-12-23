@@ -79,7 +79,11 @@
     { id: 'pipe-layout',    label: '管线编辑',   hash: 'tlPipePlanSection',        pre: 1, feat: 'pipe-layout', routeOnly: 1, oldLabel: '管路规划' },
     // 当前规划以一个大地块及内部不规则分区为单位；旧组工程仍可读取。
     /* [v1238] 用户指令改名「多地形规划」（oldLabel 链：山地 → 多地形规划）；title 同步。 */
-    { id: 'mountain-plan',   label: '多地形规划',      href: 'terrain/index.html',       pre: 1, feat: '', oldLabel: '山地', title: '多地形规划：独立打开山地园区、分区和管路绘制工作区' },
+    /* [v1332-terrain-merge] 地形并入主页（用户 2026-12-23 拍板「彻底并入」，反向 v974）：
+       「多地形规划」由外跳 terrain/index.html 改为主页内 #terrainSection 切换；
+       terrain/index.html 保留为兼容旧链接的重定向页。terrain-ui 双宿主（root=section||document）
+       与 terrain.css 的 #terrainSection 适配规则系当年遗产，直接生效。 */
+    { id: 'mountain-plan',   label: '多地形规划',      hash: 'terrainSection',           pre: 1, feat: '', oldLabel: '山地', title: '多地形规划：主页内山地园区、分区和管路绘制工作区（原独立页已并入）' },
     /* [v311 2026-10-08 用户要求] 水力校核顶级导航项：主页面功能区自动读 runye_network_layout，
        展示树状拓扑、全链路水损、滴灌带多孔出流、水泵选型和 EPANET WASM 对照。 */
     { id: 'hydraulic-check-legacy', label: '水力校核', hash: 'hydraulicsSection', feat: 'hydraulic-check', title: '水力校核：自动读已布置管网，逐段流量/流速/水损 + 最不利路径 + 需求扬程与水泵选型' },

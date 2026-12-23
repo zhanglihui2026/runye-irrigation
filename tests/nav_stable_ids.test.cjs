@@ -90,7 +90,9 @@ test('发布纪律：改过的 CORE 文件脚本引用已带内容哈希查询�
   assert.ok(indexText.includes('runye-nav.js' + qvNav), 'runye-nav.js 查询串与内容哈希不符');
   assert.ok(indexText.includes('core/bootstrap.js' + qvBoot), 'core/bootstrap.js 查询串与内容哈希不符');
   assert.ok(read('core/bootstrap.js').includes('./ui-shell.js' + qvShell), 'ui-shell.js 查询串与内容哈希不符');
-  ['terrain/index.html', '管路接驳拼装.html', '耐特菲姆滴灌带长度查询器.html'].forEach((rel) => {
+  /* [v1332-terrain-merge] terrain/index.html 退役为重定向页（不装载导航脚本），
+     导航脚本哈希契约由主页与其余辅助页继续锁。 */
+  ['管路接驳拼装.html', '耐特菲姆滴灌带长度查询器.html'].forEach((rel) => {
     assert.ok(read(rel).includes('runye-nav.js' + qvNav), rel + ' 的导航脚本查询串与内容哈希不符');
   });
 });

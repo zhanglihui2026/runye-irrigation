@@ -4786,6 +4786,22 @@
     if (window.location.hash === '#terrainSection') setTimeout(function () { consumeIncoming(); persistAndRender(); }, 80);
   });
 
+  /* [v1332-terrain-merge] 主页宿主：terrainSection 由 ryShowSection 唯一收口切 display（none↔flex），
+     不触发 window resize —— Leaflet 影像垫层（v1248）与 SVG 图面需要在切换显示后主动同步一次。
+     独立页（root===document）整页常显无此需求，Observer 仅主页模式挂；独立页语义零改动。 */
+  try {
+    if (root !== document && typeof MutationObserver === 'function') {
+      var __mtnShowObs = new MutationObserver(function () {
+        if (!root.classList.contains('ry-active')) return;
+        setTimeout(function () {
+          try { if (mtnSat.on) mountainSatSync(); } catch (eSatSync) { }
+          try { drawCanvas(); } catch (eShowDraw) { }
+        }, 60);
+      });
+      __mtnShowObs.observe(root, { attributes: true, attributeFilter: ['class'] });
+    }
+  } catch (eShowObs) { }
+
   /* 供测试/自动化探针使用 */
   window.RyTerrainUI = { state: state, sendHome: sendHome, setUnit: setUnit, setMode: setMode, refresh: drawCanvas,
     loadMountainPlan: loadMountainPlan };

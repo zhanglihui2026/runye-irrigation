@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const FT = require('../terrain/mountain-fittings.js');
 const ROOT = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'terrain/index.html'), 'utf8');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html */
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const ui = fs.readFileSync(path.join(ROOT, 'terrain/terrain-ui.js'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
@@ -79,6 +80,6 @@ test('⑥ 自动局部损失接线：人工留空自动算/没挂=0/人工覆盖
 test('⑦ 版本串一致性：管件模块引用等于内容哈希（[H09] 不再绑定 sw VERSION）', () => {
   const { refSha8 } = require('./_verhash_lib.cjs');
   const ref = (html.match(/mountain-fittings\.js\?v=([0-9a-f]{8})/) || [])[1];
-  assert.ok(ref, 'terrain/index.html 必须以 ?v= 引用 mountain-fittings.js');
+  assert.ok(ref, 'index.html 必须以 ?v= 引用 terrain/mountain-fittings.js');
   assert.equal(ref, refSha8(path.join(ROOT, 'terrain', 'mountain-fittings.js')));
 });

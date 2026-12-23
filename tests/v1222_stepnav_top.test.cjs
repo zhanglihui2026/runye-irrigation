@@ -7,7 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const page = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html（结构原样搬入 #terrainSection） */
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain.css'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
@@ -17,7 +18,7 @@ const step2Pos = page.indexOf('id="mtnDemandMode"');
 
 /* ① 四步标题栏是侧栏第一个子元素（栏头已取消，导航直接贴住顶部导航栏），
       与导航之间不得再插 step 专属块或栏头行 */
-assert.ok(asidePos > 0 && navPos > asidePos, 'terrain/index.html 必须含侧栏与四步标题栏');
+assert.ok(asidePos > 0 && navPos > asidePos, '主页必须含山地侧栏与四步标题栏');
 const head = page.slice(asidePos, navPos);
 assert.ok(!/<(?:div|details|section)[^>]*data-mtn-step/.test(head), '步骤导航上方不得出现 step 专属块');
 assert.ok(!head.includes('t-headrow'), '「山地规划」栏头不得回流（v1321 已取消）');

@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const page = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const ui = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain-ui.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain.css'), 'utf8');
 const icons = fs.readFileSync(path.join(ROOT, 'mod', 'ry-icons.js'), 'utf8');

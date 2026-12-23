@@ -135,7 +135,8 @@ test('④ 园区管理功能与弹窗：切换/新建/复制/改名/删除，纪
 });
 
 test('⑤ 入口与版本：层级条 🏞园区按钮 + sw 抬号 v1214', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 断言宿主移交 index.html（设置入口在主页共享 fn-nav，园区按钮在山地区块） */
+  const html = read('index.html');
   assert.match(html, /id="mtnParkBtn"/, '层级条园区按钮在位');
   assert.match(html, /id="mtnParkBtn"[^>]*>园区<\/button>/, '园区文字按钮在位');
   assert.ok(html.indexOf('id="fnSettings"') < html.indexOf('id="mtnParkBtn"'), '设置入口已移到顶部导航栏（园区按钮之前）');

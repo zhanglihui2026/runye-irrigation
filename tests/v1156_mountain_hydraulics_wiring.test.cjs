@@ -52,21 +52,23 @@ function drawablePlan(plan) {
 }
 
 test('① 装载：C 在共享水力核心之后、山地 UI 之前，且进 Service Worker CORE 预缓存', () => {
-  const html = read('terrain/index.html');
-  const hcAt = html.indexOf('<script src="../hydraulic-calc/hc-core.js');
-  const designAt = html.indexOf('<script src="../hydraulic-calc/design-core.js');
-  const cAt = html.indexOf('<script src="mountain-network-hydraulics.js');
-  const uiAt = html.indexOf('<script src="terrain-ui.js');
+  /* [v1332-terrain-merge] 装载宿主移交主页 index.html，路径改主页根相对形式 */
+  const html = read('index.html');
+  const hcAt = html.indexOf('<script src="hydraulic-calc/hc-core.js');
+  const designAt = html.indexOf('<script src="hydraulic-calc/design-core.js');
+  const cAt = html.indexOf('<script src="terrain/mountain-network-hydraulics.js');
+  const uiAt = html.indexOf('<script src="terrain/terrain-ui.js');
   assert.ok(hcAt > 0 && designAt > 0, '共享水力核心未装载');
   assert.ok(cAt > designAt, 'C 必须在 design-core 之后加载（它复用 RyHcCore.hazen / RyDesignCore.pipes）');
   assert.ok(uiAt > cAt, 'C 必须在 terrain-ui.js 之前加载（UI 在初始化时取 window.RyMountainNetworkHydraulics）');
-  assert.ok(html.indexOf('<script src="mountain-network-hydraulics.js?v=') > 0, 'C 脚本缺版本串（缓存破不了）');
+  assert.ok(html.indexOf('<script src="terrain/mountain-network-hydraulics.js?v=') > 0, 'C 脚本缺版本串（缓存破不了）');
   const sw = read('sw.js');
   assert.ok(sw.includes('"terrain/mountain-network-hydraulics.js"'), '未进 sw.js CORE 预缓存（离线会 404）');
 });
 
 test('② [v1211 接手山地简化批次] C 专家输入面板退役，统一计算入口在位（防回潮）', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 参数卡 DOM 宿主移交主页 index.html */
+  const html = read('index.html');
   /* 用户口径「参数一大堆，混到一起，乱」：C 的 12 项专家输入面板从山地页撤下；
      严格校核能力仍完整保留在 mountain-network-hydraulics.js 模块与 terrain-ui.js 处理器
      （处理器带 if($(id)) 守卫，DOM 回流即可整体复活），本断言守住退役不回潮。 */
@@ -82,7 +84,7 @@ test('② [v1211 接手山地简化批次] C 专家输入面板退役，统一�
   assert.match(html, /id="mtnCalculationCard" data-mtn-step="4"/, '计算卡挂在第④步');
   assert.match(html, /id="mtnEstimateSummary"/, '计算结果区在位');
   /* C 模块脚本仍装载（能力保留，只是没有 UI 入口） */
-  assert.ok(html.indexOf('<script src="mountain-network-hydraulics.js?v=') > 0, 'C 模块仍装载（能力保留）');
+  assert.ok(html.indexOf('<script src="terrain/mountain-network-hydraulics.js?v=') > 0, 'C 模块仍装载（能力保留）');
 });
 
 test('③ 装配口径：空=未填、高程只取节点实测、逐段展开、confirmed 只由勾选', () => {

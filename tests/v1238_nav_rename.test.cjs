@@ -20,8 +20,9 @@ assert.ok(!nav.includes("label: '分区与布管'") && !nav.includes("label: '�
 assert.ok(/oldLabel:\s*'分区与布管'/.test(nav), 'zone-split oldLabel 必须溯源到分区与布管');
 assert.ok(/oldLabel:\s*'山地'/.test(nav), 'mountain-plan oldLabel 必须溯源到山地');
 
-/* ③ 锚点契约：hash/id/feat 不动（v1105 data-ry-nav-id） */
-for (const anchor of ["id: 'zone-split'", "id: 'mountain-plan'", "hash: 'pipePlanSection'", "href: 'terrain/index.html'"]) {
+/* ③ 锚点契约：hash/id/feat 不动（v1105 data-ry-nav-id）。
+   [v1332-terrain-merge] mountain-plan 由外跳 href 改为主页 hash 切换（用户拍板「彻底并入」） */
+for (const anchor of ["id: 'zone-split'", "id: 'mountain-plan'", "hash: 'pipePlanSection'", "hash: 'terrainSection'"]) {
   assert.ok(nav.includes(anchor), '锚点保留：' + anchor);
 }
 

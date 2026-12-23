@@ -15,7 +15,6 @@ const version = (read('sw.js').match(/^const VERSION = 'v([^']+)';/m) || [])[1];
 test('山地工具栏版本与主程序缓存同步（[H09] 改内容哈希口径）', () => {
   assert.ok(version, 'sw.js 缺少 VERSION 发布标识');
   const main = read('index.html');
-  const terrain = read('terrain/index.html');
   assert.ok(read('sw.js').includes("const VERSION = 'v" + version + "';"));
   assert.ok(countHashRefs(main) >= 30,
     'index.html 内容哈希引用数不足 30：' + countHashRefs(main));
@@ -28,12 +27,14 @@ test('山地工具栏版本与主程序缓存同步（[H09] 改内容哈希口�
     const bad = auditPageRefs(page, read(page)).filter((r) => r.got !== r.want);
     assert.deepEqual(bad, [], page + ' 存在与内容哈希不符的引用');
   }
+  /* [v1332-terrain-merge] terrain-ui/terrain.css 引用链已随山地并入移交主页装载 */
   for (const file of ['terrain.css', 'terrain-ui.js'])
-    assert.ok(terrain.includes(file + '?v=' + refSha8(path.join(root, 'terrain', file))), file + ' 未更新山地页缓存（内容哈希）');
+    assert.ok(main.includes('terrain/' + file + '?v=' + refSha8(path.join(root, 'terrain', file))), file + ' 未更新山地页缓存（内容哈希）');
 });
 
 test('山地页采用分组文字工具栏和连续特性侧栏', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 工具轨 DOM 宿主移交主页 index.html（id/类名原样） */
+  const html = read('index.html');
   const css = read('terrain/terrain.css');
   assert.match(html, /class="t-mountain-tools" role="toolbar"/);
   /* [v1155 口径移交] 原锁「恰好 3 组」；v1155 接线出图（工作包 D）后新增「出图」组，

@@ -16,27 +16,33 @@ const R = path.join(__dirname, '..');
 function read(p) { return fs.readFileSync(path.join(R, p), 'utf8'); }
 
 test('① terrain 页装载总设置：DOM + 皮肤 + 共享常量 + 模块', () => {
-  const html = read('terrain/index.html');
-  assert.match(html, /<link rel="stylesheet" href="\.\.\/mod\/style-05\.css/, '总设置弹窗皮肤与主页同一份');
+  /* [v1332-terrain-merge] 山地并入主页：总设置弹窗/皮肤/模块本就由主页装载，
+     断言宿主移交 index.html（路径由 ../mod 相对形式改主页根相对形式）。 */
+  const html = read('index.html');
+  assert.match(html, /<link rel="stylesheet" href="mod\/style-05\.css/, '总设置弹窗皮肤与主页同一份');
   assert.match(html, /<div id="rySetModal" role="dialog" aria-modal="true" aria-label="设置">/, '总设置弹窗 DOM 在位');
   assert.match(html, /<button type="button" data-tab="mtn">多地形规划<\/button>/, '「多地形规划」页签在位');
-  assert.match(html, /<script src="\.\.\/mod\/econ-defs\.js">/, '共享常量模块装载（inline-28 load-time 硬引用 SERIES/PDEF）');
-  assert.match(html, /<script src="\.\.\/mod\/inline-28\.js\?v=/, '总设置模块与主页同一份文件');
+  assert.match(html, /<script src="mod\/econ-defs\.js">/, '共享常量模块装载（inline-28 load-time 硬引用 SERIES/PDEF）');
+  assert.match(html, /<script src="mod\/inline-28\.js\?v=/, '总设置模块与主页同一份文件');
   const domPos = html.indexOf('<div id="rySetModal"');
-  const i28Pos = html.indexOf('<script src="../mod/inline-28.js');
+  const i28Pos = html.indexOf('<script src="mod/inline-28.js');
   assert.ok(domPos > 0 && i28Pos > domPos, 'DOM 必须先于 inline-28（其 load-time 绑定弹窗元素）');
-  assert.match(html, /<script src="\.\.\/core\/economic-settings-store\.js">/, '共享经济设置存储继续装载');
+  assert.match(html, /<script src="core\/economic-settings-store\.js(\?v=[0-9a-f]{8})?">/, '共享经济设置存储继续装载');
 });
 
 test('② 导航栏 ⚙️设置打开总设置并定位「多地形规划」页签', () => {
-  const html = read('terrain/index.html');
-  assert.match(html, /id="fnSettings"[^>]*onclick="ryOpenSettings\('mtn'\)"/, '导航栏设置按钮打开总设置（主页同款入口）');
-  /* 锁真实 onclick 属性（注释里的沿革记录不算引用） */
+  /* [v1332-terrain-merge] 山地并入主页：主页共享 fn-nav 的设置钮即山地设置入口
+     （ryOpenSettings 打开弹窗，「多地形规划」页签常驻可点）。 */
+  const html = read('index.html');
+  assert.match(html, /id="fnSettings"[^>]*onclick="ryOpenSettings\(/, '导航栏设置按钮打开总设置');
+  assert.match(html, /<button type="button" data-tab="mtn">多地形规划<\/button>/, '「多地形规划」页签可达');
+  /* 山地精简面板 API 引用不残留（注释里的退役沿革记录不算引用） */
   assert.ok(!/onclick="[^"]*RyMountainSettings/.test(html), '山地精简面板 API 引用不残留');
 });
 
 test('③ 山地面板退役不回流 + sw CORE 同步', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 断言宿主移交 index.html */
+  const html = read('index.html');
   /* 锁真实 script 标签（注释提及退役沿革不算引用） */
   assert.ok(!/<script src="mountain-settings\.js">/.test(html), 'terrain 页不得再装载 mountain-settings.js');
   const sw = read('sw.js');

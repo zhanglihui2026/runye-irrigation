@@ -17,7 +17,8 @@ const assert = require('node:assert/strict');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-const html = read('terrain/index.html');
+/* [v1332-terrain-merge] 断言宿主移交 index.html */
+const html = read('index.html');
 const ui = read('terrain/terrain-ui.js');
 const css = read('terrain/terrain.css');
 const sw = read('sw.js');

@@ -4,7 +4,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'terrain/index.html'), 'utf8');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html */
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const ui = fs.readFileSync(path.join(ROOT, 'terrain/terrain-ui.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'terrain/terrain.css'), 'utf8');
 const draft = fs.readFileSync(path.join(ROOT, 'terrain/mountain-network-draft.js'), 'utf8');
@@ -53,8 +54,9 @@ test('⑥ 接驳段拒拆与设备冲突的用户提示', () => {
 });
 
 test('⑦ 版本串一致性：引用页 ?v= 均为内容哈希（[H09] 不再绑定 sw VERSION）', () => {
+  /* [v1332-terrain-merge] 引用宿主移交主页 index.html */
   const { auditPageRefs } = require('./_verhash_lib.cjs');
-  const bad = auditPageRefs('terrain/index.html', html).filter((r) => r.got !== r.want);
-  assert.deepEqual(bad, [], 'terrain/index.html 存在与内容哈希不符的引用：' +
+  const bad = auditPageRefs('index.html', html).filter((r) => r.got !== r.want);
+  assert.deepEqual(bad, [], 'index.html 存在与内容哈希不符的引用：' +
     bad.map((r) => r.rel + ' got=' + r.got + ' want=' + r.want).join('; '));
 });

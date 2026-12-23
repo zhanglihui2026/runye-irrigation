@@ -13,7 +13,8 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const G = require('../terrain/mountain-zone-geometry.js');
 const F = require('../terrain/mountain-flow-demand.js');
-const page = read('terrain/index.html');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html */
+const page = read('index.html');
 const ui = read('terrain/terrain-ui.js');
 const css = read('terrain/terrain.css');
 

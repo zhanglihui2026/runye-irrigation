@@ -80,10 +80,15 @@ test('② 保存路径：ppQueueTrunkRepublish 排队 + 「随图面自动刷新
 });
 
 /* ---------- ③ 版本契约 ---------- */
-test('③ 版本契约：v1331-trunk-republish-debounce 三处一致', () => {
+test('③ 版本契约：v1331 沿革条目在案，当前发布号不低于 v1331', () => {
+  /* 沿革条目是历史记录，永久保留；VERSION/meta 随每次发布前移，
+     按 v1318 口径锁「不低于本改动引入版本」而非锁死具体版本段。 */
   assert.ok(/VERSION 沿革：v1331-trunk-republish-debounce/.test(sw), 'sw.js 沿革必须含 v1331 条目');
-  assert.ok(/const VERSION = 'v1331-trunk-republish-debounce';/.test(sw), 'sw.js VERSION 必须为 v1331');
-  assert.match(idxHtml, /name="ry-app-version" content="v1331-trunk-republish-debounce"/, 'index.html meta');
-  assert.match(terrainHtml, /name="ry-app-version" content="v1331-trunk-republish-debounce"/, 'terrain meta');
+  const ver = (/const VERSION = 'v(\d+)-/.exec(sw) || [])[1];
+  assert.ok(ver && Number(ver) >= 1331, 'sw.js VERSION 不得低于 v1331，实际 v' + ver);
+  const idxMeta = (/name="ry-app-version" content="v(\d+)-/.exec(idxHtml) || [])[1];
+  assert.ok(idxMeta && Number(idxMeta) >= 1331, 'index.html meta 不得低于 v1331');
+  const terrainMeta = (/name="ry-app-version" content="v(\d+)-/.exec(terrainHtml) || [])[1];
+  assert.ok(terrainMeta && Number(terrainMeta) >= 1331, 'terrain meta 不得低于 v1331');
   require('./_verhash_lib.cjs').assertReleaseAtLeast(sw, 1241);
 });

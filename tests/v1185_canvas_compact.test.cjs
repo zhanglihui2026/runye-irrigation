@@ -22,7 +22,9 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const htmlRaw = read('terrain/index.html');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主由 terrain/index.html 移交 index.html
+   （业务 DOM id/类名原样搬入 #terrainSection，结构断言全部继续成立） */
+const htmlRaw = read('index.html');
 const html = htmlRaw.replace(/<!--[\s\S]*?-->/g, '');          /* 正文（去 HTML 注释，注释里的历史名不算复活） */
 const cssRaw = read('terrain/terrain.css');
 const css = cssRaw.replace(/\/\*[\s\S]*?\*\//g, '');            /* 正文（去 CSS 注释） */
@@ -76,8 +78,10 @@ test('②b ry-icons.js 新图标在位（road/merge/snap/trunk/elev/eye/eng/redo
 });
 
 test('②c terrain 页加载 ry-icons.js 并调用 decorate（幂等、失败兜底显示文字）', () => {
-  assert.ok(/<script src="\.\.\/mod\/ry-icons\.js\?v=/.test(html), 'ry-icons.js 已引入');
-  assert.ok(html.includes('window.RyIcons.decorate(root)'), 'decorate 调用在位');
+  /* [v1332-terrain-merge] ry-icons 由主页装载（主页根相对路径），decorate 目标为
+     #terrainSection 内的山地工具轨（行内脚本自 terrain 页搬入） */
+  assert.ok(/<script src="mod\/ry-icons\.js\?v=/.test(html), 'ry-icons.js 已引入');
+  assert.ok(html.includes('window.RyIcons.decorate(mtnRoot)'), 'decorate 调用在位');
   assert.ok(html.includes('.t-mountain-tools'), '装饰目标为山地工具轨');
 });
 

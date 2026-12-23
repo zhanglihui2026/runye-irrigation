@@ -35,7 +35,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1331-trunk-republish-debounce"/>
+<meta name="ry-app-version" content="v1332-terrain-merge"/>
 <link rel="stylesheet" href="mod/style-01.css?v=8375fbfb">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -68,6 +68,7 @@
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
+<link rel="stylesheet" href="terrain/terrain.css?v=415c8e47">
 <link rel="stylesheet" href="mod/online-map.css?v=4fffa8b6">
 <link rel="stylesheet" href="hydraulics-main.css?v=0a04d6d5">
 <style id="ryCadTwinCss">
@@ -417,7 +418,7 @@
        必须在 runye-nav.js 之前：点击拦截要在导航渲染前挂上。回滚软开关：defer-manifest.js ENABLED=false。 -->
   <script src="core/defer-scripts.js?v=f5bd0a2d"></script>
   <script src="core/defer-manifest.js?v=c3dd1296"></script>
-  <script src="runye-nav.js?v=5a943783"></script>
+  <script src="runye-nav.js?v=d392d253"></script>
   <!-- [NEW MODULE: DXF 导出] 入口：删除本行即卸载（不改动任何原有逻辑） -->
   <script src="runye-dxf.js?v=ea987ea1"></script>
   <!-- [NEW MODULE: pipe_optim] 入口：删除本行即卸载本隔离模块（不改动任何原有逻辑） -->
@@ -1870,6 +1871,359 @@
 </section>
 
 <!-- ===== DETAILS ===== -->
+<!-- ===== [地形并入主页] 多地形规划区（v974 剥离遗留待办的落地，用户 2026-12-23 拍板彻底并入）：
+     DOM 自 terrain/index.html main.t-body 原样搬入（业务 id 与主页零冲突，terrain.css
+     的 #terrainSection 适配规则系 v974 前遗产直接生效）；业务脚本 11 个见 leaflet.js 后
+     装载区；桥 store/hc-core/design-core/leaflet/member-ui/inline-32 主页原有，去重不重载。 -->
+<section id="terrainSection" class="ry-sec" aria-label="多地形规划">
+
+<div class="t-body">
+
+  <aside class="t-side">
+    <!-- [v1321 2026-12-22 用户要求] 「山地规划」栏头整行取消，四步导航（地块/分区…）顶上来贴住顶部导航栏；
+         「园区」按钮降级为第①步「地块与底图」卡内的「园区」小节（地块/分区下一级）。
+         id 不变 ⇒ terrain-ui.js 点击接线与 plot 绑定模式隐藏逻辑（mountainParkBtnSync）零改动。
+         [v1223 旧注] 设置入口已移到顶部导航栏 #fnSettings（与主页 / 在线地图 / 大田规划同款），
+         左侧栏不再保留重复入口。 -->
+    <!-- [v1174c] 用户要求取消「⚙ 工具栏」栏头及其绿色底条，DOM 已移除。 -->
+    <!-- [v1164] 用户实测「左侧参数一大堆，混到一起，乱」。四步只显示当前该填的东西；
+         高级工程校核参数不删，收进第④步，老 id 全部保留，既有链路零改动。 -->
+    <!-- [v1222] 用户实测「四个板面切换的时候比较乱，标题栏应该始终位于顶部、紧挨山地规划/园区/设置标题」：
+         第②步的流量来源/末端压头/高差块原先插在步骤标题栏上方，把标题栏顶下去；现移到标题栏之后，
+         作为第②步面板首卡（显隐逻辑 aside.t-side [data-mtn-step] 通用，移动 DOM 零逻辑改动）。 -->
+    <div class="t-stepnav" id="mtnStepNav" role="tablist" aria-label="山地设计步骤">
+      <button type="button" data-mtn-goto="1" class="on">地块 / 分区</button>
+      <button type="button" data-mtn-goto="2">灌溉参数</button>
+      <button type="button" data-mtn-goto="3">连接管网</button>
+      <button type="button" data-mtn-goto="4">计算结果</button>
+    </div>
+    <!-- [v1212] 第②步顶部：流量来源 + 末端压头/高差（两种流量来源通用），随第②步显隐。 -->
+    <div class="t-topblock" data-mtn-step="2">
+      <div class="t-sprow"><label for="mtnDemandMode">流量来源</label><select id="mtnDemandMode"><option value="zones">按分区灌溉参数</option><option value="outlets">按支管末端流量（仍需地块）</option></select></div>
+      <div class="t-sprow"><label for="mtnEstimatePressure">默认末端压头</label><input id="mtnEstimatePressure" type="number" min="0" step="any" placeholder="未填按0"><span>m</span></div>
+      <div class="t-sprow"><label for="mtnEstimateRise">未测末端高差</label><input id="mtnEstimateRise" type="number" step="any" placeholder="未填按平地0"><span>m</span></div>
+      <div class="t-hintbox">末端压头、高差留空按 0 暂估；计算结果会列明假设。</div>
+    </div>
+    <!-- [v1212] 支管末端流量卡移入第②步（灌溉参数）：流量来源=按支管末端流量时显示，与分区灌溉参数卡二选一。 -->
+    <details class="t-card t-fold" id="mtnEstimateCard" data-mtn-step="2" open>
+      <summary>支管末端流量 <small>按末端流量计算时逐个填写</small></summary>
+      <div class="t-cardbody">
+        <div class="t-hintbox">画好支管后，直接在下面填写每个末端的流量。不用点管端寻找输入框，也不用先划分区。</div>
+        <div id="mtnOutletFlowList"></div>
+        <div id="mtnOutletFlowStatus" role="status"></div>
+        <button class="t-btn ghost" id="mtnOutletFlowReload" type="button">重新载入已保存流量</button>
+        <button class="t-btn" id="mtnQuickEstimate" type="button">保存支管流量并计算</button>
+        <div class="t-hintbox">保存后自动跳到第④步「计算结果」；未分组末端同时运行。未知压力、高差按0暂估，结果会列明假设。</div>
+      </div>
+    </details>
+    <details class="t-card t-fold" id="mtnObjectCard" open hidden>
+      <summary>所选对象 <small id="mtnObjectTitle"></small></summary>
+      <div class="t-cardbody">
+        <div id="mtnObjectSummary"></div><div id="mtnObjectFields"></div>
+        <div id="mtnObjectZoneSlot"></div>
+        <div class="t-btnrow"><button class="t-btn ghost" type="button" id="mtnObjectSave">保存对象参数</button><button class="t-btn ghost" type="button" id="mtnObjectCancel">取消修改</button></div>
+        <div id="mtnObjectFeedback" role="status"></div>
+      </div>
+    </details>
+    <!-- [v1305 2026-12-22 用户要求] 地块分区三卡合并：原「地块边界」「地块清单」「山地方案与底图」三张
+         下拉卡功能接近（都是第①步导入/建档类操作，边界导入与底图/方案导入尤其显得重复），合并为一张
+         「地块与底图」卡，内部按三小节分区。全部元素 id 原样保留（JS 按 id 取数零改动）；
+         显隐逻辑按 data-mtn-step 过滤、与卡片结构无关（terrain-ui.js），合并零逻辑改动。 -->
+    <details class="t-card t-fold" id="mtnSetupCard" data-mtn-step="1" open>
+      <summary>地块与底图 <small>边界导入 · 方案 · 底图</small></summary>
+      <div class="t-cardbody">
+        <div class="t-mtn-subttl">园区</div>
+        <div class="t-btncol">
+          <!-- [v1321] 原「山地规划」栏头右侧的园区管理入口降级到这里（用户指令：园区放 地块/分区 下一级）。 -->
+          <button class="t-btn ghost" type="button" id="mtnParkBtn" title="园区管理">园区</button>
+        </div>
+        <div class="t-mtn-subttl">边界导入</div>
+        <div class="t-btncol">
+          <button class="t-btn" onclick="document.getElementById('fileSHP').click()">📁 导入 shp 边界</button>
+          <button class="t-btn ghost" onclick="document.getElementById('filePRJ').click()">🧭 上传 .prj 校验坐标系</button>
+          <button class="t-btn ghost" onclick="document.getElementById('fileBoundaryCSV').click()">📋 导入 RTK 边界 CSV (X,Y)</button>
+          <button class="t-btn ghost" id="btnAddManual">✍ 手动粘贴顶点</button>
+        </div>
+        <input type="file" id="fileSHP" hidden>
+        <input type="file" id="filePRJ" hidden>
+        <input type="file" id="fileBoundaryCSV" hidden>
+        <div class="t-cs">坐标系：<b id="csResult">未校验</b><br><span style="font-size:var(--ry-fs-tiny)">导入 shp 后请一并上传同名 .prj；无 prj 时按坐标数值启发式判断</span></div>
+        <!-- [v1307 2026-12-22 用户指令] 「地块清单」小节整节撤除：地块全部在在线地图页面中存储，
+             本页不再保留清单/回传主页/清空入口（原三元素 plotList/btnSendHome/btnClear 已删，
+             terrain-ui.js 对应渲染与绑定同步摘除；sendHome 函数与 RyTerrainUI.sendHome API 保留）。 -->
+        <div class="t-mtn-subttl">方案与底图</div>
+        <div class="t-btncol">
+          <button class="t-btn ghost" id="mtnImport" type="button">导入山地草稿/方案</button>
+          <input id="mtnFile" type="file" accept=".json,application/json" hidden>
+          <button class="t-btn ghost" id="mtnInitSite" type="button">当前地块设为园区</button>
+          <button class="t-btn ghost" id="mtnBasemapPick" type="button">上传底图</button>
+          <input id="mtnBasemapFile" type="file" accept="image/*" hidden>
+          <button class="t-btn ghost" id="mtnBasemapCalibrate" type="button" disabled>配准底图</button>
+          <!-- [v1248] 卫星底图：按地块 geo 自动对齐的在线影像垫层（免人工配准，替代来回切在线地图看周边）；
+               图上取水源：在影像上点选水源位置（可拖动微调），确认后标记进方案，画总管从这里起笔。 -->
+        </div>
+      </div>
+    </details>
+
+    <!-- [v1308 2026-12-22 用户指令] 「面积」与「有效灌溉面积」合并为一张卡（用户：不要单独分两个折叠面板）。
+         原 #mtnExclusionCard 卡壳撤除；mtnAreaSummary/mtnExclusionList id 原样保留（JS 按 id 取数零改动）。 -->
+    <!-- [v1318 2026-12-22 用户指令] 面积单位切换按钮从卡体内移到标题「面积」后面（原辅助小注撤销腾出位置）。
+         按钮 id 不变 ⇒ terrain-ui.js 接线零改动；仅补 preventDefault/stopPropagation 防点按钮误折叠卡。 -->
+    <details class="t-card t-fold" data-mtn-step="1" open>
+      <summary>面积 <span class="t-unit" data-ry-summary-unit><button id="unitSqm" class="on" type="button">㎡</button><button id="unitMu" type="button">亩</button></span></summary>
+      <div class="t-cardbody">
+        <div class="t-arearow">
+          <span>水平投影</span>
+          <span class="t-big" id="areaProj">—</span>
+        </div>
+        <!-- [v1310 2026-12-22 用户指令] 面积注释行撤除（实现细节无需告知使用者，下同）。 -->
+        <div class="t-arearow t-locked" id="areaSurfCard" title="需要上传高程数据才可计算" style="margin-top:8px">
+          <span>地表斜面</span>
+          <span class="t-big" id="areaSurf">—</span>
+        </div>
+        <div class="t-note" id="areaSurfNote" style="margin:4px 2px 0">需要上传高程数据才可计算</div>
+        <div class="t-mtn-subttl">有效灌溉面积</div>
+        <div id="mtnAreaSummary" role="status">先建立园区</div>
+        <!-- [v1235] 「绘制扣除区域」按钮已迁入顶部工具栏（id mtnExcludeMode 不变），此处删除避免双入口。 -->
+        <div class="t-hintbox">沿不可灌溉区域的边界逐点画闭合面，点“完成绘制”或按 Enter 保存。道路中心线只作参考，不扣面积；手填支管流量不随面积改变。入口在顶部工具栏「扣除区域」图标。</div>
+        <div id="mtnExclusionList"></div>
+      </div>
+    </details>
+
+    <details class="t-card t-fold" data-mtn-step="1">
+      <summary>高程数据 <small>仅上传/登记 · 采集由外部设备完成</small></summary>
+      <div class="t-cardbody">
+        <div class="t-tabs">
+          <button id="tabRtk" class="on">RTK 点 (X,Y,Z)</button>
+          <button id="tabDtm">DTM (tif)</button>
+          <button id="tabDsm">DSM（仅预览）</button>
+        </div>
+        <div class="t-panel on" id="panelRtk">
+          <button class="t-btn" onclick="document.getElementById('fileElevCSV').click()">⬆ 上传 RTK 高程 CSV</button>
+          <input type="file" id="fileElevCSV" hidden>
+          <div class="t-hintbox">由 RTK 手簿导出的 X,Y,Z 点列（逗号/分号/Tab），软件不做现场采集与 RTK 驱动。</div>
+        </div>
+        <div class="t-panel" id="panelDtm">
+          <button class="t-btn" onclick="document.getElementById('fileDTM').click()">⬆ 上传 DTM 栅格 tif</button>
+          <input type="file" id="fileDTM" hidden>
+          <div class="t-hintbox">无人机航测 DTM（数字地形模型 = 纯地面）。tif 边界约束（shp）配套上传属阶段2；本阶段仅登记元信息。</div>
+        </div>
+        <div class="t-panel" id="panelDsm">
+          <button class="t-btn danger" onclick="document.getElementById('fileDSM').click()">⬆ 上传 DSM 栅格 tif（仅预览）</button>
+          <input type="file" id="fileDSM" hidden>
+          <div class="t-hintbox"><b style="color:#a31515">DSM 含树冠/建筑高程，仅可预览，禁止用于工程水力计算。</b>识别到 DSM 会自动标记低置信度并警示。</div>
+        </div>
+        <div id="elevList" style="margin-top:10px"></div>
+      </div>
+    </details>
+
+    <!-- [v1164] 用户口径：每个分区由用户给喷灌/滴灌参数，系统按区算流量。放到分步向导第②步。
+         [v1212] 卡名「灌溉参数」；流量来源=按分区灌溉参数时显示（按末端流量时换支管末端流量卡）。
+         [v1255] 用户拍板「彻底精简」：逐区覆盖输入与批量复制按钮取消，只留全局三项；
+                 保存时清空草稿里的逐区覆盖（zoneParams），流量一律按全局三项×分区面积计算。 -->
+    <details class="t-card t-fold" id="mtnZoneParamsCard" data-mtn-step="2" open>
+      <summary>灌溉参数 <small>按分区面积计算流量</small></summary>
+      <div class="t-cardbody">
+        <div class="t-sprow"><label for="mtnTapeSpacing">滴带距</label><input id="mtnTapeSpacing" type="number" min="0" step="any" placeholder="必填"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnEmitterSpacing">滴头距</label><input id="mtnEmitterSpacing" type="number" min="0" step="any" placeholder="必填"><span>m</span></div>
+        <div class="t-sprow"><label for="mtnEmitterFlow">滴头流量</label><input id="mtnEmitterFlow" type="number" min="0" step="any" placeholder="必填"><span>L/h</span></div>
+        <div class="t-hintbox">这三项用于所有分区；分区流量由分区面积自动计算。</div>
+        <details><summary>轮灌组（可选）</summary>
+          <div class="t-sprow"><label for="mtnGroupId">所选分区组别</label><input id="mtnGroupId" type="text" maxlength="24" placeholder="留空=单区"></div>
+          <button class="t-btn ghost" id="mtnGroupApply" type="button">设置组别</button>
+        </details>
+        <button class="t-btn" id="mtnZoneParamApply" type="button">保存并计算分区流量</button>
+        <div id="mtnZoneParamSummary" aria-live="polite">分区流量待计算</div><div id="mtnFlowSummary" aria-live="polite"></div>
+        <button class="t-btn ghost" id="mtnGoPipes" type="button">下一步：连接管网</button>
+      </div>
+    </details>
+
+    <details class="t-card t-fold" id="mtnStep3Card" data-mtn-step="3" open>
+      <summary>绘制完整水路 <small>总管 → 主管 → 支管 → 分区</small></summary>
+      <div class="t-cardbody">
+        <!-- [v1188 ③汇聚结构画图引导] 引导按「总管→主管→支管→分区」汇聚树画图；
+             下方状态框每次画完自动检查：悬空段（未连通到水源）/ 跳级接入 / 级联颠倒 / 分区未接支管，
+             逐条点名，画一条看一眼，水力计算前就修好拓扑。 -->
+        <div class="t-hintbox">按汇聚树顺序画：<b>总管</b>（从水源出发）→ <b>主管</b>（接入总管）→ <b>支管</b>（接入主管）→「连接分区支管」（每条支管接一个分区）→「标记水源」（总管起点）。画完看下方<b>汇聚检查</b>，逐条修红。</div>
+        <!-- [v1236] 「定位到绘图工具轨」按钮取消（用户：没什么实际用处）：工具轨常驻页面顶部，
+             2026-12-19 v1228 已取消滚动配合场景，滚动定位 + 闪光样式（.is-flash）随之失去意义。 -->
+        <div class="t-btnrow"><button class="t-btn ghost" id="mtnGoHydraulics" type="button">进入水力计算</button></div><div id="mtnStep3Summary" aria-live="polite">水路状态待检查</div>
+      </div>
+    </details>
+
+
+    <!-- [v1212] 第④步＝水力计算：输入（末端压头/高差）已在第②步灌溉参数面板，本卡只放计算按钮与结果。 -->
+    <details class="t-card t-fold" id="mtnCalculationCard" data-mtn-step="4" open>
+      <summary>水力计算 <small>两种流量来源，共用同一计算</small></summary>
+      <div class="t-cardbody">
+        <button class="t-btn" id="mtnCalculateNetwork" type="button">水力计算（管径、水损、流量和扬程）</button>
+        <div id="mtnEstimateSummary" role="status">先在第②步保存灌溉参数（或支管末端流量），再在第③步连接管网，然后点上方按钮计算。</div>
+      </div>
+    </details>
+
+    <!-- [v1211] 独立喷灌估算已退役（Legacy standalone sprinkler workflow is retired from this page）。 -->
+    <!-- [v1227 2026-12-19 用户要求] 待完善事项是管网连接拓扑检查（绿点/橙点/红点、未连水源的管段），只属第③步「连接管网」；原无 data-mtn-step，JS 刷新逻辑又无条件放开显示，导致第④步计算结果也出现。现移到左栏最底部并钉 data-mtn-step="3"。 -->
+    <details class="t-card t-fold" id="mtnIssueCard" data-mtn-step="3" open hidden>
+      <summary>待完善事项 <small>点击定位</small></summary><div class="t-cardbody" id="mtnIssueList"></div>
+    </details>
+  </aside>
+
+  <!-- 拖拽条（复刻 .pp-grip：拖动调左栏宽度，双击恢复默认；JS 在 terrain-ui.js） -->
+  <div class="t-grip" id="tGrip" role="separator" aria-orientation="vertical" title="拖动调整工具栏宽度 · 双击恢复默认"></div>
+
+  <!-- 右：制图区（SVG 画布，绘制已导入地块轮廓 / RTK 高程点；空态给引导提示）
+       [v1185] 原 .t-canvas-head 标题条（「制图区」+ 滚轮提示）整条取消：
+       工具轨 .t-mountain-tools 直接贴页面顶部导航栏；地块面积与高程显示开关
+       挪进画布内左上角浮层（对齐「② 分区与布管」页的浮层布局），顶部更紧凑。 -->
+  <section class="t-stage">
+    <div class="t-mountain-tools" role="toolbar" aria-label="山地分区规划工具">
+      <!-- [v1185] 工具轨图标化（用户：用图标表示，更紧凑，做法跟「② 分区与布管」页面一样）：
+           按钮由 mod/ry-icons.js 挂 18px 线性 SVG（32×32 图标钮、font-size:0 隐藏文字），
+           完整语义走 title 悬停提示；图标映射在 ry-icons.js BY_ID 山地段（精确表）。 -->
+      <div class="t-mountain-group" role="group" aria-label="园区与分区">
+      <!-- [v1240 2026-12-20 用户指令] 「扣除面积按钮放在顶部工具栏最左侧」：
+           #mtnExcludeMode 从园区分组尾部移到工具轨第一位（第一个分组首钮），
+           id/title 不变 ⇒ terrain-ui.js 接线（扣除模式、.on 高亮、撤销清单）零改动。 -->
+      <button class="t-btn ghost" id="mtnExcludeMode" type="button" title="绘制扣除区域：沿道路/山石/池塘边界逐点画闭合面，面积按扣除后的净面积计算">扣除区域</button>
+      <button class="t-btn ghost" id="mtnRoadMode" type="button" title="绘制道路：沿底图逐点画道路中心线（折线）">绘制道路</button>
+      <button class="t-btn ghost" id="mtnSplitMode" type="button" title="折线分区：逐点点击画折线，把地块切分成任意形状的分区">折线分区</button>
+      <!-- [v1175] 原「画多边形分区」按钮已取消：折线分区保留，功能少而精。 -->
+      <button class="t-btn ghost" id="mtnMergeMode" type="button" title="合并分区：把相邻的两个分区并成一个">合并分区</button>
+      <button class="t-btn ghost" id="mtnRename" type="button" title="分区命名：给选中分区改名">分区命名</button>
+      <button class="t-btn ghost" id="mtnLock" type="button" title="锁定/解锁分区：锁定的分区不可被误改">锁定/解锁</button>
+      <button class="t-btn ghost" id="mtnSnap" type="button" title="共享边吸附：相邻分区沿公共边贴合">共享边吸附</button>
+      <!-- [v1235 → v1240] 「绘制扣除区域」按钮已迁至工具轨最左侧（见上方 v1240 注释），此处原位删除。 -->
+      </div>
+      <div class="t-mountain-group" role="group" aria-label="管路与水源">
+      <!-- [v1235] 总管/主管/支管三钮收进「画管 ▾」下拉（用户：三个图标折叠起来做成一个图标下拉菜单，方式类似「分区与布管」页面的配件 ▾ 按钮）。
+           三钮 id 原样保留（mtnTrunkMode/mtnMainMode/mtnBranchMode）⇒ terrain-ui.js 的模式接线/高亮/撤销清单与全部测试锁定零改动；
+           菜单本体挂在 .t-mountain-tools 之后（fixed 定位，样式 .t-mtn-menu）。 -->
+      <span class="t-mtn-menuwrap">
+        <button class="t-btn ghost" id="mtnPipeMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" title="画管 ▾：选择总管/主管/支管后，在图上逐点画折线">画管 ▾</button>
+      </span>
+      <button class="t-btn ghost" id="mtnDeletePipeMode" type="button" title="删除管段：点选要删的管段">删除管段</button>
+      <button class="t-btn ghost" id="mtnAddVertexMode" type="button" title="仅在此模式显示边中点，点击或拖动增加顶点">增加顶点</button>
+      <button class="t-btn ghost" id="mtnInletMode" type="button" title="连接分区支管：点分区把它接到最近的支管口">连接分区支管</button>
+      <!-- [v1306 2026-12-22 用户指令] 「卫星底图」「图上取水源」两钮从左栏「地块与底图」卡迁入工具轨
+           （跟大田规划页 ppSatToggle 一样图标化放顶部），原位删除。两钮 id 原样保留 ⇒
+           terrain-ui.js 接线（mtnSatToggle 的 .on 高亮、取水源模式）零改动；
+           图标映射在 ry-icons.js BY_ID 山地段（mtnSatToggle:'sat' 沿用 v1253 卫星图标；
+           mtnSatPick:'pin' 新增定位针图标，与 mtnSourceMode 的 water 水滴区分）。 -->
+      <button class="t-btn ghost" id="mtnSatToggle" type="button" title="卫星底图（需在线）：影像按地块经纬度自动对齐高德卫星图，画布平移缩放时影像跟随；需要在线地图回传的地块">卫星底图</button>
+      <button class="t-btn ghost" id="mtnSatPick" type="button" title="图上取水源：开启卫星底图后在影像上点选水源位置，可拖动微调，确认后标记进方案（画布绿针常显）">图上取水源</button>
+      <button class="t-btn ghost" id="mtnSourceMode" type="button" title="标记水源：在图上点出水源位置">标记水源</button>
+      <button class="t-btn ghost" id="mtnElevationMode" type="button" title="填写水源、阀门及中途管路节点的实测高程；中途高点须先设节点再登记">填写节点高程</button>
+      <button class="t-btn ghost" id="mtnDemSampleBtn" type="button" title="按已导入的 RTK / GeoTIFF DEM 高程数据自动填充缺失的节点高程；已有实测值不覆盖">DEM 填高程</button>
+      <!-- [v1191 C 管段端点拖拽] 拖动管网节点调整端点：拖到既有节点并入 / 拖到管段中段 T 接拆分 -->
+      <button class="t-btn ghost" id="mtnPipeEditMode" type="button" title="拖拽管段端点：拖动管路节点调整走向；拖到既有节点并入，拖到管段中段 T 接拆分">拖拽管段端点</button>
+      <!-- [v1192 G 管件库自动局部损失] 点管段挂管件清单（弯头/三通/变径 ζ 值），校核时自动算 Σζ·v²/2g -->
+      <button class="t-btn ghost" id="mtnFittingsMode" type="button" title="管件清单：点管段挂弯头/三通/变径等管件数量；水力校核时「逐段局部损失」留空即按清单自动算（人工值保留覆盖）">管件清单</button>
+      </div>
+      <div class="t-mountain-group" role="group" aria-label="操作历史">
+      <button class="t-btn ghost" id="mtnUndo" type="button" title="撤销上一步">撤销</button>
+      <button class="t-btn ghost" id="mtnRedo" type="button" title="重做被撤销的一步">重做</button>
+      </div>
+      <!-- [v1155 出图接线（工作包 D）] 独立模块 terrain/mountain-drawing.js 原状态为
+           「独立模块代码与样本验收；尚未接入主站」，本版把它接进山地页工具轨：
+           出图只看**整套方案**（planReadiness 通过：项目身份 + 园区 + 底图校准 + 几何有效），
+           不同版水力结果时图上必须显式标注「规划示意图 · 水力未校核」——
+           C（管网水力）尚未接线，所以现阶段出的都是示意图，绝不允许冒充工程图。 -->
+      <div class="t-mountain-group" role="group" aria-label="出图">
+      <select id="mtnDrawingPaper" title="图纸尺寸（全部横向）：A4 297×210 / A3 420×297 / A1 841×594 毫米">
+      <option value="A4">A4</option><option value="A3" selected>A3</option><option value="A1">A1</option>
+      </select>
+      <button class="t-btn ghost" id="mtnDrawingPreview" type="button"
+        title="按当前方案排版出图并打开打印视图：没有同版水力校核结果时图上标注「规划示意图 · 水力未校核」；浏览器打印即单页 PDF（纸张由上面的选择决定）">出图预览</button>
+      <button class="t-btn ghost" id="mtnDrawingDxf" type="button"
+        title="导出 DXF（AC1018，$INSUNITS=6 米，模型坐标按方案坐标系转成东/北 XY）：分区/管段/设备/文字分层可编辑；不嵌正射影像">导出 DXF</button>
+      </div>
+      <!-- [v1249] 轮灌演示：规划页内按当前管网 + 轮灌组直接演示水流，动画卡片与在线地图同款，
+           不再回传在线地图演示。前置是水路闭环（水力计算通过），否则按钮给出缺项提示。 -->
+      <div class="t-mountain-group" role="group" aria-label="轮灌演示">
+      <button class="t-btn ghost" id="mtnFlowDemoBtn" type="button"
+        title="轮灌演示：按当前管网和轮灌组在规划页演示水流（圆点切组、▶ 轮播、■ 退出）；水路未闭环时提示缺项">轮灌演示</button>
+      </div>
+      <!-- [v1176] 预览/工程模式切换从顶部模式条迁入工具轨右端（模式条整行取消）。 -->
+      <div class="t-mountain-group t-mtn-modegroup" role="group" aria-label="成果模式">
+      <button class="t-modebtn on" id="modePreview" title="成果不用于工程放样与水力计算">预览模式</button>
+      <button class="t-modebtn" id="modeEng" title="成果用于工程：无高程数据时将给出风险提示">工程模式</button>
+      </div>
+      <!-- [v1237] 状态提示 #mtnStatus 已迁出工具轨 → 制图区右下角浮层（用户：不要放在顶部工具栏内），
+           结构见下方 .t-canvas-wrap 内；工具轨不再被长提示文字撑宽。 -->
+    </div>
+    <!-- [v1235] 「画管 ▾」下拉菜单本体：fixed 定位（同「分区与布管」#tlWsFitMenuList 口径）；
+         菜单项就是原来的三个模式钮（id 未变，terrain-ui.js 接线原样生效）。 -->
+    <div class="t-mtn-menu" id="mtnPipeMenuList" role="menu" aria-label="画管选择" hidden>
+      <button class="t-mtn-menu-item" id="mtnTrunkMode" type="button" role="menuitem" title="画总管：逐点画折线，汇接各主管并接向水源">画总管</button>
+      <button class="t-mtn-menu-item" id="mtnMainMode" type="button" role="menuitem" title="画主管：逐点画折线，汇接各分区支管">画主管</button>
+      <button class="t-mtn-menu-item" id="mtnBranchMode" type="button" role="menuitem" title="画支管：逐点画折线（一段一段直线段），接一个分区的田间管">画支管</button>
+    </div>
+    <div id="mtnDrawActions" class="t-draw-actions" hidden role="group" aria-label="当前绘制操作">
+      <span id="mtnDrawHint" role="status"></span>
+      <button id="mtnDrawFinish" type="button">完成绘制</button>
+      <button id="mtnDrawEdit" type="button" hidden>继续画线</button>
+      <button id="mtnDrawRepick" type="button" hidden>重选分区</button>
+      <button id="mtnDrawBack" type="button">撤销上一点</button>
+      <button id="mtnDrawCancel" type="button">取消绘制</button>
+    </div>
+    <section id="mtnCalPanel" class="t-mtn-cal-panel" hidden aria-label="底图控制点配准">
+      <div class="t-mtn-cal-head"><b>底图配准</b><span>依次在图片上点选明显位置，再输入该点的工程局部坐标（米）；至少 3 点</span><button id="mtnCalClose" type="button">关闭</button></div>
+      <div class="t-mtn-cal-body">
+        <div class="t-mtn-cal-preview"><img id="mtnCalPreview" alt="待配准底图预览"><div id="mtnCalImagePoint">尚未选择图片点</div></div>
+        <div class="t-mtn-cal-controls"><label>局部 X（m）<input id="mtnCalX" type="number" step="0.001"></label><label>局部 Y（m）<input id="mtnCalY" type="number" step="0.001"></label>
+          <button id="mtnCalAddPoint" type="button">添加控制点</button><button id="mtnCalUndoPoint" type="button">撤回一点</button>
+          <div id="mtnCalPointList">控制点：0</div><button id="mtnCalSolve" type="button">计算并应用配准</button>
+          <small>建议点位分布在图片四周，避开一条直线。误差超过 0.5 m 将拒绝应用。</small></div>
+      </div>
+    </section>
+    <div class="t-canvas-wrap" id="canvasWrap">
+      <!-- [v1185] 画布内左上角信息浮层：地块面积/地块数（canvasMeta id 不变，terrain-ui.js 零改动）
+           + 高程显示开关（仅 RTK 数据时显示，hidden 切换逻辑不变） -->
+      <!-- [v1237] 状态提示浮层（制图区右下角）：#mtnStatus 从工具轨迁入，id/role 不变 ⇒
+           terrain-ui.js 的 mountainStatus() 写入与 .is-flash 闪光零改动。 -->
+      <span id="mtnStatus" role="status">草稿未初始化；当前底图/坐标校准状态会如实保留</span>
+      <div class="t-canvas-meta" id="canvasMetaBox">
+        <span id="canvasMeta">暂无地块数据</span>
+        <span id="elevTools" hidden>
+          <label class="t-chk" id="elevDotWrap"><input type="checkbox" id="elevDots" checked> 显示高程点</label>
+          <label class="t-chk"><input type="checkbox" id="elevShade" checked> 高程着色</label>
+          <label class="t-chk"><input type="checkbox" id="elevContours"> 等高线</label>
+        </span>
+      </div>
+      <svg id="tCanvas" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" hidden></svg>
+      <!-- [v1249] 轮灌演示条：圆点分组 + ▶轮播 + ■退出，与在线地图 #mapDemoChips 同款视觉；
+           z-index 6 压在画布上；浮卡显示本组流量/扬程/逐段外径。 -->
+      <div class="mtn-flowbar" id="mtnFlowBar" hidden role="group" aria-label="轮灌演示">
+        <span class="mtn-flowbar-label">轮灌演示</span>
+        <span id="mtnFlowChips" class="mtn-flow-chips"></span>
+      </div>
+      <div class="mtn-flow-card" id="mtnFlowCard" hidden></div>
+      <!-- [v1248] 图上取水源操作条：z-index 6 压在画布与浮层之上；确认才写方案，Esc/取消不写。 -->
+      <div class="mtn-satbar" id="mtnSatBar" hidden role="group" aria-label="图上取水源">
+        <span>点击影像放置水源标记 · 拖动微调</span>
+        <button class="t-btn" id="mtnSatConfirm" type="button">确认落图</button>
+        <button class="t-btn ghost" id="mtnSatRemove" type="button" hidden>删除标记</button>
+        <button class="t-btn ghost" id="mtnSatCancel" type="button">取消</button>
+      </div>
+      <!-- 地形页只展示真实坐标；设计方向由分区网格控制。 -->
+      <div class="t-canvas-nav" id="tCanvasNav">
+        <button id="zoomIn" title="放大">＋</button>
+        <button id="zoomOut" title="缩小">－</button>
+        <button id="zoomReset" title="复位全览">⌂</button>
+      </div>
+      <div class="t-empty" id="canvasEmpty">暂无地块。请在左侧工具栏「导入 shp 边界」「导入 RTK 边界 CSV」或「手动粘贴顶点」。<br>导入后此处按 CGCS2000 平面坐标绘制地块轮廓。</div>
+    <!-- 喷灌布置图例（v289c）：浮动钉在制图区底部内侧，确保任何布局下可见 -->
+    <!-- [v410] 高程图例（高程着色/等高线） -->
+    <div class="t-elev-legend" id="elevLegend" hidden></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- [v1176] 提示条改挂页面底部（fixed 不占布局流），顶部因此更紧凑 -->
+<div class="t-banner t-warn" id="tBanner" hidden></div>
+
+</section>
 <section class="details ry-sec" id="detailsSection"></section>
 
 <!-- [v1029 2026-11-09 用户「让系统简洁高效」] 06 管道/水泵 vs IRRICAD 对比模块整套删除
@@ -2596,7 +2950,7 @@
 <script src="mod/inline-29.js?v=8951ba0f"></script>
 
 <script src="mod/inline-30.js?v=3a0cdf30"></script>
-<script src="mod/inline-32.js?v=1647a065"></script>
+<script src="mod/inline-32.js?v=a3827366"></script>
 
 <div class="mat-flash" id="matFlash"></div>
 <!-- [v284 2026-10-06] 地块分区 / 管路规划 / 多地块规划 三页的 Ctrl+Z 回退。
@@ -2609,6 +2963,34 @@
 <script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/shoelace.js"></script>
 <script src="mod/ry-panel.js?v=369423f2"></script>
 <script src="pwa/vendor/leaflet.js"></script>
+<!-- ===== [地形并入主页] 多地形规划业务脚本（terrain 页搬入；装载顺序与 terrain/index.html
+     一致：hc-core/design-core 已在页头，leaflet.js 在上方，桥 store / member-ui / inline-32
+     / bootstrap 主页原有去重。terrain-ui.js 置于业务模块最后（与 terrain 页顺序相同）。
+     __ryTerrainPage 标记不随迁：主页文件菜单 4 个地形导入动作改走 clickInSection。 -->
+<script src="terrain/terrain-core.js?v=5a5b226b"></script>
+<script src="terrain/mountain-network-draft.js?v=a5cb7b29"></script>
+<script src="terrain/mountain-flow-demand.js?v=cbe0e834"></script>
+<script src="terrain/mountain-network-flow.js?v=826e7f45"></script>
+<script src="terrain/mountain-flow-demo.js"></script>
+<script src="terrain/mountain-pipe-sizing.js?v=66f1355b"></script>
+<script src="terrain/mountain-fittings.js?v=e18c058b"></script>
+<script src="terrain/mountain-head-loss.js?v=2bee48da"></script>
+<script src="terrain/mountain-network-hydraulics.js?v=2fd373d5"></script>
+<script src="terrain/mountain-drawing.js?v=54954ad3"></script>
+<script src="terrain/mountain-geotiff.js?v=8c60c5f2"></script>
+<script src="terrain/terrain-ui.js?v=a74ce5fa"></script>
+<script>
+/* [v1332-terrain-merge] 工具轨图标化（自 terrain 页 body 末尾行内脚本搬入）：
+   RyIcons.decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
+   terrainSection DOM 在上方 1873 行已就绪、mod/ry-icons.js 已装载，此处同步执行。
+   图标挂载失败不阻断页面：按钮仍显示文字兜底。 */
+(function () {
+  try {
+    var mtnRoot = document.querySelector('#terrainSection .t-mountain-tools');
+    if (window.RyIcons && mtnRoot) window.RyIcons.decorate(mtnRoot);
+  } catch (e) { /* 文字兜底 */ }
+})();
+</script>
 <script src="mod/trunk-snap.js?v=59089d79"></script>
 <script src="mod/trunk-geo.js?v=b53562e1"></script>
 <!-- [v1250] 大田页卫星底图（依赖 RyTrunkGeo / RyPlotLibraryStore / Leaflet，调用均惰性，加载顺序无硬约束）。 -->

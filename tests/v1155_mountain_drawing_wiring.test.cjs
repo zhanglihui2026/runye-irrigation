@@ -32,19 +32,22 @@ function fixture() {
 }
 
 test('① 装载接线：脚本顺序在契约校验器之后，且进 Service Worker CORE 预缓存', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 装载宿主由 terrain/index.html 移交主页 index.html，
+     路径由地形页相对形式（../core、同级裸名）改为主页根相对形式（core/、terrain/）。 */
+  const html = read('index.html');
   /* 只在 <script src> 上比先后——工具轨注释里也提到模块文件名，按裸串 indexOf 会比错位置 */
-  const contractAt = html.indexOf('<script src="../core/mountain-plan-contract.js');
-  const drawingAt = html.indexOf('<script src="mountain-drawing.js');
+  const contractAt = html.indexOf('<script src="core/mountain-plan-contract.js');
+  const drawingAt = html.indexOf('<script src="terrain/mountain-drawing.js');
   assert.ok(contractAt > 0, '未引契约校验器');
   assert.ok(drawingAt > contractAt, '出图模块必须在契约校验器之后加载（UMD 依赖 RyMountainPlanContract）');
-  assert.ok(html.indexOf('<script src="mountain-drawing.js?v=') > 0, '出图脚本缺版本串（缓存破不了）');
+  assert.ok(html.indexOf('<script src="terrain/mountain-drawing.js?v=') > 0, '出图脚本缺版本串（缓存破不了）');
   const sw = read('sw.js');
   assert.ok(sw.includes('"terrain/mountain-drawing.js"'), '未进 sw.js CORE 预缓存（离线会 404）');
 });
 
 test('② 工具轨：出图组三控件（纸张 + 预览 + DXF），文案锁「示意图」语义', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 工具轨 DOM 宿主移交主页 index.html */
+  const html = read('index.html');
   assert.match(html, /<select id="mtnDrawingPaper"[^>]*title="[^"]*横向/);
   ['A4', 'A3', 'A1'].forEach((p) => assert.match(html, new RegExp('<option value="' + p + '"'), '缺纸张 ' + p));
   assert.match(html, /id="mtnDrawingPreview"/);

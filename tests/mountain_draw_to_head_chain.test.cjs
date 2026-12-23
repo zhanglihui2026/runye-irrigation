@@ -999,7 +999,9 @@ function controls() {
   return { nodes, context };
 }
 test('page ships finish/back/cancel controls outside the icon-only toolbar', () => {
-  const html = fs.readFileSync(require.resolve('../terrain/index.html'), 'utf8');
+  /* [v1332-terrain-merge] 山地 DOM 已搬入主页 #terrainSection（用户拍板「彻底并入」），
+     业务 DOM 断言宿主由 terrain/index.html 移交 index.html（结构与 id 原样不变）。 */
+  const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   for (const id of ['mtnDrawActions', 'mtnDrawFinish', 'mtnDrawBack', 'mtnDrawCancel']) {
     assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
   }

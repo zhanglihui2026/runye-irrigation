@@ -24,12 +24,13 @@ assert.strictEqual(idxMeta, ver, 'index.html 的 ry-app-version meta 必须与 s
 assert.strictEqual(tMeta, ver, 'terrain/index.html 的 ry-app-version meta 必须与 sw.js VERSION 一致');
 
 /* ② 一套标准：胶囊只读 meta；fetch sw.js 与哈希前缀两条降级路径必须废除（用户定案：
-   「本地引用的标准如果是错误的没用的就取消，都用线上的标准，改一处线上线下都跟着变」） */
+   「本地引用的标准如果是错误的没用的就取消，都用线上的标准，改一处线上线下都跟着变」）
+   [v1332-terrain-merge] terrain/index.html 退役为重定向页：胶囊断言只锁主页（重定向页
+   无导航无胶囊，meta 保留维持 ① 的一致性校验）。 */
 assert.ok(/var meta = document\.querySelector\('meta\[name="ry-app-version"\]'\);[\s\S]{0,120}if \(!mv\) \{ el\.style\.display = 'none'; return; \}/.test(idx), 'index.html 胶囊必须只读 meta，meta 缺失即隐藏');
-assert.ok(/var meta = document\.querySelector\('meta\[name="ry-app-version"\]'\);[\s\S]{0,120}if \(!mv\) \{ el\.style\.display = 'none'; return; \}/.test(terrain), 'terrain 页胶囊必须只读 meta，meta 缺失即隐藏');
 assert.ok(!idx.includes("fetch('sw.js', { cache: 'no-store' })"), 'index.html 的 fetch sw.js 降级路径必须废除（一套标准）');
 assert.ok(!idx.includes('link[href^="mod/style-01.css"]'), 'index.html 的哈希前缀降级选择器必须废除');
-assert.ok(!terrain.includes('link[href*="mod/style-01.css"]'), 'terrain 页哈希前缀降级选择器必须废除');
+assert.ok(!terrain.includes('link[href*="mod/style-01.css"]'), '重定向页哈希前缀降级选择器不得回流');
 
 /* ③ version-hash 脚本必须同步并校验 meta */
 assert.ok(vh.includes('function syncMeta(write)'), 'version-hash 必须提供 syncMeta');

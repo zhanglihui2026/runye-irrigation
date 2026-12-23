@@ -19,7 +19,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const css = fs.readFileSync(path.join(ROOT, 'terrain/terrain.css'), 'utf8');
-const page = fs.readFileSync(path.join(ROOT, 'terrain/index.html'), 'utf8');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html */
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 function ruleBody(selector) {
   const i = css.indexOf(selector);
@@ -52,7 +53,7 @@ test('② 正文基准仍是 11px：按钮不得高于同栏文字', () => {
   assert.match(ruleBody('#mtnFlowSummary'), /font-size:\s*11px/, '结果区是 11px');
   /* 死选择器守卫：#mtnDesignCard 元素已在 v1211 退役，规则不得回流 */
   assert.ok(!css.includes('#mtnDesignCard'), '#mtnDesignCard 死选择器不得回流 terrain.css');
-  assert.ok(!page.includes('mtnDesignCard'), '#mtnDesignCard 死元素不得回流 terrain/index.html');
+  assert.ok(!page.includes('mtnDesignCard'), '#mtnDesignCard 死元素不得回流山地区块');
 });
 
 test('③ [v1211 接手山地简化批次] 左栏按钮名单更新：退役四钮不得回流，现存按钮吃同一条字号规则', () => {

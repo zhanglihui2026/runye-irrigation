@@ -7,7 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const page = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html（结构原样搬入 #terrainSection） */
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain.css'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
@@ -23,7 +24,7 @@ assert.ok(parkPos > navPos && parkPos > cardPos && page.indexOf('</details>', ca
   '园区按钮必须位于第①步「地块与底图」卡内（地块/分区下一级）');
 assert.match(page, /id="mtnParkBtn"[^>]*>园区<\/button>/, '园区文字按钮在位');
 assert.ok(!page.includes('id="mtnSettingsBtn"'), '左侧栏重复设置入口不得回流');
-assert.match(page, /id="fnSettings"[^>]*>⚙️ 设置<\/button>/, '顶部导航栏设置入口在位（与主页同款）');
+assert.match(page, /id="fnSettings"[^>]*>⚙️ 设置<\/button>/, '顶部导航栏设置入口在位（并入后由主页共享 fn-nav 供给）');
 
 /* ② CSS 契约：.t-headrow 规则组已删；园区钮走 .t-btncol/.t-btn 通用口径（无需专属规则） */
 assert.ok(!/\.t-headrow\s*[,{]/.test(css), '.t-headrow 样式规则必须随栏头取消一并删除（注释提及不算）');

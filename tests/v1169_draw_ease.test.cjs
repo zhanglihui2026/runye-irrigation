@@ -49,8 +49,9 @@ try { execFileSync(process.execPath, ['--check', path.join(R, 'terrain/terrain-u
 catch (e) { syntaxOk = false; console.log('  syntax error: ' + String(e.stderr).slice(0, 200)); }
 t('terrain-ui.js 语法检查通过（node --check）', syntaxOk);
 
-/* ⑧b 步骤导航按钮去掉圈号前缀（用户指令：圈1~圈4 没什么用又不好看；data-mtn-goto 编号保留） */
-const idx = fs.readFileSync(path.join(R, 'terrain/index.html'), 'utf8');
+/* ⑧b 步骤导航按钮去掉圈号前缀（用户指令：圈1~圈4 没什么用又不好看；data-mtn-goto 编号保留）
+   [v1332-terrain-merge] 断言宿主移交主页 index.html */
+const idx = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
 const navBtns = idx.match(/<button type="button" data-mtn-goto="[1-4]"[^>]*>[^<]*<\/button>/g) || [];
 t('步骤导航 4 个按钮存在', navBtns.length === 4);
 t('步骤导航按钮文本无 ①②③④ 圈号', navBtns.every(function (s) { return !/[①②③④]/.test(s); }));

@@ -9,7 +9,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const ui = read('terrain/terrain-ui.js');
-const html = read('terrain/index.html');
+/* [v1332-terrain-merge] 山地并入主页：断言宿主移交 index.html */
+const html = read('index.html');
 const sw = read('sw.js');
 
 test('③-a 拓扑审查纯函数存在且口径完整', () => {
@@ -68,8 +69,9 @@ test('④-c 绑定与联动：按钮点击 + 校核后自动刷新', () => {
 test('版本串一致性：山地页引用均为内容哈希（[H09] 不再绑定 sw VERSION）', () => {
   const { auditPageRefs, refSha8 } = require('./_verhash_lib.cjs');
   assert.ok(/VERSION = 'v\d{3,}-/.test(sw), 'sw.js 仍有 VERSION 发布标识');
-  assert.deepEqual(auditPageRefs('terrain/index.html', html).filter((r) => r.got !== r.want), [],
-    '山地页存在与内容哈希不符的引用');
-  assert.ok(html.includes('terrain-ui.js?v=' + refSha8(path.join(ROOT, 'terrain', 'terrain-ui.js'))),
+  /* [v1332-terrain-merge] 山地引用宿主移交主页 index.html（terrain/ 前缀路径） */
+  assert.deepEqual(auditPageRefs('index.html', html).filter((r) => r.got !== r.want), [],
+    '主页存在与内容哈希不符的引用');
+  assert.ok(html.includes('terrain/terrain-ui.js?v=' + refSha8(path.join(ROOT, 'terrain', 'terrain-ui.js'))),
     'terrain-ui 引用等于内容哈希');
 });

@@ -1,28 +1,35 @@
-/* v1241-terrain-nav-file：多地形规划页「文件 ▾」菜单接入 + 导航左侧留边（用户指令两处）。
-   ① terrain/index.html 装载 ../mod/inline-32.js（此前未加载 ⇒ 点「文件」退化跳主页=在线地图）；
-     页面标记 __ryTerrainPage；inline-32 四个地形导入动作本地直触文件选择器（不新开页）。
-   ② terrain.css 补 .fn-nav .fn-inner{padding:0 12px}（与主页工具模式/整幅页同一标准）。
-   防回流：装载缺失 / 本地直触丢失 / 导航内距丢失 / 主页内距被误改，任一即红。 */
+/* v1241-terrain-nav-file：多地形规划「文件 ▾」菜单接入 + 导航左侧留边（用户指令两处）。
+   [v1332-terrain-merge] 2026-12-23 用户拍板「彻底并入」（反向 v974）：terrain/index.html
+   退役为重定向页，山地并入主页 #terrainSection。本测试口径整体移交：
+   ① inline-32 由主页装载；4 个地形导入动作统一 clickInSection('terrainSection', …)
+     直接触发区块内文件选择器（__ryTerrainPage 标记与 window.open 跳页双双退役）；
+   ② terrain.css 的 #terrainSection 嵌入段接管布局（.fn-inner 内距契约不变）；
+   ③ 独立页重定向契约：旧链接 location.replace('../index.html#terrainSection')。
+   防回流：装载缺失 / 直触丢失 / 导航内距丢失 / 重定向缺失，任一即红。 */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const mainHtml = read('index.html');
 const terrainHtml = read('terrain/index.html');
 const terrainCss = read('terrain/terrain.css');
 const i32 = read('mod/inline-32.js');
 const style01 = read('mod/style-01.css');
 const sw = read('sw.js');
 
-/* ① 文件菜单接入 */
-assert.ok(terrainHtml.includes('<script src="../mod/inline-32.js'), 'terrain 页必须装载 ../mod/inline-32.js');
-assert.ok(/<script>window\.__ryTerrainPage=true;<\/script>/.test(terrainHtml), 'terrain 页必须有 __ryTerrainPage 页面标记');
-assert.ok(/__ryTerrainPage.*fileSHP/.test(i32.replace(/\s+/g, ' ')) || (i32.includes('__ryTerrainPage') && i32.includes("getElementById('fileSHP')")), 'inline-32 的 SHP 导入动作必须本地直触 fileSHP');
+/* ① 文件菜单接入（宿主=主页） */
+assert.ok(mainHtml.includes('<script src="mod/inline-32.js'), '主页必须装载 mod/inline-32.js');
 for (const id of ['fileSHP', 'fileBoundaryCSV', 'fileElevCSV', 'filePRJ']) {
-  assert.ok(i32.includes(`getElementById('${id}')`), `inline-32 本地直触 ${id}`);
+  assert.ok(i32.includes("clickInSection('terrainSection', '" + id + "')"), `inline-32 直触山地区块内 ${id}`);
 }
-assert.ok(i32.includes("window.open('terrain/index.html', '_blank')"), '非地形页时保留跳独立页兜底（v974 口径不变）');
+assert.ok(!i32.includes("window.open('terrain/index.html', '_blank')"), '跳独立页兜底已随并入退役（v1332 口径）');
+/* 去注释正文（版本沿革注释里的历史记录不算引用） */
+const i32Code = i32.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+assert.ok(!i32Code.includes('__ryTerrainPage'), '__ryTerrainPage 页面标记已随并入退役');
+/* 独立页重定向兜底：主页无 terrainSection 时（理论不可达）由 online-map 兜底落重定向页 */
+assert.match(terrainHtml, /location\.replace\('\.\.\/index\.html#terrainSection'\)/, 'terrain/index.html 必须重定向到主页山地工作区');
 
 /* ② 导航左侧留边 → [v1322 用户指令] 导航文字整体左移对齐：容器内距 12px→0，
    左距由 .fn-link padding:0 10px 供给，「文件」文字对齐 10px 基准线（下方工具栏容器

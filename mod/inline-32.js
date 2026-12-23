@@ -163,23 +163,14 @@
        动作改跳独立页 terrain/index.html（原 clickInSection('terrainSection',…) 的
        目标元素已不存在）。独立页自带同款文件输入与 ../core 桥。
        [v1241 2026-12-20 用户指令] 多地形规划页已装载本模块（「文件 ▾」不再退化跳主页）：
-       当前已在地形页时 4 个导入动作直接触发本地文件选择器（不再 window.open 新开页）。 */
-    ryFileClickSHP: function () {
-      if (window.__ryTerrainPage) { var el = document.getElementById('fileSHP'); if (el) { el.click(); return true; } }
-      window.open('terrain/index.html', '_blank'); return true;
-    },
-    ryFileClickBoundaryCSV: function () {
-      if (window.__ryTerrainPage) { var el = document.getElementById('fileBoundaryCSV'); if (el) { el.click(); return true; } }
-      window.open('terrain/index.html', '_blank'); return true;
-    },
-    ryFileClickElevCSV: function () {
-      if (window.__ryTerrainPage) { var el = document.getElementById('fileElevCSV'); if (el) { el.click(); return true; } }
-      window.open('terrain/index.html', '_blank'); return true;
-    },
-    ryFileClickPRJ: function () {
-      if (window.__ryTerrainPage) { var el = document.getElementById('filePRJ'); if (el) { el.click(); return true; } }
-      window.open('terrain/index.html', '_blank'); return true;
-    }
+       当前已在地形页时 4 个导入动作直接触发本地文件选择器（不再 window.open 新开页）。
+       [v1332-terrain-merge 2026-12-23 用户拍板地形并入主页] __ryTerrainPage 标记与
+       window.open 跳页双双退役：主页 #terrainSection 恢复（DOM 自 terrain 页搬入），
+       4 个动作统一走 clickInSection 直接触发区块内文件选择器。 */
+    ryFileClickSHP: function () { return clickInSection('terrainSection', 'fileSHP'); },
+    ryFileClickBoundaryCSV: function () { return clickInSection('terrainSection', 'fileBoundaryCSV'); },
+    ryFileClickElevCSV: function () { return clickInSection('terrainSection', 'fileElevCSV'); },
+    ryFileClickPRJ: function () { return clickInSection('terrainSection', 'filePRJ'); }
   };
 
   /* ---------------- 面板构建 ---------------- */

@@ -40,7 +40,8 @@ test('① 导航 5 个工作流入口（[v1210] 用户拍板取消序号文字�
   for (const h of ['onlineMapSection', 'pipePlanSection', 'tlPipePlanSection']) {
     assert.ok(itemsSrc.includes(h), 'hash 锚点保留：' + h);
   }
-  assert.ok(/id:\s*'mountain-plan'.*href:\s*'terrain\/index\.html'/.test(itemsSrc), '山地 href 不变');
+  /* [v1332-terrain-merge] 山地入口由外跳独立页改为主页 hash 切换（用户拍板「彻底并入」） */
+  assert.ok(/id:\s*'mountain-plan'.*hash:\s*'terrainSection'/.test(itemsSrc), '山地 hash 已切换至主页 terrainSection');
 });
 
 test('② oldLabel 字段保留旧显示名（溯源用；[v1210] label 已去序号，正则同步）', () => {
@@ -76,8 +77,8 @@ test('③ 层级条新口径（[v1219] 用户指令：①② 顶部提示条取�
   assert.ok(!html.includes('点「生成施工图」传给在线地图') && !html.includes('回在线地图画手绘总管'), '③ 条不得回流旧「生成施工图/回地图画总管」口径');
 });
 
-test('④ 山地页顶部层级条（内联样式，山地页不引 style-01.css）', () => {
-  const t = read('terrain/index.html');
+test('④ 山地顶部层级条（并入主页后断言宿主移交 index.html；[v1332-terrain-merge]）', () => {
+  const t = read('index.html');
   /* [v1321] 原「第⑤步 山地」栏头整行取消，步骤导航 aria-label="山地设计步骤" 成为层级条锚点 */
   assert.match(t, /id="mtnStepNav"[^>]*aria-label="山地设计步骤"/, '山地层级条徽章');
   ['地块 / 分区','灌溉参数','连接管网','计算结果'].forEach((label,i)=>assert.match(t,new RegExp('data-mtn-goto="'+(i+1)+'"[^>]*>'+label+'<'), '四步流程各有唯一可点击入口'));

@@ -127,7 +127,8 @@ test('①-c outlets 模式回归：老路径行为不变（mode gate 不再一�
 });
 
 test('③ 前端接线：统一计算按钮绑定 + 步骤改名 + 流量来源文案', () => {
-  const html = read('terrain/index.html');
+  /* [v1332-terrain-merge] 断言宿主移交 index.html */
+  const html = read('index.html');
   const ui = read('terrain/terrain-ui.js');
   /* 统一计算按钮与结果区在第④步计算卡 */
   assert.match(html, /id="mtnCalculationCard" data-mtn-step="4"[\s\S]{0,600}id="mtnCalculateNetwork"/, '计算卡内含统一计算按钮');

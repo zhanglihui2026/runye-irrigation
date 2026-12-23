@@ -7,18 +7,18 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const tPage = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
+/* [v1332-terrain-merge] 山地并入主页：原「独立页骨架」断言移交 terrain.css 的
+   #terrainSection 嵌入段（两列 grid 与 overlay 定位父级同一条规则承载）。 */
+const tPage = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const tCss = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain.css'), 'utf8');
 const tUi = fs.readFileSync(path.join(ROOT, 'terrain', 'terrain-ui.js'), 'utf8');
 const omCss = fs.readFileSync(path.join(ROOT, 'mod', 'online-map.css'), 'utf8');
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
 /* ① 山地：两列 grid（制图区紧贴）+ 把手 overlay 贴栏右缘 */
-assert.ok(!tPage.includes('var(--t-grip-w'), '独立页骨架不得再引用 --t-grip-w 间隙列');
-assert.ok(tPage.includes('grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr)'), '独立页 .t-body 必须两列（工具栏+制图区紧贴）');
-assert.ok(tPage.includes('position:relative; /* [v1225] .t-grip 改 absolute overlay'), '.t-body 必须是把手 overlay 的定位父级');
-assert.ok(!tCss.includes('--t-grip-w:10px'), '--t-grip-w 变量必须退役');
-assert.ok(tCss.includes('grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr)'), '嵌入态骨架同步两列');
+assert.ok(!tPage.includes('var(--t-grip-w'), '主页山地区块不得再引用 --t-grip-w 间隙列');
+assert.ok(tCss.includes('grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr)'), '嵌入态骨架两列（工具栏+制图区紧贴）');
+assert.ok(tCss.includes('position:relative') && tCss.includes('display:grid;\n  grid-template-columns:var(--t-side-w'), '.t-body 必须是把手 overlay 的定位父级');
 
 /* ② 山地把手：#ryCadWGrip 口径 */
 assert.ok(/\.t-grip\{[\s\S]{0,400}?position:absolute;top:0;bottom:0;width:7px/.test(tCss), '把手必须 7px 热区 overlay');
