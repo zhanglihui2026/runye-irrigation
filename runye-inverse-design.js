@@ -10,8 +10,12 @@
     dialog.innerHTML='<header><strong>滴灌带改善与水源校核</strong><button type="button" data-action="close">关闭</button></header><div class="ri-body"><p id="riScope"></p><section><h3>滴灌带压差改善</h3><p>按现有固定滴头流量模型，将沿程摩阻压差控制在 50% 以内。此值不代表实际灌水均匀度；山地高差、滴头压力流量关系需另行校核。</p><label>产品允许最大工作压力（bar）<input id="riMaxPressure" type="number" min="0" step="0.1" placeholder="查产品资料后填写"></label><button type="button" data-action="tape">求解改善方案</button><div id="riTape"></div></section><section id="riSourceSection"><h3>可用水源 · 固定当前管径</h3><p>请填写同一个实际工作点的流量和扬程。扬程填写水泵可提供的增压扬程；已有入口压力仍按原表单计入，勿重复填写。</p><div class="ri-fields"><label>可用扬程（m）<input id="riHead" type="number" min="0" step="0.1"></label><label>水源流量（m³/h）<input id="riFlow" type="number" min="0" step="0.1"></label></div><button type="button" data-action="source">校核并推荐轮灌</button><div id="riSource"></div></section><p id="riMessage" role="status"></p><button type="button" data-action="undo" disabled>撤销本次应用（恢复应用前整份方案）</button></div>';
     doc.body.appendChild(dialog);
     function el(id){return doc.getElementById(id);} function num(id){return Number(el(id).value);}
+    /* v1367 一级参数页退役（v1366）后 fld_tapeLen/tapeOD/tapeSpacing/emitterSpacing/emitterFlow 等元素已删：
+       num/el 直读直写会抛 TypeError。守卫读法带退役前默认值兜底，守卫写法对已删元素静默跳过（tl_/plan_ 侧仍正常写）。 */
+    function numSafe(id,fallback){var e=el(id);return e?Number(e.value):fallback;}
+    function setVal(id,v){var e=el(id);if(e)e.value=v;}
     function calc(){
-      if(scope==='plan'){var r={tapeLen:num('planTapeLaySide'),tapeSpacing:num('planTapeSpacing'),emitterSpacing:num('planEmitterSpacing'),emitterFlow:num('planEmitterFlow'),tapeOD:num('fld_tapeOD'),tapePressure:num('fld_tapePressure')};r.tapeDeltaPct=api.tapeLoss(r,r.tapeLen,r.tapeOD)/(r.tapePressure*10.2)*100;return r;}
+      if(scope==='plan'){var r={tapeLen:num('planTapeLaySide'),tapeSpacing:num('planTapeSpacing'),emitterSpacing:num('planEmitterSpacing'),emitterFlow:num('planEmitterFlow'),tapeOD:numSafe('fld_tapeOD',16),tapePressure:numSafe('fld_tapePressure',1)};r.tapeDeltaPct=api.tapeLoss(r,r.tapeLen,r.tapeOD)/(r.tapePressure*10.2)*100;return r;}
       return scope==='tl'?w.computeThreeLevel():w.compute();
     }
     function fingerprint(){return JSON.stringify([Array.from(doc.querySelectorAll('input[id],select[id]')).filter(function(e){return !e.id.startsWith('ri');}).map(function(e){return[e.id,e.value,e.checked];}),w.tlManualGroups,w.tlDiagramData,w.tlManualCals,w.RyTlAutoEdits&&w.RyTlAutoEdits.serialize(),w.RyTlAutoEdits&&w.RyTlAutoEdits.calibersMap(),w.tlAppliedPipeOverride&&w.tlAppliedPipeOverride(),w.RyTerrain&&w.RyTerrain.exportState()]);}
@@ -63,12 +67,13 @@
         if(act==='applyGroups'&&trial.prefs!==sourcePrefs())throw Error('水源条件已变化，请重新校核。');
         var before=snapshot();
         try{
-          if(option){var prefix=scope==='plan'?'fld':scope;el(prefix+'_'+option.field).value=option.value;
+          if(option){var prefix=scope==='plan'?'fld':scope;setVal(prefix+'_'+option.field,option.value);
             if(option.field==='tapeLen'){
-              ['tapeSpacing','emitterSpacing','emitterFlow','tapeOD','tapePressure'].forEach(function(k){el('fld_'+k).value=current[k];el('tl_'+k).value=current[k];var plan=el('plan'+k[0].toUpperCase()+k.slice(1));if(plan)plan.value=current[k];});
-              el('planTapeLaySide').value=option.value;el('fld_tapeLen').value=option.value;el('tl_tapeLen').value=option.value;w.calcPlan();if(w.RunyeBridge)w.RunyeBridge.autoPipesWhole();if(w.tlAutoGenerate)w.tlAutoGenerate({scroll:false});
+              /* v1367 fld_ 侧改守卫写（fld_tapeSpacing/emitterSpacing/emitterFlow/tapeOD/tapeLen 已随一级页删除） */
+              ['tapeSpacing','emitterSpacing','emitterFlow','tapeOD','tapePressure'].forEach(function(k){setVal('fld_'+k,current[k]);el('tl_'+k).value=current[k];var plan=el('plan'+k[0].toUpperCase()+k.slice(1));if(plan)plan.value=current[k];});
+              el('planTapeLaySide').value=option.value;setVal('fld_tapeLen',option.value);el('tl_tapeLen').value=option.value;w.calcPlan();if(w.RunyeBridge)w.RunyeBridge.autoPipesWhole();if(w.tlAutoGenerate)w.tlAutoGenerate({scroll:false});
             }
-            else el(prefix+'_'+option.field).dispatchEvent(new Event('input',{bubbles:true}));
+            else {var _f=el(prefix+'_'+option.field);if(_f)_f.dispatchEvent(new Event('input',{bubbles:true}));}
             if(scope==='plan')w.calcPlan();
             w.render();w.renderThreeLevel();
             if(calc().tapeDeltaPct>50.00001)throw Error('应用后的正向计算未达到压差目标，已恢复原方案。');

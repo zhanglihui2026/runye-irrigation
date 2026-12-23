@@ -575,10 +575,13 @@ function compute() {
   const zoneLayout = {cols:1,rows:1,N:1,zoneW:A,zoneH:B,zoneArea:zoneAreaM2,drawZoneW:A,drawZoneH:B};
   const N = 1;
   const tapeLen = readNumber('fld_tapeLen', 100, { min: 0.01 });
-  const tapeSpacing = readNumber('fld_tapeSpacing', 1.2, { min: 0.01 });
+  /* v1367 回退值对齐退役前一级页 HTML 常量（git 45070a30）：tapeSpacing 0.8 / emitterFlow 0.8 /
+     mainPipeLen 200。v1366 一级页退役后这些 fld_* 元素已删，无图面场景（useTl/usePP 均否）走此回退；
+     原先 1.2/2/A 与退役前默认值漂移，会导致材料清单 BOM 回退量与建议偏差。 */
+  const tapeSpacing = readNumber('fld_tapeSpacing', 0.8, { min: 0.01 });
   const tapeDh = readNumber('fld_tapeDh', 1);
   const emitterSpacing = readNumber('fld_emitterSpacing', 0.3, { min: 0.01 });
-  const emitterFlow = readNumber('fld_emitterFlow', 2, { min: 0 });
+  const emitterFlow = readNumber('fld_emitterFlow', 0.8, { min: 0 });
   const tapeOD = readNumber('fld_tapeOD', 16, { min: 0.01 });
   const tapePressure = readNumber('fld_tapePressure', 1, { min: 0 });
   const lift = readNumber('fld_lift', 15);
@@ -589,7 +592,7 @@ function compute() {
   const branchCount = readSelectedInt('#branchGroup .selected', 2);
   const layoutSides = readSelectedInt('#layoutGroup .selected', 1);
   const branchParallelCount = branchCount * layoutSides;
-  const mainPipeLen = readNumber('fld_mainPipeLen', A, { min: 0 });
+  const mainPipeLen = readNumber('fld_mainPipeLen', 200, { min: 0 }); /* v1367 对齐退役前默认值 200（原回退 A=分区固定边长，漂移） */
   const tapeRollLen = readNumber('fld_tapeRollLen', 2000, { min: 0 });
 
   const totalArea = mapZoneAreas.reduce(function (sum, a) { return sum + a; }, 0);

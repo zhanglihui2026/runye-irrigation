@@ -35,10 +35,10 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1366-design-input-retire"/>
+<meta name="ry-app-version" content="v1367-inverse-guard-fallback"/>
 <link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
-<script defer src="runye-inverse-design.js?v=8782e8fc"></script>
+<script defer src="runye-inverse-design.js?v=eb261d76"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
 <script>
 /* [v1202-lazy] ai-plan 81KB 仅智能规划窗口（?smart=1）注入，主页面不再加载。
@@ -2668,7 +2668,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=86ac9654"></script>
+<script src="mod/inline-09.js?v=19dff1b8"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
