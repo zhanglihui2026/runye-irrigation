@@ -17,7 +17,12 @@
   wireTabs('tlTabs','tlPipePlanSection');
 
   /* ---------- 2. 底部状态栏 ---------- */
+  /* [v1368] 补齐 4 条历史漏项（v1367 深挖 sweep 实锤：缺条目时状态栏显示裸 id，
+     onlineMapSection/grPipeSection/terrainSection/hydraulicsSection 自 v357 拆分起一直裸奔，
+     非 v1366 误删——退役前快照 NAMES 同样缺这 4 条）。 */
   var NAMES={areaTool:'地块绘制',
+             onlineMapSection:'在线地图',grPipeSection:'多地块管路',
+             terrainSection:'多地形规划',hydraulicsSection:'水力校核',
              pipePlanSection:'分区与管路 · 地块分区',tlPipePlanSection:'分区与管路 · 管路规划',detailsSection:'材料清单',
              threeDModelingSection:'经济指标分析',parametricModelingSection:'数字化建模',
              filterSystemSection:'过滤系统'};

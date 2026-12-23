@@ -35,7 +35,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1367-inverse-guard-fallback"/>
+<meta name="ry-app-version" content="v1368-statusbar-names"/>
 <link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=eb261d76"></script>
@@ -2417,7 +2417,7 @@
          底部状态栏单行高度会裁掉九宫格上下两行（↑↓ 不显示）。档位/复位按钮仍留此处。 -->
   </div>
   <span class="ry-st-tag" id="ryStTag">就绪</span>
-  <b id="ryStSection">标准分区预设</b>
+  <b id="ryStSection">在线地图</b>
   <span class="ry-st-sep"></span>
   <span id="ryStHint">从顶部工具条切换功能区</span>
   <span class="ry-st-spacer"></span>
@@ -2700,7 +2700,7 @@
 <script src="mod/ry-diag.js?v=fd6be4d3"></script>
 
 <!-- ===== 主区 Tab 绑定 + 底部状态栏 + 视口自适应 ===== -->
-<script src="mod/inline-17.js?v=75f1345b"></script>
+<script src="mod/inline-17.js?v=80fd5fe6"></script>
 
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
