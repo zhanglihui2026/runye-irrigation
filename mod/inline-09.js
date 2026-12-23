@@ -317,6 +317,21 @@ function tlBuildPipeOverride() {
   var base = (typeof window.tlPipeCaliberSnapshot === 'function') ? window.tlPipeCaliberSnapshot() : null;
   var cals = (base && base.calibers) ? Object.assign({}, base.calibers) : {};
   var geoKey = (base && base.geoKey) ? base.geoKey : (AE && window.tlDiagramData ? AE.geometryKey(window.tlDiagramData) : null);
+  /* [v1350 段级改径] AE 段级改径记录（'main-<i>:<k>'，均衡引擎唯一写入方）并入覆盖层。
+     缺口实录：pipeCaliberSnapshot 经 AE.allPids 枚举，而 allPids 只返回整管 pid
+     （front / main-i / branch-i）→ 段级键在 AE→快照→覆盖层链路被静默丢弃 →
+     tlAppliedPipeOverride 不含段级档 ⇒ 水力段级取径（pipe-path-loss segPid 链）
+     空转回落整管、figOdTxt 档位区间收集不到段级键。v1346 真机验收的 spreadAfter
+     2.47 m 是引擎自算口径，发布后实际 heads 区际差 2.95 m（整管回落水平）即此缺口。
+     段级键无整类档语义（面板 tlManualCals 只有 front/main/branch 三类），
+     直接抄 AE 记录，不做 anyManual 门控；tlNormalizePipeOverride 已放行该键形。 */
+  if (AE && AE.calibersMap) {
+    var aeAll = AE.calibersMap();
+    for (var sk in aeAll) {
+      if (!Object.prototype.hasOwnProperty.call(aeAll, sk)) continue;
+      if (/^main-\d+:\d+$/.test(sk)) cals[sk] = aeAll[sk];
+    }
+  }
   /* [v1340 2026-12-23 用户口径「数据千万不能搞错，要对应的上」] 逐管改径记录优先于面板整类档。
      背景：图面标注读 AE.caliberOf(pid) 逐管记录（data-tlcaltxt），演示卡/水力读
      tlAppliedPipeOverride()（本函数产物）。若整类档无条件全量覆盖，图面逐管改径

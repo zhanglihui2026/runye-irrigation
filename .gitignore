@@ -318,3 +318,6 @@ tmp/mountain-interaction-work/
 
 # v1348 均衡建议规范校核接入（RyComplianceCheck）
 !tests/v1348_compliance.test.cjs
+
+# v1350 图面侧段级诚实化：状态条档位区间 + 改径结果面板段级行
+!tests/v1350_seg_display.test.cjs

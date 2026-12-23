@@ -130,6 +130,24 @@
      直径多少 / 多少米 / 水头损失多大」）：与「管段管径与损失」统计表、改径标注同一套口径
      （管长取图面有效几何含改长/平移、损失 Hazen-Williams、流量同 computeThreeLevel）。
      纯读取，不写任何水力数据。返回 null = pid 无效；字段可为 null（无数据时卡片显示「—」）。 */
+  /* [v1350 段级改径] 'main-<i>:<k>' 段长：从全分区路由（tlWorstPathLen().zones[].mainSegs）
+     汇总该段 len 取 max（同一物理段被多区路由共享，v1346 tlSegRoutesOf 同口径）。
+     无路由数据 / 非段级 pid → null（卡片显示「—」，不编造）。 */
+  function segLenOf(segPid) {
+    try {
+      var m = /^main-(\d+):(\d+)$/.exec(String(segPid || ''));
+      if (!m) return null;
+      var wp = (typeof window.tlWorstPathLen === 'function') ? window.tlWorstPathLen() : null;
+      if (!wp || !Array.isArray(wp.zones)) return null;
+      var key = 'main:' + m[1], seg = Number(m[2]), best = 0, seen = false;
+      wp.zones.forEach(function (z) {
+        (Array.isArray(z && z.mainSegs) ? z.mainSegs : []).forEach(function (g) {
+          if (g && g.key === key && g.seg === seg) { var L = Number(g.len) || 0; if (L > best) best = L; seen = true; }
+        });
+      });
+      return (seen && best > 0) ? best : null;
+    } catch (eSeg) { return null; }
+  }
   window.tlPipeCardInfo = function (pid) {
     if (!pid) return null;
     /* v163：总管段 'front-N' → 名称/长度/损失走分段模型（段流量口径，与路径测算同源）；
@@ -148,6 +166,24 @@
           delta: (sg.hf != null && sg.baseHf != null) ? (sg.hf - sg.baseHf) : null
         };
       }
+    }
+    /* [v1350 段级改径] 'main-<i>:<k>'（均衡引擎段级改径写入，唯一合法写入方）：
+       名称中文段级化（与 pp-trunk-panel changeName 同语义）、len=路由段长、
+       od=段级覆盖、baseOd=设计档（baseCal 按类别前缀天然命中）。hf 不算——
+       段流量口径未建（branch/front 段级同样未开放），显示「—」，不编造。 */
+    var mMainSeg = /^main-(\d+):(\d+)$/.exec(String(pid));
+    if (mMainSeg) {
+      var odSeg = (AE && AE.caliberOf) ? AE.caliberOf(pid) : null;
+      var baseSeg = baseCal(pid);
+      return {
+        pid: pid,
+        name: '主管' + (Number(mMainSeg[1]) + 1) + '·第' + (Number(mMainSeg[2]) + 1) + '段',
+        od: odSeg || baseSeg || null,
+        baseOd: baseSeg || null,
+        len: segLenOf(pid),
+        hf: null,
+        delta: null
+      };
     }
     var od = (AE && AE.caliberOf) ? AE.caliberOf(pid) : null;
     var base = baseCal(pid);
@@ -851,6 +887,25 @@
             : ((AE.calibersMap() || {})[pids[i]] || null);
           var od = Number(cov != null ? cov : designOd);
           if (isFinite(od) && od > 0 && vals.indexOf(od) < 0) vals.push(od);
+        }
+        /* [v1350 段级改径] 档位区间纳入段级键：唯一合成器 tlEffectiveCalibers() 遍历，
+           'main-<i>:<k>' 段级档（均衡引擎段级改径唯一写入方，v1345 normalize 放行）
+           纳入 main 区间——未改径段已按整管键/设计档计入本循环，段级键只补增量档位；
+           与 pipe-path-loss 段级取径优先链（段级→整管→设计）同一口径，状态条不再显示错档。
+           遮蔽：段属整管 main-i，整管被遮蔽则其段级档不入区间（tlIsPipeSegHidden
+           对 main 段级回落 tlIsPipeHidden，此处直接按整管判）。 */
+        if (kind === 'main') {
+          var eff = (typeof window.tlEffectiveCalibers === 'function') ? window.tlEffectiveCalibers() : null;
+          if (eff) {
+            for (var pk in eff) {
+              if (!Object.prototype.hasOwnProperty.call(eff, pk)) continue;
+              var mSegK = /^main-(\d+):\d+$/.exec(pk);
+              if (!mSegK) continue;
+              if (window.tlIsPipeHidden('main-' + mSegK[1])) continue;
+              var odS = Number(eff[pk]);
+              if (isFinite(odS) && odS > 0 && vals.indexOf(odS) < 0) vals.push(odS);
+            }
+          }
         }
         if (!vals.length) return String(designOd);
         vals.sort(function (a, b) { return a - b; });
