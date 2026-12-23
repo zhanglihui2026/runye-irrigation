@@ -3834,6 +3834,37 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
       extraCost: (price(current[pid]) - price(ods[pid])) * (lengths[pid] || 0) };
   });
   var reached = state.spread <= delta + 0.001;
+  /* [v1348 2026-12-23 阶段2 规范校核接入] 均衡建议附 GB/T 50485-2020 / GB/T 50085-2007 /
+     NY/T 4368-2023 校核（RyComplianceCheck，缺参数不默认、unassessed 诚实标注）：
+     · grp-dev 轮灌组设计流量偏差率：flows = 各组现算流量（水力链真实值）；
+     · mv-hv 灌水器工作水头偏差率：headPressures 取**组内相对口径**（同组同泵扬程，
+       灌水器工作水头差 = 各区 head − 组内 min，加灌水器设计水头 tapePressureM 为基线）；
+       站内无流态指数 flowIndex 参数 ⇒ mv-qv 判定与 mv-hv 限值换算 unassessed（实际偏差率
+       仍可见，note 会提示需补流态指数）——不编造参数，与模块「缺数据不默认」原则一致。
+     校核是设计辅助，不拦截应用（模块声明不替代验收）；fail 项由面板明示。 */
+  var compliance = null;
+  if (window.RyComplianceCheck && typeof window.RyComplianceCheck.check === 'function') {
+    try {
+      var grpFlows = before.results.map(function (x) { return Number(x.flow); }).filter(isFinite);
+      var designHeadM = Number(r.tapePressureM) || 0;
+      var headPressures = null;
+      if (designHeadM > 0) {
+        headPressures = [];
+        before.results.forEach(function (x) {
+          var heads = (Array.isArray(x.zones) ? x.zones : []).map(function (z) { return Number(z.head); }).filter(isFinite);
+          if (heads.length < 2) return;
+          var gMin = Math.min.apply(null, heads);
+          heads.forEach(function (h) { headPressures.push(designHeadM + (h - gMin)); });
+        });
+        if (headPressures.length < 2) headPressures = null;
+      }
+      compliance = window.RyComplianceCheck.check({
+        emitter: headPressures ? { designHead: designHeadM, headPressures: headPressures,
+          designFlow: (Number(r.emitterFlow) > 0 ? Number(r.emitterFlow) : null) } : null,
+        groups: grpFlows.length >= 2 ? { flows: grpFlows, ny4368Applicable: false } : null
+      });
+    } catch (eComp) { compliance = null; }
+  }
   return { ok: reached, limit: before.head, delta: delta, groups: groups,
     before: before.head, after: state.head,
     spreadBefore: before.spread, spreadAfter: state.spread,
@@ -3841,6 +3872,7 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     zoneHeadsBefore: before.zoneHeads, zoneHeadsAfter: state.zoneHeads,
     changes: changes, velocityBaseline: baseV, velocityBaselineByGroup: baseVByGroup,
     segIndex: segMode ? segR.index : null, segMode: segMode, staleCleared: staleCleared,
+    compliance: compliance,
     geometryKey: AE.geometryKey(data), areasKey: JSON.stringify(r.zoneAreas),
     trunkPlotId: mapTrunk && mapTrunk.plotId, trunkRevision: mapTrunk && mapTrunk.revision,
     extraCost: changes.reduce(function (s, c) { return s + c.extraCost; }, 0),

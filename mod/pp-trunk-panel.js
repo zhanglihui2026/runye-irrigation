@@ -637,6 +637,23 @@
     return m[3] != null ? n + '·第' + (Number(m[3]) + 1) + '段' : n;
   }
 
+  /* [v1348] 均衡建议的规范校核摘要（RyComplianceCheck）：fail 项明示条款与建议，
+     warn 计数，unassessed 归入「待补参数」——缺参数不默认，不拦截应用（模块声明
+     为设计辅助、不替代验收）。 */
+  function complianceSummary(c) {
+    if (!c || !c.summary) return '';
+    var parts = ['规范校核：' + c.summary.pass + ' 项通过'];
+    if (c.summary.warn) parts.push(c.summary.warn + ' 项预警');
+    var fails = (c.checks || []).filter(function (k) { return k.status === 'fail'; });
+    if (fails.length) {
+      parts.push(c.summary.fail + ' 项不合格');
+      var first = fails[0];
+      parts.push('「' + first.item + '」' + (first.actual != null ? '实测 ' + first.actual + first.unit + ' 超 ' + first.limit : '') + '——' + (first.suggestion || '见水力校核'));
+    }
+    if (c.summary.unassessed) parts.push(c.summary.unassessed + ' 项待补参数');
+    return '；' + parts.join('、');
+  }
+
   function setupHeadCap() {
     var input = $('mapHeadCap'), output = $('mapHeadCapResult'), button = $('mapHeadCapApply');
     if (!input || !output || !button || input.__headCapBound) return;
@@ -698,6 +715,7 @@
             return name + ' Ø' + c.from + '→Ø' + c.to;
           }).join('、') : '无须改径') +
           (ch.length && isFinite(advice.extraCost) ? '；估算增加管材费约 ' + Math.abs(advice.extraCost).toFixed(0) + ' 元' : '') +
+          complianceSummary(advice.compliance) +
           (advice.ok ? '' : '。' + advice.reason);
         output.textContent = txt;
         button.disabled = !advice.ok || !ch.length;

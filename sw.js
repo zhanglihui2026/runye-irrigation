@@ -2007,6 +2007,8 @@ const CORE = [
   "filter-system/filter-system.css",
   "filter-system/filter-system.js",
   "hydraulic-calc/design-core.js",
+  /* [v1348 阶段2 规范校核] 均衡建议摘要共用（主页 index.html 同步标签在用） */
+  "hydraulic-calc/compliance-check.js",
   "hydraulic-calc/hc-core.js",
   "hydraulic-calc/hydraulic-calc.css",
   "hydraulic-calc/hydraulic-calc.js",

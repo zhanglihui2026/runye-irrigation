@@ -315,3 +315,6 @@ tmp/mountain-interaction-work/
 
 # v1347 段级覆盖层生命周期：失联段级键检测与清理
 !tests/v1347_seg_lifecycle.test.cjs
+
+# v1348 均衡建议规范校核接入（RyComplianceCheck）
+!tests/v1348_compliance.test.cjs
