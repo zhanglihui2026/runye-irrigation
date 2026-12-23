@@ -439,8 +439,18 @@
           if (typeof window.tlPumpUpdateRun === 'function') {
             try { okApply = window.tlPumpUpdateRun() !== false; } catch (eApplyRun) { okApply = false; }
           }
+          /* [v1339] 演示卡读冻结快照 flowPresentation.results（editSignature 含 AE 改径），
+             只调 tlPumpUpdateRun 不会重建 ⇒ 卡停在「规划已修改，演示结果已过期」。
+             显式应用时补一次发布快照重建，并让 toast 如实反映成败。 */
+          var okPub = false;
+          try {
+            if (okApply && window.RyPpTrunkPanel && typeof window.RyPpTrunkPanel.refreshPublishedHead === 'function')
+              okPub = window.RyPpTrunkPanel.refreshPublishedHead() === true;
+          } catch (eApplyPub) { okPub = false; }
           if (typeof window.atShowToast === 'function') {
-            try { window.atShowToast(okApply ? '已按新管径重算扬程，轮灌演示与损失卡已同步刷新' : '无图面路径，未能重算（请先生成管线图）'); } catch (eApplyToast) { }
+            try { window.atShowToast(!okApply ? '无图面路径，未能重算（请先生成管线图）'
+              : (okPub ? '已按新管径重算扬程，轮灌演示与损失卡已同步刷新'
+                       : '扬程已重算，但演示快照未重建（水路未闭环，请检查总管连接）')); } catch (eApplyToast) { }
           }
           return;
         }
@@ -825,7 +835,7 @@
       try {
         var AE = window.RyTlAutoEdits;
         if (!AE || !AE.calibersMap || !d) return String(designOd);
-        var cals = AE.calibersMap() || {}, pids = [], i;
+        var pids = [], i;
         if (kind === 'front') { pids.push('front'); }
         else {
           var arr = (kind === 'main') ? d.mainPipes : d.branchPipes;
@@ -834,7 +844,12 @@
         var vals = [];
         for (i = 0; i < pids.length; i++) {
           if (window.tlIsPipeHidden(pids[i])) continue;
-          var od = Number(cals[pids[i]] || designOd);
+          /* [v1342 数据唯一性] 有效覆盖档走唯一合成器（AE 逐管 || 整类档），无覆盖回落设计档。
+             原实现 cals[pid]||designOd 漏掉面板整类档：整类档+逐管并存时状态条区间与演示卡分叉。 */
+          var cov = (typeof window.tlEffectiveCaliberOf === 'function')
+            ? window.tlEffectiveCaliberOf(pids[i])
+            : ((AE.calibersMap() || {})[pids[i]] || null);
+          var od = Number(cov != null ? cov : designOd);
           if (isFinite(od) && od > 0 && vals.indexOf(od) < 0) vals.push(od);
         }
         if (!vals.length) return String(designOd);
@@ -933,20 +948,20 @@
   window.tlPumpUpdateRun = function () {
     var st = window.tlPumpOverrideStat();
     /* [v1328 规划页自足] 有图面改径但最不利路径未就绪时，先自动重发布（v1304 同款
-       tlAutoGenerate publishToMap；同布局重发布 geometryKey 不变 ⇒ 已改径标注保留），
+       tlAutoGenerate publishSnapshot；同布局重发布 geometryKey 不变 ⇒ 已改径标注保留），
        复查仍不就绪才拒绝，且给一句可操作诊断（RyMapFlowDemo.whyNot）——
        不再让用户对着「无图面路径」无解。常见缺因：手绘总管未画/未与主管接通。 */
     if (st.n > 0 && (!window.RyPipePathLoss || !tlWorstPathLen().fromFigure)) {
       var healed = false;
       try {
         if (typeof window.tlAutoGenerate === 'function' && window.measuredPolygon && window.measuredPolygon.length >= 3) {
-          healed = window.tlAutoGenerate({ scroll: false, publishToMap: true, rethrowError: true }) === true;
+          healed = window.tlAutoGenerate({ scroll: false, publishSnapshot: true, rethrowError: true }) === true;
         }
       } catch (eHeal) { healed = false; }
       if (!healed || !tlWorstPathLen().fromFigure) {
         var why = null;
         try { why = (window.RyMapFlowDemo && typeof window.RyMapFlowDemo.whyNot === 'function') ? window.RyMapFlowDemo.whyNot() : null; } catch (eWhy) { }
-        var hint = (why && why.hint) ? why.hint : '请在「大田规划」生成施工图，并在在线地图绘制总管（与主管接通）后重试';
+        var hint = (why && why.hint) ? why.hint : '请在「大田规划」页生成管线图，并在在线地图绘制总管（与主管接通）后重试';
         try { if (typeof tip === 'function') tip('图面路径未就绪，暂无法校核扬程：' + hint); } catch (eTipRun) { }
         return false;
       }

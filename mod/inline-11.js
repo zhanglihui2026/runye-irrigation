@@ -341,39 +341,9 @@ ppPullLiftDh();                                              // 首屏对齐一�
 /* ===== 管径与流量按本页当前分区几何计算：最大分区为单区基准，
    全部分区面积之和严格归一为地图实测总面积。画布逐区标注建议管径，
    「分区管径明细」显示每区的实切亩数 / 流量 / 主管Ø / 支管Ø（小分区自动变细）。 */
-function ppCaliberMode(){
-  return 'actual';
-}
-function ppApplyCaliberModeUI(){
-  var btn = document.getElementById('ppCaliberModeBtn');
-  if (!btn) return;
-  var actual = ppCaliberMode() === 'actual';
-  btn.classList.toggle('active', actual);
-  /* [v973→v990] 按钮搬进顶部工具栏后文案再简化：「设计口径 / 实切口径」两态各 4 字，
-     工具栏是图标钮，短名同时用于 aria-label 与 title 前缀；完整语义仍在 title 正文。 */
-  var label = '地图面积';
-  /* [v990] 工具栏按钮已由 RyIcons 挂上 SVG，直接写 textContent 会把图标子节点
-     一并清掉（ry-icons.js v824 记录的病根：点一下按钮图标永久消失、只剩空白方块）
-     ⇒ 改走 setLabel 只替换文字节点；RyIcons 尚未加载时退回原写法（那时还没挂 SVG）。 */
-  if (window.RyIcons && typeof window.RyIcons.setLabel === 'function') window.RyIcons.setLabel(btn, label);
-  else btn.textContent = label;
-  /* 工具栏把文字压成图标（font-size:0），aria-label 由 decorateToolbar 按初始文字写入；
-     切态后必须自己同步，否则读屏仍报旧口径。 */
-  btn.setAttribute('aria-label', label);
-  btn.title = '总面积唯一来源：在线地图地块实测面积；分区面积由本页当前分区几何计算并按实测总面积归一。';
-}
-function ppSetCaliberMode(m){
-  ppApplyCaliberModeUI();
-  calcPlan();
-}
-window.ppCaliberMode = ppCaliberMode;
-window.ppSetCaliberMode = ppSetCaliberMode;
-(function(){
-  var b = document.getElementById('ppCaliberModeBtn');
-  if (b) b.addEventListener('click', function(){ ppSetCaliberMode(ppCaliberMode() === 'actual' ? 'design' : 'actual'); });
-  ppApplyCaliberModeUI();
-})();
-
+/* [v1334 取消] #ppCaliberModeBtn「地图面积」切换按钮已删除：ppCaliberMode() 原恒返回
+   'actual'，ppApplyCaliberModeUI / ppSetCaliberMode / window 导出与点击绑定一并移除（无消费点）。
+   面积口径继续唯一取在线地图实测总面积，分区面积按当前几何归一；要恢复从备份还原本段。 */
 /* ===== [v973 2026-11-05 用户要求] 「末排并入上排」从 checkbox 行改为切换按钮
    [v990 2026-11-06] 按钮已搬到顶部工具栏、文案简化为「并末排」；隐藏 checkbox #planZoneMergeLast
    仍是数据源（planZoneMergeLastOn() 等消费点零改动），按钮只负责翻转 + 视觉态。

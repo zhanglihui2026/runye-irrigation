@@ -216,13 +216,13 @@ test('C1 [v1086] 真实页面 8° 生成后，每根管线都落在自己的分�
     ];
     window.ppSetState(shifted);
     let rejected = false;
-    try { window.tlAutoGenerate({ scroll: false, rethrowError: true, publishToMap: true }); }
+    try { window.tlAutoGenerate({ scroll: false, rethrowError: true, publishSnapshot: true }); }
     catch (e) { rejected = /更新管路/.test(String(e.message)); }
     const stale = window.ppGetState();
     document.getElementById('ppUpdatePipes').click();
     const fresh = window.ppGetState();
     let published = false, publishError = '';
-    try { published = window.tlAutoGenerate({ scroll: false, rethrowError: true, publishToMap: true }) === true; }
+    try { published = window.tlAutoGenerate({ scroll: false, rethrowError: true, publishSnapshot: true }) === true; }
     catch (e) { publishError = String(e.message); }
     return { rejected, oldSig, currentSig: window.ppCurrentCutSignature(),
       staleNodeCount: stale.couplerNodes.length, freshNodeCount: fresh.couplerNodes.length,

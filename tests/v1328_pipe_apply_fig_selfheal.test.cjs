@@ -38,7 +38,7 @@ test('① 「应用改径」按钮置顶：先于 CAL_SERIES 档位列表渲染'
 
 /* ---------- ② tlPumpUpdateRun 自愈：路径未就绪先重发布，再复查，最后给诊断 ---------- */
 test('② 应用自愈链：未就绪 → tlAutoGenerate 重发布 → 复查 → whyNot 诊断', () => {
-  assert.match(i27, /tlAutoGenerate\(\{ scroll: false, publishToMap: true, rethrowError: true \}\) === true/,
+  assert.match(i27, /tlAutoGenerate\(\{ scroll: false, publishSnapshot: true, rethrowError: true \}\) === true/,
     '自愈必须走 v1304 同款重发布（同布局 geometryKey 不变，改径标注保留）');
   assert.match(i27, /!healed \|\| !tlWorstPathLen\(\)\.fromFigure/, '重发布后必须复查 fromFigure，不得盲信自愈成功');
   assert.match(i27, /RyMapFlowDemo\.whyNot\(\)/, '拒绝时必须给 whyNot 一句话诊断');

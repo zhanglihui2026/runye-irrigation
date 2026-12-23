@@ -5437,15 +5437,10 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #pipePlanSection #ppToolbar>.pp-btn-main-draw.active{
   background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;
 }
-/* [v1260] 手绘主管迁入「画管 ▾」菜单后不再是 #ppToolbar 直接子代——专属样式补一条
-   后代选择器，蓝底强调在菜单项上原样保留（图例照搬口径）。 */
-#ppDrawMenuList .pp-btn-main-draw{
-  background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #93c5fd!important;font-weight:600;
-}
-#ppDrawMenuList .pp-btn-main-draw:hover{background:#dbeafe!important}
-#ppDrawMenuList .pp-btn-main-draw.active{
-  background:#1d4ed8!important;color:#fff!important;border-color:#1d4ed8!important;
-}
+/* [v1335 统一] 「手绘主管」在画管下拉菜单中的蓝底蓝框强调样式已撤（原 v1260 菜单项后代规则：
+   background:#eff6ff!important / color:#1d4ed8!important / border:1px solid #93c5fd!important / 深蓝 active）。
+   对齐多地形规划 .t-mtn-menu-item 口径：全部菜单项白底、透明边、#334155 400、激活浅绿底深绿字。
+   #pipePlanSection #ppToolbar>.pp-btn-main-draw  toolbar 直系规则保留（菜单内不再命中）。 */
 /* [v1260] 「画管 ▾」下拉（手绘总管/手绘主管折叠，照搬 terrain 页画管菜单 v1235 同款）：
    fixed 浮层按触发钮 rect 定位（plot-editor v1260 段接线）；菜单本体留在 #ppToolbar
    树内——绑定/高亮/整组禁用扫描全链零改动。
@@ -5463,11 +5458,13 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
   padding:4px;display:flex;flex-direction:column;gap:2px;
 }
 #ppDrawMenuList[hidden]{display:none}
+/* [v1337] 「遮蔽管线」按钮从顶部工具栏隐藏（功能与 data-mode 绑定保留，待办见总任务书）；
+   显式守卫防 .pp-btn 的 display 规则盖过 hidden 属性。 */
+#pipePlanSection #ppToolbar [data-mode="maskPipe"][hidden]{display:none}
 #ppDrawMenuList .pp-btn{
   display:block;width:100%;height:28px;line-height:26px;margin:0;padding:0 10px;
   text-align:left;color:#334155;background:#fff;white-space:nowrap;
   border:1px solid transparent;cursor:pointer;
-  font-size:12px!important;
 }
 #ppDrawMenuList .pp-btn:hover{background:#eef2f6;color:#1f2a24}
 #ppDrawMenuList .pp-btn.active{background:#e6f2ec;color:#173e32;border-color:transparent;font-weight:600}
@@ -5586,22 +5583,16 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    盒外弹层整块裁掉（首版「点击没反应」根因）。z-index 压过 #ppQuickBar 悬浮卡。 ═══ */
 /* 弹出面板锚点：工具栏为定位上下文，面板从按钮下缘弹出 */
 #ryDrawingHost .ry-drawing-toolbar{position:relative}
-/* 按钮本体 4 个小圆点 = 当前组实时预览（复用图层开关 28×28 盒子） */
-/* [v1285] 四个方块 → 调色盘造型：外圈与拇指缺口走 currentColor，四个圆点仍是当前色板实时预览 */
-#ryPaletteBtn .ry-palette-btn-dots{
-  position:relative;display:block;width:16px;height:16px;
-  /* 全站 body *{border-radius:0!important} 会压平圆角，圆点语义必须同强度豁免 */
-  border:1.7px solid currentColor!important;border-radius:50%!important;box-sizing:border-box;
+/* [v1338 用户指令「图标换一个、要大一点、跟其他按钮匹配」] 原 CSS 手绘 16px 空心圆+
+   6px 拇指+2 个 4px 淡色圆点退役，改用 mod/ry-icons.js 统一 24×24 线性 SVG 调色盘
+   （BY_ID ryPaletteBtn:'palette'）。同一支 1.7px 圆头 currentColor 描边；本钮图形
+   满幅 21 单位（常规图标 17 单位）且 SVG 渲染 20×20（常规 18×18），视觉分量更足；
+   .ry-ico-pal-dot 的 fill 由 inline-18 palettePaint 实时写入当前色板合成色。 */
+#ryDrawingHost .ry-drawing-toolbar #ryPaletteBtn .ry-ico{width:20px;height:20px;flex:0 0 20px}
+#ryPaletteBtn .ry-ico-pal-dot{
+  /* 与图标轮廓同一支笔画的细描边，保证浅色色板预览点在白底工具栏上依然清晰 */
+  stroke:currentColor;stroke-width:1.1;
 }
-#ryPaletteBtn .ry-palette-btn-dots::after{
-  content:'';position:absolute;right:-3px;bottom:-3px;width:6px;height:6px;
-  border:1.7px solid currentColor!important;border-radius:50%!important;background:#fff;box-sizing:border-box;
-}
-#ryPaletteBtn .ry-palette-btn-dots i{
-  position:absolute;width:4px;height:4px;border-radius:50%;border:0;display:block;
-}
-#ryPaletteBtn .ry-palette-btn-dots i:nth-child(1){left:2px;top:6px}
-#ryPaletteBtn .ry-palette-btn-dots i:nth-child(2){right:2px;top:6px}
 /* 弹出面板：白底方角卡，与 ry-panel 灰条体系同一皮肤；fixed 坐标由 inline-18 palettePlace 写入 */
 #ryPalettePop{
   position:fixed;z-index:9999;

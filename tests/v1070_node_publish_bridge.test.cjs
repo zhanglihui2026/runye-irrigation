@@ -2,7 +2,7 @@
 /* tests/v1070_node_publish_bridge.test.cjs —— [v1070] 发布块 p2ll 作用域桥接
  *
  * v1069 的失败弹窗暴露真实报错：「施工节点未能与管线组成同一发布快照：p2ll is not defined」。
- * 根因：p2ll/toFrame/ln2ll 声明在管网反投 IIFE（if(publishToMap) try{(function(){...})()}）
+ * 根因：p2ll/toFrame/ln2ll 声明在管网反投 IIFE（if(publishSnapshot) try{(function(){...})()}）
  * 内部；今日新加的发布块（routeGeometry/publishedNodes 冻结）在 tlAutoGenerate 函数级
  * 作用域直接引用 p2ll ⇒ ReferenceError ⇒ 发布必然失败、节点永远回传不了地图
  * （此前 catch 只 console.warn 所以无人看见——即「节点不能回传」的最终答案）。

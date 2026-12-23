@@ -662,7 +662,7 @@
           : (G.src === 'figure' ? '图面' : (G.src === 'input' ? '试算' : ''));
         var srcFull = G.src === 'mapTrunk' ? '总管长度取在线地图实测'
           : (G.src === 'figure' ? '总管长度取设计图面'
-            : (G.src === 'input' ? '总管长度取试算输入（尚未画总管/未生成施工图）' : ''));
+            : (G.src === 'input' ? '总管长度取试算输入（尚未画总管/未生成管线图）' : ''));
         var FRONT = G.front, MAIN = G.main, BRANCH = G.branch;
         /* [v965] 原来这里先有一个 .tp-jt-sep：它是「联合复核」与「损失拆分」之间的分隔线。
            联合复核整块取消后，面板级的 .tp-sep 已经是这条线了，再留一个就是两条并排的线

@@ -15,7 +15,7 @@
        结构断言与拖拽记忆行为不受影响
    ============================================================ */
 
-/* [v535] 令牌双命中：独立页挂在 body.t-page（页面级），嵌入主页挂在 #terrainSection。
+/* [v535→v1333] 令牌双命中保留兼容；组件级规则自 v1332 并入主页后统一挂 #terrainSection（独立页已退役为重定向页）。
    这样 terrain.css 被主页加载时不会把 --g-* / --u-* / --radius 等全局令牌顶掉。 */
 body.t-page,
 #terrainSection{
@@ -447,7 +447,7 @@ details.t-fold > summary .t-unit { margin-bottom: 0; }
    的 padding:0 10px 供给）。
    [v1323 2026-12-22 用户指令] 左距 +2px：导航文字整体右移 2px 落 12px 线
    （容器级 padding 平移，各项相对间距不变）。 */
-.fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
+body.t-page .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
 #terrainSection.ry-embedded-page .t-body{height:calc(100vh - 42px)}
 /* ⚠ 顺序是承重的：本条与上一条特异性同为 (1,1,0)，靠文档序决胜 —— 高度必须由 flex:1 接管
    （容器是 flex column，内容再高也不许撑破视口）。**必须写在上面的 height:calc 之后**，
@@ -485,18 +485,18 @@ details.t-fold > summary .t-unit { margin-bottom: 0; }
    挂上 data-ry-icon 的按钮压成 32×32 图标钮、font-size:0 隐藏文字（完整语义走 title），
    .ry-ico SVG 18px——基础描边样式自带（本页不加载 style-01.css，不能依赖主站的 .ry-ico 规则）；
    文字声明保留作兜底：ry-icons.js 加载/挂载失败时按钮仍以 11px 文字可读。 */
-body.t-page .t-mountain-tools .t-btn.ghost{
+#terrainSection .t-mountain-tools .t-btn.ghost{
   display:flex;align-items:center;justify-content:center;flex:none;
   width:auto;min-width:28px;height:28px;min-height:0;margin:0;padding:0 8px;
   border:1px solid transparent;background:transparent;color:#3f4a45;
   box-shadow:none;font-size:11px;font-weight:400;line-height:1!important;
   white-space:nowrap;
 }
-/* 特异性说明：兜底 ghost 规则 body.t-page .t-mountain-tools .t-btn.ghost = (0,4,1)，
+/* 特异性说明：兜底 ghost 规则 #terrainSection .t-mountain-tools .t-btn.ghost = (0,4,1)，
    图标钮必须加 .t-btn.ghost 前缀才能在 font-size 上赢过它（v1185 首轮实测：
    只写 button[data-ry-icon]=(0,3,2) 会被 ghost 的 11px 压住，文字叠在图标上）。
    [v1245] 模式钮 data-ry-icon 分支删除（用户指令恢复「预览模式/工程模式」文字钮）。 */
-body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]{
+#terrainSection .t-mountain-tools button.t-btn.ghost[data-ry-icon]{
   /* [2026-12-21 用户指令] 32→28（配合条带 40→34），line-height 30→26。 */
   flex:0 0 28px;width:28px;min-width:28px;max-width:28px;
   height:28px;min-height:28px;max-height:28px;
@@ -506,7 +506,7 @@ body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]{
      缺它图标贴左（实测 .ry-ico x=1，应居中 x=7），悬停/激活色块里图标偏。 */
   justify-content:center;
 }
-body.t-page .t-mountain-tools .ry-ico{
+#terrainSection .t-mountain-tools .ry-ico{
   width:18px;height:18px;flex:0 0 18px;display:block;
   fill:none;stroke:currentColor;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;
@@ -514,13 +514,13 @@ body.t-page .t-mountain-tools .ry-ico{
 }
 /* 悬停/激活三态沿用既有墨色口径：普通 #3f4a45、悬停加深+浅灰底、激活浅绿底深绿字。
    [v1245] 模式钮 data-ry-icon 分支删除——文字钮激活态回归 .t-modebtn.on 深绿实底白字。 */
-body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon]:hover{color:#1f2a24;background:#eef2f6}
-body.t-page .t-mountain-tools button.t-btn.ghost[data-ry-icon].on{
+#terrainSection .t-mountain-tools button.t-btn.ghost[data-ry-icon]:hover{color:#1f2a24;background:#eef2f6}
+#terrainSection .t-mountain-tools button.t-btn.ghost[data-ry-icon].on{
   color:#173e32;background:#e6f2ec;border-color:transparent;
 }
-body.t-page .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a24;border-color:transparent}
-body.t-page .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
-body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
+#terrainSection .t-mountain-tools .t-btn.ghost:hover{background:#eef2f6;color:#1f2a24;border-color:transparent}
+#terrainSection .t-mountain-tools .t-btn.ghost.on{background:#e6f2ec;color:#1c6b4f;border-color:transparent}
+#terrainSection .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #39795b;outline-offset:-2px}
 
 /* —— [v1235] 「画管 ▾」下拉（总管/主管/支管收进一个菜单）——
    对齐「分区与布管」#tlWsFitMenuList 口径：fixed 白卡 + 细边 + 投影 + 28px 菜单项；
@@ -541,15 +541,15 @@ body.t-page .t-mountain-tools .t-btn.ghost:focus-visible{outline:2px solid #3979
 .t-mtn-menu-item:hover{background:#eef2f6;color:#1f2a24}
 .t-mtn-menu-item.on{background:#e6f2ec;color:#173e32;border-color:transparent;font-weight:600}
 .t-mtn-menu-item .ry-ico{width:14px;height:14px;flex:0 0 14px;display:inline-block;vertical-align:-3px;margin-right:6px}
-body.t-page .t-mountain-tools #mtnPipeMenuBtn[aria-expanded="true"]{background:#eef2f6}
-body.t-page .t-mountain-tools #mtnPipeMenuBtn.on{background:#e6f2ec;color:#173e32;border-color:transparent}
+#terrainSection .t-mountain-tools #mtnPipeMenuBtn[aria-expanded="true"]{background:#eef2f6}
+#terrainSection .t-mountain-tools #mtnPipeMenuBtn.on{background:#e6f2ec;color:#173e32;border-color:transparent}
 
 /* 与「② 分区与布管」特性栏同一层级：白色连续面板、灰色 22px 分组条、紧凑参数行。
    [v1177] 对齐 pp 页：侧栏去 1px 外框（pp-side 无皮肤口径），画布区去外框，
    栏与画布之间只剩拖拽列那条 2px 浅线 —— 四步面板页与 pp 页风格统一。 */
 /* [v1231 2026-12-19 用户要求] 用户复看后定稿：分界线用最细的浅灰线（1px var(--u-line)），去掉深灰绿与投影。栏宽/把手定位不变（box-sizing:border-box）。 */
-body.t-page .t-side{gap:0;padding:0;background:#fff;border:0;border-right:1px solid var(--u-line)}
-body.t-page .t-canvas-wrap{border:0}
+#terrainSection .t-side{gap:0;padding:0;background:#fff;border:0;border-right:1px solid var(--u-line)}
+#terrainSection .t-canvas-wrap{border:0}
 /* [v1174c] 用户要求取消「⚙ 工具栏」栏头与绿色底条：DOM 已从 terrain/index.html 移除，
    本条规则一并删除。四步步骤导航（.t-stepnav）顶上来成为侧栏首行。 */
 /* [v1164] 四步向导：一步一屏，只有当前步骤的参数卡可见；
@@ -575,29 +575,29 @@ body.t-page .t-canvas-wrap{border:0}
 /* [v1255] 逐区参数行（t-zone-param-row 系列规则）已随「灌溉参数彻底精简」取消，整块删除。 */
 .t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
 .t-side>details.t-fold.t-card:last-child{border-bottom:0}
-body.t-page .t-side>details.t-fold>summary{
+#terrainSection .t-side>details.t-fold>summary{
   position:sticky;top:0;z-index:3;align-items:center;gap:6px;
   min-height:22px;padding:0 10px;border:0;border-top:1px solid #cfd4d1;
   border-bottom:1px solid #cfd4d1;background:#dcdfdd;
   color:#2c2c2a;font-size:11px!important;font-weight:600;line-height:21px;
 }
-body.t-page .t-side>details.t-fold>summary:hover{background:#d3d7d4}
-body.t-page .t-side>details.t-fold>summary::after{content:'▸';transform:none;margin-left:auto;color:#52625b;font-size:10px}
-body.t-page .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
-body.t-page .t-side>details.t-fold>summary small{font-size:11px!important;color:#64748b;font-weight:400} /* [v1315] 10px→11px（用户指令 B 口径：10px 档全部归 11px，全栏只留正文 11px+大数字 17px 两档） */
+#terrainSection .t-side>details.t-fold>summary:hover{background:#d3d7d4}
+#terrainSection .t-side>details.t-fold>summary::after{content:'▸';transform:none;margin-left:auto;color:#52625b;font-size:10px}
+#terrainSection .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
+#terrainSection .t-side>details.t-fold>summary small{font-size:11px!important;color:#64748b;font-weight:400} /* [v1315] 10px→11px（用户指令 B 口径：10px 档全部归 11px，全栏只留正文 11px+大数字 17px 两档） */
 .t-side>details.t-fold>.t-cardbody{padding:6px 10px}
 /* [v1228 2026-12-19 用户要求] 第②步顶部「流量来源/末端压头/高差」是裸 div（无 .t-cardbody），
    实测左右 padding=0，内容贴面板边缘、与下方卡片缩进不齐、视觉字号显大。
    按面板总体规则补 6px 10px（同 .t-side>.t-cardbody），字号/色彩继续继承 11px 口径，不改 DOM 结构。 */
 .t-side>.t-topblock{padding:6px 10px}
 .t-side .t-btncol{gap:4px}
-body.t-page .t-side .t-btncol .t-btn{
+#terrainSection .t-side .t-btncol .t-btn{
   display:block;width:100%;height:26px;min-height:26px;margin:0;padding:0 8px;
   text-align:left;line-height:24px;font-size:11px!important;font-weight:400;
   border:1px solid #cbd5e1;background:#fff;color:#334155;
 }
-body.t-page .t-side .t-btncol .t-btn:hover{background:#eef2f6;color:#1f2a24}
-body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
+#terrainSection .t-side .t-btncol .t-btn:hover{background:#eef2f6;color:#1f2a24}
+#terrainSection .t-side .t-btncol .t-btn:disabled{opacity:.45}
 .t-side .t-spgroup{
   display:block;height:22px;line-height:20px;margin:8px 0 0;padding:0 10px;
   border:0;border-top:1px solid #cfd4d1;border-bottom:1px solid #cfd4d1;
@@ -606,7 +606,7 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
 .t-side .t-spgroup:first-child{margin-top:0;border-top:0}
 /* [v1216-css-dead] mtnDesignCard 死规则删除：容器已随 v1211 山地简化退役（index.html
    无此节点），原 15 条选择器无一生效——.t-sprow 紧凑行口径由 v1174-font-unify 的
-   body.t-page .t-side .t-sprow 系列继续承担（字号 11px 口径不变，tests/v1162 ② 已改锁）。 */
+   #terrainSection .t-side .t-sprow 系列继续承担（字号 11px 口径不变，tests/v1162 ② 已改锁）。 */
 #mtnFlowSummary{padding:0 10px 6px;font-size:11px;color:#475569;line-height:1.5;overflow-wrap:anywhere}
 #mtnHydraulicSummary{
   padding:0 10px 8px;font-size:11px;color:#475569;line-height:1.55;
@@ -638,33 +638,33 @@ body.t-page .t-side .t-btncol .t-btn:disabled{opacity:.45}
    保留：.t-big 17px（面积数字）、.t-del 14px（清单 × 图标字形）、summary 11px+small 10px、
    t-zone-param-row（已随 [v1255] 删除）曾 10/11px、#mtnZoneParamSummary/#mtnStep3Summary 11px（无基础规则，
    此条是补规则不是覆盖）、嵌套折叠卡 summary 11px!important（直接子选择器盖不到嵌套层）。
-   嵌入 #terrainSection 已随 v974 剥离退役，不再考虑双口径。 */
-body.t-page .t-side{font-size:11px}
+   v1332 彻底并入主页后宿主为 #terrainSection，本段口径按此生效（v1333 组件规则宿主对齐）。 */
+#terrainSection .t-side{font-size:11px;line-height:16px}
 /* 左栏输入控件兜底：runye-typography 的 input{13px!important} 是全局层，
    不在 .t-sprow 里的裸 input（对象编辑/扣除区/面积卡等）会被顶回 13px */
-body.t-page .t-side input,
-body.t-page .t-side select,
-body.t-page .t-side textarea{font-size:11px!important}
+#terrainSection .t-side input,
+#terrainSection .t-side select,
+#terrainSection .t-side textarea{font-size:11px!important}
 /* 状态摘要行（aria-live）此前无规则、继承 body 13px，是四步面板里最大的字号断层 */
-body.t-page .t-side #mtnZoneParamSummary,
-body.t-page .t-side #mtnStep3Summary{font-size:11px;line-height:1.6}
+#terrainSection .t-side #mtnZoneParamSummary,
+#terrainSection .t-side #mtnStep3Summary{font-size:11px;line-height:1.6}
 /* 首轮渲染探针补漏（_p1/_v1174_fonts_probe.cjs 实测）：label.t-sprow.t-sp-overlay
    （板框过滤器/溶肥容器/图上显示布置三个勾选行）是「label 自身当行」，不命中
    `.t-sprow label` 子选择器，回落继承 body 13px —— 给 .t-sprow 容器本体定 11px 兜住。
    （原还有 .t-side-head 12px 归档一条，v1174c 栏头整体取消后随之删除。） */
 /* 嵌套折叠卡卡头（全局滴灌默认值 / 喷灌BOM）：字号与外观同步进紧凑口径 */
-body.t-page .t-side details.t-fold details.t-fold>summary{
+#terrainSection .t-side details.t-fold details.t-fold>summary{
   font-size:11px!important;font-weight:600;line-height:21px;min-height:22px;
   padding:0 10px;border-top:1px solid #cfd4d1;background:#dcdfdd;color:#2c2c2a;
 }
-body.t-page .t-side details.t-fold details.t-fold>summary::after{
+#terrainSection .t-side details.t-fold details.t-fold>summary::after{
   content:'▸';font-size:10px;color:#52625b;transform:none;
 }
-body.t-page .t-side details.t-fold details.t-fold[open]>summary::after{content:'▾';transform:none}
-body.t-page .t-side details.t-fold details.t-fold>summary small{
+#terrainSection .t-side details.t-fold details.t-fold[open]>summary::after{content:'▾';transform:none}
+#terrainSection .t-side details.t-fold details.t-fold>summary small{
   font-size:11px!important;color:#64748b;font-weight:400; /* [v1315] 同上 */
 }
-body.t-page .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
+#terrainSection .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
 .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
 .t-mountain-vertex{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:grab;touch-action:none}

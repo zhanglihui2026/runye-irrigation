@@ -39,7 +39,8 @@ const i27 = read('mod/inline-27.js');
 has(i27, 'function figOdTxt(kind, designOd)', 'A1 figOdTxt 存在');
 has(i27, "return (vals[0] === vals[vals.length - 1]) ? String(vals[0]) : (vals[0] + '~' + vals[vals.length - 1]);", 'A1 单档 String/多档 min~max');
 has(i27, 'var cals = AE.calibersMap() || {}, pids = [], i;', 'A1 calibersMap 读取');
-ok(i27.indexOf('Number(cals[pids[i]] || designOd)') >= 0, 'A1 有效档=cals||designOd（未改径管按设计档计入）');
+ok(i27.indexOf('window.tlEffectiveCaliberOf(pids[i])') >= 0 && i27.indexOf('cov != null ? cov : designOd') >= 0,
+  'A1 有效档=唯一合成器覆盖层（AE逐管||整类档），无覆盖回落设计档（v1342 数据唯一性收敛）');
 has(i27, 'var odsTxt = { front: figOdTxt(', 'A2 odsTxt 三类齐全');
 has(i27, "return { lines: [l1, l2], ods: ods, odsTxt: odsTxt,", 'A2 返回值带 odsTxt');
 ok(/var l1 = '总管 Ø ' \+ odsTxt\.front/.test(i27), 'A2 lines[0] 用 odsTxt');

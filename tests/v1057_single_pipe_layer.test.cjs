@@ -97,7 +97,7 @@ function ok(name, cond) { if (cond) { pass++; console.log('  ✓ ' + name); } el
     /tl-workspace\/tl-workspace\.js\?v=[0-9a-f]{8}/.test(ix) &&
     ix.includes('tl-workspace/tl-workspace.js?v=' + refSha8(path.join(ROOT, 'tl-workspace/tl-workspace.js'))));
   ok('sw.js VERSION 形态（vNNN-slug）', /^const VERSION = 'v\d{3,4}-[a-z0-9-]+';/m.test(swDyn));
-  ok('M13 不变量：publishToMap 仍为显式 ===true 判断（发布规则零改动）', /options\.publishToMap===true/.test(i09));
+  ok('M13 不变量：publishSnapshot 仍为显式 ===true 判断（发布规则零改动）', /options\.publishSnapshot===true/.test(i09));
   ok('M13 不变量：轮灌演示动画未被挪动（map-flow-demo 引用仍在）', /map-flow-demo\.js/.test(ix));
 
   console.log('\n结果: ' + pass + ' 过 / ' + fail + ' 红');

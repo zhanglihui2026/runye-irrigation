@@ -172,8 +172,9 @@
          地块填充颜色；左侧轮灌区动画演示的分区颜色联动配套）：色源唯一出处
          mod/plot-palette.js（四组基色+α，默认雾霭海岸色，localStorage 记忆）。
          切换后广播 'ry-plot-palette-change'，plot-editor 画布与轮灌演示 chips
-         （#tlDemoChips/#mapDemoChips）各自重绘。按钮本体放 2 个小圆点（灰/彩）实时
-         预览当前组，点开弹出四组色卡；点色卡切换并收起。 */
+         （#tlDemoChips/#mapDemoChips）各自重绘。按钮本体 [v1338] 换统一 SVG
+         调色盘（mod/ry-icons.js P.palette），内嵌两枚灰/彩圆点实时预览当前组，
+         点开弹出四组色卡；点色卡切换并收起。 */
       var paletteBtn=document.createElement('button');
       paletteBtn.type='button';
       paletteBtn.className='ry-drawing-layer-toggle';
@@ -182,11 +183,12 @@
       paletteBtn.setAttribute('aria-label','切换地块分区填充样式');
       paletteBtn.setAttribute('aria-haspopup','true');
       paletteBtn.setAttribute('aria-expanded','false');
-      var paletteDots=document.createElement('span');
-      paletteDots.className='ry-palette-btn-dots';
-      paletteDots.appendChild(document.createElement('i'));
-      paletteDots.appendChild(document.createElement('i'));
-      paletteBtn.appendChild(paletteDots);
+      /* [v1338] 换用统一 SVG 调色盘（BY_ID ryPaletteBtn:'palette'）：按钮在
+         RyIcons.decorate(toolbarStack) 之后才 append 进工具栏（见下方 v1285 挂位），
+         所以这里显式 setIcon 挂 SVG，并打 data-ry-ico-svg 走图标通道。
+         两枚 .ry-ico-pal-dot 由 palettePaint() 写 fill 实时预览当前色板。 */
+      if(window.RyIcons)window.RyIcons.setIcon(paletteBtn,'palette');
+      var paletteDots=paletteBtn.querySelectorAll('.ry-ico-pal-dot');
       var palettePop=document.createElement('div');
       palettePop.id='ryPalettePop';
       palettePop.hidden=true;
@@ -204,9 +206,11 @@
       }
       function palettePaint(){
         var pal=window.RyPlotPalette;if(!pal)return;
-        var fills=pal.fillListOf?pal.fillListOf(pal.getIndex()):[];
-        var dots=paletteDots.querySelectorAll('i');
-        for(var i=0;i<dots.length&&i<fills.length;i++)dots[i].style.background=fills[i];
+        var ci=pal.getIndex();
+        for(var i=0;i<paletteDots.length;i++){
+          var st=pal.dotStyleOf?pal.dotStyleOf(ci,i):null;
+          if(st&&st.bg)paletteDots[i].setAttribute('fill',st.bg);
+        }
       }
       function paletteBuild(){
         var pal=window.RyPlotPalette;

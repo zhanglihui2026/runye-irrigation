@@ -69,11 +69,13 @@ test('[v1069] capture 提交后：清空改迁移', () => {
   assert.ok(seg.includes("typeof root.RyTlNodes.reset==='function'"), 'reset 兜底保留');
 });
 
-test('[v1069] 生成施工图失败必须弹窗（不再 console.warn 静默）', () => {
-  const pos = i9.indexOf('catch(eGen)');
-  const seg = i9.slice(pos, pos + 400);
-  assert.ok(seg.includes('alert('), '发布失败必须 alert 带原因');
-  assert.ok(seg.includes('生成施工图未完成'), '文案必须可辨认');
+test('[v1069→v1341] 生成施工图死代码已删；发布失败仍 fail-loud（tlSyncGeneratedMapSnapshot alert）', () => {
+  assert.ok(!/tlGenerateDiagramToMap/.test(i9.replace(/\/\*[\s\S]*?\*\//g, '')), '兼容入口死代码已删（v1341），不得复活');
+  const syncStart = i9.indexOf('function tlSyncGeneratedMapSnapshot()');
+  const syncEnd = i9.indexOf('window.tlSyncGeneratedMapSnapshot = ');
+  assert.ok(syncStart >= 0 && syncEnd > syncStart, '地图快照同步活代码在位');
+  const syncBody = i9.slice(syncStart, syncEnd);
+  assert.ok((syncBody.match(/alert\(/g) || []).length >= 3, '发布失败路径必须 alert 带原因（fail-loud 保留）');
 });
 
 test('[v1069] live-sync 拒绝原因暴露为可观测状态；地图端不再弹过时 tip', () => {

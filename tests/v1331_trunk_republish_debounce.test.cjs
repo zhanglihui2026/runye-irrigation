@@ -76,7 +76,7 @@ test('② 保存路径：ppQueueTrunkRepublish 排队 + 「随图面自动刷新
   const q = sliceFn('ppQueueTrunkRepublish');
   assert.match(q, /},600\);/, '去抖窗口 600ms');
   assert.match(q, /!okPub&&typeof tip==='function'/, '发布失败才提示（成功静默）');
-  assert.match(q, /图面自动刷新未完成，请点「生成施工图」同步后再校核扬程/, '降级指引文案');
+  assert.match(q, /图面自动刷新未完成，请重新生成管线图后再校核扬程/, '降级指引文案');
 });
 
 /* ---------- ③ 版本契约 ---------- */

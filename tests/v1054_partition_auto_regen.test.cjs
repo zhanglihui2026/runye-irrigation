@@ -46,15 +46,14 @@ test('② 自动重算：签名比对 + 防抖 400ms + 重入标志 + 逐块态�
   assert.match(render, /ppAutoRegenFailSig=cur/, '失败时记录冷却签名');
 });
 
-test('③ 独立生成按钮取消，内部生成仍校验成果且不切页', () => {
+test('③ 独立生成按钮取消，生成由计算和播放入口内部执行（v1341 死代码已删）', () => {
   const m = html.match(/<button[^>]*id="tlGenerateDiagram"[^>]*>[\s\S]*?<\/button>/);
   assert.equal(m,null,'生成由计算和播放入口内部执行');
-  const fn = i09.slice(i09.indexOf('function tlGenerateDiagramToMap()'), i09.indexOf('window.tlGenerateDiagramToMap=tlGenerateDiagramToMap'));
-  assert.match(fn, /measuredPolygon\|\|\[\]/, '先校验地块存在');
-  assert.match(fn, /ppShare\.mainPipes&&ppShare\.mainPipes\.length/, '先校验二级管线成果存在（分区先于定稿）');
-  assert.match(fn, /tlAutoGenerate\(\{scroll:false,rethrowError:true,publishToMap:true\}\)/, '强制刷新简图保同代');
-  assert.match(fn, /window\.tlSyncGeneratedMapSnapshot\(\)!==true/, '同步在线地图快照');
-  assert.doesNotMatch(fn,/ryJumpToSection\('onlineMapSection'\)|rySetTab\('onlineMapSection'\)/,'不跳地图');
+  assert.ok(!/tlGenerateDiagramToMap/.test(i09.replace(/\/\*[\s\S]*?\*\//g, '')), '兼容入口死代码已删（v1341），不得复活');
+  assert.match(i09, /Array\.isArray\(dd\.mainPipes\) && Array\.isArray\(dd\.branchPipes\)/, '先校验管线成果存在（分区先于定稿，tlSyncGeneratedMapSnapshot 承担）');
+  assert.match(i09, /tlAutoGenerate\(\{\s*scroll:\s*false[\s\S]{0,60}publishSnapshot:\s*true/, '强制刷新简图保同代（v1339 后验重建快照）');
+  assert.match(pe, /tlSyncGeneratedMapSnapshot\(\)!==true/, '发布链同步在线地图快照');
+  assert.equal((i09.match(/ryJumpToSection\('onlineMapSection'\)|rySetTab\('onlineMapSection'\)/g)||[]).length, 0, '不跳地图');
 });
 
 test('④ 旧二级回传按钮 #tlAutoPipe 不得复活（v1054 收编既存红）', () => {
@@ -77,7 +76,7 @@ test('⑤ v1056 图层统一：管路开关控制二级层 + 自动重算联动�
   const subHits = render.match(/ppState\.subBranchPipes && ppState\.pipeLevel==='three'/g) || [];
   assert.ok(subHits.length >= 2, '一级管（含其滴灌带）只在三级模式绘制，旧存档残留不得上屏（实际 ' + subHits.length + ' 处）');
   assert.match(render, /三级管路图层同步刷新|tlAutoGenerate\(\{scroll:false,rethrowError:true\}\)/,
-    '自动重算成功后必须联动刷新三级层（不传 publishToMap，定稿才传地图）');
+    '自动重算成功后必须联动刷新三级层（不传 publishSnapshot，定稿才传地图）');
   assert.match(i18, /window\.__ryPipelineLayerVisible=layerState\.pipeline!==false/,
     '管路开关必须写入二级层显隐标志');
   assert.match(i18, /__ryPipelineLayerVisible[\s\S]{0,120}window\.ppRender\(\)/,

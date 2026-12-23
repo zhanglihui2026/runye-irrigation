@@ -3535,7 +3535,7 @@
                  「标题+条数」单行 + 发布提示行，共两行；v1128 的 520px 加宽保证
                  长行不再硬折行出孤字。 */
               ppRegenReceipt=['✓ 管线已按新分区自动重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm2+' / 支管 '+nb2+' / 三级 '+ns2+' / 阀门 '+nv2,
-                              '确认无误后点顶部「生成施工图」发布到在线地图'];
+                              '确认无误后重新生成管线图发布到在线地图'];
               /* [v1118] bump 重置关闭标记（v1120 起无宽限期，面板内容只由状态决定）。
                  [v1279] 面板退役，bump 调用摘除。 */
               ppRender();
@@ -3543,7 +3543,7 @@
             /* [v1056 用户实测「管线有多层数据」] 自动重算后必须同步刷新三级管路图层：
                统一工作区把二级画布与三级图层叠在同一视口，v875 的同代抑制依赖
                tlDiagramData 与 ppState 一致——分区变了三级层还停在上一代，抑制失效
-               就会出现两套管线叠加。这里不传 publishToMap（定稿才传地图，v1054 口径）；
+               就会出现两套管线叠加。这里不传 publishSnapshot（定稿才传地图，v1054 口径）；
                失败静默 console（不打断调参，定稿按钮有强制刷新+弹窗兜底）。 */
             try{
               if(window.measuredPolygon&&window.measuredPolygon.length>=3&&typeof window.tlAutoGenerate==='function'){
@@ -4599,7 +4599,7 @@
     });
   }
   /* [v1331] 总管保存 → 自动重发布（v1330 引入，v1331 去抖化）：600ms 内的连续保存
-     （顶点连拖）合并为一次 tlAutoGenerate publishToMap。无地块边界/模块未就绪时静默跳过。 */
+     （顶点连拖）合并为一次 tlAutoGenerate publishSnapshot。无地块边界/模块未就绪时静默跳过。 */
   var __trunkRepublishTimer=null;
   function ppQueueTrunkRepublish(){
     if(typeof window.tlAutoGenerate!=='function')return;
@@ -4608,8 +4608,8 @@
     __trunkRepublishTimer=setTimeout(function(){
       __trunkRepublishTimer=null;
       var okPub=false;
-      try{okPub=window.tlAutoGenerate({scroll:false,publishToMap:true,rethrowError:true})===true;}catch(ePubTrunk){okPub=false;}
-      if(!okPub&&typeof tip==='function')tip('图面自动刷新未完成，请点「生成施工图」同步后再校核扬程。');
+      try{okPub=window.tlAutoGenerate({scroll:false,publishSnapshot:true,rethrowError:true})===true;}catch(ePubTrunk){okPub=false;}
+      if(!okPub&&typeof tip==='function')tip('图面自动刷新未完成，请重新生成管线图后再校核扬程。');
     },600);
   }
   /* [v1133 二期·手绘主管→v1298 纳入 editMain] manualMain / trunk / editMain 模式下统一工作区
@@ -4837,7 +4837,7 @@
     if(!window.ppRefreshDiagramIfVisible||!window.ppRefreshDiagramIfVisible()){
       ppState.lastSVG=null;
       var content=document.getElementById('ppDiagramContent');
-      if(content) content.innerHTML='<div class="pp-diagram-empty">完成面积测量并点击「生成施工图」后，这里显示最终施工图。</div>';
+      if(content) content.innerHTML='<div class="pp-diagram-empty">完成面积测量与画管分区后，这里显示最终施工图。</div>';
     }
   }
 
@@ -5641,7 +5641,7 @@
     var ns=(ppState.subBranchPipes||[]).length, nv=(ppState.valves||[]).length;
     /* [v1143 需求①] 清空提示并入回执：nm 在清空后取值（=0）如实反映。 */
     var __clrNote=(__clearedManual>0)?('分区参数已变化：原 '+__clearedManual+' 条手绘主管已自动清空，请在地图上重新绘制；'):'';
-    var msg=__clrNote+'管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' 条 / 支管 '+nb+' 条 / 三级 '+ns+' 条 / 阀门 '+nv+' 个。确认无误后点顶部「生成施工图」同步到在线地图。';
+    var msg=__clrNote+'管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' 条 / 支管 '+nb+' 条 / 三级 '+ns+' 条 / 阀门 '+nv+' 个。确认无误后重新生成管线图同步到在线地图。';
     /* [v1112 用户要求「让它停留在屏幕上」] 手动回执同样画成右上常驻绿色回执
        （此前只走 window.atShowToast——该通道在「② 分区与布管」页不可见），本次落到图面。 */
     try{
@@ -5649,9 +5649,9 @@
          [v1143 需求①] 清空时首行换为清空口径（手绘主管已清、需重画），第二行不变。 */
       ppRegenReceipt=(__clearedManual>0)
         ?['✓ 分区参数已变化：原 '+__clearedManual+' 条手绘主管已自动清空，请在地图上重新绘制；管路已按新分区重排（主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv+')',
-          '确认无误后点顶部「生成施工图」同步到在线地图']
+          '确认无误后重新生成管线图同步到在线地图']
         :['✓ 管路已按当前分区角度 '+ppZoneAngle()+'° 重排（主管'+(ppState.mainDirRot?'⊥':'∥')+'支管）：主管 '+nm+' / 支管 '+nb+' / 三级 '+ns+' / 阀门 '+nv,
-          '确认无误后点顶部「生成施工图」同步到在线地图'];
+          '确认无误后重新生成管线图同步到在线地图'];
       /* [v1118] bump 重置用户关闭标记（v1120 起无宽限期）。[v1279] 面板退役，bump 摘除。 */
       ppRender();
     }catch(eRcptSet){}
@@ -6987,7 +6987,7 @@
     cbSegs.push('滴灌带 '+cbTapeLen+'m | 滴孔流量 '+cbEmitterFlow+' L/h | 孔距 '+cbEmitterSpacing+'m | 带距 '+cbTapeSpacing+'m');
     cbSegs.push('主管 '+cbMainOD+' | 支管 '+cbBranchOD+' | 实测主管 '+cbActualMainStr+' | 实测支管 '+cbActualBranchStr);
     if(!cbHasCalc){
-      cbSegs.push('未获取到水泵计算中间量，请先在参数面板完成计算后再生成施工图。');
+      cbSegs.push('未获取到水泵计算中间量，请先在参数面板完成计算后再生成管线图。');
     }
 
     window._ppCalcBookSegs=cbSegs;
@@ -7444,7 +7444,7 @@
     try{
       if(window.measuredPolygon && window.measuredPolygon.length>=3 && typeof tlAutoGenerate==='function'){
         var previousGeneratedAt=window.tlDiagramData&&window.tlDiagramData.generatedAt;
-        var generated=tlAutoGenerate({scroll:false,rethrowError:true,publishToMap:true});
+        var generated=tlAutoGenerate({scroll:false,rethrowError:true,publishSnapshot:true});
         var currentCuts=window.RunyeBridge&&window.RunyeBridge.getZoneCuts();
         var expectedZones=currentCuts?currentCuts.cols*currentCuts.rows:0;
         if(generated!==true||!window.tlDiagramData||window.tlDiagramData.generatedAt===previousGeneratedAt||
@@ -7458,7 +7458,7 @@
       }
     }catch(e){
       console.error('[ppGenerate] 三级管线图生成失败', e);
-      alert('生成施工图失败：'+(e&&e.message?e.message:String(e))+'。当前地块与原有数据已保留。');
+      alert('管线图生成失败：'+(e&&e.message?e.message:String(e))+'。当前地块与原有数据已保留。');
       return;
     }
     // 二级首部系统图（二级系统图.html）的自动弹出已按要求取消（用户 2026-09-12）：
@@ -7692,7 +7692,7 @@
       /* v129b（同上）：状态恢复路径也不重新显示下载/打印A3。
          原两行：ppDownload/ppPrint.style.display='inline-flex' */
     }else{
-      document.getElementById('ppDiagramContent').innerHTML='<div class="pp-diagram-empty">完成面积测量并点击「生成施工图」后，这里显示最终施工图。</div>';
+      document.getElementById('ppDiagramContent').innerHTML='<div class="pp-diagram-empty">完成面积测量并生成管线图后，这里显示最终施工图。</div>';
       document.getElementById('ppDiagramWrap').style.display='block';
     }
     if(typeof ppSetLineDrawMode==='function')ppSetLineDrawMode(ppState.lineDrawMode);

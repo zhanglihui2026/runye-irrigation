@@ -137,7 +137,13 @@
     /* [v1306] 图上取水源：地图定位针（泪滴 + 内圆孔）。与 water（水滴）区分——
        同一条工具轨上 mtnSourceMode（标记水源）已是 water，两个 water 并排等于没有图标；
        这是「在图上点选落点」的语义，用定位针。 */
-    pin:       '<path d="M12 21.2s-6.6-5.8-6.6-10.6A6.6 6.6 0 0 1 12 4a6.6 6.6 0 0 1 6.6 6.6C18.6 15.4 12 21.2 12 21.2z"/><circle cx="12" cy="10.4" r="2.3"/>'
+    pin:       '<path d="M12 21.2s-6.6-5.8-6.6-10.6A6.6 6.6 0 0 1 12 4a6.6 6.6 0 0 1 6.6 6.6C18.6 15.4 12 21.2 12 21.2z"/><circle cx="12" cy="10.4" r="2.3"/>',
+    /* [v1338] 地块分区填充样式：调色盘轮廓（24 网格满幅 r=10.5，覆盖 1.5~22.5，
+       比常规 17 单位图标更饱满）+ 两枚当前色板实时预览圆点（fill 由 inline-18
+       palettePaint 按 RyPlotPalette.dotStyleOf 写入）。原 CSS 16px 空心圆 + 6px 拇指
+       与全工具栏 18px 线性 SVG 不同一支笔画、预览点过淡，用户实测「不匹配、要大一点」。
+       同一 24×24 网格 / 1.7px 圆头描边 / currentColor 口径，仅本钮 SVG 渲染 20×20。 */
+    palette:   '<path d="M12 22.5a10.5 10.5 0 1 1 10.5-10.5"/><path d="M12 22.5c-1.6 0-2.1-1-2.1-2.1s.5-2.1 2.1-2.1h3.2a3.2 3.2 0 0 0 3.2-3.2"/><circle class="ry-ico-pal-dot" cx="7.8" cy="10.6" r="3"/><circle class="ry-ico-pal-dot" cx="14.8" cy="8.2" r="3"/>'
   };
 
   /* 按钮 id → 图标名（精确表，优先于标签正则）。
@@ -146,7 +152,7 @@
     ppLineOrtho:'ortho', ppResetCuts:'gridreset', ppLockArea:'lock', ppUndo:'undo',
     /* [v990] 从灌溉参数区搬进顶部工具栏的两枚切换钮：up=末排上并、
        diameter=管径口径。复用既有 SVG 笔画，工具栏零新增样式、零新图标。 */
-    planZoneMergeLastBtn:'up', ppCaliberModeBtn:'diameter',
+    planZoneMergeLastBtn:'up',
     ppAutoPipe:'autopipe', ppDownload:'download', ppPrint:'print',
     /* [v1239] ppGeWhole/ppGePerPlot/ppBackToGroupBtn/ppCreatePlotGroup/ppPlotPanelToggle
        随「多地块编辑」面板整块摘除，图标映射一并删除（ppFitViewBtn 保留）。 */
@@ -176,6 +182,8 @@
        #ppStatusBtn 按钮已删，映射同步摘除；status 图标本体保留（history 里可考）。 */
     /* [v1124] 组件面板开关（阀门样式调出，将来扩展更多组件） */
     ryComponentBtn:'components',
+    /* [v1338] 地块分区填充样式换统一 SVG 调色盘（原 CSS 手绘调色盘退役） */
+    ryPaletteBtn:'palette',
     tlWsLenBtn:'length', tlWsDelBtn:'trash', tlWsMoveResetBtn:'relocate',
     tlWsCalBtn:'diameter', tlWsMultiCalBtn:'diameter2', tlWsMultiClearBtn:'exitmulti',
     tlWsZoomIn:'zoomin', tlWsZoomOut:'zoomout', tlWsZoomFit:'fit', tlWsMultiBtn:'multi',
@@ -221,7 +229,7 @@
     [/自动管路|生成管线/, 'autopipe'], [/下载/, 'download'], [/打印/, 'print'],
     [/整组/, 'group'], [/逐块/, 'each'], [/返回成组/, 'back'],
     [/成组并/, 'groupadd'], [/适应窗口|适应/, 'fit'], [/旋转|\+90/, 'rotate'],
-    [/生成施工图|施工图/, 'sheet'], [/CAD|DXF/, 'cad'], [/回传设计/, 'upload'],
+    [/生成管线图|管线图|施工图/, 'sheet'], [/CAD|DXF/, 'cad'], [/回传设计/, 'upload'],
     [/标注保存|保存/, 'save'], [/改直径|直径/, 'diameter'], [/改长|长度/, 'length'],
     [/删除|清除/, 'trash'], [/恢复位置|复位/, 'relocate'],
     [/放大|＋/, 'zoomin'], [/缩小|－/, 'zoomout'], [/多选/, 'multi'],

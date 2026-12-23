@@ -71,7 +71,6 @@
       savedRaw = snapshot;
       return true;
     } catch (e) {return false;}
-    return true;
   }
   function notify(detail) {
     for (var i = 0; i < subs.length; i++) { try { subs[i](detail); } catch (e) {} }

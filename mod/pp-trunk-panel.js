@@ -381,7 +381,7 @@
     var rebuilt = false, err = null;
     try {
       if (typeof root.tlAutoGenerate === 'function') {
-        rebuilt = root.tlAutoGenerate({ scroll: false, stay: true, publishToMap: true, rethrowError: true }) === true;
+        rebuilt = root.tlAutoGenerate({ scroll: false, stay: true, publishSnapshot: true, rethrowError: true }) === true;
       }
     } catch (eR) { err = eR; }
     /* 新快照提交后主动刷新规划卡片，保留轮灌组和播放状态；不能等轮询清空选中组。 */
@@ -427,7 +427,9 @@
     advice.pids.forEach(function (pid) {
       var tier = tierOf(pid), to = Number(combo[tier]);
       /* 撤销会恢复现场口径，但面板建议仍可能是上次应用后的基线；差异必须按现场计算。 */
-      var from = Number((AE.caliberOf && AE.caliberOf(pid)) || (root.tlManualCals && root.tlManualCals[tier]) ||
+      /* [v1342 数据唯一性] 当前口径走唯一合成器（AE 逐管 || 整类档，v1340 逐管优先），
+         原自拼兜底链 (AE.caliberOf||tlManualCals[tier]) 与合成器优先级一致纯属巧合，已收敛。 */
+      var from = Number((root.tlEffectiveCaliberOf ? root.tlEffectiveCaliberOf(pid) : null) ||
         (baseResult[tier + 'Pipe'] && baseResult[tier + 'Pipe'].od) || advice.baseCalibers[pid] || advice.design[tier] || 0);
       if (to > 0 && to !== from) changes.push({ pid: pid, tier: tier, from: from, to: to });
     });
@@ -509,7 +511,7 @@
         : '应用后校验未通过，已回滚本次修改';
       /* 回滚后按旧口径重建一次快照，避免演示卡停在被回滚的新口径结果上。 */
       try {
-        if (typeof root.tlAutoGenerate === 'function') root.tlAutoGenerate({ scroll: false, stay: true, publishToMap: true });
+        if (typeof root.tlAutoGenerate === 'function') root.tlAutoGenerate({ scroll: false, stay: true, publishSnapshot: true });
         if (root.RyMapFlowDemo && typeof root.RyMapFlowDemo.refresh === 'function') root.RyMapFlowDemo.refresh();
         if (root.RyFlowPublication && typeof root.RyFlowPublication.refreshPlanning === 'function') root.RyFlowPublication.refreshPlanning();
       } catch (eRebuildRollback) { }
@@ -565,7 +567,7 @@
       if (st.busy) return;
       var groups = groupsNow();
       if (!groups || typeof root.tlEconBalanceAdvice !== 'function') {
-        probeOut.textContent = '请先生成施工图（无轮灌组可算）'; return;
+        probeOut.textContent = '请先生成管线图（无轮灌组可算）'; return;
       }
       st.busy = true;
       probeOut.textContent = '正在按你给的档位逐组反推扬程…';
@@ -634,7 +636,7 @@
       advice = null; button.disabled = true;
       var groups = groupsNow();
       if (!groups || typeof root.tlHeadCapAdvice !== 'function') {
-        output.textContent = '请先生成施工图'; return;
+        output.textContent = '请先生成管线图'; return;
       }
       output.textContent = '正在按当前管网反推…';
       setTimeout(function () {
@@ -662,11 +664,50 @@
     });
   }
 
+  function setupHeadSpread() {
+    var input = $('mapHeadSpread'), output = $('mapHeadSpreadResult'), button = $('mapHeadSpreadApply');
+    if (!input || !output || !button || input.__spreadBound) return;
+    input.__spreadBound = true;
+    var advice = null, timer = null;
+    function calculate() {
+      advice = null; button.disabled = true;
+      var groups = groupsNow();
+      if (!groups || typeof root.tlHeadSpreadAdvice !== 'function') {
+        output.textContent = '请先生成管线图'; return;
+      }
+      output.textContent = '正在按当前管网均衡各区扬程…';
+      setTimeout(function () {
+        try { advice = root.tlHeadSpreadAdvice(Number(input.value), groups); }
+        catch (e) { advice = { ok: false, reason: '计算失败' }; }
+        if (!advice || !isFinite(advice.spreadBefore)) { output.textContent = (advice && advice.reason) || '缺少有效路径'; return; }
+        var ch = advice.changes || [];
+        var txt = '区际差 ' + advice.spreadBefore.toFixed(2) + ' → ' + advice.spreadAfter.toFixed(2) + ' m' +
+          '（最高 ' + (advice.hiAfter.zi + 1) + '区 ' + advice.hiAfter.head.toFixed(2) + ' / 最低 ' + (advice.loAfter.zi + 1) + '区 ' + advice.loAfter.head.toFixed(2) + ' m）；' +
+          (ch.length ? ch.map(function (c) {
+            var name = c.pid === 'front' ? '手绘总管' : c.pid.indexOf('main-') === 0 ? '主管' + (Number(c.pid.slice(5)) + 1) : '支管' + (Number(c.pid.slice(7)) + 1);
+            return name + ' Ø' + c.from + '→Ø' + c.to;
+          }).join('、') : '无须改径') +
+          (ch.length && isFinite(advice.extraCost) ? '；估算增加管材费约 ' + Math.abs(advice.extraCost).toFixed(0) + ' 元' : '') +
+          (advice.ok ? '' : '。' + advice.reason);
+        output.textContent = txt;
+        button.disabled = !advice.ok || !ch.length;
+      }, 0);
+    }
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(calculate, 400); });
+    input.addEventListener('change', function () { clearTimeout(timer); calculate(); });
+    button.addEventListener('click', function () {
+      if (!advice || !advice.ok || typeof root.tlApplyHeadCapAdvice !== 'function') return;
+      if (root.tlApplyHeadCapAdvice(advice)) { output.textContent = '均衡管径已应用，轮灌演示卡已同步刷新'; button.disabled = true; advice = null; }
+      else { output.textContent = '管网已变化或应用校验未通过；请重新计算建议'; button.disabled = true; advice = null; }
+    });
+  }
+
   function boot() {
     if (!$('ppTrunkPanelHost')) return;
     syncPanel();
     setupProbe();
     setupHeadCap();
+    setupHeadSpread();
     /* [v1259] 右缘抽屉宿主（共享绘图宿主）挂载可能晚于本模块——轮询兜底补建。 */
     if (!document.getElementById('ppEconDrawerTab')) ensureEconDrawer();
     if (!st.poll) st.poll = setInterval(function () {
@@ -681,6 +722,7 @@
      地图页同名绑定见到标记自动空跑。boot 系列只负责面板挂载与轮询兜底。 */
   setupProbe();
   setupHeadCap();
+  setupHeadSpread();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.addEventListener('load', function () { setTimeout(boot, 600); });
@@ -698,9 +740,14 @@
         mainDn: (mainEntry() && mainEntry().params) ? (mainEntry().params.dn != null ? mainEntry().params.dn : null) : null,
         probeBound: !!($('mapOdProbeRun') && $('mapOdProbeRun').__ppProbeBound),
         headCapBound: !!($('mapHeadCap') && $('mapHeadCap').__headCapBound),
+        spreadBound: !!($('mapHeadSpread') && $('mapHeadSpread').__spreadBound),
         demoSkip: !!($('mapOdProbeRun') && $('mapOdProbeRun').__econBound)
       };
     },
-    refreshNow: function () { st.lastSig = ''; syncPanel(); }
+    refreshNow: function () { st.lastSig = ''; syncPanel(); },
+    /* [v1339] 统一的「重建发布快照 + 刷新演示卡」收口，供 tlApplyHeadCapAdvice
+       （含分区扬程均衡）与右键改径「应用」共用；演示卡读冻结 flowPresentation，
+       只重算水泵不重建 ⇒ 卡停在「规划已修改，演示结果已过期」。 */
+    refreshPublishedHead: refreshPublishedHead
   };
 })(typeof window !== 'undefined' ? window : this);

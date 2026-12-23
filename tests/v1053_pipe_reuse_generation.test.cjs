@@ -46,6 +46,6 @@ test('③ 兜底生成时图面必须红字常驻提示回二级重新生成', (
   assert.match(i09, /管线与当前分区不同代，本次图面按当前分区兜底生成/,
     '红字提示文案必须在场');
   assert.match(i09, /tlAxisHintStaleGroup/, '提示必须是独立 SVG 组（随图导出/剥离口径一致）');
-  assert.match(i09, /__tlPipesReusedStale\)\s*\{[\s\S]{0,420}请回「大田规划」页点「生成施工图」/,
+  assert.match(i09, /__tlPipesReusedStale\)\s*\{[\s\S]{0,420}请回「大田规划」页重新生成管线图后再复核/,
     '提示必须挂全局标志，独立于方向报告条件渲染');
 });

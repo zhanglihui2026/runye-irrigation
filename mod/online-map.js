@@ -1255,7 +1255,7 @@
   function placeSharedNodeAt(e){
     var N=window.RyTlNodes,A=window.RyTlAutoEdits,dd=window.tlDiagramData;
     if(!currentMapPlotId){tip('请先在地图中选中并保存一个地块，再绘制施工节点。');return null;}
-    if(!N||typeof N.addAt!=='function'||!A||typeof A.effPts!=='function'||!dd){tip('施工图尚未就绪，请先在「大田规划」页生成施工图。');return null;}
+    if(!N||typeof N.addAt!=='function'||!A||typeof A.effPts!=='function'||!dd){tip('管线图尚未就绪，请先在「大田规划」页生成管线图。');return null;}
     var snap=window.RyPlotLibraryStore&&window.RyPlotLibraryStore.read();
     var matches=snap&&snap.ok?(snap.plots||[]).filter(function(p){return p&&String(p.id)===String(currentMapPlotId);}):[];
     if(matches.length!==1||matches[0].merged||matches[0].grouped||matches[0].mergedInto){tip('当前地图地块无法唯一匹配到单地块施工图，未创建节点。');return null;}
@@ -1335,7 +1335,7 @@
   document.addEventListener('click', function(){ hideNodeFitMenu(); });
 
   function setNodePlaceMode(on, fit){
-    if(on && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){tip('请在规划页编辑节点后同步管网。');return;}
+    if(on && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){tip('请在规划页编辑节点后再同步。');return;}
     nodePlaceMode=!!on;
     /* [v1143 需求②] 配件类型：进入时按第二参设定；退出（任何路径：Esc/切工具/放置完成）
        一律复位 null —— 各处既有互斥调用 setNodePlaceMode(false) 零改动即复位。 */
@@ -1548,7 +1548,7 @@
     return true;
   }
   function setReservoirPlaceMode(on){
-    if(on && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){tip('请在规划页标记水源后同步管网。');return;}
+    if(on && document.getElementById('onlineMapSection').hasAttribute('data-planning-owned')){tip('请在规划页标记水源后再同步。');return;}
     if(on&&nodePlaceMode)setNodePlaceMode(false);
     reservoirPlaceMode=!!on;
     var btn=document.getElementById('btnPlaceReservoir');
@@ -4332,19 +4332,19 @@
       if(window.RyMapFlowDemo&&typeof window.RyMapFlowDemo.stop==='function')window.RyMapFlowDemo.stop();
       if(rymHandle&&typeof rymHandle.refresh==='function')rymHandle.refresh();
     }catch(eDisp){}
-    if(!opts.silent) tip('已清空在线地图发布图层：管网快照 '+clearedNet+' 份、手绘总管 '+clearedTrunk+' 份。地块边界与设计数据未动；请回「大田规划」点「生成施工图」重新发布，再重画总管。');
+    if(!opts.silent) tip('已清空在线地图发布图层：管网快照 '+clearedNet+' 份、手绘总管 '+clearedTrunk+' 份。地块边界与设计数据未动；请回「大田规划」重新生成管线图发布，再重画总管。');
     return {ok:true,net:clearedNet,trunk:clearedTrunk};
   }
   var clearLayersBtn=document.getElementById('btnClearLayers');
   if(clearLayersBtn)clearLayersBtn.onclick=function(){
-    if(!window.confirm('清空在线地图的管网图层与手绘总管？\n（地块边界、分区划分与设计数据保留；清空后请回「大田规划」点「生成施工图」重新发布）'))return;
+    if(!window.confirm('清空在线地图的管网图层与手绘总管？\n（地块边界、分区划分与设计数据保留；清空后请回「大田规划」重新生成管线图发布）'))return;
     clearPublishedOverlays();
   };
   /* [v1080] 刷新即清空（用户拍板）：每次页面加载先清掉上次的管网发布快照与手绘
      总管，杜绝新旧几何叠加；内容只能由「生成施工图」重新发布回来。 */
   (function(){
     var r=clearPublishedOverlays({silent:true});
-    if(r&&(r.net||r.trunk)) tip('本次加载已清空上次的管网图层（快照 '+r.net+' 份）与手绘总管 '+r.trunk+' 份；请回「大田规划」点「生成施工图」重新发布，再重画总管。');
+    if(r&&(r.net||r.trunk)) tip('本次加载已清空上次的管网图层（快照 '+r.net+' 份）与手绘总管 '+r.trunk+' 份；请回「大田规划」重新生成管线图发布，再重画总管。');
   })();
   importCloudRingFromUrl();
 })();

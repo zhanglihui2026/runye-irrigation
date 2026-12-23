@@ -50,7 +50,7 @@ ok('自动重算成功后设置常驻回执（标题+条数单行+发布提示�
   /* [v1129 口径移交] 前两行（标题/条数）合回一行，共两行；v1128 的 520px 加宽防折行 */
   assert.ok(/ppRegenReceipt=\['✓ 管线已按新分区自动重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '\+nm2/.test(pe),
     '自动重算成功路径缺回执文案（✓ 管线已按新分区自动重排…）');
-  assert.ok(pe.includes("'确认无误后点顶部「生成施工图」发布到在线地图']"), '缺第二行发布提示');
+  assert.ok(pe.includes("'确认无误后重新生成管线图发布到在线地图']"), '缺第二行发布提示');
 });
 ok('手动「更新管路」成功后同样画常驻回执（含当前角度与主管方向）', () => {
   /* [v1143 口径移交] 手动路径回执改三元（清空口径/常规口径），拆两条独立断言避免长距离正则脆弱 */
@@ -79,9 +79,9 @@ ok('历史快照（ppPushHistory）⇒ 回执作废清空', () => {
   assert.ok(seg.includes('ppRegenReceipt=null;'), 'ppPushHistory 未清回执（撤销后旧回执不再代表图面）');
   /* [v1279 口径移交] 面板同步刷新调用已随面板退役摘除 */
 });
-ok('发布成功（inline-09 tlGenerateDiagramToMap）⇒ 调 window.ppClearRegenReceipt 清空', () => {
-  assert.ok(i09.includes("if(typeof window.ppClearRegenReceipt==='function') window.ppClearRegenReceipt();"),
-    'tlGenerateDiagramToMap 成功路径缺回执清理');
+ok('v1341 回执清理随死代码退役：tlGenerateDiagramToMap 已删，回执由后续发布路径清空', () => {
+  assert.ok(!/tlGenerateDiagramToMap/.test(i09.replace(/\/\*[\s\S]*?\*\//g, '')),
+    '死代码已删，原成功路径回执清理随之退役');
 });
 
 /* ---------- ④ v1118 面板化：画布不再绘制，改由 #ppStatusPanel DOM 面板承载 ----------

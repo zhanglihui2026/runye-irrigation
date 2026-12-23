@@ -49,13 +49,14 @@ test('v824 阀门只留一个入口：管路组 tlWsFitValve 不再是独立常�
     'data-mode="valve" 应带行内隐藏（v1260 起配件菜单为唯一阀门入口）');
 });
 
-test('v824 遮蔽只留一个入口：管路组 tlWsMaskBtn 已删，分区组 data-mode=maskPipe 常驻', () => {
+test('v824→v1337 遮蔽只留一个入口：管路组 tlWsMaskBtn 已删，分区组 data-mode=maskPipe 保留但按钮隐藏', () => {
   assert.strictEqual(html.includes('id="tlWsMaskBtn"'), false,
     '管路组「遮蔽管道」按钮应已删除（与分区组遮蔽管线重复）');
   const hit = html.match(/<button[^>]*data-mode="maskPipe"[^>]*>/g) || [];
   assert.strictEqual(hit.length, 1, '应恰好有 1 个 data-mode="maskPipe" 按钮，实际 ' + hit.length);
   assert.ok(!/style\s*=\s*"[^"]*display:\s*none/.test(hit[0]),
-    'data-mode="maskPipe" 不许再带行内 display:none');
+    'data-mode="maskPipe" 不许带行内 display:none');
+  assert.ok(/\bhidden\b/.test(hit[0]), 'v1337 以 hidden 隐藏按钮（功能保留）');
 });
 
 test('v824 「恢复位置」按钮已删除', () => {

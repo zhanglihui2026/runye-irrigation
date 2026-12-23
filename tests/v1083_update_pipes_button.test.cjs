@@ -35,8 +35,8 @@ ok(html.includes('id="ppUpdatePipes"'), '[v1083] index.html 有 #ppUpdatePipes �
 ok(/id="ppRotateZones"[^>]*>[\s\S]{0,700}?id="ppUpdatePipes"/.test(html),
   '[v1083] 「更新管路」紧跟在「↻ +90°」之后（同一工具条）');
 ok(html.includes('title="更新管路：按当前分区角度立刻重排'), '[v1083] 按钮 title 说明重排范围');
-ok(html.includes('不推送在线地图，确认无误后再点顶部「生成施工图」同步'),
-  '[v1083] title 明确「不推送地图」，发布仍归「生成施工图」');
+ok(html.includes('不推送在线地图，确认无误后再重新生成管线图同步'),
+  '[v1083→v1341] title 明确「不推送地图」，发布随管线图重新生成');
 
 /* 锁2：行为 —— 复用 ppAutoGeneratePipes，不另写一套布管 */
 ok(/function ppUpdatePipesNow\(\)/.test(pe), '[v1083] ppUpdatePipesNow 函数在位');
@@ -55,7 +55,7 @@ const fnBody = (() => {
   return pe.slice(i, j < 0 ? i + 4000 : j);
 })();
 ok(fnBody.length > 200, '[v1083] 取到 ppUpdatePipesNow 函数体');
-ok(!/writeNetworkLayout|writeHydraulicDesign|publishToMap|tlGenerateDiagramToMap/.test(fnBody),
+ok(!/writeNetworkLayout|writeHydraulicDesign|publishSnapshot|tlGenerateDiagramToMap/.test(fnBody),
   '[v1083] 函数体内无发布调用（地图只认「生成施工图」）');
 
 /* 锁4：绑定判空（v804 那个 TypeError 坑的通用防回退） */

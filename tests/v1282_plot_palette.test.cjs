@@ -144,9 +144,17 @@ test('⑨ inline-18 工具栏按钮 + 弹出四组色卡面板', () => {
   assert.ok(i18.includes('function palettePlace()'), '打开时按按钮 rect 实时定位');
   const css = read('mod/style-01.css');
   assert.ok(css.includes('#ryPalettePop'), '面板样式段在位');
-  assert.ok(css.includes('#ryPaletteBtn .ry-palette-btn-dots::after'), '按钮图标改为调色盘造型（v1285）');
-  const dots = i18.match(/paletteDots\.appendChild\(document\.createElement\('i'\)\)/g) || [];
-  assert.equal(dots.length, 2, '调色盘按钮只有灰/彩两个圆点（v1287）');
+  /* [v1338] CSS 手绘调色盘退役 → 统一 SVG 图标（ry-icons P.palette + BY_ID ryPaletteBtn） */
+  assert.ok(!css.includes('#ryPaletteBtn .ry-palette-btn-dots'), '旧 CSS 手绘调色盘不回流');
+  assert.ok(css.includes('#ryDrawingHost .ry-drawing-toolbar #ryPaletteBtn .ry-ico{width:20px;height:20px;flex:0 0 20px}'), '图标放大到 20×20（v1338）');
+  assert.ok(css.includes('#ryPaletteBtn .ry-ico-pal-dot'), '两枚预览圆点走同一支笔画细描边');
+  const icons = read('mod/ry-icons.js');
+  assert.ok(/palette:\s*'<path[^>]*><path[^>]*><circle class="ry-ico-pal-dot"[^>]*><circle class="ry-ico-pal-dot"/.test(icons), '调色盘 SVG 在位（24 网格满幅轮廓 + 2 预览点）');
+  assert.ok(icons.includes("ryPaletteBtn:'palette'"), 'BY_ID 精确登记 ryPaletteBtn');
+  assert.ok(i18.includes("window.RyIcons.setIcon(paletteBtn,'palette')"), '按钮显式挂统一 SVG（append 在 decorate 之后）');
+  assert.ok(i18.includes("paletteDots[i].setAttribute('fill',st.bg)"), '预览点实时跟随当前色板合成色');
+  assert.ok(i18.includes('pal.dotStyleOf(ci,i)'), '预览点取 dotStyleOf 合成色（白底可读）');
+  assert.ok(!i18.includes("paletteDots.className='ry-palette-btn-dots'"), '旧 CSS 圆点 DOM 已退役');
   const swatches = i18.match(/<i style="background:'\+fs\[/g) || [];
   assert.equal(swatches.length, 2, '色卡每项只有灰/彩两格（v1287）');
   assert.ok(css.includes('.ry-palette-swatches') && css.includes('#dfe4e2'), '色卡底色=画布底色');

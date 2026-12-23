@@ -46,7 +46,7 @@ const path=require('node:path'),{pathToFileURL}=require('node:url');
    s.mainPipes=[[{x:10,y:0},{x:211,y:5}]];s.pipeIds.main=['audit-main'];s.manualMeta={'audit-main':{anchors:[null,null],stale:false,zoneAngleDeg:0}};s.source=null;
    ppSetState(s); console.log(ryCommitSinglePlotL2Snapshot(pre,ppGetState()));tlAutoGenerate({scroll:false});
    RyTlNodes.addAt('main-0',0);
-   try{const ret=tlAutoGenerate({scroll:false,publishToMap:true,rethrowError:true});return {ret,view:RyFlowPublication.read(currentPlotId),sync:tlSyncGeneratedMapSnapshot()};}
+   try{const ret=tlAutoGenerate({scroll:false,publishSnapshot:true,rethrowError:true});return {ret,view:RyFlowPublication.read(currentPlotId),sync:tlSyncGeneratedMapSnapshot()};}
    catch(e){return {error:e.message,nodes:RyTlNodes.list(),mains:tlDiagramData.mainPipes};}
  }))));
  assert(await p.evaluate(()=>RyFlowPublication.read(currentPlotId).ok&&RyFlowPublication.read(currentPlotId).presentation.source===null),'无水源标记正常发布且不伪造水源');

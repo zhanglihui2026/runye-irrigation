@@ -20,19 +20,19 @@ function ruleBody(selector) {
   return css.slice(open + 1, close);
 }
 
-test('① 左栏根规则兜底：body.t-page .t-side 直接 11px（容器不再继承 body 13px）', () => {
-  assert.match(css, /body\.t-page \.t-side\{font-size:11px\}/, '左栏根规则缺失');
+test('① 左栏根规则兜底：#terrainSection .t-side 直接 11px（容器不再继承 body 13px）', () => {
+  assert.match(css, /#terrainSection \.t-side\{font-size:11px;line-height:16px\}/, '左栏根规则缺失');
   /* 输入控件兜底：全局排版层 input{13px!important} 必须在左栏被整条顶回 */
-  assert.match(css, /body\.t-page \.t-side input,\nbody\.t-page \.t-side select,\nbody\.t-page \.t-side textarea\{font-size:11px!important\}/,
+  assert.match(css, /#terrainSection \.t-side input,\n#terrainSection \.t-side select,\n#terrainSection \.t-side textarea\{font-size:11px!important\}/,
     '左栏裸 input/select/textarea 兜底规则缺失（headless 实测 8 处 13px）');
 });
 
 test('② v1174 逐类覆盖层已删（多层覆盖嵌套取消，防回流）', () => {
-  assert.ok(!css.includes('body.t-page .t-side .t-sprow{font-size:11px}'),
+  assert.ok(!css.includes('#terrainSection .t-side .t-sprow{font-size:11px}'),
     'v1174 覆盖层不得回流（口径已进基础规则）');
-  assert.ok(!css.includes('body.t-page .t-side .t-sprow label{font-size:11px}'),
+  assert.ok(!css.includes('#terrainSection .t-side .t-sprow label{font-size:11px}'),
     'v1174 覆盖层不得回流');
-  assert.ok(!css.includes('body.t-page .t-side .t-tabs button,\nbody.t-page .t-side .t-unit button{font-size:11px!important}'),
+  assert.ok(!css.includes('#terrainSection .t-side .t-tabs button,\n#terrainSection .t-side .t-unit button{font-size:11px!important}'),
     'v1174 覆盖层不得回流');
 });
 
@@ -63,9 +63,9 @@ test('⑤ 强调与小注层级保留（不是一刀切抹平）', () => {
   assert.match(ruleBody('.t-del {'), /font-size:\s*14px/, '清单 × 图标 14px 保留');
   /* [v1315] 用户指令 B 口径：10px 档全部归 11px，全栏只留正文 11px + 大数字 17px 两档，
      卡片头 small 同步归 11px（terrain.css 行内注释有记录），本断言随口径更新。 */
-  assert.match(ruleBody('body.t-page .t-side>details.t-fold>summary small'),
+  assert.match(ruleBody('#terrainSection .t-side>details.t-fold>summary small'),
     /font-size:\s*11px\s*!important/, '卡片头 small 11px（v1315 口径）');
   /* [v1255] .t-zone-param-row label 小注规则已随灌溉参数彻底精简整块删除 */
-  assert.match(css, /body\.t-page \.t-side #mtnZoneParamSummary,\nbody\.t-page \.t-side #mtnStep3Summary\{font-size:11px/,
+  assert.match(css, /#terrainSection \.t-side #mtnZoneParamSummary,\n#terrainSection \.t-side #mtnStep3Summary\{font-size:11px/,
     '状态摘要行补规则保留（11px）');
 });

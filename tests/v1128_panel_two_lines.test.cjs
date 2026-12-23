@@ -28,13 +28,13 @@ console.log('[v1128_panel_two_lines]');
 
 ok('自动路径回执两行：第一行=标题+条数单行，第二行=发布提示', () => {
   /* [v1129] 恢复「支管）：主管 …」单行拼接，数组两项 */
-  assert.ok(/ppRegenReceipt=\['✓ 管线已按新分区自动重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '\+nm2[\s\S]*?'确认无误后点顶部「生成施工图」发布到在线地图'\];/.test(pe),
+  assert.ok(/ppRegenReceipt=\['✓ 管线已按新分区自动重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '\+nm2[\s\S]*?'确认无误后重新生成管线图发布到在线地图'\];/.test(pe),
     '自动路径回执应为两行（标题+条数单行 + 发布提示）');
 });
 
 ok('手动路径回执两行：同款', () => {
   /* [v1143 口径移交] 手动路径回执改三元（__clearedManual>0 清空口径 / : 常规口径），常规分支仍是同款两行 */
-  assert.ok(/ppRegenReceipt=\(__clearedManual>0\)[\s\S]{0,500}?:\['✓ 管路已按当前分区角度 '\+ppZoneAngle\(\)\+'° 重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '\+nm[\s\S]*?'确认无误后点顶部「生成施工图」同步到在线地图'\];/.test(pe),
+  assert.ok(/ppRegenReceipt=\(__clearedManual>0\)[\s\S]{0,500}?:\['✓ 管路已按当前分区角度 '\+ppZoneAngle\(\)\+'° 重排（主管'\+\(ppState\.mainDirRot\?'⊥':'∥'\)\+'支管）：主管 '\+nm[\s\S]*?'确认无误后重新生成管线图同步到在线地图'\];/.test(pe),
     '手动路径回执应为两行');
 });
 

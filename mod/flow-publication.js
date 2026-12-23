@@ -36,19 +36,56 @@
       source: net.sourcePos || null, groups: groups, results: results,
       editSignature: edits(), manual: !!(root.tlManualGroups && root.tlManualGroups.length) });
   }
-  function inspect(net, owner, signature, diagram, editSignature) {
+  /* [v1342 数据唯一性] 卡片口径 ≡ 图面有效口径 一致性断言。
+     背景（2026-12-23 用户实测）：editSignature 只证「签名没变」，不证「数据没分叉」——
+     整类档+逐管并存时签名一致，但演示卡口径（覆盖链）与图面标注（逐管链）可以是两套数。
+     断言：发布快照 results 的支管/主管档位集合，必须包含当前有效口径覆盖层
+     （root.tlEffectiveCalibers，逐管||整类档）的同前缀全部档位；违反即快照带病，fail-closed。
+     纯设计档（覆盖层为空）不触发，保证零误报。 */
+  function prefixVals(map, prefix) {
+    return Object.keys(map || {}).filter(function (k) { return k.indexOf(prefix) === 0; })
+      .map(function (k) { return Number(map[k]); }).filter(Number.isFinite)
+      .sort(function (a, b) { return a - b; });
+  }
+  function cardVals(results, field) {
+    var vals = [];
+    (results || []).forEach(function (r) {
+      var pipes = r && r.pipes;
+      if (pipes && Array.isArray(pipes[field])) pipes[field].forEach(function (v) {
+        var n = Number(v); if (Number.isFinite(n)) vals.push(n);
+      });
+    });
+    return vals.sort(function (a, b) { return a - b; });
+  }
+  function cardCoversEff(effVals, cardArr) {
+    var seen = {};
+    cardArr.forEach(function (v) { seen[v] = true; });
+    for (var i = 0; i < effVals.length; i++) if (!seen[effVals[i]]) return false;
+    return true;
+  }
+  function inspect(net, owner, signature, diagram, editSignature, effectiveCalibers) {
     var p = net && net.flowPresentation;
-    if (!owner || !p || p.version !== 1) return { ok: false, error: '请在规划页生成并同步管网后演示' };
+    if (!owner || !p || p.version !== 1) return { ok: false, error: '请在规划页生成管线图后演示' };
     if (net.needsReplan || String(owner.id) !== String(net.plotId) || p.plotId !== String(owner.id) ||
         p.geometrySig !== net.diagramGeometrySig || p.hydraulicSignature !== net.hydraulicSignature ||
         (signature != null && signature !== p.hydraulicSignature) ||
         (diagram && geometry(diagram) !== p.geometrySig) ||
         (editSignature != null && editSignature !== p.editSignature) ||
         JSON.stringify(p.trunk) !== JSON.stringify(owner.trunk || null))
-      return { ok: false, error: '规划已修改，演示结果已过期；请重新生成并同步管网' };
+      return { ok: false, error: '规划已修改，演示结果已过期；请在规划页重新生成管线图' };
     if (!Array.isArray(p.groups) || !p.groups.length || !Array.isArray(p.results) || p.results.length !== p.groups.length ||
         p.results.some(function (r) { return !r || !Number.isFinite(r.flow) || !Number.isFinite(r.head); }))
       return { ok: false, error: '已发布轮灌结果不完整，请重新生成' };
+    /* [v1342] 卡片口径 ≡ 图面有效口径：覆盖层每个档位必须出现在演示卡档位集合里。
+       branch（branch-* → branchOds）与 main（main-* → mainOds）两条都要过。 */
+    if (effectiveCalibers && Object.keys(effectiveCalibers).length) {
+      var pairs = [['branch-', 'branchOds'], ['main-', 'mainOds']];
+      for (var i = 0; i < pairs.length; i++) {
+        var eff = prefixVals(effectiveCalibers, pairs[i][0]);
+        if (eff.length && !cardCoversEff(eff, cardVals(p.results, pairs[i][1])))
+          return { ok: false, error: '演示卡口径与图面标注不一致；请在规划页重新生成管线图' };
+      }
+    }
     return { ok: true, presentation: copy(p), network: net };
   }
   function read(id) {
@@ -57,7 +94,9 @@
     var store = root.RyIrrigationDataStore, net = store && store.readNetworkLayoutForPlot(id);
     var sig = typeof root.tlHydraulicInputSignature === 'function' ? root.tlHydraulicInputSignature() : null;
     if (!sig) return { ok: false, error: '规划参数校验器未就绪' };
-    return inspect(net, plot(id), sig, root.tlDiagramData, edits());
+    /* [v1342] 传当前有效口径覆盖层（唯一合成器产物）给 inspect 做一致性断言。 */
+    var eff = typeof root.tlEffectiveCalibers === 'function' ? root.tlEffectiveCalibers() : null;
+    return inspect(net, plot(id), sig, root.tlDiagramData, edits(), eff);
   }
   function setupPlanningDemo() {
     var doc=root.document,bar=doc.getElementById('tlDemoBar');if(!bar||bar.__wired)return;
@@ -108,7 +147,7 @@
       if(!read(root.currentPlotId).ok){
         try{
           if(typeof root.tlAutoGenerate!=='function')throw Error('规划计算模块尚未就绪');
-          if(root.tlAutoGenerate({scroll:false,publishToMap:true,rethrowError:true})!==true)throw Error('当前管网未生成');
+          if(root.tlAutoGenerate({scroll:false,publishSnapshot:true,rethrowError:true})!==true)throw Error('当前管网未生成');
         }catch(err){stop();hint.textContent='暂不能演示：'+err.message;return;}
         lastKey='';refresh();
       }

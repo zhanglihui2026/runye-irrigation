@@ -279,6 +279,22 @@ function tlAppliedPipeOverride() {
   var value = tlNormalizePipeOverride(tlPipeOdOverride), ae = window.RyTlAutoEdits;
   return value && ae && window.tlDiagramData && value.geoKey === ae.geometryKey(window.tlDiagramData) ? value : null;
 }
+/* ===== [v1342 2026-12-23 数据唯一性] 「当前有效口径覆盖层」唯一合成器 =====
+   用户口径：一件事一条数据链，一件事不要取两个甚至多个输入值。
+   每根管的有效覆盖档 = AE 逐管改径记录 || 面板整类档（tlBuildPipeOverride 内已按
+   v1340「逐管优先」合成），无覆盖的管返回 null → 调用方回落设计档。
+   读者：图面标注、底部状态条、面板当前值、演示卡（override 链）一律经此取数；
+   禁止各处自行 AE.caliberOf(pid) || tlManualCals[tier] || design 拼口径（那一处
+   与本合成器优先级恰好一致纯属巧合，无契约锁定，任何一头改动即分叉）。 */
+window.tlEffectiveCalibers = function () {
+  tlBuildPipeOverride();
+  var value = tlAppliedPipeOverride();
+  return (value && value.calibers) ? Object.assign({}, value.calibers) : {};
+};
+window.tlEffectiveCaliberOf = function (pid) {
+  var m = window.tlEffectiveCalibers();
+  return Object.prototype.hasOwnProperty.call(m, pid) ? m[pid] : null;
+};
 
 /* ===== 2026-09-24 用户要求：「水力计算结果」面板 总管/主管/支管 的「改径重算」列
    改为管径选择按钮（设计值±3档）。选中后同步刷新扬程、流速、功率和改径确认摘要。 ===== */
@@ -295,17 +311,33 @@ function tlBuildPipeOverride() {
   var base = (typeof window.tlPipeCaliberSnapshot === 'function') ? window.tlPipeCaliberSnapshot() : null;
   var cals = (base && base.calibers) ? Object.assign({}, base.calibers) : {};
   var geoKey = (base && base.geoKey) ? base.geoKey : (AE && window.tlDiagramData ? AE.geometryKey(window.tlDiagramData) : null);
+  /* [v1340 2026-12-23 用户口径「数据千万不能搞错，要对应的上」] 逐管改径记录优先于面板整类档。
+     背景：图面标注读 AE.caliberOf(pid) 逐管记录（data-tlcaltxt），演示卡/水力读
+     tlAppliedPipeOverride()（本函数产物）。若整类档无条件全量覆盖，图面逐管改径
+     （如右键支管 Ø160→110）会被压掉 → 卡片 Ø160 vs 图面 Ø110 数据分叉。
+     修复：有逐管记录的管段把记录值抄进 cals（保证覆盖链与图面同源），无记录才用整类档。 */
   if (AE && window.tlDiagramData && anyManual) {
     AE.allPids(window.tlDiagramData).forEach(function (pid) {
-      if (/^main-\d+$/.test(pid) && mc.main != null) cals[pid] = mc.main;
-      else if (/^branch-\d+$/.test(pid) && mc.branch != null) cals[pid] = mc.branch;
+      var aeOd = AE.caliberOf(pid);
+      if (/^main-\d+$/.test(pid)) {
+        if (aeOd != null) cals[pid] = aeOd;
+        else if (mc.main != null) cals[pid] = mc.main;
+      } else if (/^branch-\d+$/.test(pid)) {
+        if (aeOd != null) cals[pid] = aeOd;
+        else if (mc.branch != null) cals[pid] = mc.branch;
+      }
     });
   }
   var wp2 = (typeof tlWorstPathLen === 'function') ? tlWorstPathLen() : null;
   if (wp2 && wp2.zones && anyManual) {
     wp2.zones.forEach(function (z) {
-      if (mc.main != null) cals['main-' + z.zi] = mc.main;
-      if (mc.branch != null) cals['branch-' + z.zi] = mc.branch;
+      /* 双命名空间兜底链同样遵守「逐管优先」：AE 已有逐管记录的键抄记录值。 */
+      var aeM = (AE && AE.caliberOf) ? AE.caliberOf('main-' + z.zi) : null;
+      var aeB = (AE && AE.caliberOf) ? AE.caliberOf('branch-' + z.zi) : null;
+      if (aeM != null) cals['main-' + z.zi] = aeM;
+      else if (mc.main != null) cals['main-' + z.zi] = mc.main;
+      if (aeB != null) cals['branch-' + z.zi] = aeB;
+      else if (mc.branch != null) cals['branch-' + z.zi] = mc.branch;
     });
   }
   if (mc.front != null) cals.front = mc.front;
@@ -2789,7 +2821,7 @@ window.tlHeadCapAdvice = function (limit, groups) {
   var before = evalAll(base), current = Object.assign({}, base), state = before;
   if (!before.ok) return { ok: false, reason: '存在缺失或估算的分区路径（' +
     before.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') +
-    '），无法可靠反推；请回「大田规划」重新生成施工图并回传地图后再试' };
+    '），无法可靠反推；请在「大田规划」页重新生成管线图后再试' };
   /* 未逐段确认的主管由路径复核选档决定，不能仍按较细的设计代表档做层级判断。 */
   var mainFloor = 0, branchFloor = 0;
   before.results.forEach(function (result) {
@@ -2973,11 +3005,25 @@ window.tlApplyHeadCapAdvice = function (advice) {
   }); }
   catch(eApplyHeadCap){applied=false;}
   finally { AE.endBatch(); }
+  /* [v1339] 改径后旧发布快照 editSignature 失配 ⇒ RyMapFlowDemo.routesAll() 返回 null ⇒
+     tlWorstPathLen 丢掉 fromRoutes ⇒ 后验退估算链（estimated:true）误判失败。
+     显式「应用」已是定稿动作：先重建发布快照让真实路径恢复，再后验；
+     后验失败时回滚管径并恢复快照，不留半写状态。vm 切片无 tlAutoGenerate 时跳过。 */
+  var snapshotRebuilt = false;
+  if (typeof window.tlAutoGenerate === 'function') {
+    try {
+      snapshotRebuilt = window.tlAutoGenerate({ scroll: false, stay: true, publishSnapshot: true, rethrowError: true }) === true;
+    } catch (eRebuildPub) { snapshotRebuilt = false; }
+  }
   tlBuildPipeOverride();
-  var valid = false;
+  var valid = false, appliedZoneHeads = [];
   try{valid = applied && advice.groups.every(function (group, gi) {
     var x = window.tlMapGroupHydraulicsOf(group, { groups: advice.groups });
     if (!x || x.estimated || !isFinite(x.head) || x.head > advice.limit + 0.01) return false;
+    if (advice.delta != null && isFinite(Number(advice.delta)) && Array.isArray(x.zones))
+      x.zones.forEach(function (z) {
+        if (z && isFinite(Number(z.head))) appliedZoneHeads.push(Number(z.head));
+      });
     var p = x.pipes || {}, detailed = p.velocitiesByPipe;
     var values = detailed && Object.keys(detailed).length ? detailed :
       { frontV: p.frontV, mainV: p.mainV, branchV: p.branchV };
@@ -2991,6 +3037,12 @@ window.tlApplyHeadCapAdvice = function (advice) {
       return isFinite(v) && v >= 0 && (v <= 2.001 || (prior > 2.001 && v <= prior + 0.001));
     });
   });}catch(eVerifyHeadCap){valid=false;}
+  /* [v1339] 区际扬程差上限的后验实测：不能只信建议时的预测 spread。 */
+  if (valid && advice.delta != null && isFinite(Number(advice.delta))) {
+    if (appliedZoneHeads.length < 2 ||
+        Math.max.apply(null, appliedZoneHeads) - Math.min.apply(null, appliedZoneHeads) > Number(advice.delta) + 0.01)
+      valid = false;
+  }
   if (!valid) {
     AE.beginBatch();
     try { advice.changes.forEach(function (change) {
@@ -3002,11 +3054,22 @@ window.tlApplyHeadCapAdvice = function (advice) {
       tlTrunkOdHost().setTrunkOd(trunkBefore.dnById, true);
       window.tlManualCals.front = manualFrontBefore;
     }
+    /* [v1339] 回滚管径后同步恢复发布快照，避免停留在失败的试算口径上。 */
+    if (snapshotRebuilt && typeof window.tlAutoGenerate === 'function') {
+      try { window.tlAutoGenerate({ scroll: false, stay: true, publishSnapshot: true }); } catch (eRestorePub) { }
+    }
     tlBuildPipeOverride();
     return false;
   }
   if (typeof window.tlPumpUpdateRun === 'function') window.tlPumpUpdateRun();
   if (window.RyMapFlowDemo && window.RyMapFlowDemo.refresh) window.RyMapFlowDemo.refresh();
+  /* [v1339] 后验前已重建过一次；应用尾段 tlPumpUpdateRun / 地图刷新可能再推进
+     trunk 修订，使 p.trunk 与 owner.trunk 失配 ⇒ 再同步一次发布快照，保证演示卡
+     读到最终的 trunk 修订与管径（不再停在「规划已修改，演示结果已过期」）。 */
+  try {
+    if (window.RyPpTrunkPanel && typeof window.RyPpTrunkPanel.refreshPublishedHead === 'function')
+      window.RyPpTrunkPanel.refreshPublishedHead();
+  } catch (eHeadCapPub) { }
   return true;
   }
   var history=window.RyUndo;
@@ -3032,7 +3095,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
   var EB = window.RyEconBalance;
   if (!EB || typeof EB.combos !== 'function') return { ok: false, reason: '经济比选模块未加载（mod/econ-balance.js）' };
   var list = (Array.isArray(groups) ? groups : []).filter(function (g) { return Array.isArray(g) && g.length; });
-  if (!list.length) return { ok: false, reason: '请先生成施工图并选中地块（无轮灌组可算）' };
+  if (!list.length) return { ok: false, reason: '请先生成管线图并选中地块（无轮灌组可算）' };
   var r = computeThreeLevel(), AE = window.RyTlAutoEdits, data = window.tlDiagramData;
   if (!r || !r.wp || !r.wp.fromFigure || !AE || !data) return { ok: false, reason: '请先生成包含实际路径的施工图' };
   var mapTrunk = r.frontLenSrc === 'mapTrunk' ? tlMapTrunkLen() : null;
@@ -3241,7 +3304,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
     }
     return { ok: false, reason: '所有组合的分区路径都缺失或为估算口径（' +
       (broken[0] && broken[0].badZones ? broken[0].badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') : '未知区') +
-      '），请回「大田规划」重新生成施工图后再比选', broken: broken };
+      '），请回「大田规划」重新生成管线图后再比选', broken: broken };
   }
   var feasibleRows = rows.filter(function (row) { return !(Number(row.maxFrontMainV) > velCap + 1e-3); });
   var overVelocity = rows.length - feasibleRows.length;
@@ -3429,6 +3492,183 @@ window.tlApplyEconCombo = function (advice, combo) {
    opts（可选）：
      groups     轮灌分组 [[zi…]]（缺省用 tlManualGroups，再缺省按 zoneCount 均分）
      groupIndex 只看某一组（负数/不传 ⇒ 取最不利组） */
+/* ── [v1339] 分区扬程均衡（区际扬程差上限 Δ）──────────────────────────────────
+   用户 2026-12-23 拍板：「第一轮轮灌演示之后发现某个分区流量大、扬程也高，就想跟这个
+   分区相关的管道加粗，有利于整体平衡……能否通过限定让系统自动变管径？给个区际扬程差上限」。
+   与 tlHeadCapAdvice 分工：
+     · tlHeadCapAdvice = 全系统最大扬程 ≤ 上限（超限加粗、富余缩径省钱）；
+     · 本函数 = 各区扬程齐平（max(各区扬程) − min(各区扬程) ≤ Δ，只加粗不缩径 ——
+       缩低扬程区只会把差距拉大，且与用户「加粗」意图相反）。
+   数据源与演示卡同源：tlMapGroupHydraulicsOf 的逐区 x.zones[].head；共享上游段
+   对全区等额降损 ⇒ 区际差不变，贪心判据自动排除，实际只会加粗高扬程区独有链路。
+   约束同 tlHeadCapAdvice：ordered 层级、总/主管流速 ≤ 2.0 m/s、PE 标准档。
+   返回同形状 advice，直接复用 tlApplyHeadCapAdvice 的后验校验/整笔回滚/撤销栈/存档。
+   位置约束：必须在 head_cap_hierarchy 测试切片结束锚点之后，不得挤进旧切片。 */
+window.tlHeadSpreadAdvice = function (delta, groups) {
+  delta = Number(delta);
+  if (!(delta > 0) || !Array.isArray(groups) || !groups.length) return { ok: false, reason: '请输入有效的区际扬程差上限' };
+  var r = computeThreeLevel(), AE = window.RyTlAutoEdits, data = window.tlDiagramData;
+  if (!r || !r.wp || !r.wp.fromFigure || !AE || !data) return { ok: false, reason: '请先生成包含实际路径的施工图' };
+  var sharedPick = tlSharedTrunkPick(r.zoneAreas, groups, r);
+  var base = Object.assign({}, r.inversePath && r.inversePath.calibers || {});
+  var mapTrunk = r.frontLenSrc === 'mapTrunk' ? tlMapTrunkLen() : null;
+  if (!mapTrunk || !mapTrunk.ok) return { ok: false, reason: '请先在在线地图保存手绘总管，再反推整条实际水路的管径' };
+  if (mapTrunk && mapTrunk.ok)
+    base.front = Number(mapTrunk.od || base.front || sharedPick && sharedPick.od || r.frontPipe.od);
+  var pids = AE.allPids(data).filter(function (pid) { return /^(front|main-\d+|branch-\d+)$/.test(pid); });
+  if (pids.indexOf('front') < 0) pids.unshift('front');
+  var ods = {}, lengths = {};
+  pids.forEach(function (pid) {
+    var type = pid === 'front' ? 'front' : pid.split('-')[0];
+    ods[pid] = Number(base[pid] || (r[type + 'Pipe'] && r[type + 'Pipe'].od));
+    var pts = pid === 'front' ? null : AE.effPts(pid, data) || AE.pipePts(pid, data);
+    lengths[pid] = pid === 'front' ? Math.max(1, Number(r.frontLenMap) || Number(r.frontLenUsed) || 1)
+      : Math.max(1, pts ? AE.polylineLen(pts) : 1);
+  });
+  /* 与 tlHeadCapAdvice 同口径：全组逐区现算，组内每区必须有有效路径（不得估算）。 */
+  function evalAll(candidate) {
+    var zoneHeads = [], groupHeads = [], results = [], badZones = [];
+    for (var gi = 0; gi < groups.length; gi++) {
+      var x = window.tlMapGroupHydraulicsOf(groups[gi], { groups: groups, baseResult: r, sharedPick: sharedPick, calibers: candidate });
+      if (!x || x.estimated || !Array.isArray(x.zones) || !x.zones.length || !isFinite(x.head)) {
+        ((x && Array.isArray(x.missing) && x.missing.length) ? x.missing : groups[gi]).forEach(function (zi) {
+          var n = Number(zi);
+          if (isFinite(n) && n >= 0 && badZones.indexOf(n) < 0) badZones.push(n);
+        });
+        continue;
+      }
+      results.push(x);
+      groupHeads.push(x.head);
+      x.zones.forEach(function (z) {
+        if (z && isFinite(Number(z.head))) zoneHeads.push({ zi: z.zi, head: Number(z.head), flow: Number(z.flow) });
+      });
+    }
+    if (badZones.length || !zoneHeads.length || zoneHeads.length < groups.reduce(function (s, g) { return s + g.length; }, 0))
+      return { ok: false, badZones: badZones.sort(function (a, b) { return a - b; }) };
+    var lo = zoneHeads[0], hi = zoneHeads[0];
+    zoneHeads.forEach(function (z) { if (z.head < lo.head) lo = z; if (z.head > hi.head) hi = z; });
+    return { ok: true, head: Math.max.apply(null, groupHeads), zoneHeads: zoneHeads,
+      lo: lo, hi: hi, spread: hi.head - lo.head, results: results };
+  }
+  function price(od) { return typeof tlPipePriceByOd === 'function' ? Number(tlPipePriceByOd(od)) || od * od : od * od; }
+  function next(od) { for (var i = 0; i < PE_OD_SERIES.length; i++) if (PE_OD_SERIES[i] > od) return PE_OD_SERIES[i]; return null; }
+  function ordered(candidate) {
+    var out = Object.assign({}, candidate), routes = r.wp && r.wp.zones || [];
+    routes.forEach(function (z) {
+      var branch = 'branch-' + z.zi;
+      var floor = pids.indexOf(branch) >= 0 ? Number(out[branch] || ods[branch]) : 0;
+      var path = Array.isArray(z.mainSegs) && z.mainSegs.length
+        ? z.mainSegs.map(function (seg) { return /^main:\d+$/.test(seg.key) ? 'main-' + seg.key.slice(5) : null; }).filter(Boolean)
+        : ['main-' + z.zi];
+      for (var j = path.length - 1; j >= 0; j--) {
+        var pid = path[j];
+        if (pids.indexOf(pid) < 0) continue;
+        floor = Math.max(floor, Number(out[pid] || ods[pid]));
+        out[pid] = floor;
+      }
+    });
+    if (pids.indexOf('front') >= 0) {
+      var biggest = Number(out.front || ods.front);
+      pids.forEach(function (pid) { if (pid !== 'front') biggest = Math.max(biggest, Number(out[pid] || ods[pid])); });
+      out.front = biggest;
+    }
+    return out;
+  }
+  function cost(candidate) { return pids.reduce(function (sum, pid) {
+    var old = Number(ods[pid]), od = Number(candidate[pid] || old);
+    return sum + (price(od) - price(old)) * lengths[pid];
+  }, 0); }
+  var VMAX = 2.0;
+  function velocityProfile(results) {
+    var byPipe = {};
+    results.forEach(function (x) {
+      var p = x.pipes || {}, detailed = p.velocitiesByPipe;
+      var values = detailed && Object.keys(detailed).length ? detailed :
+        { frontV: p.frontV, mainV: p.mainV, branchV: p.branchV };
+      Object.keys(values).forEach(function (pid) {
+        if (values[pid] == null || values[pid] === '') return;
+        var v = Number(values[pid]);
+        if (isFinite(v) && v >= 0) byPipe[pid] = Math.max(byPipe[pid] || 0, v);
+      });
+    });
+    return byPipe;
+  }
+  function hasSupplyVelocity(profile) {
+    var keys = Object.keys(profile);
+    return keys.some(function (pid) { return pid === 'front' || pid === 'frontV'; }) &&
+      keys.some(function (pid) { return pid === 'mainV' || /^main-\d+$/.test(pid); });
+  }
+  function velocityOk(st) {
+    return st.results.every(function (x, gi) {
+      var now = velocityProfile([x]), baseline = baseVByGroup[gi];
+      if (!hasSupplyVelocity(now)) return false;
+      return Object.keys(now).every(function (pid) {
+        if (pid !== 'front' && pid !== 'frontV' && pid !== 'mainV' && !/^main-\d+$/.test(pid)) return true;
+        var prior = Number(baseline[pid]) || 0;
+        return now[pid] <= VMAX + 0.001 || (prior > VMAX + 0.001 && now[pid] <= prior + 0.001);
+      });
+    });
+  }
+  var before = evalAll(base);
+  if (!before.ok) return { ok: false, reason: '存在缺失或估算的分区路径（' +
+    before.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') +
+    '），无法可靠均衡；请在「大田规划」页重新生成管线图后再试' };
+  var mainFloor = 0, branchFloor = 0;
+  before.results.forEach(function (result) {
+    mainFloor = Math.max(mainFloor, Number(result.pipes && result.pipes.mainOd) || 0);
+    branchFloor = Math.max(branchFloor, Number(result.pipes && result.pipes.branchOd) || 0);
+  });
+  pids.forEach(function (pid) {
+    if (base[pid]) return;
+    if (/^main-\d+$/.test(pid)) ods[pid] = Math.max(ods[pid], mainFloor);
+    else if (/^branch-\d+$/.test(pid)) ods[pid] = Math.max(ods[pid], branchFloor);
+  });
+  var baseV = velocityProfile(before.results);
+  var baseVByGroup = before.results.map(function (x) { return velocityProfile([x]); });
+  if (baseVByGroup.some(function (profile) { return !hasSupplyVelocity(profile); }))
+    return { ok: false, reason: '缺少总管或主管流速，无法可靠均衡' };
+  var current = ordered(Object.assign({}, base));
+  var state = evalAll(current);
+  if (!state.ok) return { ok: false, reason: '管径层级校验后的水力路径不可用（涉及 ' +
+    state.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') + '）' };
+  /* 只加粗不缩径：选「区际差降幅 / 增费」性价比最高的一档，直到 ≤ delta 或再无改善。 */
+  var steps = 0, maxSteps = pids.length * PE_OD_SERIES.length;
+  while (state.spread > delta + 0.001 && steps++ < maxSteps) {
+    var best = null;
+    pids.forEach(function (pid) {
+      var larger = next(Number(current[pid] || ods[pid]));
+      if (!larger) return;
+      var trial = Object.assign({}, current); trial[pid] = larger; trial = ordered(trial);
+      var measured = evalAll(trial);
+      if (!measured.ok) return;
+      if (!velocityOk(measured)) return;   /* 总/主管流速 ≤ 2.0 m/s 硬约束 */
+      var gain = state.spread - measured.spread;
+      if (gain <= 0.000001) return;   /* 共享上游段等额降损 ⇒ 区际差不变，自动排除 */
+      var extra = Math.max(0.01, cost(trial) - cost(current));
+      var score = gain / extra;
+      if (!best || score > best.score) best = { trial: trial, state: measured, score: score };
+    });
+    if (!best) break;
+    current = best.trial; state = best.state;
+  }
+  var changes = pids.filter(function (pid) { return Number(current[pid] || ods[pid]) !== ods[pid]; }).map(function (pid) {
+    return { pid: pid, from: ods[pid], to: current[pid], length: lengths[pid],
+      extraCost: (price(current[pid]) - price(ods[pid])) * lengths[pid] };
+  });
+  var reached = state.spread <= delta + 0.001;
+  return { ok: reached, limit: before.head, delta: delta, groups: groups,
+    before: before.head, after: state.head,
+    spreadBefore: before.spread, spreadAfter: state.spread,
+    hiBefore: before.hi, loBefore: before.lo, hiAfter: state.hi, loAfter: state.lo,
+    zoneHeadsBefore: before.zoneHeads, zoneHeadsAfter: state.zoneHeads,
+    changes: changes, velocityBaseline: baseV, velocityBaselineByGroup: baseVByGroup,
+    geometryKey: AE.geometryKey(data), areasKey: JSON.stringify(r.zoneAreas),
+    trunkPlotId: mapTrunk && mapTrunk.plotId, trunkRevision: mapTrunk && mapTrunk.revision,
+    extraCost: changes.reduce(function (s, c) { return s + c.extraCost; }, 0),
+    reason: reached ? '' : '标准外径档位内最优可达区际差 ' + state.spread.toFixed(2) + ' m（目标 ' + delta.toFixed(2) + ' m）；受共享管段与流速/档位约束，无法再拉平'
+  };
+};
+
 window.tlTrunkOdAdvice = function (opts) {
   opts = opts || {};
   try {
@@ -4870,7 +5110,7 @@ function tlSyncGeneratedMapSnapshot() {
   var generatedAngle = dd.zones && dd.zones.frame && isFinite(Number(dd.zones.frame.angle))
     ? Number(dd.zones.frame.angle) : null;
   if (currentAngle !== null && (generatedAngle === null || Math.abs(currentAngle - generatedAngle) > 0.05)) {
-    alert('当前分区角度与管线成果不一致，在线地图未同步。请重新生成施工图。');
+    alert('当前分区角度与管线成果不一致，在线地图未同步。请重新生成管线图。');
     return false;
   }
   /* tlAutoGenerate 的网络投影必须确实落到当前地块的正式网络槽；只检查三级内存图
@@ -4887,12 +5127,12 @@ function tlSyncGeneratedMapSnapshot() {
   if(!plotId||!network||!networkState||networkState.status!=='current'||
       network.needsReplan||String(network.plotId)!==plotId||
       String(network.diagramGeometrySig||'')!==geometrySig){
-    alert('当前管线成果尚未完整写入在线地图数据，或分区角度已变更；地图未同步。请重新生成施工图。');
+    alert('当前管线成果尚未完整写入在线地图数据，或分区角度已变更；地图未同步。请重新生成管线图。');
     return false;
   }
   var publishedNodeState=network.publishedNodes;
   if(!publishedNodeState||publishedNodeState.version!==2||publishedNodeState.geometrySig!==geometrySig||!Array.isArray(publishedNodeState.items)){
-    alert('施工节点尚未与当前管线一起发布到在线地图。请确认三级节点已保存；节点会在几何同代时自动同步，或点击「生成施工图」重新发布。');
+    alert('施工节点尚未与当前管线一起发布到在线地图。请确认三级节点已保存；节点会在几何同代时自动同步，或重新生成管线图发布。');
     return false;
   }
   var route=network.routeGeometry;
@@ -4921,7 +5161,7 @@ function tlSyncGeneratedMapSnapshot() {
           Math.abs(Number(ll[0])-Number(item.lat))>1e-7||Math.abs(Number(ll[1])-Number(item.lng))>1e-7||
           !validLLPair(n.displayLL);
       })){
-    alert('在线地图管线、阀门或节点寻路快照不完整/不同步，地图未确认发布。请重新生成施工图。');
+    alert('在线地图管线、阀门或节点寻路快照不完整/不同步，地图未确认发布。请重新生成管线图。');
     return false;
   }
   /* 回传前核对图面与地图快照的关键构件数量。生成阶段已将唯一快照写入地块管网槽；
@@ -4941,7 +5181,7 @@ function tlSyncGeneratedMapSnapshot() {
   if((network.dripTapes||[]).length<expectedTapes)missing.push('滴灌带');
   if(dd.sourcePos&&!network.sourcePos)missing.push('水源点');
   if(missing.length){
-    alert('在线地图快照缺少：'+missing.join('、')+'。地图未同步，请重新生成施工图。');
+    alert('在线地图快照缺少：'+missing.join('、')+'。地图未同步，请重新生成管线图。');
     return false;
   }
   /* 同标签页写入不触发 storage 事件，显式重绘在线地图、节点捕捉点与轮灌演示。 */
@@ -4952,57 +5192,11 @@ function tlSyncGeneratedMapSnapshot() {
 }
 window.tlSyncGeneratedMapSnapshot = tlSyncGeneratedMapSnapshot;
 
-/* [v1054 2026-11-13 用户拍板] 「生成施工图」定稿按钮（#tlGenerateDiagram，三级工具栏顶部）：
-   二级分区完成后管线自动生成（v1054 自动重算），用户在三级画完总管等所有信息后点本按钮
-   ——① 强制刷新三级简图（确保与当前分区同代、包含三级最新编辑）；② 同步最新成果到
-   在线地图；③ 跳在线地图让用户直接看到布置效果。失败 fail-closed 弹窗（v873）。 */
-function tlGenerateDiagramToMap(){
-  try{
-    var poly=window.measuredPolygon||[];
-    if(!poly||poly.length<3){
-      alert('请先到「在线地图」画框并回传地块，再到「大田规划」页完成分区（管线会自动生成）。');
-      return;
-    }
-    var ppShare=window.RunyeBridge&&typeof window.RunyeBridge.getPartitionSnapshot==='function'
-      ?window.RunyeBridge.getPartitionSnapshot():null;
-    if(!ppShare||!(ppShare.mainPipes&&ppShare.mainPipes.length)){
-      alert('当前地块还没有管线成果。请回「大田规划」页完成分区——管线会自动生成——再回来点「生成施工图」。');
-      return;
-    }
-    /* 发布只能消费当前算法与当前分区同代的二级几何。旧存档的切线即使没变，
-       旋转坐标框修正前生成的管线仍可能整体平移，不能走三级兜底后混合发布。 */
-    var groupEdit=window.__runyeGroupEdit;
-    if(!(groupEdit&&groupEdit.active)&&typeof window.ppCurrentCutSignature==='function'){
-      var currentPipeSig=window.ppCurrentCutSignature();
-      if(currentPipeSig&&ppShare.genCutSig!==currentPipeSig){
-        alert('当前管线来自旧生成版本，可能与分区边界错位。请回「大田规划」点「更新管路」，检查阀门和管线位置后，再点「生成施工图」同步到在线地图。');
-        return;
-      }
-    }
-    /* 刷新三级简图：分区刚变过时图面可能还是上一代，强制按当前分区重出一次。 */
-    var refreshed=tlAutoGenerate({scroll:false,rethrowError:true,publishToMap:true});
-    if(refreshed!==true){
-      alert('三级施工简图刷新未完成：'+(window.__runyeSingleL2CommitFailure||'生成失败')+'。请检查分区参数后重试。');
-      return;
-    }
-    if(window.tlSyncGeneratedMapSnapshot()!==true)return;   /* 内部已提示 */
-    /* [v1112] 发布成功：右上「已重排」回执的使命完成，清空（提示语里让人点的就是这颗按钮）。 */
-    try{ if(typeof window.ppClearRegenReceipt==='function') window.ppClearRegenReceipt(); }catch(eRcptClr){ }
-    try{ if(window.atShowToast) window.atShowToast('管网已生成，可在本页进行轮灌演示和水力分析'); }catch(eT){ }
-    try{ if(window.RyMapHost&&typeof window.RyMapHost.refresh==='function') window.RyMapHost.refresh(); }catch(eR){}
-
-  }catch(eGen){
-    /* [v1069] 发布失败必须让用户看见——此前只 console.warn，用户点「生成施工图」后
-       地图没更新还以为节点功能坏了（实际是发布链中途失败且零提示）。 */
-    console.warn('[tlGenerateDiagramToMap]',eGen);
-    alert('生成施工图未完成：'+((eGen&&eGen.message)||eGen)+'。在线地图保持上一次发布成果；请按提示处理后重试。');
-  }
-}
-window.tlGenerateDiagramToMap=tlGenerateDiagramToMap;
-try{
-  var _tgBtn=document.getElementById('tlGenerateDiagram');
-  if(_tgBtn) _tgBtn.addEventListener('click',function(){ tlGenerateDiagramToMap(); });
-}catch(eTgBind){}
+/* [v1341 2026-12-23 A 类死代码删除] 「生成施工图」定稿按钮 #tlGenerateDiagram 早已从页面移除
+   （v1054 拍板：生成由计算和播放入口内部执行），兼容入口 tlGenerateDiagramToMap 及其绑定
+   从此无调用方（getElementById 恒 null）。随「在线地图只负责取地块，演示全在规划页」口径
+   （2026-12-23 用户拍板）一并删除；tlSyncGeneratedMapSnapshot 仍被 plot-editor.js 发布链
+   调用，保留。 */
 
 /* [v948] 「联合灌溉 1/2/3/4 区」这一排在在线地图上是搬进 #mapDemoDock 显示的
    （mod/map-flow-demo.js 的 v864 dock）。在地图上点它只是换个分区分组看效果，
@@ -5830,11 +6024,23 @@ function tlAutoGenerate(options) {
   var ppHasPipes=ppShare && (ppShare.mainPipes.length||ppShare.branchPipes.length||ppShare.valves.length);
   /* 所有发布调用方共用此闸门，不能仅依赖顶部按钮的预检。 */
   var publishGroupEdit=window.__runyeGroupEdit;
-  if(options.publishToMap===true&&ppHasPipes&&!(publishGroupEdit&&publishGroupEdit.active)&&
+  if(options.publishSnapshot===true&&ppHasPipes&&!(publishGroupEdit&&publishGroupEdit.active)&&
      typeof window.ppCurrentCutSignature==='function'){
     var publishPipeSig=window.ppCurrentCutSignature();
     if(publishPipeSig&&ppShare.genCutSig!==publishPipeSig)
-      throw new Error('管线与当前分区或布管算法不同代；请先在「大田规划」更新管路，再生成施工图');
+      throw new Error('管线与当前分区或布管算法不同代；请先在「大田规划」页更新管路，再重新生成管线图');
+  }
+  /* [v1342 2026-12-23 数据唯一性 C] 总管口径两份存储一致性断言（fail-closed）：
+     tlManualCals.front（面板档）与图面手绘总管实物 od（tlMapTrunkLen）是同一实物口径
+     的两份记录，靠改径应用链同步回写维系。两者不一致 = 回写链漏步（或面板候选档未应用
+     就发布），发布快照将带分叉数据进演示卡 → 在唯一发布闸门拦住。纯设计侧（无手绘总管）
+     或未选面板档（front=null）不触发，零误报。 */
+  if(options.publishSnapshot===true){
+    var frontManual=(window.tlManualCals&&window.tlManualCals.front!=null)?Number(window.tlManualCals.front):null;
+    var mapTrunkNow=(typeof tlMapTrunkLen==='function')?tlMapTrunkLen():null;
+    if(frontManual!=null&&mapTrunkNow&&mapTrunkNow.ok&&Number(mapTrunkNow.od)>0&&
+       frontManual!==Number(mapTrunkNow.od))
+      throw new Error('总管口径两份存储不一致（面板 '+frontManual+' vs 图面 '+mapTrunkNow.od+'）；请先在「大田规划」页确认总管改径（应用或恢复设计档）后再发布');
   }
   /* [v1053 2026-11-13 数据唯一性] 复用二级管线前先校验代际：ppState 里的管线是
      「生成施工图」时的存档几何，滴灌带/分区标签却是本函数按当前分区切割现算的——
@@ -6407,8 +6613,8 @@ function tlAutoGenerate(options) {
   /* [v1138] 主管一律手绘（分区生成 out.main=[]）：画手绘主管之前 dd.mainPipes=[]
      是合法状态，不得因此判「数据不完整」——否则每次三级同步（含分区初生成）
      都在此抛错，支管/阀门/滴灌带图层也刷不动（v1138 探针实测）。完整性改判
-     「主+支至少有一类」；发布侧「没有管线成果」的 fail-closed 仍由
-     tlGenerateDiagramToMap 的 ppShare.mainPipes.length 预检把守。 */
+     「主+支至少有一类」；发布侧「没有管线成果」的 fail-closed 由 tlSyncGeneratedMapSnapshot
+     预检与发布闸门把守（原 tlGenerateDiagramToMap 预检已随 v1341 死代码删除收编）。 */
   if(!r||!window.tlDiagramData||!window.tlDiagramData.generatedAt||
       !Array.isArray(r.zoneAreas)||r.zoneAreas.length!==totalZones||
       !Array.isArray(window.tlDiagramData.zoneAreasM2)||window.tlDiagramData.zoneAreasM2.length!==r.zoneAreas.length||
@@ -6486,7 +6692,7 @@ function tlAutoGenerate(options) {
      地图反投只承担显示，不再用滴灌带像素/坐标反推流量。 */
   var hydraulicDesignTs = Date.now();
   var hydraulicDesignRevisionId = hydraulicDesignTs.toString(36) + '-' + Math.random().toString(36).slice(2);
-  if(options.publishToMap===true) try {
+  if(options.publishSnapshot===true) try {
     var ds=window.RyIrrigationDataStore;
     previousHydraulicDesign=ds&&typeof ds.readHydraulicDesignForPlot==='function'
       ?ds.readHydraulicDesignForPlot(window.currentPlotId||null)
@@ -6504,7 +6710,7 @@ function tlAutoGenerate(options) {
         efficiency: r.efficiency, pumpHead: r.pumpHead,
         frontPipe: { od: r.frontPipe.od }, mainPipe: { od: r.mainPipe.od }, branchPipe: { od: r.branchPipe.od } } }) === true;
   } catch (eHydSnapshot) { }
-  if(options.publishToMap===true&&!hydraulicDesignSaved)throw new Error('水力设计快照写入失败，在线地图未更新');
+  if(options.publishSnapshot===true&&!hydraulicDesignSaved)throw new Error('水力设计快照写入失败，在线地图未更新');
 
   var iy=footerTop+52; // 底部参数块起始 y（整体下移，与图例对齐）
   parts.push('<g id="tlParamsGroup" font-size="10.5" font-weight="600" fill="#334155">');
@@ -6560,7 +6766,7 @@ function tlAutoGenerate(options) {
   var _tlAxisHintText = '';
   try {
     if (window.__tlPipesReusedStale) {
-      var _txStale = '⚠ 管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「大田规划」页点「生成施工图」重新生成后再回传';
+      var _txStale = '⚠ 管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「大田规划」页重新生成管线图后再复核';
       _tlAxisHintText = _txStale;
       parts.push('<g id="tlAxisHintStaleGroup"><text x="40" y="' + (iy + 38) + '" font-size="9.5" font-weight="700" fill="#b91c1c">' + _txStale + '</text></g>');
     }
@@ -6602,8 +6808,8 @@ function tlAutoGenerate(options) {
      整段删除即卸载，不影响主流程。 */
   var tlPublishP2ll=null;   /* [v1069b] 下方反投 IIFE 内定义的 p2ll 桥接出口——IIFE 作用域封闭，
                                后面「施工节点冻结」发布块（同函数级作用域）看不到它，
-                               必须经此变量带出；发布块入口做空值校验（见 publishToMap 块）。 */
-  if(options.publishToMap===true) try { (function(){
+                               必须经此变量带出；发布块入口做空值校验（见 publishSnapshot 块）。 */
+  if(options.publishSnapshot===true) try { (function(){
     var dd = window.tlDiagramData; if(!dd || dd.world!=='meter') return;
     var plotId=window.currentPlotId || null;
     var base = window.__runyeGeoBase || null;
@@ -6693,7 +6899,7 @@ function tlAutoGenerate(options) {
       src=[sourceLL.lat,sourceLL.lng];
     }
     if(!segments.length && !src){
-      if(options.publishToMap===true)throw new Error('当前施工图没有可发布的管网段');
+      if(options.publishSnapshot===true)throw new Error('当前施工图没有可发布的管网段');
       return;
     }
     var net=null;
@@ -6896,12 +7102,12 @@ function tlAutoGenerate(options) {
       }
     }
   }catch(eSignature){if(eSignature&&eSignature.canonicalCommitRejected)throw eSignature;}
-  if(options.publishToMap===true){
+  if(options.publishSnapshot===true){
     /* 路径演示使用的管线、阀门和施工节点在同一发布事务内冻结。
        运行态编辑层只在此处解析一次；发布后地图不再把它与另一代节点/管线混读。 */
     /* [v1069b] p2ll 桥接：它声明在上方管网反投 IIFE 内部，本块直接引用必然
        ReferenceError('p2ll is not defined')——v1069 失败弹窗暴露的真实报错。
-       反投 IIFE 与本块同被 publishToMap 门控且先执行 ⇒ 桥接变量此时必已就绪；
+       反投 IIFE 与本块同被 publishSnapshot 门控且先执行 ⇒ 桥接变量此时必已就绪；
        未就绪说明基准/框线早退，发布本就不该继续。 */
     var p2ll=tlPublishP2ll;
     if(typeof p2ll!=='function')throw new Error('管线投影出口未就绪（地图坐标基准或地块框线缺失）');
@@ -7100,12 +7306,12 @@ function tlAutoGenerate(options) {
     try{if(window.RyMapHost&&typeof window.RyMapHost.refreshSnapTargets==='function')window.RyMapHost.refreshSnapTargets();}catch(eSnapRefresh){}
     try{if(window.RyMapFlowDemo&&typeof window.RyMapFlowDemo.refresh==='function')window.RyMapFlowDemo.refresh();}catch(eDemoRefresh){}
   }
-  if(options.publishToMap===true&&!mapSnapshotPublished)throw new Error('施工图尚未完整提交，在线地图保持原快照');
+  if(options.publishSnapshot===true&&!mapSnapshotPublished)throw new Error('施工图尚未完整提交，在线地图保持原快照');
   console.log('[tlAutoGenerate] SVG generated successfully');
   return true;
   } catch(err) {
     console.error('[tlAutoGenerate] Error:', err);
-    if(options.publishToMap===true&&!mapSnapshotPublished&&hydraulicDesignSaved){
+    if(options.publishSnapshot===true&&!mapSnapshotPublished&&hydraulicDesignSaved){
       try{window.RyIrrigationDataStore.writeHydraulicDesign(previousHydraulicDesign,window.currentPlotId||null);}
       catch(eHydRollback){console.error('[tlAutoGenerate] hydraulic snapshot rollback failed',eHydRollback);}
     }
@@ -8209,7 +8415,7 @@ function rySetTab(sectionId, view) {
           }
         } catch (eHidRestore) { }
       } else {
-        wsCtn.innerHTML = '<div class="tl-ws-empty">请先在「大田规划」页点击「生成施工图」</div>';
+        wsCtn.innerHTML = '<div class="tl-ws-empty">请先在「大田规划」页生成管线图</div>';
       }
     }
     /* 工具栏只在施工图已生成后显示管线编辑工具。 */
@@ -8292,7 +8498,7 @@ document.querySelectorAll('#tlZoneCountGroup button').forEach(function(btn){
            null ⇒ 图面汇总条误报「图面路径未就绪，暂无法校核水泵扬程」。
            发布不成功（缺水源/框线等）再退回仅重算，保持原降级行为。 */
         var _zcRepublished = false;
-        try { _zcRepublished = tlAutoGenerate({ scroll: false, publishToMap: true, rethrowError: true }) === true; } catch (eZcPub) { _zcRepublished = false; }
+        try { _zcRepublished = tlAutoGenerate({ scroll: false, publishSnapshot: true, rethrowError: true }) === true; } catch (eZcPub) { _zcRepublished = false; }
         if (!_zcRepublished) { try { tlAutoGenerate(); } catch (e) {} }
       } else {
         var _wsc = document.getElementById('tlWsContent');
