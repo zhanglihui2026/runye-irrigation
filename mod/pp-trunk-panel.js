@@ -637,6 +637,29 @@
     return m[3] != null ? n + '·第' + (Number(m[3]) + 1) + '段' : n;
   }
 
+  /* [v1358 用户指令] 反推结果改列表显示（形制参照左栏「分区管径明细」表格）：
+     摘要一行 + 逐段改径表（序号/管段/改径）。样式类 .pp-hc-* 在 map-flow-demo.js
+     injectCss 定义（与 .map-head-cap 同一出处）。 */
+  /* [v1359 用户指令] 序号列改显示对应分区（N区，与「分区管径明细」同先例）更好定位；
+     手绘总管（front，不属于任何区）显示「—」。 */
+  function zoneOf(pid) {
+    var m = /^(?:main|branch)-(\d+)/.exec(String(pid));
+    return m ? (Number(m[1]) + 1) + '区' : '—';
+  }
+  function changesTable(changes) {
+    if (!changes || !changes.length) return '';
+    var rows = changes.map(function (c, i) {
+      return '<div class="pp-hc-row" role="row">'
+        + '<span role="cell">' + zoneOf(c.pid) + '</span>'
+        + '<span role="cell">' + changeName(c.pid) + '</span>'
+        + '<span role="cell">Ø' + c.from + '→Ø' + c.to + '</span></div>';
+    }).join('');
+    return '<div class="pp-hc-table" role="table" aria-label="改径明细">'
+      + '<div class="pp-hc-row pp-hc-header" role="row">'
+      + '<span role="columnheader">序号</span><span role="columnheader">管段</span>'
+      + '<span role="columnheader">改径</span></div>' + rows + '</div>';
+  }
+
   /* [v1348] 均衡建议的规范校核摘要（RyComplianceCheck）：fail 项明示条款与建议，
      warn 计数，unassessed 归入「待补参数」——缺参数不默认，不拦截应用（模块声明
      为设计辅助、不替代验收）。 */
@@ -671,14 +694,13 @@
         catch (e) { advice = { ok: false, reason: '计算失败' }; }
         if (!advice || !isFinite(advice.before)) { output.textContent = (advice && advice.reason) || '缺少有效路径'; return; }
         var changes = advice.changes || [];
-        output.textContent = '最大扬程 ' + advice.before.toFixed(2) + ' → ' + advice.after.toFixed(2) + ' m；' +
-          (changes.length ? changes.map(function (c) {
-            var name = changeName(c.pid);   /* [v1346] 段级 pid 感知命名 */
-            return name + ' Ø' + c.from + '→Ø' + c.to;
-          }).join('、') : '无须改径') +
+        /* [v1358] 摘要一行 + 改径列表（原为一整段顿号串联长文，用户要求列表化）。 */
+        var sum = '最大扬程 ' + advice.before.toFixed(2) + ' → ' + advice.after.toFixed(2) + ' m' +
           (changes.length && isFinite(advice.extraCost) && Math.abs(advice.extraCost) >= 0.5
             ? '；估算' + (advice.extraCost < 0 ? '节省' : '增加') + '管材费约 ' + Math.abs(advice.extraCost).toFixed(0) + ' 元' : '') +
           (advice.ok ? '' : '。' + advice.reason);
+        output.innerHTML = '<div class="pp-hc-sum">' + sum + '</div>' +
+          (changes.length ? changesTable(changes) : '');
         button.disabled = !advice.ok || !changes.length;
       }, 0);
     }
@@ -708,16 +730,13 @@
         catch (e) { advice = { ok: false, reason: '计算失败' }; }
         if (!advice || !isFinite(advice.spreadBefore)) { output.textContent = (advice && advice.reason) || '缺少有效路径'; return; }
         var ch = advice.changes || [];
-        var txt = '区际差 ' + advice.spreadBefore.toFixed(2) + ' → ' + advice.spreadAfter.toFixed(2) + ' m' +
-          '（最高 ' + (advice.hiAfter.zi + 1) + '区 ' + advice.hiAfter.head.toFixed(2) + ' / 最低 ' + (advice.loAfter.zi + 1) + '区 ' + advice.loAfter.head.toFixed(2) + ' m）；' +
-          (ch.length ? ch.map(function (c) {
-            var name = changeName(c.pid);   /* [v1346] 段级 pid 感知命名 */
-            return name + ' Ø' + c.from + '→Ø' + c.to;
-          }).join('、') : '无须改径') +
+        /* [v1358] 摘要一行 + 改径列表（与分区扬程上限结果同一形制）。 */
+        var sum = '区际差 ' + advice.spreadBefore.toFixed(2) + ' → ' + advice.spreadAfter.toFixed(2) + ' m' +
+          '（最高 ' + (advice.hiAfter.zi + 1) + '区 ' + advice.hiAfter.head.toFixed(2) + ' / 最低 ' + (advice.loAfter.zi + 1) + '区 ' + advice.loAfter.head.toFixed(2) + ' m）' +
           (ch.length && isFinite(advice.extraCost) ? '；估算增加管材费约 ' + Math.abs(advice.extraCost).toFixed(0) + ' 元' : '') +
           complianceSummary(advice.compliance) +
           (advice.ok ? '' : '。' + advice.reason);
-        output.textContent = txt;
+        output.innerHTML = '<div class="pp-hc-sum">' + sum + '</div>' + (ch.length ? changesTable(ch) : '');
         button.disabled = !advice.ok || !ch.length;
       }, 0);
     }

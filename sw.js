@@ -1860,7 +1860,7 @@
 /* VERSION 沿革：v1287-two-tone-zones（用户指令：分区四色太花，改为灰/彩两色交替；新增相邻分区必异色规则（棋盘取色）；改 CORE 内 mod/plot-palette.js、mod/plot-editor.js、mod/map-flow-demo.js、mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
 /* v1291-gray-lighter（用户指令「分区颜色填充的灰色再浅一些」：中性灰 #9aa0a6→#b7bdc3，plot-palette 唯一色源 + plot-editor/map-flow-demo 回退字面量同步 + version-hash 重派生） */
 /* v1290-flow-valve（用户要求：规划页轮灌演示总管/主管水流动画提亮、虚线加粗加快；分区阀门改「圆体+手柄」并绕阀心转动） */
-const VERSION = 'v1332-terrain-merge';
+const VERSION = 'v1365-satpick-remove';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -2105,7 +2105,27 @@ const CORE = [
   /* [v1217-l2-lazy-panels] 按需注入器与登记表（TASK_首屏按需_20261219.md）：追加进 CORE
      （离线壳保障 + ci_check_static notCached 闸门要求；只追加，不重排既有条目）。 */
   "core/defer-scripts.js",
-  "core/defer-manifest.js"
+  "core/defer-manifest.js",
+  /* [v1365-satpick-remove] 升 VERSION 刷新 CORE：工具轨「图上取水源」按钮撤除（与「标记水源」重复，用户拍板）；取水源模式函数族守卫保留。 */
+  /* [v1364-terrain-toolbar-align] 升 VERSION 刷新 CORE：多地形规划工具轨模式钮 32→28（34px 轨内容区裁切修正）+ 图纸下拉 select 统一 28px 高。 */
+  /* [v1363-terrain-grip-align] 升 VERSION 刷新 CORE：多地形规划拖拽把手定位漏加 .t-body padding-left 8px 致与边线分离，竖条修正到压在边框中心线上。 */
+  /* [v1362-terrain-import-nav] 升 VERSION 刷新 CORE：多地形规划页边界导入 3 个文件导入按钮撤除，导入统一收进导航栏「文件 ▾」菜单；隐藏文件选择器保留。 */
+  /* [v1358-panel-defaults] 升 VERSION 刷新 CORE：反推结果列表化 + 明细/总管参数默认折叠 + 两悬浮面板默认右下。 */
+  /* [v1357-panel-controls-11px] 升 VERSION 刷新 CORE：左栏全部按钮/输入框/下拉统一 11px。 */
+  /* [v1356-head-cap-inline] 升 VERSION 刷新 CORE：结果文案 11px 面板统一口径 + 应用按钮横排。 */
+  /* [v1355-file-cors-fix] 升 VERSION 刷新 CORE：file:// 下跳过 ESM 插件链与 /entitle 跨域请求。 */
+  /* [v1354-file-map-fix] 升 VERSION 刷新 CORE：修复 file:// 下底图早于 gaodeSat 定义调用导致的永久空白。 */
+  /* [v1353-recursion-fix] 升 VERSION 刷新 CORE：read→eff→worstPath→routesAll→read 递归闭环修复。 */
+  /* [v1352-shoelace-local] Shoelace UI 组件本地化：消除 215 个 jsdelivr CDN 动态 chunk
+     请求（原首屏 DCL 2.3~5.9s，本地化后稳定 ~1.1s），并打成经典 IIFE 单文件以支持
+     file:// 直开（ESM 本地文件会被 CORS 拦）。主题与 4 个图标入 CORE 保离线壳；
+     695KB 的 shoelace.bundle.js 与主题、图标一并入 CORE 保离线壳，VENDOR 名单保持不变。 */
+  "pwa/vendor/shoelace/light.css",
+  "pwa/vendor/shoelace/shoelace.bundle.js",
+  "pwa/vendor/shoelace/assets/icons/droplet.svg",
+  "pwa/vendor/shoelace/assets/icons/diagram-3.svg",
+  "pwa/vendor/shoelace/assets/icons/layers.svg",
+  "pwa/vendor/shoelace/assets/icons/grid-3x3.svg"
 ];
 const LEAFLET_CDN = 'https://unpkg.com/leaflet@1.9.4/dist/';
 const LEAFLET_FILES = ['leaflet.js','leaflet.css','images/layers.png','images/layers-2x.png','images/marker-icon.png','images/marker-icon-2x.png','images/marker-shadow.png'];

@@ -26,7 +26,7 @@
      放 mod/（非 core/）：expand_index.cjs 只展开 mod/ 外链进虚拟单文件视图，
      ③a/③b 单一来源契约靠展开后的文本扫描。 -->
 <script src="mod/econ-defs.js"></script>
-<script src="runye-material-audit.js?v=a3fd9bfc"></script>
+<script src="runye-material-audit.js?v=acd7e222"></script>
 <script src="runye-map-partition.js?v=c073102c"></script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -35,8 +35,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1332-terrain-merge"/>
-<link rel="stylesheet" href="mod/style-01.css?v=75bcfc67">
+<meta name="ry-app-version" content="v1365-satpick-remove"/>
+<link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -61,7 +61,7 @@
 <!-- [v1348 阶段2 规范校核] GB/T 50485-2020 / GB/T 50085-2007 / NY/T 4368-2023 校核内核：均衡建议摘要与水力校核共用 -->
 <script src="hydraulic-calc/compliance-check.js"></script>
 <script src="runye-hydraulics-core.js?v=b2f49f1b"></script>
-<script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
+<script async src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
 <script src="mod/inline-03.js?v=b8f6c638"></script>
 <link rel="stylesheet" href="modeling/workspace.css">
 
@@ -70,8 +70,8 @@
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="terrain/terrain.css?v=fd3efcd7">
-<link rel="stylesheet" href="mod/online-map.css?v=4fffa8b6">
+<link rel="stylesheet" href="terrain/terrain.css?v=5f4d1611">
+<link rel="stylesheet" href="mod/online-map.css?v=aba9d39b">
 <link rel="stylesheet" href="hydraulics-main.css?v=0a04d6d5">
 <style id="ryCadTwinCss">
 /* --- CAD global toolbar · generated selector twins ---
@@ -262,9 +262,9 @@
 <link rel="stylesheet" href="pwa/pwa.css?v=ef2ef4c2">
 <script defer src="pwa/pwa.js?v=82170a2e"></script>
     <link rel="stylesheet" href="runye-theme.css?v=13046282">
-    <link rel="stylesheet" href="mod/ry-panel.css?v=f7008113">
+    <link rel="stylesheet" href="mod/ry-panel.css?v=d81601ce">
     <!-- Shoelace 2.15.1（与紧凑分组样板一致）；Shoelace 不可用时保留原生输入控件。 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/themes/light.css">
+    <link rel="stylesheet" href="pwa/vendor/shoelace/light.css">
   <link rel="stylesheet" href="runye-typography.css?v=d6843e04">
 </head>
 <body>
@@ -406,7 +406,7 @@
        cloud-sync ensureCloudbase / member-ui whenSdk 两处。未触发时权益门控
        保持「无 SDK = 全放行」（v361 契约），首屏不再下载大件。 -->
   <script src="cloud-sync.js?v=4835f3d2"></script>
-  <script src="runye-entitle.js?v=76a10983"></script>
+  <script src="runye-entitle.js?v=8cdafa05"></script>
   <script src="runye-member-ui.js?v=1f527515"></script>
   <!-- [v605-announce-modal] 首页公告弹窗（每次访问展示）：删掉本行即卸载，样式随脚本注入 #ryAnnCss -->
   <!-- [v1219-guide-nav] 公告弹窗（runye-announce.js）按用户指令取消：弹窗太多打扰使用。
@@ -462,7 +462,7 @@
       <button class="ryp-rail-tab" type="button" data-ry-rail aria-label="展开设计参数面板" title="展开设计参数">参数</button>
       <div class="ryp-body" data-ry-body>
       <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><sl-icon name="droplet" aria-hidden="true"></sl-icon><span>水源与地形</span></legend>
+        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path fill-rule="evenodd" d="M7.21.8C7.69.295 8 0 8 0c.109.363.234.708.371 1.038.812 1.946 2.073 3.35 3.197 4.6C12.878 7.096 14 8.345 14 10a6 6 0 0 1-12 0C2 6.668 5.58 2.517 7.21.8zm.413 1.021A31.25 31.25 0 0 0 5.794 3.99c-.726.95-1.436 2.008-1.96 3.07C3.304 8.133 3 9.138 3 10a5 5 0 0 0 10 0c0-1.201-.796-2.157-2.181-3.7l-.03-.032C9.75 5.11 8.5 3.72 7.623 1.82z"/><path fill-rule="evenodd" d="M4.553 7.776c.82-1.641 1.717-2.753 2.093-3.13l.708.708c-.29.29-1.128 1.311-1.907 2.87l-.894-.448z"/></svg><span>水源与地形</span></legend>
         <div class="form-grid">
           <div class="field ryp-row"><span class="ryp-key">水源至最高点高差</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_dh" type="number" min="0" step="1" value="5" aria-label="水源至最高点高差"><sl-input data-ry-proxy-for="fld_dh" type="number" min="0" step="1" value="5" size="small" aria-label="水源至最高点高差" hidden></sl-input><em>m</em></span></div>
           <div class="field ryp-row"><span class="ryp-key">井/水池提升高度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_lift" type="number" min="0" step="1" value="5" aria-label="井/水池提升高度"><sl-input data-ry-proxy-for="fld_lift" type="number" min="0" step="1" value="5" size="small" aria-label="井/水池提升高度" hidden></sl-input><em>m</em></span></div>
@@ -472,7 +472,7 @@
       </fieldset>
 
       <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><sl-icon name="diagram-3" aria-hidden="true"></sl-icon><span>主管与支管</span></legend>
+        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path fill-rule="evenodd" d="M6 3.5A1.5 1.5 0 0 1 7.5 2h1A1.5 1.5 0 0 1 10 3.5v1A1.5 1.5 0 0 1 8.5 6v1H14a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 2 7h5.5V6A1.5 1.5 0 0 1 6 4.5v-1zM8.5 5a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1zM0 11.5A1.5 1.5 0 0 1 1.5 10h1A1.5 1.5 0 0 1 4 11.5v1A1.5 1.5 0 0 1 2.5 14h-1A1.5 1.5 0 0 1 0 12.5v-1zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm4.5.5A1.5 1.5 0 0 1 7.5 10h1a1.5 1.5 0 0 1 1.5 1.5v1A1.5 1.5 0 0 1 8.5 14h-1A1.5 1.5 0 0 1 6 12.5v-1zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm4.5.5a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-1zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1z"/></svg><span>主管与支管</span></legend>
         <div class="form-grid">
           <div class="field ryp-row"><span class="ryp-key">主管长度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_mainPipeLen" type="number" min="0" step="1" value="200" aria-label="主管长度"><sl-input data-ry-proxy-for="fld_mainPipeLen" type="number" min="0" step="1" value="200" size="small" aria-label="主管长度" hidden></sl-input><em>m</em></span></div>
           <div class="field ryp-row"><span class="ryp-key">目标经济流速</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_targetV" type="number" min="0" max="5" step="0.1" value="1.5" aria-label="目标经济流速"><sl-input data-ry-proxy-for="fld_targetV" type="number" min="0" max="5" step="0.1" value="1.5" size="small" aria-label="目标经济流速" hidden></sl-input><em>m/s</em></span></div>
@@ -482,7 +482,7 @@
       </fieldset>
 
       <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><sl-icon name="layers" aria-hidden="true"></sl-icon><span>滴灌带与滴头</span></legend>
+        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882l-7.5-4zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0l3.515-1.874zM8 9.433 1.562 6 8 2.567 14.438 6 8 9.433z"/></svg><span>滴灌带与滴头</span></legend>
         <div class="form-grid">
           <div class="field ryp-row"><span class="ryp-key">单条滴灌带长度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeLen" type="number" min="0" step="1" value="100" aria-label="单条滴灌带长度"><sl-input data-ry-proxy-for="fld_tapeLen" type="number" min="0" step="1" value="100" size="small" aria-label="单条滴灌带长度" hidden></sl-input><em>m</em></span></div>
           <div class="field ryp-row"><span class="ryp-key">滴灌带间距 D</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeSpacing" type="number" min="0" step="0.1" value="0.8" aria-label="滴灌带间距"><sl-input data-ry-proxy-for="fld_tapeSpacing" type="number" min="0" step="0.1" value="0.8" size="small" aria-label="滴灌带间距" hidden></sl-input><em>m</em></span></div>
@@ -494,7 +494,7 @@
       </fieldset>
 
       <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><sl-icon name="grid-3x3" aria-hidden="true"></sl-icon><span>分区与铺设方式</span></legend>
+        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path d="M0 1.5A1.5 1.5 0 0 1 1.5 0h13A1.5 1.5 0 0 1 16 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 14.5v-13zM1.5 1a.5.5 0 0 0-.5.5V5h4V1H1.5zM5 6H1v4h4V6zm1 4h4V6H6v4zm-1 1H1v3.5a.5.5 0 0 0 .5.5H5v-4zm1 0v4h4v-4H6zm5 0v4h3.5a.5.5 0 0 0 .5-.5V11h-4zm0-1h4V6h-4v4zm0-5h4V1.5a.5.5 0 0 0-.5-.5H11v4zm-1 0V1H6v4h4z"/></svg><span>分区与铺设方式</span></legend>
         <div class="form-grid">
           <div class="field ryp-row"><span class="ryp-key">地图最大分区面积</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_zoneMu" type="number" min="0.1" step="0.1" value="30" aria-label="地图最大分区面积" readonly><sl-input data-ry-proxy-for="fld_zoneMu" type="number" min="0.1" step="0.1" value="30" size="small" aria-label="地图最大分区面积" readonly hidden></sl-input><em>亩</em></span></div>
           <div class="field ryp-row"><span class="ryp-key">分区固定边长</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_zoneFixedSide" type="number" min="1" max="200" step="1" value="200" aria-label="分区固定边长"><sl-input data-ry-proxy-for="fld_zoneFixedSide" type="number" min="1" max="200" step="1" value="200" size="small" aria-label="分区固定边长" hidden></sl-input><em>m</em></span></div>
@@ -1947,11 +1947,12 @@
           <!-- [v1321] 原「山地规划」栏头右侧的园区管理入口降级到这里（用户指令：园区放 地块/分区 下一级）。 -->
           <button class="t-btn ghost" type="button" id="mtnParkBtn" title="园区管理">园区</button>
         </div>
+        <!-- [v1362 2026-12-23 用户指令] 边界导入的 3 个文件导入按钮（shp / .prj / RTK 边界 CSV）撤除：
+             导入统一收进导航栏「文件 ▾」菜单（工程设计软件常规层级，页面内不再重复放导入入口）。
+             文件菜单 4 个地形动作 clickInSection 直触的隐藏文件选择器（fileSHP/filePRJ/fileBoundaryCSV）
+             原样保留，直触链路零改动；「手动粘贴顶点」非文件导入，留在此处。 -->
         <div class="t-mtn-subttl">边界导入</div>
         <div class="t-btncol">
-          <button class="t-btn" onclick="document.getElementById('fileSHP').click()">📁 导入 shp 边界</button>
-          <button class="t-btn ghost" onclick="document.getElementById('filePRJ').click()">🧭 上传 .prj 校验坐标系</button>
-          <button class="t-btn ghost" onclick="document.getElementById('fileBoundaryCSV').click()">📋 导入 RTK 边界 CSV (X,Y)</button>
           <button class="t-btn ghost" id="btnAddManual">✍ 手动粘贴顶点</button>
         </div>
         <input type="file" id="fileSHP" hidden>
@@ -2120,7 +2121,9 @@
            图标映射在 ry-icons.js BY_ID 山地段（mtnSatToggle:'sat' 沿用 v1253 卫星图标；
            mtnSatPick:'pin' 新增定位针图标，与 mtnSourceMode 的 water 水滴区分）。 -->
       <button class="t-btn ghost" id="mtnSatToggle" type="button" title="卫星底图（需在线）：影像按地块经纬度自动对齐高德卫星图，画布平移缩放时影像跟随；需要在线地图回传的地块">卫星底图</button>
-      <button class="t-btn ghost" id="mtnSatPick" type="button" title="图上取水源：开启卫星底图后在影像上点选水源位置，可拖动微调，确认后标记进方案（画布绿针常显）">图上取水源</button>
+      <!-- [v1365 2026-12-23 用户拍板] 「图上取水源」(#mtnSatPick) 与「标记水源」(#mtnSourceMode) 功能重复，按钮撤除、保留标记水源。
+           取水源模式本体（terrain-ui.js mountainSatPick* 函数族 + 画布操作条 #mtnSatBar + Esc 兜底）守卫隔离保留：
+           均有 if($('mtnSatPick'))/mtnSat.picking 门控，入口撤除后不可达、零副作用；恢复只需把按钮放回本位并重挂绑定行。 -->
       <button class="t-btn ghost" id="mtnSourceMode" type="button" title="标记水源：在图上点出水源位置">标记水源</button>
       <button class="t-btn ghost" id="mtnElevationMode" type="button" title="填写水源、阀门及中途管路节点的实测高程；中途高点须先设节点再登记">填写节点高程</button>
       <button class="t-btn ghost" id="mtnDemSampleBtn" type="button" title="按已导入的 RTK / GeoTIFF DEM 高程数据自动填充缺失的节点高程；已有实测值不覆盖">DEM 填高程</button>
@@ -2726,7 +2729,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=4a155125"></script>
+<script src="mod/inline-09.js?v=bb37d0cf"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
@@ -2734,11 +2737,11 @@
 <script src="mod/inline-10.js?v=99e403d1"></script>
 
 <!-- ===== 实际地块规划 JS ===== -->
-<script src="mod/inline-11.js?v=d2a09391"></script>
+<script src="mod/inline-11.js?v=3af0dec4"></script>
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
 <!-- [v1282] 地块分区填充色板唯一出处：plot-editor / map-flow-demo / inline-18 之前同步加载（同 econ-defs 无 ?v= 契约，SW CORE 收编） -->
 <script src="mod/plot-palette.js"></script>
-<script src="mod/plot-editor.js?v=8b8214bc"></script>
+<script src="mod/plot-editor.js?v=90ffbba0"></script>
 <script src="mod/inline-12.js?v=e717274d"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
@@ -2763,8 +2766,8 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=7fe32cc4"></script>
-<script src="mod/inline-18.js?v=36c8eeca"></script>
+<script src="mod/ry-icons.js?v=6032bd18"></script>
+<script src="mod/inline-18.js?v=3e75d851"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
 
@@ -2852,7 +2855,7 @@
          控件 id 全部不动（#mapOdProbeRun/#mapHeadCap/#mapOdDetailBox/…），引擎绑定与既有测试零改动；
          两组默认展开（沿 v1258 口径：入口必须一进页面就看得见）。
          style-01.css 的 .map-head-cap/.map-od-probe 文字规则同步迁到 #ryCadGrpProbe。 -->
-    <details class="ry-cad-grp" id="ryCadGrpTrunk" open>
+    <details class="ry-cad-grp" id="ryCadGrpTrunk">
       <summary>总管参数</summary>
       <div class="ry-cad-grp-body" id="ppTrunkPanelBody">
         <div id="ppTrunkPanelHost"></div>
@@ -2862,21 +2865,21 @@
       <summary>管径反推</summary>
       <div class="ry-cad-grp-body" id="ppProbePanelBody">
         <div class="map-head-cap">
-          <div class="map-head-cap-row">
+          <div class="map-head-cap-row map-head-cap-row-inline">
             <label for="mapHeadCap">分区扬程上限</label>
             <input id="mapHeadCap" type="number" min="1" step="0.1" value="40"
                    title="扬程上限双向反推：现状超过上限就加大管径把扬程压下来；现状低于上限就在不超过上限、且总管和主管流速不新超 2.0 m/s 的前提下缩小管径省钱；支管不受此流速上限约束"><span class="map-head-cap-unit">m</span>
-            <button id="mapHeadCapApply" type="button" disabled>应用建议管径</button>
+            <button id="mapHeadCapApply" type="button" disabled>应用</button>
           </div>
           <div id="mapHeadCapResult" aria-live="polite"></div>
           <!-- [v1339 用户拍板] 区际扬程差上限：第一轮轮灌演示发现某区流量大/扬程高时，
                只加粗相关管段把「最高区扬程 − 最低区扬程」压到该上限；与上面的扬程上限
                双向反推（可缩径省钱）分开，避免两条目标函数打架。 -->
-          <div class="map-head-cap-row">
+          <div class="map-head-cap-row map-head-cap-row-inline">
             <label for="mapHeadSpread">区际扬程差上限</label>
             <input id="mapHeadSpread" type="number" min="0.5" max="10" step="0.5" value="3"
                    title="按轮灌演示各分区扬程自动加粗高扬程区相关管段，把最高区与最低区的扬程差压到该上限内；只加粗不缩径，总/主管流速不超过 2.0 m/s"><span class="map-head-cap-unit">m</span>
-            <button id="mapHeadSpreadApply" type="button" disabled>均衡管径</button>
+            <button id="mapHeadSpreadApply" type="button" disabled>均衡</button>
           </div>
           <div id="mapHeadSpreadResult" aria-live="polite"></div>
         </div>
@@ -2978,9 +2981,19 @@
      ★ 删除本行即完全卸载该功能（其余文件零改动）。 -->
 <script src="runye-undo.js?v=83380990"></script>
 <!-- [NEW MODULE: core 2026-10-11] 插件化主程序入口（ES Module）。
-     删除本行即整体卸载插件体系，原有功能零影响；插件清单见 plugins.json。 -->
-<script type="module" src="core/bootstrap.js?v=992d944c"></script>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.15.1/cdn/shoelace.js"></script>
+     删除本行即整体卸载插件体系，原有功能零影响；插件清单见 plugins.json。
+     [v1355] file:// 下 origin=null，ESM 入口及 8 个插件的 manifest/动态 import 全被
+     CORS 拦死；本地文件直开时静默跳过整条插件链（主程序零影响），HTTP/HTTPS 语义不变。 -->
+<script>
+(function(){
+  if(location.protocol==='file:')return;
+  var s=document.createElement('script');
+  s.type='module';
+  s.src="core/bootstrap.js?v=992d944c";
+  document.head.appendChild(s);
+})();
+</script>
+<script src="pwa/vendor/shoelace/shoelace.bundle.js" data-shoelace="pwa/vendor/shoelace"></script>
 <script src="mod/ry-panel.js?v=369423f2"></script>
 <script src="pwa/vendor/leaflet.js"></script>
 <!-- ===== [地形并入主页] 多地形规划业务脚本（terrain 页搬入；装载顺序与 terrain/index.html
@@ -2998,7 +3011,7 @@
 <script src="terrain/mountain-network-hydraulics.js?v=2fd373d5"></script>
 <script src="terrain/mountain-drawing.js?v=54954ad3"></script>
 <script src="terrain/mountain-geotiff.js?v=8c60c5f2"></script>
-<script src="terrain/terrain-ui.js?v=a74ce5fa"></script>
+<script src="terrain/terrain-ui.js?v=16d6028c"></script>
 <script>
 /* [v1332-terrain-merge] 工具轨图标化（自 terrain 页 body 末尾行内脚本搬入）：
    RyIcons.decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
@@ -3023,11 +3036,11 @@
 <!-- [v1252] 规划页总管参数面板宿主：把 trunk-panel 挂到规划页左栏 #ppTrunkPanelHost +
      承接「分区扬程上限 / 管径→反推扬程」绑定（DOM 已迁入 #ryCadGrpTrunk）。
      依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
-<script src="mod/pp-trunk-panel.js?v=a0e15753"></script>
+<script src="mod/pp-trunk-panel.js?v=ad3a40f1"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
-<script src="mod/flow-publication.js?v=19bb24cc"></script>
-<script src="mod/map-flow-demo.js?v=0f645d43"></script>
-<script src="mod/online-map.js?v=8ed93aba"></script>
+<script src="mod/flow-publication.js?v=73aee95b"></script>
+<script src="mod/map-flow-demo.js?v=b3c267cc"></script>
+<script src="mod/online-map.js?v=75c06dbf"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
      之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->

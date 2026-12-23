@@ -7703,7 +7703,16 @@
   };
 
   // Resize + init
-  window.addEventListener('resize',ppResize);
+  /* [v1352] window.resize 走 rAF 合并：导航切区 refit() 同步派发 resize 时，
+     同帧内 ResizeObserver 与其它监听器可能各触发一次 ppResize ⇒ 同步读写布局
+     造成点击导航后 70~140ms 主线程卡顿。合并到下一帧，幂等守卫保证只重绘一次。 */
+  var ppResizeFrame=0;
+  function ppResizeScheduled(){
+    if(ppResizeFrame)return;
+    var schedule=window.requestAnimationFrame||function(fn){return setTimeout(fn,16);};
+    ppResizeFrame=schedule(function(){ppResizeFrame=0;ppResize();});
+  }
+  window.addEventListener('resize',ppResizeScheduled);
   /* 共享制图区会在二级/三级功能区之间换宿主父级；侧栏宽度或布局变化不保证伴随
      window.resize。直接观察画布容器，避免 canvas backing store 沿用旧尺寸而模糊/裁切。 */
   if(typeof ResizeObserver==='function'&&ppWrap){

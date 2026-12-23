@@ -1,6 +1,35 @@
 
 window.measuredArea = 0;
 
+/* [v1358 用户指令] 分区管径明细默认折叠：灰条复用 v640「扬程计算式」同款折叠形制
+   （.pp-fold-head / .pp-fold-body-off，箭头与 display:none 由 ry-panel.css v640 段提供）。
+   不记忆状态——每次进入默认折叠，点击灰条展开/收起（与「扬程计算式」同口径）。
+   绑定在模块顶层：head/box 是 index.html 静态节点，本脚本在它们之后装载；
+   折叠类挂在元素上，calcPlan 每次重算重写 #ppZoneCalDetail 的 innerHTML 不冲掉状态，
+   也不依赖 calcPlan 是否早退（此前放 calcPlan 里会被无地块早退跳过绑定）。 */
+(function ppZoneCalFold(){
+  var head = document.getElementById('ppZoneCalHead'), box = document.getElementById('ppZoneCalDetail');
+  if (!head || !box || head.dataset.ppFoldBound) return;
+  head.dataset.ppFoldBound = '1';
+  head.classList.add('pp-fold-head');
+  head.setAttribute('role', 'button');
+  head.setAttribute('tabindex', '0');
+  function paint(off) {
+    head.classList.toggle('pp-fold-off', off);
+    head.setAttribute('aria-expanded', off ? 'false' : 'true');
+    head.title = off ? '点击展开分区管径明细' : '点击收起分区管径明细';
+    box.classList.toggle('pp-fold-body-off', off);
+  }
+  paint(true);
+  head.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('input,select,button,a')) return;
+    paint(!head.classList.contains('pp-fold-off'));
+  });
+  head.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); paint(!head.classList.contains('pp-fold-off')); }
+  });
+})();
+
 function updatePlan(){
   const area = Number(window.measuredArea)||0;
   const tag = document.getElementById('planAreaTag');

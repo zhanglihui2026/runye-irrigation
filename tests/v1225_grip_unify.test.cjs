@@ -22,7 +22,13 @@ assert.ok(tCss.includes('position:relative') && tCss.includes('display:grid;\n  
 
 /* ② 山地把手：#ryCadWGrip 口径 */
 assert.ok(/\.t-grip\{[\s\S]{0,400}?position:absolute;top:0;bottom:0;width:7px/.test(tCss), '把手必须 7px 热区 overlay');
-assert.ok(/left:calc\(var\(--t-side-w,318px\) - 7px\)/.test(tCss), '把手必须贴工具栏右缘');
+/* [v1363-terrain-grip-align 2026-12-23] 用户实测「把手与边线没重叠」：旧算式
+   left:calc(--t-side-w - 7px) 漏加 .t-body padding-left:8px ⇒ 把手整体左偏 8px。
+   修 = padding-left 提为 --t-body-pl 变量（padding 与定位算式同源消费），
+   热区左沿 = 栏宽 + padding-left - 4px，竖条中心恰压侧栏右边框中心线（真正重叠）。 */
+assert.ok(/left:calc\(var\(--t-side-w,318px\) \+ var\(--t-body-pl,8px\) - 4px\)/.test(tCss), '把手定位必须计入 .t-body padding-left（v1363 重叠修正），不得回流旧 -7px 算式');
+assert.ok(!tCss.includes('left:calc(var(--t-side-w,318px) - 7px)'), '旧「漏 padding」算式不得回流');
+assert.ok(tCss.includes('padding:8px 10px 8px var(--t-body-pl,8px)'), '.t-body padding-left 必须走 --t-body-pl 变量（与把手算式同源）');
 assert.ok(tCss.includes('width:3px;height:36px;background:#cfdcd4'), '竖条 3px×36px #cfdcd4');
 assert.ok(/\.t-grip:hover::before,[\s\S]{0,60}\.t-grip\.dragging::before\{background:#173e32;height:60px\}/.test(tCss), 'hover/拖动 #173e32 高 60px');
 

@@ -23,11 +23,38 @@
     }
     return length(q);
   }
+  /* [v1351 段级拆行] 主管线 i 的图面路由段长表：key='main:<i>' 的段按 seg 去重取 max
+     （同一物理段被多区路由共享，v1350 segLenOf 同口径）。返回 {seg号:len}；无路由数据 → {}。 */
+  function mainSegLensOf(i){
+    var zones=r&&r.wp&&Array.isArray(r.wp.zones)?r.wp.zones:[],m={};
+    zones.forEach(function(z){(z&&Array.isArray(z.mainSegs)?z.mainSegs:[]).forEach(function(g){
+      if(g&&g.key==='main:'+i&&Number(g.seg)>=0){var L=Number(g.len)||0;if(L>(m[g.seg]||0))m[g.seg]=L;}
+    });});
+    return m;
+  }
   ['front','main','branch'].forEach(function(k){var arr=k==='front'?[d.frontPipe]:(d[k+'Pipes']||[]);arr.forEach(function(p,i){var id=k==='front'?'front':k+'-'+i;if(hidden(id))return;var q=A&&A.effPts?A.effPts(id,d):p;if(!q)return;
     /* 最不利路径模型中的主管长度含主管端到总管的接入短管；材料统计也用同一总长。 */
     var len=(k==='branch')?branchCalcLen(i,q):(k==='main'?mainCalcLen(i,q):0);
     if(!(len>0))len=length(q)*(k==='front'&&ratio!=null?ratio:1);
-    add(k,c[id]||defaults[k],len);});});
+    /* [v1351 段级拆行] 主管有段级改径键（'main-<i>:<k>'，均衡引擎唯一写入方）时按段拆档：
+       每段 od = 段级键 → 整管覆盖 → 设计档（与 pipe-path-loss v1345 段级取径同优先级），
+       段长 = 路由段长（mainSegLensOf，max 去重）；未被段覆盖的余量按整管档补桶。
+       红线：**总量守恒**——Σ段长+余量 = 原整管口径长 len，材料总用量与拆行前逐位一致，
+       只改档位分布（「主管 Ø160×100m + Ø180×20m」效果，同 od 桶由 add 自动合并）。
+       fail-safe：段长和超出整管口径长（多线串联路由口径异常）→ 整根按原整管档计，
+       不拆行、不丢量。front/branch 无段级口径，走原逻辑零改动。 */
+    if(k==='main'){
+      var segMap=mainSegLensOf(i),segNos=Object.keys(segMap).map(Number).sort(function(a,b){return a-b;}),hasSegKey=false,kk;
+      for(kk in c){if(Object.prototype.hasOwnProperty.call(c,kk)&&String(kk).indexOf(id+':')===0){hasSegKey=true;break;}}
+      if(hasSegKey&&segNos.length){
+        var used=0;segNos.forEach(function(sg){used+=segMap[sg];});
+        if(used<=len+0.05){
+          segNos.forEach(function(sg){add(k,c[id+':'+sg]||c[id]||defaults[k],segMap[sg]);});
+          var rest=len-used;
+          if(rest>0.05)add(k,c[id]||defaults[k],rest);
+        } else add(k,c[id]||defaults[k],len);
+      } else add(k,c[id]||defaults[k],len);
+    } else add(k,c[id]||defaults[k],len);});});
   (manual||[]).forEach(function(p){if(p.kind==='main'||p.kind==='branch')add(p.kind,p.od||defaults[p.kind],length(p.pts));});
   return out;
  }

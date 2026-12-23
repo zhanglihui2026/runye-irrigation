@@ -72,11 +72,15 @@
   setTimeout(function(){ try{ var P0=ensureTrunkPanel(); if(P0) P0.hide(); }catch(eWarm){} }, 0);
   function refreshMapSize(){
     var section=document.getElementById('onlineMapSection');
-    if(section && section.classList.contains('ry-active')) setTimeout(function(){map.invalidateSize({animate:false});},60);
+    if(section && section.classList.contains('ry-active')){
+      ensureBaseLayer();
+      setTimeout(function(){map.invalidateSize({animate:false});},60);
+    }
   }
   window.addEventListener('hashchange', refreshMapSize);
   window.addEventListener('load', refreshMapSize);
-  if(window.location.hash==='#onlineMapSection') refreshMapSize();
+  // [v1354] 首帧 hash 检查移到 gaodeSat / ensureBaseLayer 定义之后（见下），
+  // 否则 file:// 下 hash 已为 #onlineMapSection 时会提前调 ensureBaseLayer 抛错。
   // 高德卫星瓦片（免Key直连，国内快）
   var gaodeSat = L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',
     { subdomains:'1234', maxZoom:19, attribution:'© 高德地图' });
@@ -88,7 +92,17 @@
     { subdomains:'abc', maxZoom:19, attribution:'© OpenStreetMap' });
 
   var baseLayers = { '高德卫星':gaodeSat, '高德卫星+路网':L.layerGroup([gaodeSat,gaodeLabel]), 'OSM街道':osm };
-  gaodeSat.addTo(map);
+  /* [v1352] 首屏不预加载 28 个高德瓦片（约 0.8MB 外网请求）：只在进入在线地图功能区时
+     挂载底图，避免 file:// 直开与弱网下首屏被瓦片拖慢。切换底图 / 程序化切区同样兜底。
+     [v1354] gaodeSat 未就绪时直接返回、且 addTo 成功后才置 gaodeSatAdded=true：
+     防止早于定义的调用抛 TypeError 后把旗标 poison 成 true，导致后续所有兜底短路、底图永久空白。 */
+  var gaodeSatAdded=false;
+  function ensureBaseLayer(){
+    if(gaodeSatAdded || !gaodeSat) return;
+    gaodeSat.addTo(map);
+    gaodeSatAdded=true;
+  }
+  if(window.location.hash==='#onlineMapSection') refreshMapSize();
 
   // ===== 位置持久化（2026-09-19 v60）=====
   // K_VIEW   上次视图（自动记忆）——保证「下次打开回到上次位置」
@@ -2958,6 +2972,7 @@
   document.getElementById('btnBase').onclick=function(){
     var center=fromDisplay(map.getCenter()), zoom=map.getZoom();
     switchingBase=true;
+    gaodeSatAdded=true; // 用户已手动接管底图，后续切区不再强行挂回高德卫星
     try{
       map.removeLayer(baseLayers[baseArr[baseIdx]]);
       baseIdx=(baseIdx+1)%baseArr.length;
@@ -3781,7 +3796,7 @@
     try{
       var sec=document.getElementById('onlineMapSection');
       if(sec&&window.MutationObserver){
-        new MutationObserver(function(){ if(mapSectionVisible()) schedule(); })
+        new MutationObserver(function(){ if(mapSectionVisible()){ ensureBaseLayer(); schedule(); } })
           .observe(sec,{attributes:true,attributeFilter:['class','hidden','style']});
       }
     }catch(eObs){}

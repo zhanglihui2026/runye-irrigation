@@ -1964,15 +1964,30 @@
         catch (e) { advice = { ok: false, reason: '计算失败' }; }
         if (!advice || !isFinite(advice.before)) { output.textContent = advice && advice.reason || '缺少有效路径'; return; }
         var changes = advice.changes || [];
-        output.textContent = '最大扬程 ' + advice.before.toFixed(2) + ' → ' + advice.after.toFixed(2) + ' m；' +
-          (changes.length ? changes.map(function (c) {
-            var name = c.pid === 'front' ? '手绘总管' : c.pid.indexOf('main-') === 0 ? '主管' + (Number(c.pid.slice(5)) + 1) : '支管' + (Number(c.pid.slice(7)) + 1);
-            return name + ' Ø' + c.from + '→Ø' + c.to;
-          }).join('、') : '无须改径') +
-          /* [v1100] 双向反推：缩小管径时 extraCost 为负，文案要说「节省」而不是「增加 -X 元」 */
+        /* [v1358] 摘要一行 + 改径列表（与 pp-trunk-panel 主路径同一形制，本函数为回退绑定）。 */
+        function hcName(pid) {
+          return pid === 'front' ? '手绘总管' : pid.indexOf('main-') === 0 ? '主管' + (Number(pid.slice(5)) + 1) : '支管' + (Number(pid.slice(7)) + 1);
+        }
+        /* [v1359] 序号列改显示对应分区（N区），与 pp-trunk-panel 主路径同口径。 */
+        function hcZone(pid) {
+          var m = /^(?:main|branch)-(\d+)/.exec(String(pid));
+          return m ? (Number(m[1]) + 1) + '区' : '—';
+        }
+        var sum = '最大扬程 ' + advice.before.toFixed(2) + ' → ' + advice.after.toFixed(2) + ' m' +
           (changes.length && isFinite(advice.extraCost) && Math.abs(advice.extraCost) >= 0.5
             ? '；估算' + (advice.extraCost < 0 ? '节省' : '增加') + '管材费约 ' + Math.abs(advice.extraCost).toFixed(0) + ' 元' : '') +
           (advice.ok ? '' : '。' + advice.reason);
+        var tbl = '';
+        if (changes.length) {
+          tbl = '<div class="pp-hc-table" role="table" aria-label="改径明细">'
+            + '<div class="pp-hc-row pp-hc-header" role="row"><span role="columnheader">序号</span><span role="columnheader">管段</span><span role="columnheader">改径</span></div>'
+            + changes.map(function (c) {
+              return '<div class="pp-hc-row" role="row"><span role="cell">' + hcZone(c.pid) + '</span>'
+                + '<span role="cell">' + hcName(c.pid) + '</span>'
+                + '<span role="cell">Ø' + c.from + '→Ø' + c.to + '</span></div>';
+            }).join('') + '</div>';
+        }
+        output.innerHTML = '<div class="pp-hc-sum">' + sum + '</div>' + tbl;
         button.disabled = !advice.ok || !changes.length;
       }, 0);
     }
@@ -2053,10 +2068,29 @@
       '.map-head-cap-row label{margin:0;font-size:11px;color:#475569;font-weight:400;white-space:nowrap}' +
       '.map-head-cap-row input{width:58px;height:26px!important;padding:0 5px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#1e293b;font-size:11px!important;font-family:inherit;line-height:1;box-sizing:border-box}' +
       '.map-head-cap-row .map-head-cap-unit{font-size:11px;color:#475569}' +
-      '.map-head-cap-row button{height:26px;padding:0 10px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#33604f;font-size:10.5px!important;font-weight:500;font-family:inherit;line-height:1;white-space:nowrap;cursor:pointer}' +
+      '.map-head-cap-row button{height:26px;padding:0 10px;margin:0;border:1px solid #cbd8d0;background:#fff;color:#33604f;font-size:11px!important;font-weight:500;font-family:inherit;line-height:1;white-space:nowrap;cursor:pointer}' +
       '.map-head-cap-row button:hover:not([disabled]){border-color:#39795b;background:#f2f8f4;color:#085041}' +
       '.map-head-cap-row button[disabled]{opacity:.55;cursor:not-allowed}' +
-      '.map-head-cap #mapHeadCapResult{margin-top:5px}' +
+      /* [v1356] 用户截图要求：① 结果说明按面板标准 11px/1.45/#475569
+         （此前未设字号，继承 13px 导致蓝框内文字明显偏大）；
+         ② 分区扬程上限行标签/输入/单位/「应用」按钮强制同排不换行，
+         窄栏/高缩放下输入框可收缩到 44px，保证一行排列。 */
+      '.map-head-cap #mapHeadCapResult,' +
+      '.map-head-cap #mapHeadSpreadResult{margin-top:5px;font-size:11px!important;line-height:1.45;color:#475569;white-space:pre-line}' +
+      '.map-head-cap-row.map-head-cap-row-inline{flex-wrap:nowrap}' +
+      '.map-head-cap-row.map-head-cap-row-inline label{flex:0 0 auto}' + /* [v1361] 七字标签不被压缩 */
+      '.map-head-cap-row.map-head-cap-row-inline input{flex:0 1 58px;min-width:44px}' + /* [v1361] 两条横排行的输入框均可收缩 */
+      '.map-head-cap-row.map-head-cap-row-inline #mapHeadCapApply{flex:0 0 auto}' +
+      /* [v1358] 反推结果列表（摘要行 + 序号/管段/改径表，形制同「分区管径明细」）。 */
+      '.pp-hc-sum{font-size:11px!important;line-height:1.45;color:#475569}' +
+      '.pp-hc-table{margin-top:4px;border:1px solid #cbd8d0;max-height:180px;overflow-y:auto;font-size:11px!important;background:#fff}' +
+      '.pp-hc-row{display:flex;align-items:stretch;line-height:1.4}' +
+      '.pp-hc-row+.pp-hc-row{border-top:1px solid #e2e8f0}' +
+      '.pp-hc-row span{padding:2px 5px;box-sizing:border-box}' +
+      '.pp-hc-row span:first-child{flex:0 0 40px;text-align:center;color:#475569;border-right:1px solid #e2e8f0;white-space:nowrap}' + /* [v1359] 30→40px，「序号」两字不换行 */
+      '.pp-hc-row span:nth-child(2){flex:1 1 auto;min-width:0;color:#1e293b;overflow-wrap:anywhere}' +
+      '.pp-hc-row span:last-child{flex:0 0 86px;text-align:right;color:#1e293b;white-space:nowrap}' +
+      '.pp-hc-row.pp-hc-header{background:#f1f5f9;color:#475569;font-weight:400}' + /* [v1359] 表头三字不加粗 */
       /* [v1157] 管径经济比选条：与扬程上限条同一套控件口径（11px、方角、白底描边）；
          结果区是多行文本（推荐 / 备选 / 相对当前设计的节省），给 pre-line 分行。 */
       /* [v1158] 比选明细抽屉（右缘第三张卡，与图层/总管参数同一套用法）：

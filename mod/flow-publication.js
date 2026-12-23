@@ -94,15 +94,29 @@
     }
     return { ok: true, presentation: copy(p), network: net };
   }
+  /* [v1353 递归闭环修复] read() 计算有效口径时会经
+     tlEffectiveCalibers→tlBuildPipeOverride→tlWorstPathLen→tlRoutesWorstPath→
+     RyMapFlowDemo.routesAll() 反查同一份发布快照；若 routesAll 再调 read() 即无限重入
+     （实测手绘主管收线 ppGetState 被调用 122,959 次、单一长任务 4.75s）。
+     重入分支仍从同一 net 走完整 fail-closed 校验（签名/几何/编辑态/结果完整性），
+     只省去正在计算中的 eff 覆盖断言——该断言由外层同一次 read() 完成，
+     最终 ok 判定与数据链完全一致，routesAll 契约不动。 */
+  var reading = 0;
   function read(id) {
     if (!id || String(id) !== String(root.currentPlotId || ''))
       return { ok: false, error: '请先在规划页打开地图所选地块，再演示同版管网' };
     var store = root.RyIrrigationDataStore, net = store && store.readNetworkLayoutForPlot(id);
     var sig = typeof root.tlHydraulicInputSignature === 'function' ? root.tlHydraulicInputSignature() : null;
     if (!sig) return { ok: false, error: '规划参数校验器未就绪' };
-    /* [v1342] 传当前有效口径覆盖层（唯一合成器产物）给 inspect 做一致性断言。 */
-    var eff = typeof root.tlEffectiveCalibers === 'function' ? root.tlEffectiveCalibers() : null;
-    return inspect(net, plot(id), sig, root.tlDiagramData, edits(), eff);
+    if (reading > 0) return inspect(net, plot(id), sig, root.tlDiagramData, edits(), null);
+    reading++;
+    try {
+      /* [v1342] 传当前有效口径覆盖层（唯一合成器产物）给 inspect 做一致性断言。 */
+      var eff = typeof root.tlEffectiveCalibers === 'function' ? root.tlEffectiveCalibers() : null;
+      return inspect(net, plot(id), sig, root.tlDiagramData, edits(), eff);
+    } finally {
+      reading--;
+    }
   }
   function setupPlanningDemo() {
     var doc=root.document,bar=doc.getElementById('tlDemoBar');if(!bar||bar.__wired)return;

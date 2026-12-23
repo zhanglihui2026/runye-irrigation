@@ -136,7 +136,7 @@
   }
   var configSynced = false;
   function syncMemberConfig() {
-    if (configSynced || typeof fetch !== 'function') return;
+    if (configSynced || !entFetchAllowed()) return;
     configSynced = true;
     var direct = fetch(ENT_URL, {
       method: 'POST', cache: 'no-store',
@@ -249,6 +249,12 @@
      回落旧 rdb 直连逻辑；业务级失败（code≠0）原样透传给调用方。 */
   var ENT_URL = (typeof window !== 'undefined' && window.RY_ENTITLE_URL) ||
     'https://runye-irrigation-d3e8xef4540bae5-1e50596164.ap-shanghai.app.tcloudbase.com/entitle';
+  /* [v1355] file:// 下 origin=null，跨域 POST + application/json 必触发预检且被
+     CloudBase 网关拒（实测 2 条 CORS 报错）；本地直开直接跳过远端通道，
+     交由既有本地/降级口径处理，HTTP/HTTPS 行为完全不变。 */
+  function entFetchAllowed() {
+    return typeof fetch === 'function' && !(typeof location !== 'undefined' && location.protocol === 'file:');
+  }
 
   function entToken() {
     try {
@@ -258,7 +264,7 @@
   }
   function callServer(action, params) {
     var token = entToken();
-    if (!token || typeof fetch !== 'function') return Promise.resolve(null);
+    if (!token || !entFetchAllowed()) return Promise.resolve(null);
     var body = Object.assign({ action: action }, params || {});
     return fetch(ENT_URL, {
       method: 'POST',

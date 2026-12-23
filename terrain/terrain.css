@@ -117,9 +117,19 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 }
 .t-modebtn.on { background: var(--g-600); border-color: var(--g-600); color: #fff; font-weight: 700; }
 .t-modebtn:hover:not(.on) { border-color: var(--g-500); color: var(--g-700); }
-/* [v1176] 顶部模式条取消，预览/工程按钮迁入工具轨右端：高度对齐工具轨 32px 文字钮 */
+/* [v1176] 顶部模式条取消，预览/工程按钮迁入工具轨右端：高度对齐工具轨文字钮。
+   [v1364 2026-12-23 用户实测「按钮水平不对齐」] v1176 定的 32px 是 40px 工具轨时代口径；
+   2026-12-21 工具轨 40→34、按钮统一 28px 时本条漏改 ⇒ 32px 超出内容区（34-3-3=28px）
+   且被 overflow-y:hidden 上下各裁 2px（探针实测 [45.5,77.5] vs 内容区 [48,76]）。
+   修：32→28 与全轨按钮同一中心线同一高度。 */
 .t-mountain-tools .t-modebtn{
-  display:inline-flex;align-items:center;height:32px;padding:0 12px;line-height:1;flex:none;
+  display:inline-flex;align-items:center;height:28px;padding:0 12px;line-height:1;flex:none;
+}
+/* [v1364] 图纸尺寸下拉：原生 select 默认 ~19px（探针实测 [52,71]），比 28px 按钮矮一截；
+   统一到工具轨 28px 高、11px 字口径。 */
+#terrainSection .t-mountain-tools select#mtnDrawingPaper{
+  height:28px;min-height:0;margin:0;padding:0 2px;font-size:11px;line-height:1;
+  border:1px solid var(--u-line);border-radius:0;background:#fff;color:#3f4a45;flex:none;
 }
 .t-mtn-modegroup{border-left:1px solid #d9e2dc;margin-left:4px;padding-left:6px}
 
@@ -144,13 +154,18 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 
 /* [v1225] 拖拽把手统一为「分区与布管」#ryCadWGrip 口径：贴工具栏右缘的 7px 透明热区 +
    3px×36px 竖条（#cfdcd4，hover/拖动 #173e32 加高 60px）；把手 absolute overlay 在
-   .t-body（定位父级）上、骑在工具栏与制图区的接缝内侧——制图区紧贴工具栏，无独立间隙列。 */
+   .t-body（定位父级）上、骑在工具栏与制图区的接缝上——制图区紧贴工具栏，无独立间隙列。
+   [v1363 2026-12-23 用户实测「把手与边线没重叠」] 旧算式 left:calc(--t-side-w - 7px)
+   以 .t-body 的 padding box 原点为基准，漏加 padding-left:8px ⇒ 把手整体左偏 8px
+   （探针实测热区 [311,318] vs 侧栏右缘 326）。修：padding-left 提为 --t-body-pl 变量
+   （与 .t-body padding 同源），热区左沿 = 栏宽 + padding-left - 4px，竖条中心恰好
+   压在侧栏 1px 右边框的中心线上（真正重叠）；热区右沿骑过接缝 3px 属正常热区。 */
 .t-grip{display:none}
 @media(min-width:1101px){
   .t-grip{
     display:flex;align-items:center;justify-content:center;
     position:absolute;top:0;bottom:0;width:7px;z-index:6;
-    left:calc(var(--t-side-w,318px) - 7px);
+    left:calc(var(--t-side-w,318px) + var(--t-body-pl,8px) - 4px);
     cursor:col-resize;touch-action:none;
     -webkit-user-select:none;user-select:none;
   }
@@ -435,7 +450,7 @@ details.t-fold > summary .t-unit { margin-bottom: 0; }
   height:calc(100vh - var(--fn-nav-h,48px) - 42px); /* 42px = 模式条 */
   min-height:480px;box-sizing:border-box;position:relative;display:grid;
   grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr);
-  column-gap:0;row-gap:0;padding:8px 10px 8px 8px;
+  column-gap:0;row-gap:0;padding:8px 10px 8px var(--t-body-pl,8px); /* [v1363] 左距提变量：.t-grip 定位算式同源消费 */
 }
 #terrainSection .t-body>.t-side{grid-column:1;grid-row:1}
 #terrainSection .t-body>.t-stage{grid-column:2;grid-row:1}

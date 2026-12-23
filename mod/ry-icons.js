@@ -212,7 +212,7 @@
     mtnBranchMode:'branch', mtnMainMode:'main', mtnTrunkMode:'trunk',
     mtnDeletePipeMode:'trash', mtnInletMode:'tee', mtnSourceMode:'water',
     /* [v1306] 卫星底图/图上取水源两钮迁入工具轨（原在左栏卡内），图标化跟大田页 ppSatToggle:'sat' 同款。 */
-    mtnSatToggle:'sat', mtnSatPick:'pin',
+    mtnSatToggle:'sat',
     mtnElevationMode:'elev', mtnUndo:'undo', mtnRedo:'redo',
     mtnDrawingPreview:'print', mtnDrawingDxf:'cad'
     /* [v1245] modePreview 与 modeEng 两条成果模式登记删除（用户指令「预览/工程模式切换

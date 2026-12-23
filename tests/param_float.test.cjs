@@ -79,7 +79,7 @@ t('style-01.css 基础态 + 搬移态孪生段都在', s01.includes(base) && s01
 t('两段定位值同源（top/right/z-index/width）', (() => {
   const grab = (src, sel) => { const i = src.indexOf(sel); if (i < 0) return ''; return src.slice(i, i + 260); };
   const a = grab(s01, base), b = grab(s01, twin);
-  return ['top:8px;right:12px;z-index:4;', 'width:220px;'].every(v => a.includes(v) && b.includes(v));
+  return ['top:auto;right:12px;bottom:84px;z-index:4;', 'width:220px;'].every(v => a.includes(v) && b.includes(v));
 })());
 t('index.html 内联 style 无 .pp-param-float / .pp-side 新选择器（⑥b）', (() => {
   const blocks = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1].replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');

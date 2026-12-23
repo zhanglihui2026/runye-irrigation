@@ -3196,7 +3196,8 @@
       MountainFlowDemo.start();
     });
     if ($('mtnSatToggle')) $('mtnSatToggle').addEventListener('click', mountainSatToggle);
-    if ($('mtnSatPick')) $('mtnSatPick').addEventListener('click', mountainSatPickEnter);
+    /* [v1365] 「图上取水源」按钮 #mtnSatPick 已撤（与「标记水源」重复，用户拍板）；
+       mountainSatPick* 函数族守卫保留（Esc/确认条仅在 mtnSat.picking 时生效，当前不可达）。 */
     if ($('mtnSatConfirm')) $('mtnSatConfirm').addEventListener('click', mountainSatPickConfirm);
     if ($('mtnSatCancel')) $('mtnSatCancel').addEventListener('click', function () { mountainSatPickCancel(); });
     if ($('mtnSatRemove')) $('mtnSatRemove').addEventListener('click', mountainSatPinRemove);

@@ -29,7 +29,7 @@ const sw = read('sw.js');
    （用户指令）：#ryCadGrpTrunk「总管参数」只留宿主；新组 #ryCadGrpProbe「管径反推」
    装扬程上限 + 管径→反推扬程。控件 id 全不变，只改所在组。 */
 {
-  const grpStart = index.indexOf('<details class="ry-cad-grp" id="ryCadGrpTrunk" open>');
+  const grpStart = index.indexOf('<details class="ry-cad-grp" id="ryCadGrpTrunk">');
   assert.ok(grpStart >= 0, '#ryCadGrpTrunk 组存在');
   const grp = index.slice(grpStart, index.indexOf('</details>', grpStart));
   assert.ok(grp.includes('<summary>总管参数</summary>'), '[v1279] 总管参数组标题');

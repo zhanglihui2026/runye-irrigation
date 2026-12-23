@@ -349,7 +349,9 @@ function tlBuildPipeOverride() {
       }
     });
   }
-  var wp2 = (typeof tlWorstPathLen === 'function') ? tlWorstPathLen() : null;
+  /* [v1353] wp2 只在 anyManual 分支使用；无手动整类改径时不必跑全分区寻路，
+     避免每次 tlEffectiveCalibers()/read() 都白算一次最远水路。 */
+  var wp2 = anyManual && (typeof tlWorstPathLen === 'function') ? tlWorstPathLen() : null;
   if (wp2 && wp2.zones && anyManual) {
     wp2.zones.forEach(function (z) {
       /* 双命名空间兜底链同样遵守「逐管优先」：AE 已有逐管记录的键抄记录值。 */

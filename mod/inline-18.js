@@ -523,9 +523,11 @@
         var maxTop=cr.height-pr.height-8;
         var t=Math.max(8,Math.min(needBottom+8,maxTop>8?maxTop:8));
         pf.style.top=t.toFixed(0)+'px';
+        pf.style.bottom='auto'; /* [v1358] 默认位已改底部锚定：置 top 时必须解除 bottom，避免上下同时生效把面板撑高 */
         pf.setAttribute('data-pp-avoid','1');
       }else if(!hit&&pf.getAttribute('data-pp-avoid')==='1'){
         pf.style.top='';
+        pf.style.bottom=''; /* [v1358] 复位同时清 bottom，回到 CSS 默认底部锚定位 */
         pf.removeAttribute('data-pp-avoid');
       }
     }

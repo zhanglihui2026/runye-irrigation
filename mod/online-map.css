@@ -296,7 +296,7 @@ body:has(.ry-pwa-install) #onlineMapSection .ry-trunk-panel{bottom:96px}
   font-size:12px!important;font-weight:700;color:#1e293b}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-close{
   flex:none;width:18px;height:18px;padding:0;border:0;background:transparent;
-  color:#64748b;font-family:inherit;font-size:14px!important;line-height:1;cursor:pointer}
+  color:#64748b;font-family:inherit;font-size:11px!important;line-height:1;cursor:pointer} /* [v1357] 14→11px 面板统一 */
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-close:hover{color:#0f172a}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-body{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
 :is(#onlineMapSection,#pipePlanSection,#ryCadSide) .ry-trunk-panel .tp-row{display:flex;align-items:center;gap:6px;min-height:22px}

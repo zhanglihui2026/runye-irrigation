@@ -321,3 +321,6 @@ tmp/mountain-interaction-work/
 
 # v1350 图面侧段级诚实化：状态条档位区间 + 改径结果面板段级行
 !tests/v1350_seg_display.test.cjs
+
+# v1351 材料清单段级拆行：buckets 总量守恒拆档 + fail-safe
+!tests/v1351_material_seg.test.cjs

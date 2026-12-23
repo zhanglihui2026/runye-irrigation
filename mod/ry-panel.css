@@ -894,6 +894,9 @@ body.ry-tool :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-to
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .ry-props-head.pp-fold-head::after{ content:" ▾"; }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .ry-props-head.pp-fold-head.pp-fold-off::after{ content:" ▸"; }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side #ppCalcDetail.pp-fold-body-off{ display:none; }
+/* [v1358] 分区管径明细默认折叠（用户指令）：折叠头复用上方 .pp-fold-head 形制，
+   逻辑出处 = mod/inline-11.js 的 ppZoneCalFold IIFE（默认折叠也在那里置位）。 */
+:is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side #ppZoneCalDetail.pp-fold-body-off{ display:none; }
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-calc-formula .pp-cf-line{display:inline;white-space:normal}
 :is(#pipePlanSection,#ryCadSide [data-pp="pipePlanSection"]) .pp-side .pp-calc-formula .pp-cf-input{
   background:rgba(253,230,138,.10);color:#fde68a;font-weight:600;

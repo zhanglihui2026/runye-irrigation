@@ -2411,14 +2411,14 @@ body > .ry-nav .main-header{display:none!important}
    （mod/ry-panel.css v544 段，⑧ 单一归属），此处只写定位/尺寸/层级；拖动后位置由
    ry-panel.js 按 data-ry-position-key 记忆，双击标题栏复位到本默认位。 */
 #pipePlanSection .pp-canvas-wrap>.pp-param-float{
-  position:absolute;top:8px;right:12px;z-index:4;
+  position:absolute;top:auto;right:12px;bottom:84px;z-index:4; /* [v1360] 默认位按用户截图：右侧偏下，高于分区角度条 */
   width:220px;max-width:calc(100% - 20px);
   pointer-events:auto;
 }
 /* 搬移态（body.ry-tool 下整节被 ry-cad-toolbar.js 搬进 #ryCadSide）——与 .pp-quick 同款孪生作用域。
    ★ 本条是 ry-panel.css 孪生段（搬移态）在基础态的镜像，值必须与上方逐字同源。 */
 #ryCadSide [data-pp="pipePlanSection"] .pp-canvas-wrap>.pp-param-float{
-  position:absolute;top:8px;right:12px;z-index:4;
+  position:absolute;top:auto;right:12px;bottom:84px;z-index:4; /* [v1360] 同上 */
   width:220px;max-width:calc(100% - 20px);
   pointer-events:auto;
 }
@@ -2428,7 +2428,7 @@ body > .ry-nav .main-header{display:none!important}
    「适应窗口」胶囊(3)、固定文字层 #tlWsOverlays(5)。
    不这么做，面板会被三级图纸层盖住，蓝色虚线/分区文字全叠到参数行上。 */
 #ryDrawingHost .ry-drawing-canvas>#ppParamFloat{
-  position:absolute;top:8px;right:12px;z-index:6;
+  position:absolute;top:auto;right:12px;bottom:84px;z-index:6; /* [v1360] 默认位按用户截图，与上方两段同源 */
   width:220px;max-width:calc(100% - 20px);
   pointer-events:auto;
 }
@@ -5001,7 +5001,7 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryDrawingHost>.ry-drawing-toolbar .tl-ws-sep,
 #ryDrawingHost>.ry-drawing-toolbar .ry-drawing-tsep{display:none!important}
 #ryDrawingHost #ppQuickBar{
-  position:absolute!important;top:52px;left:16px;bottom:auto;right:auto;
+  position:absolute!important;top:auto;left:20%;right:auto;bottom:62px; /* [v1360] 默认位按用户截图：底部偏左约20%、图例上方，灌溉参数卡在右侧 */
   display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;gap:4px!important;
   width:auto;max-width:none;min-height:34px;box-shadow:0 4px 14px rgba(15,23,42,.12); /* [v1320] 36→34px，条高对齐三页口径 */
   border:1px solid #e0e7ea;border-radius:8px;background:#fff;padding:3px 8px;margin:0; /* [v1320] 5px 8px→3px 8px（28px 钮 + 3px×2 = 34px） */
@@ -5555,6 +5555,13 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 #ryCadSide #ryCadGrpProbe .map-od-probe .map-head-cap-row button{font-size:11px!important;color:#33604f;font-weight:500} /* [v1320] 10.5px→11px */
 #ryCadSide #ryCadGrpProbe .map-od-probe-title{color:#24443a}
 #ryCadSide #ryCadGrpTrunk .tp-empty-hint{font-size:11px!important;color:#475569!important}
+/* [v1357] 左栏面板按钮/输入框/下拉统一 11px：此前靠逐条 !important 覆盖
+   runye-typography 的 button,input,select{font-size:13px!important}，动态生成控件
+   或新分组易回潮（实测 #tpClose 14px、map-flow-demo 源声明 10.5px）。
+   一条兜底锁死面板口径，图标类 ×/▾ 亦同档。 */
+#ryCadSide button,
+#ryCadSide input,
+#ryCadSide select{font-size:11px!important}
 
 /* [v1268] 左栏三组文字左缘对齐（用户指令）：蓝框「管径 → 反推扬程」标题左缘 =
    #ppTrunkPanelBody content left(10px)；红框「分组组合 · 轮灌演示」里的 #tlPlanBar
