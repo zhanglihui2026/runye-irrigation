@@ -1263,8 +1263,12 @@
            多条同几何边，不同分区的 Dijkstra 路径可能走同一物理切片的不同 (a,b) 边对象；
            扬程链 edgeZones 以 (key,a,b) 为切片身份 ⇒ 同一段被拆成多份、downZi 各拿一部分，
            过境段流量被低估（v1023 重算链的输入在源头就分裂了）。组内 0 权边（上一行）
-           已保证组内任意 id 互相连通，只连代表 id 不改变最短路权重与路径几何。 */
-        link(ga.ids[0],gb.ids[0],weight,{key:o.key,kind:o.kind,points:pts,a:ga.ids[0],b:gb.ids[0]});
+           已保证组内任意 id 互相连通，只连代表 id 不改变最短路权重与路径几何。
+           [v1345 2026-12-23 阶段2 段级变径] 边补 segK：本边=该线第 i-1 个「节点区间」
+           （相邻切分组之间，0 起）。这就是段级 pid 'main-<i>:<k>' 的 <k> —— 路由图
+           的边与切分区间一一对应（本循环即按相邻切组建边），段身份稳定、可复算。
+           只加字段不改路由行为：旧消费方读不到 segK 时走整管口径（零影响）。 */
+        link(ga.ids[0],gb.ids[0],weight,{key:o.key,kind:o.kind,points:pts,a:ga.ids[0],b:gb.ids[0],segK:i-1});
       }
     });
     feeds.forEach(function(f){
@@ -1324,8 +1328,11 @@
       path.forEach(function(s){
         var pts=s.forward?s.edge.points:s.edge.points.slice().reverse();
         /* [v1020 待办③] 切片补 a/b（线体弧长端点）：同一物理管段的 edge 对象被各分区
-           路径共享，(key,a,b) 即切片身份 —— 供扬程链按「下游覆盖区数」组合过境段流量。 */
-        route[s.edge.kind].push({key:s.edge.key,points:pts,a:s.edge.a,b:s.edge.b});
+           路径共享，(key,a,b) 即切片身份 —— 供扬程链按「下游覆盖区数」组合过境段流量。
+           [v1345] 补透传 segK（该边所在线的切分区间序号）：经扬程链 mainSegs 传入
+           RyPipePathLoss，供段级口径 'main-<i>:<k>' 逐段取径；undefined（branch-feed
+           等无切分边的边）时 JSON 序列化自动剥除，水力侧回落整管口径（逐位兼容）。 */
+        route[s.edge.kind].push({key:s.edge.key,points:pts,a:s.edge.a,b:s.edge.b,segK:s.edge.segK});
       });
       routes.push(route);
     });

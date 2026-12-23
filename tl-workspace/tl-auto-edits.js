@@ -38,6 +38,22 @@
   var LS_KEY = 'runye_tlAutoEdits_v1';
   var KINDS = { tee: '三通', valve: '阀门', elbow: '弯头' };   // elbow：2026-09-18 第十八轮新增（工具轨三按钮）
   var PID_RE = /^(front|main-\d+|branch-\d+)$/;
+  /* [v1345 2026-12-23 阶段2 第一增量] 段级改径 pid：'main-<i>:<k>' —— 主管 i 上
+   * 第 k 个「节点区间」（相邻路由切分组之间的物理管段，k=0 起，见 map-flow-demo
+   * buildFlowRoutes 边构建处 segK）。口径：只放宽「管径覆盖」这一路，且先只放行
+   * main 段级（主管是区际扬程差的主导链路；branch 段级需沿程出流模型、front 段级
+   * 需 frontLoss 循环重构，各自单独增量，登记在 TASK_分区扬程均衡 §5）。
+   * ★ 几何类接口（effPts / applyTo / locate / pointAt / setLen / movePipe / allPids /
+   *   pipePts / addFitting 的存在性判据）**继续用严格 PID_RE** —— 段级 pid 拿不到
+   *   整管几何以外的任何几何身份，落空即拒绝（与 v165 'front-N' 同款红线）。 */
+  var CAL_PID_RE = /^(front|main-\d+|branch-\d+|main-\d+:\d+)$/;
+  /* 段级写入闸门（fail-closed 机制）：宿主可注入 guard(basePid, segIndex) → boolean。
+   * guard 未注入 ⇒ 段级写入只过格式校验（CAL_PID_RE）；guard 已注入 ⇒ 段级写入必须
+   * 过 guard，返回 false 即拒绝（防「段号越界 / 几何重排后段身份漂移」的静默失效覆盖
+   * —— 段级键写错号时水力查不到该键会回落整管口径，覆盖层与图面分叉且无报错，
+   * 所以宁可写入时 fail-closed）。宿主真实 guard（按路由切分组数校验）在均衡引擎
+   * 增量接入；本增量只建机制 + 测试假 guard 验证拦截。 */
+  var segGuardFn = null;
   /* v165（2026-09-30 用户要求「这个遮蔽功能遇到总管，不能分段遮蔽，要改下，可以分段遮蔽」）：
      遮蔽状态额外允许「总管分段 pid」'front-N'（段号 = 总管按主管接入点切出的第 N 段）。
      ★ 只放宽遮蔽这一路。几何类接口（effPts / applyTo / locate / pointAt / setLen / setCaliber /
@@ -45,8 +61,15 @@
        落空 —— 否则「拿整管几何冒充段几何」会把段长 / 段径 / 加权口径全部算错
        （v163 踩过同款：多选 totalLen 曾把每一段按整管长度累加）。 */
   var HID_PID_RE = /^(front|front-\d+|main-\d+|branch-\d+)$/;
-  /* 段 pid → 整管 pid（仅 'front-N' 有归并；其余原样返回） */
-  function basePid(pid) { return /^front-\d+$/.test(String(pid)) ? 'front' : pid; }
+  /* 段 pid → 整管 pid（'front-N' 与 'main-<i>:<k>' 都有归并；其余原样返回） */
+  function basePid(pid) {
+    var s = String(pid);
+    if (/^front-\d+$/.test(s)) return 'front';
+    var m = /^(main-\d+):\d+$/.exec(s);
+    return m ? m[1] : s;
+  }
+  /* [v1345] 段级改径 pid 判定（仅管径覆盖路使用） */
+  function validCalPid(pid) { return typeof pid === 'string' && CAL_PID_RE.test(pid); }
   var FIT_ID_RE = /^A-F\d+$/;
 
   /* ---------- 状态 ---------- */
@@ -252,19 +275,34 @@
   /* ---------- 管径覆盖（2026-09-16 阶段2e 图面改径）---------- */
   function calibersMap() { return cals; }
   function caliberOf(pid) { return (pid && cals[pid]) ? cals[pid] : null; }
-  /* 改径（覆盖式）：pid 须为现有管线，od 为 PE 外径 mm（0<od≤2000）；只作显示标注 */
+  /* 改径（覆盖式）：pid 须为现有管线（v1345：或主管段级 'main-<i>:<k>'，整管须存在
+   * 且段号过 segGuardFn——已注入时）；od 为 PE 外径 mm（0<od≤2000） */
   function setCaliber(pid, od, data, source) {
-    if (!validPid(pid) || !isFinite(od) || od <= 0 || od > 2000) return false;
-    if (!pipePts(pid, data)) return false;
+    if (!validCalPid(pid) || !isFinite(od) || od <= 0 || od > 2000) return false;
+    var bp = basePid(pid);
+    if (!pipePts(bp, data)) return false;
+    /* [v1345] 段级写入闸门：guard 已注入时必须过（fail-closed）；未注入只过格式校验。
+     * 整管 pid 与 guard 无关（guard 只约束段级键）。 */
+    if (!PID_RE.test(pid) && segGuardFn) {
+      var m = /^(main-\d+):(\d+)$/.exec(pid);
+      if (!m || segGuardFn(m[1], Number(m[2])) !== true) return false;
+    }
     cals[pid] = Math.round(od * 10) / 10;
     notify('caliber', source);
     return true;
   }
   function clearCaliber(pid, source) {
-    if (!cals[pid]) return false;
+    if (!validCalPid(pid) || !cals[pid]) return false;
     delete cals[pid];
     notify('caliber', source);
     return true;
+  }
+  /* [v1345] 段级写入闸门注入：fn(basePid, segIndex) → true 放行 / false 拒绝。
+   * 传非函数即卸载。返回注入前的 guard（便于测试恢复）。 */
+  function setCaliberSegGuard(fn) {
+    var prev = segGuardFn;
+    segGuardFn = (typeof fn === 'function') ? fn : null;
+    return prev || null;
   }
 
   /* ---------- 图面平移（2026-09-16）：整条自动管线刚性移动 ---------- */
@@ -447,7 +485,9 @@
     }
     var cids = state.cals ? Object.keys(state.cals) : [], ci;
     for (ci = 0; ci < cids.length; ci++) {
-      if (!validPid(cids[ci]) || !isFinite(state.cals[cids[ci]]) || state.cals[cids[ci]] <= 0 || state.cals[cids[ci]] > 2000) return false;
+      /* [v1345] 校验放宽到段级改径 pid（CAL_PID_RE）；cals 本身不持久化（serialize
+       * 强制置空），此校验只为拒收带非法键的旧档，与写入闸门无关。 */
+      if (!validCalPid(cids[ci]) || !isFinite(state.cals[cids[ci]]) || state.cals[cids[ci]] <= 0 || state.cals[cids[ci]] > 2000) return false;
     }
     var mids = state.moves ? Object.keys(state.moves) : [], mi;
     for (mi = 0; mi < mids.length; mi++) {
@@ -511,6 +551,7 @@
     locate: locate, pointAt: pointAt,
     lensMap: lensMap, setLen: setLen, clearLen: clearLen,
     calibersMap: calibersMap, caliberOf: caliberOf, setCaliber: setCaliber, clearCaliber: clearCaliber,
+    setCaliberSegGuard: setCaliberSegGuard,   /* [v1345] 段级写入闸门注入（fail-closed 机制） */
     movesMap: movesMap, moveOf: moveOf, movePipe: movePipe, clearMove: clearMove,
     hiddenMap: hiddenMap, isHidden: isHidden, setHidden: setHidden, toggleHidden: toggleHidden, clearHidden: clearHidden, hiddenCount: hiddenCount,
     fitsList: fitsList, addFitting: addFitting, removeFitting: removeFitting, moveFitting: moveFitting, fitCount: fitCount,

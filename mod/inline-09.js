@@ -271,7 +271,13 @@ function tlNormalizePipeOverride(value) {
   var cals = {};
   Object.keys(value.calibers).forEach(function (pid) {
     var od = value.calibers[pid];
-    if (/^(front|main-\d+|branch-\d+)$/.test(pid) && Number.isFinite(od) && od >= 16 && od <= 1200) cals[pid] = od;
+    /* [v1345 阶段2 段级变径] 放行主管段级键 'main-<i>:<k>'（节点区间口径，见
+       tl-auto-edits CAL_PID_RE / map-flow-demo 边构建 segK）：段级口径经
+       tlAppliedPipeOverride → computeThreeLevel → RyPipePathLoss 逐段取径。
+       branch 段级（需沿程出流模型）与 front 段级（需 frontLoss 循环重构）暂不收，
+       写入侧 AE.setCaliber 已只放行 main 段级 —— 两头口径一致，不让段级键静默进覆盖层
+       却无人消费。od 范围校验不变。 */
+    if (/^(front|main-\d+|branch-\d+|main-\d+:\d+)$/.test(pid) && Number.isFinite(od) && od >= 16 && od <= 1200) cals[pid] = od;
   });
   return Object.keys(cals).length ? { version: 1, geoKey: value.geoKey, calibers: cals } : null;
 }
@@ -1519,7 +1525,10 @@ function tlRoutesWorstPath(needGeom, EMPTY, publication) {
     /* [v1020 待办③] 逐段序列按路径顺序（rt.main 即 Dijkstra 重建序），len 与 main 同源
        （同一批 sliceLen），downZi 交给 computeThreeLevel 换算组合流量。 */
     var mainSegs = z.rt.main.filter(function (s) { return /^main:/.test(s.key); }).map(function (s) {
-      return { key: s.key, len: sliceLen(s), downZi: (edgeZones[s.key + '#' + s.a + '#' + s.b] || [z.zi]).slice() };
+      /* [v1345 阶段2 段级变径] 补透传 seg（= 路由边 segK，该主管线的第 k 个节点区间）：
+         供 RyPipePathLoss 按段级口径 'main-<i>:<k>' 逐段取径；undefined（旧引擎/无
+         segK 边）时 JSON 序列化剥除、水力侧回落整管口径（逐位兼容旧口径）。 */
+      return { key: s.key, len: sliceLen(s), seg: s.segK, downZi: (edgeZones[s.key + '#' + s.a + '#' + s.b] || [z.zi]).slice() };
     });
     zones.push({ zi: z.zi, run: z.front, main: z.main, branch: bl, mainSegs: mainSegs });
   });
@@ -2105,7 +2114,7 @@ function computeThreeLevel(options) {
       wp.zones.forEach(function (zSrc, zi2) {
         if (!pathZones[zi2] || !Array.isArray(zSrc.mainSegs) || !zSrc.mainSegs.length) return;
         pathZones[zi2].mainSegs = zSrc.mainSegs.map(function (s) {
-          return { key: s.key, len: s.len, downZi: (s.downZi || []).slice() };
+          return { key: s.key, len: s.len, seg: s.seg, downZi: (s.downZi || []).slice() };   /* [v1345] seg 透传 */
         });
       });
     })();
@@ -2573,7 +2582,7 @@ window.tlMapGroupHydraulicsOf = function (zoneIndexes, opts) {
           flow: a * perM2Wp };
         if (Array.isArray(z.mainSegs) && z.mainSegs.length) {
           out.mainSegs = z.mainSegs.map(function (s) {
-            return { key: s.key, len: s.len, downZi: (s.downZi || []).slice() };
+            return { key: s.key, len: s.len, seg: s.seg, downZi: (s.downZi || []).slice() };   /* [v1345] seg 透传 */
           });
         }
         return out;

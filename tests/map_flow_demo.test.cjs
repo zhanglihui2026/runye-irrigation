@@ -97,8 +97,10 @@ test('⑥ 地图演示 chips 与简图版圆形样式同源（CSS 覆盖 + selec
  * 一部分，过境段流量被低估（v1023 重算链的输入源头分裂）。 */
 test('⑪ v1025 切组间只建组代表边（downZi 身份不分裂）', () => {
   const src = fs.readFileSync(SRC, 'utf8');
-  assert.ok(src.includes('link(ga.ids[0],gb.ids[0],weight,{key:o.key,kind:o.kind,points:pts,a:ga.ids[0],b:gb.ids[0]})'),
-    '相邻切组必须只连组代表 id（组内 0 权边保证连通，代表边不改变最短路）');
+  /* [v1345] 边对象升级为带 segK（该线第 k 个节点区间，段级改径 'main-<i>:<k>' 的段号
+     来源）：边 ↔ 切分区间一一对应不变，只加字段不改路由行为。 */
+  assert.ok(src.includes('link(ga.ids[0],gb.ids[0],weight,{key:o.key,kind:o.kind,points:pts,a:ga.ids[0],b:gb.ids[0],segK:i-1})'),
+    '相邻切组必须只连组代表 id 且边带 segK（组内 0 权边保证连通，代表边不改变最短路）');
   assert.ok(!src.includes('for(var ai=0;ai<ga.ids.length;ai++)for(var bi=0;bi<gb.ids.length;bi++)'),
     '禁止恢复 id 笛卡尔积建边（downZi 身份分裂根因）');
 });

@@ -66,7 +66,15 @@
             mainLen += gl;
             if (gf > mainSegFlowMax) mainSegFlowMax = gf;
             var segmentPid = g && /^main:\d+$/.test(g.key) ? 'main-' + g.key.slice(5) : null;
-            var segmentOd = segmentPid && cals[segmentPid] || cals['main-' + z.zi] || input.mainOd;
+            /* [v1345 2026-12-23 阶段2 段级变径] 逐段取径优先级：
+               段级 'main-<线i>:<k>'（节点区间口径，seg=路由边 segK）> 整管 'main-<线i>'
+               > 该区整管 'main-<z.zi>' > input.mainOd。
+               · seg 非法（旧快照无 seg / undefined / 负数）⇒ 跳过段级键，回落整管链
+                 —— 与旧口径逐位相同（老调用方零影响）。
+               · 段级键不存在于 cals（没改过该段 / 段号漂移）⇒ 同样回落，fail-safe：
+                 覆盖不生效由发布链一致性断言兜底，不在计算层猜。 */
+            var segPid = (segmentPid && g && isFinite(g.seg) && g.seg >= 0) ? segmentPid + ':' + g.seg : null;
+            var segmentOd = (segPid && cals[segPid]) || (segmentPid && cals[segmentPid]) || cals['main-' + z.zi] || input.mainOd;
             mainLoss += input.hazen(gl, gf, input.innerDiam(segmentOd));
           });
         } else {

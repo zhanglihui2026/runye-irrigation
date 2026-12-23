@@ -301,3 +301,11 @@ npm-debug.log*
 
 # v1332 terrain 并入主页后的废弃实验工场（磁盘保留，git 不可见 ⇒ 引用核对 ⑩ 不再扫描）
 tmp/mountain-interaction-work/
+
+# v1339-v1343 扬程均衡/口径修复/唯一性收敛：上轮提交漏入库，v1345 补录
+!tests/v1339_head_spread.test.cjs
+!tests/v1340_caliber_override_priority.test.cjs
+!tests/v1342_data_uniqueness.test.cjs
+
+# v1345 阶段2第一增量：段级改径数据层 + 段级水力取径
+!tests/v1345_seg_caliber.test.cjs

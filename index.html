@@ -2724,7 +2724,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=6554c281"></script>
+<script src="mod/inline-09.js?v=126bc787"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
@@ -2772,7 +2772,7 @@
 <!-- 共享图面数据层（2026-09-15 阶段1）：三级工作区手工管线编辑状态。必须先于下面两个模块加载 -->
 <script src="tl-workspace/tl-edit-pipes.js"></script>
 <!-- 自动管线图面编辑层（2026-09-15 阶段2）：二级传递的自动管线点选、改长与插配件 -->
-<script src="tl-workspace/tl-auto-edits.js?v=a6d65129"></script>
+<script src="tl-workspace/tl-auto-edits.js?v=c26283eb"></script>
 
 <!-- ===== 三级设计工作区模块 + 页面接线（2026-09-13） ===== -->
 <script src="tl-workspace/tl-nodes.js?v=003ab558"></script>
@@ -2785,7 +2785,7 @@
      计算核心与 API 照常加载。将来恢复：改 false 或删除本行。
      注意 pipe-path-loss.js 是三级扬程校核（RyPipePathLoss.calculate）依赖，必须照常加载。 -->
 <script src="mod/inline-23.js?v=4784a9bd"></script>
-<script src="hydraulic-calc/pipe-path-loss.js?v=368f2ab1"></script>
+<script src="hydraulic-calc/pipe-path-loss.js?v=3aa79d25"></script>
 <!-- [v1217-l2-lazy-panels] hydraulic-calc.js 与 filter-system.js 改按需注入
      （core/defer-scripts.js + core/defer-manifest.js，点击拦截 + 区块可见兜底）。
      material-table.js 必须保持静态：inline-09 首屏 render 微任务调 getMaterialPipeSpecs，
@@ -3023,8 +3023,8 @@
      依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
 <script src="mod/pp-trunk-panel.js?v=0e13bd02"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
-<script src="mod/flow-publication.js?v=7c09801b"></script>
-<script src="mod/map-flow-demo.js?v=161b000a"></script>
+<script src="mod/flow-publication.js?v=2e1da750"></script>
+<script src="mod/map-flow-demo.js?v=0f645d43"></script>
 <script src="mod/online-map.js?v=8ed93aba"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
