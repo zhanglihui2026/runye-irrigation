@@ -3575,6 +3575,21 @@ window.tlSegPathOfZone = function (z) {
   }).filter(Boolean);
 };
 
+/* [v1347 2026-12-23 段级覆盖层生命周期] 失联段级键检测（纯函数，Node 可测）。
+   均衡引擎是段级键的唯一合法写入方（UI 无段级改径入口）；分组/拓扑演进后，
+   上一轮均衡写入的段级键可能不再被任何最短路经过（失联）——留着只会卡发布
+   （B 断言）且用户无 UI 手段清除。返回失联键数组，调用方负责清理。 */
+window.tlStaleSegCalsOf = function (calsMap, segIndex) {
+  var out = [];
+  Object.keys(calsMap || {}).forEach(function (pid) {
+    if (!/^main-\d+:\d+$/.test(pid)) return;
+    var m = /^main-(\d+):(\d+)$/.exec(pid);
+    var arr = segIndex && segIndex['main-' + m[1]];
+    if (!Array.isArray(arr) || arr.indexOf(Number(m[2])) < 0) out.push(pid);
+  });
+  return out.sort();
+};
+
 /* ── [v1339] 分区扬程均衡（区际扬程差上限 Δ）──────────────────────────────────
    用户 2026-12-23 拍板：「第一轮轮灌演示之后发现某个分区流量大、扬程也高，就想跟这个
    分区相关的管道加粗，有利于整体平衡……能否通过限定让系统自动变管径？给个区际扬程差上限」。
@@ -3598,6 +3613,25 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
   if (!mapTrunk || !mapTrunk.ok) return { ok: false, reason: '请先在在线地图保存手绘总管，再反推整条实际水路的管径' };
   if (mapTrunk && mapTrunk.ok)
     base.front = Number(mapTrunk.od || base.front || sharedPick && sharedPick.od || r.frontPipe.od);
+  /* [v1347 段级覆盖层生命周期] 生成新建议前清理失联段级键（先清后建基线）：
+     均衡是段级键唯一写入方，分组/拓扑演进后旧键可能不被任何最短路经过——
+     留着卡发布（B 断言）且用户无 UI 手段清除 ⇒ 按当前路由 segIndex 清理并重建覆盖层。
+     整管键不受影响（用户手动改径保留）；旧快照（segR.list 空）跳过清理。 */
+  var segR = window.tlSegRoutesOf(r.wp && r.wp.zones);
+  var staleCleared = [];
+  if (AE && segR.list.length) {
+    staleCleared = window.tlStaleSegCalsOf(AE.calibersMap(), segR.index);
+    if (staleCleared.length) {
+      staleCleared.forEach(function (pid) { AE.clearCaliber(pid, 'spread-stale-seg'); });
+      tlBuildPipeOverride();
+      /* ★ 重建基线必须现算 tlAppliedPipeOverride()——r.inversePath.calibers 是
+         computeThreeLevel 时的缓存快照，仍含失联键；覆盖层唯一现值只有它。 */
+      var appliedNow = (typeof tlAppliedPipeOverride === 'function') ? tlAppliedPipeOverride() : null;
+      base = Object.assign({}, appliedNow && appliedNow.calibers || {});
+      if (mapTrunk && mapTrunk.ok)
+        base.front = Number(mapTrunk.od || base.front || sharedPick && sharedPick.od || r.frontPipe.od);
+    }
+  }
   var pids = AE.allPids(data).filter(function (pid) { return /^(front|main-\d+|branch-\d+)$/.test(pid); });
   if (pids.indexOf('front') < 0) pids.unshift('front');
   var ods = {}, lengths = {};
@@ -3610,8 +3644,7 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
   });
   /* [v1346 段级化] 路由覆盖段并入候选空间：段初始有效口径 = 段级覆盖 || 整管覆盖 ||
      设计档（继承手动整管改径，层级约束不破）。旧快照无 seg → list 空 → segMode=false，
-     引擎整体回落阶段 1 整管粒度（fail-safe）。 */
-  var segR = window.tlSegRoutesOf(r.wp && r.wp.zones);
+     引擎整体回落阶段 1 整管粒度（fail-safe）。segR 已在 v1347 失联清理处计算，复用。 */
   var segMode = segR.list.length > 0;
   if (segMode) {
     segR.list.forEach(function (s) {
@@ -3807,7 +3840,7 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     hiBefore: before.hi, loBefore: before.lo, hiAfter: state.hi, loAfter: state.lo,
     zoneHeadsBefore: before.zoneHeads, zoneHeadsAfter: state.zoneHeads,
     changes: changes, velocityBaseline: baseV, velocityBaselineByGroup: baseVByGroup,
-    segIndex: segMode ? segR.index : null, segMode: segMode,
+    segIndex: segMode ? segR.index : null, segMode: segMode, staleCleared: staleCleared,
     geometryKey: AE.geometryKey(data), areasKey: JSON.stringify(r.zoneAreas),
     trunkPlotId: mapTrunk && mapTrunk.plotId, trunkRevision: mapTrunk && mapTrunk.revision,
     extraCost: changes.reduce(function (s, c) { return s + c.extraCost; }, 0),

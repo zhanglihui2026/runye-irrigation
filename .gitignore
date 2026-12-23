@@ -312,3 +312,6 @@ tmp/mountain-interaction-work/
 
 # v1346 均衡引擎段级化：段清单提取 + hi 路径贪心 + 段级双重把关
 !tests/v1346_spread_seg.test.cjs
+
+# v1347 段级覆盖层生命周期：失联段级键检测与清理
+!tests/v1347_seg_lifecycle.test.cjs
