@@ -2710,7 +2710,14 @@ window.tlMapGroupHydraulicsOf = function (zoneIndexes, opts) {
       if (Array.isArray(z.mainSegs) && z.mainSegs.length) {
         z.mainSegs.forEach(function (seg) {
           var pid = /^main:\d+$/.test(seg.key) ? 'main-' + seg.key.slice(5) : null;
-          var od = Number(pid && trialCalibers && trialCalibers[pid] || trialCalibers && trialCalibers['main-' + z.zi] || mainOdEff);
+          /* [v1346 段级化] 卡片逐段口径与损失同链同优先级（RyPipePathLoss v1345）：
+             段级 'main-<i>:<k>' > 整管 'main-<i>' > 区整管 'main-<z.zi>' > mainOdEff。
+             否则损失按段级 od 算、卡片口径/流速还按整管显示 = 数据分叉（用户口径
+             「输入一致才能输出一致」）。seg 缺失（旧快照）⇒ 与旧口径逐位相同。 */
+          var segPid = (pid && seg && isFinite(seg.seg) && seg.seg >= 0) ? pid + ':' + seg.seg : null;
+          var od = Number((segPid && trialCalibers && trialCalibers[segPid]) ||
+            (pid && trialCalibers && trialCalibers[pid]) ||
+            trialCalibers && trialCalibers['main-' + z.zi] || mainOdEff);
           pushOd(mainOds, od);
           /* [v1098] 同一分区在一次段流量累加里只计一次：downZi 是分区号集，重复元素只
              可能是同一区被算了两次（源头已按区去重，这里对旧快照/外部传入的重复列表
@@ -2990,6 +2997,28 @@ function tlTrunkOdHost() {
 }
 
 window.tlApplyHeadCapAdvice = function (advice) {
+  /* [v1346 段级化] 段级 changes 双重把关：
+     ① 应用前 changes 里的段级 pid 必须在建议时的合法段集合内（advice.segIndex 由
+        生成侧按当轮路由产出）——段号漂移/非法键 fail-closed 拒绝整笔应用；
+     ② 注入 AE segGuard 让写入层同样把关（防其他写入路径混入段级键），
+        finally 恢复原 guard。advice 无 segIndex（head-cap 整管建议/旧调用方）跳过。 */
+  var AE0 = window.RyTlAutoEdits;
+  var segIdx = advice && advice.segIndex;
+  var segGuardPrev = null, segGuardArmed = false;
+  if (AE0 && segIdx && Array.isArray(advice.changes)) {
+    var badSeg = advice.changes.some(function (c) {
+      if (!c || !/^main-\d+:\d+$/.test(String(c.pid))) return false;
+      var m = /^main-(\d+):(\d+)$/.exec(String(c.pid));
+      var arr = segIdx['main-' + m[1]];
+      return !Array.isArray(arr) || arr.indexOf(Number(m[2])) < 0;
+    });
+    if (badSeg) return false;
+    segGuardPrev = AE0.setCaliberSegGuard(function (base, seg) {
+      var arr = segIdx[base];
+      return Array.isArray(arr) && arr.indexOf(seg) >= 0;
+    });
+    segGuardArmed = true;
+  }
   function action(){
   if (!advice || !advice.ok || !advice.changes || !advice.changes.length || !Array.isArray(advice.groups) ||
       !Array.isArray(advice.velocityBaselineByGroup) || advice.velocityBaselineByGroup.length !== advice.groups.length) return false;
@@ -3082,7 +3111,12 @@ window.tlApplyHeadCapAdvice = function (advice) {
   return true;
   }
   var history=window.RyUndo;
-  return history&&typeof history.transact==='function'?history.transact('pipe.head-cap-advice',action):action();
+  try {
+    return history&&typeof history.transact==='function'?history.transact('pipe.head-cap-advice',action):action();
+  } finally {
+    /* [v1346] segGuard 用完即卸（恢复注入前状态）；只在本次注入过时恢复。 */
+    if (segGuardArmed && AE0) AE0.setCaliberSegGuard(segGuardPrev);
+  }
 };
 
 /* ── [v1157] 管径经济比选（用户 2026-12-11）───────────────────────────────────
@@ -3501,6 +3535,46 @@ window.tlApplyEconCombo = function (advice, combo) {
    opts（可选）：
      groups     轮灌分组 [[zi…]]（缺省用 tlManualGroups，再缺省按 zoneCount 均分）
      groupIndex 只看某一组（负数/不传 ⇒ 取最不利组） */
+/* ── [v1346 2026-12-23 阶段2 均衡引擎段级化] 段清单提取（纯函数，Node 可测）────────
+   wp.zones[].mainSegs（全分区最短路并集，v1345 起逐段带 seg=节点区间号）→
+     list  = 路由覆盖的段清单 [{pid:'main-<i>:<k>', base:'main-<i>', seg:k, len}]（去重，
+             同一物理段在多条路由里 len 取 max——浮点抖动防御，成本口径取保守值）
+     index = { 'main-<i>': [段号…] 升序 } —— 合法段号集合，AE.setCaliberSegGuard 的
+             真实数据源：只有被最短路用到的段才有水力意义，写其他段号 = 覆盖静默失效。
+   旧快照（mainSegs 无 seg）→ list 为空 ⇒ 调用方回落整管粒度（fail-safe）。 */
+window.tlSegRoutesOf = function (wpZones) {
+  var list = [], index = {}, seen = {};
+  (Array.isArray(wpZones) ? wpZones : []).forEach(function (z) {
+    if (!z || !Array.isArray(z.mainSegs)) return;
+    z.mainSegs.forEach(function (g) {
+      if (!g || !/^main:\d+$/.test(g.key)) return;
+      var seg = g.seg;
+      if (!isFinite(seg) || seg < 0 || Math.floor(seg) !== seg) return;
+      var base = 'main-' + g.key.slice(5);
+      var pid = base + ':' + seg;
+      if (!seen[pid]) {
+        seen[pid] = true;
+        if (!index[base]) index[base] = [];
+        index[base].push(seg);
+        list.push({ pid: pid, base: base, seg: seg, len: Math.max(0, Number(g.len) || 0) });
+      } else {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].pid === pid) { list[i].len = Math.max(list[i].len, Math.max(0, Number(g.len) || 0)); break; }
+        }
+      }
+    });
+  });
+  Object.keys(index).forEach(function (k) { index[k].sort(function (a, b) { return a - b; }); });
+  return { list: list, index: index };
+};
+/* 某一区的段级路径（按 mainSegs 顺序，源头→该区；seg 缺失/非法的切片跳过） */
+window.tlSegPathOfZone = function (z) {
+  return (z && Array.isArray(z.mainSegs) ? z.mainSegs : []).map(function (g) {
+    if (!g || !/^main:\d+$/.test(g.key) || !isFinite(g.seg) || g.seg < 0 || Math.floor(g.seg) !== g.seg) return null;
+    return 'main-' + g.key.slice(5) + ':' + g.seg;
+  }).filter(Boolean);
+};
+
 /* ── [v1339] 分区扬程均衡（区际扬程差上限 Δ）──────────────────────────────────
    用户 2026-12-23 拍板：「第一轮轮灌演示之后发现某个分区流量大、扬程也高，就想跟这个
    分区相关的管道加粗，有利于整体平衡……能否通过限定让系统自动变管径？给个区际扬程差上限」。
@@ -3534,6 +3608,17 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     lengths[pid] = pid === 'front' ? Math.max(1, Number(r.frontLenMap) || Number(r.frontLenUsed) || 1)
       : Math.max(1, pts ? AE.polylineLen(pts) : 1);
   });
+  /* [v1346 段级化] 路由覆盖段并入候选空间：段初始有效口径 = 段级覆盖 || 整管覆盖 ||
+     设计档（继承手动整管改径，层级约束不破）。旧快照无 seg → list 空 → segMode=false，
+     引擎整体回落阶段 1 整管粒度（fail-safe）。 */
+  var segR = window.tlSegRoutesOf(r.wp && r.wp.zones);
+  var segMode = segR.list.length > 0;
+  if (segMode) {
+    segR.list.forEach(function (s) {
+      ods[s.pid] = Math.max(Number(base[s.pid]) || 0, Number(base[s.base]) || Number(r.mainPipe && r.mainPipe.od) || 0);
+      lengths[s.pid] = Math.max(1, s.len);
+    });
+  }
   /* 与 tlHeadCapAdvice 同口径：全组逐区现算，组内每区必须有有效路径（不得估算）。 */
   function evalAll(candidate) {
     var zoneHeads = [], groupHeads = [], results = [], badZones = [];
@@ -3563,6 +3648,29 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
   function next(od) { for (var i = 0; i < PE_OD_SERIES.length; i++) if (PE_OD_SERIES[i] > od) return PE_OD_SERIES[i]; return null; }
   function ordered(candidate) {
     var out = Object.assign({}, candidate), routes = r.wp && r.wp.zones || [];
+    /* [v1346 段级化] floor 沿「该区段级路径」从最远段往回传递，逐段显式落段级键：
+       支管 ≤ 下游段 ≤ … ≤ 上游段（GB/T 50485 沿水流 Di ≥ Di+1 同构约束）。
+       同一物理段被多区路径共用时 floor 取 max（逐区遍历天然达成）。
+       段级键优先于整管键（pipe-path-loss v1345 同一优先级），整管键作为无显式
+       段级键区间的默认值保持原样。 */
+    if (segMode) {
+      routes.forEach(function (z) {
+        var branch = 'branch-' + z.zi;
+        var floor = pids.indexOf(branch) >= 0 ? Number(out[branch] || ods[branch]) : 0;
+        var path = window.tlSegPathOfZone(z);
+        for (var j = path.length - 1; j >= 0; j--) {
+          var pid = path[j];
+          floor = Math.max(floor, Number(out[pid] || ods[pid]));
+          out[pid] = floor;
+        }
+      });
+      if (pids.indexOf('front') >= 0) {
+        var biggest = Number(out.front || ods.front);
+        Object.keys(out).forEach(function (pid) { if (pid !== 'front') biggest = Math.max(biggest, Number(out[pid] || ods[pid])); });
+        out.front = biggest;
+      }
+      return out;
+    }
     routes.forEach(function (z) {
       var branch = 'branch-' + z.zi;
       var floor = pids.indexOf(branch) >= 0 ? Number(out[branch] || ods[branch]) : 0;
@@ -3583,9 +3691,10 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     }
     return out;
   }
-  function cost(candidate) { return pids.reduce(function (sum, pid) {
+  /* [v1346 段级化] cost 遍历对象含段级键（ods 已扩展）；段长来自路由并集。 */
+  function cost(candidate) { return Object.keys(ods).reduce(function (sum, pid) {
     var old = Number(ods[pid]), od = Number(candidate[pid] || old);
-    return sum + (price(od) - price(old)) * lengths[pid];
+    return sum + (price(od) - price(old)) * (lengths[pid] || 0);
   }, 0); }
   var VMAX = 2.0;
   function velocityProfile(results) {
@@ -3632,6 +3741,12 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     if (/^main-\d+$/.test(pid)) ods[pid] = Math.max(ods[pid], mainFloor);
     else if (/^branch-\d+$/.test(pid)) ods[pid] = Math.max(ods[pid], branchFloor);
   });
+  /* [v1346 段级化] 段初始口径同抬复核下限：无段级/整管覆盖的段 ≥ mainFloor。 */
+  if (segMode) {
+    segR.list.forEach(function (s) {
+      if (!base[s.pid]) ods[s.pid] = Math.max(ods[s.pid], mainFloor);
+    });
+  }
   var baseV = velocityProfile(before.results);
   var baseVByGroup = before.results.map(function (x) { return velocityProfile([x]); });
   if (baseVByGroup.some(function (profile) { return !hasSupplyVelocity(profile); }))
@@ -3640,11 +3755,30 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
   var state = evalAll(current);
   if (!state.ok) return { ok: false, reason: '管径层级校验后的水力路径不可用（涉及 ' +
     state.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') + '）' };
-  /* 只加粗不缩径：选「区际差降幅 / 增费」性价比最高的一档，直到 ≤ delta 或再无改善。 */
-  var steps = 0, maxSteps = pids.length * PE_OD_SERIES.length;
+  /* 只加粗不缩径：选「区际差降幅 / 增费」性价比最高的一档，直到 ≤ delta 或再无改善。
+     [v1346 段级化] 候选完备性：spread = hi − lo，加粗只降不升 ⇒ 降差只能降 hi；
+     降 hi 只能加粗 hi 路径上的段（front 全局必经、hi 区支管也在其路径上）。
+     共享段等额降 hi 与 lo（gain≈0 自动排除）。每步 hi 可能换区，逐步重取。 */
+  var steps = 0, maxSteps = (pids.length + (segMode ? segR.list.length : 0)) * PE_OD_SERIES.length;
+  function stepCandidates() {
+    if (!segMode) return pids;
+    var out = [];
+    if (pids.indexOf('front') >= 0) out.push('front');
+    var hiZi = state.hi ? state.hi.zi : null;
+    var hiZone = (r.wp && Array.isArray(r.wp.zones) ? r.wp.zones : []).filter(function (z) { return z && z.zi === hiZi; })[0];
+    var hiPath = window.tlSegPathOfZone(hiZone);
+    if (hiPath.length) out = out.concat(hiPath);
+    else {
+      /* hi 区无段级路径（异常/旧切片）：退回全部路由段，宁多试不漏解。 */
+      segR.list.forEach(function (s) { out.push(s.pid); });
+    }
+    var hiBranch = 'branch-' + hiZi;
+    if (pids.indexOf(hiBranch) >= 0) out.push(hiBranch);
+    return out;
+  }
   while (state.spread > delta + 0.001 && steps++ < maxSteps) {
     var best = null;
-    pids.forEach(function (pid) {
+    stepCandidates().forEach(function (pid) {
       var larger = next(Number(current[pid] || ods[pid]));
       if (!larger) return;
       var trial = Object.assign({}, current); trial[pid] = larger; trial = ordered(trial);
@@ -3660,9 +3794,11 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     if (!best) break;
     current = best.trial; state = best.state;
   }
-  var changes = pids.filter(function (pid) { return Number(current[pid] || ods[pid]) !== ods[pid]; }).map(function (pid) {
-    return { pid: pid, from: ods[pid], to: current[pid], length: lengths[pid],
-      extraCost: (price(current[pid]) - price(ods[pid])) * lengths[pid] };
+  /* [v1346 段级化] changes 遍历对象含段级键（segMode 时 main 改动以段级 pid 表达，
+     整管 main 键不再被贪心触碰）；front/branch 仍为整管 pid。 */
+  var changes = Object.keys(ods).filter(function (pid) { return Number(current[pid] || ods[pid]) !== ods[pid]; }).map(function (pid) {
+    return { pid: pid, from: ods[pid], to: current[pid], length: lengths[pid] || 0,
+      extraCost: (price(current[pid]) - price(ods[pid])) * (lengths[pid] || 0) };
   });
   var reached = state.spread <= delta + 0.001;
   return { ok: reached, limit: before.head, delta: delta, groups: groups,
@@ -3671,6 +3807,7 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
     hiBefore: before.hi, loBefore: before.lo, hiAfter: state.hi, loAfter: state.lo,
     zoneHeadsBefore: before.zoneHeads, zoneHeadsAfter: state.zoneHeads,
     changes: changes, velocityBaseline: baseV, velocityBaselineByGroup: baseVByGroup,
+    segIndex: segMode ? segR.index : null, segMode: segMode,
     geometryKey: AE.geometryKey(data), areasKey: JSON.stringify(r.zoneAreas),
     trunkPlotId: mapTrunk && mapTrunk.plotId, trunkRevision: mapTrunk && mapTrunk.revision,
     extraCost: changes.reduce(function (s, c) { return s + c.extraCost; }, 0),

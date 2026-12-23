@@ -16,7 +16,13 @@ function spreadSlice() {
   const end = s09.indexOf('window.tlTrunkOdAdvice = function', start);
   assert.ok(start >= 0 && end > start, 'tlHeadSpreadAdvice 切片存在且位于 [v945] 锚点之后');
   assert.ok(s09.indexOf('/* [v945] 总管口径反推') < start, '新函数不得挤进 head_cap_hierarchy 旧切片');
-  return s09.slice(start, end);
+  /* [v1346] 函数体引用 tlSegRoutesOf/tlSegPathOfZone（段级化依赖）——一并切片。
+     本文件 fixture 的 mainSegs 无 seg 字段 ⇒ segMode=false ⇒ 引擎回落阶段 1 整管
+     行为，以下断言语义不变（同时验证旧快照回落路径）。 */
+  const segStart = s09.indexOf('window.tlSegRoutesOf = function (wpZones)');
+  const segEnd = s09.indexOf('/* ── [v1339] 分区扬程均衡', segStart);
+  assert.ok(segStart >= 0 && segEnd > segStart, '段清单函数切片存在');
+  return s09.slice(segStart, segEnd) + '\n' + s09.slice(start, end);
 }
 
 function applySlice() {

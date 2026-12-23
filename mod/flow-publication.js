@@ -43,12 +43,12 @@
      （root.tlEffectiveCalibers，逐管||整类档）的同前缀全部档位；违反即快照带病，fail-closed。
      纯设计档（覆盖层为空）不触发，保证零误报。 */
   function prefixVals(map, prefix) {
-    /* [v1345 阶段2 段级变径] 只取整管键（'main-<n>' / 'branch-<n>' 精确匹配）。
-       段级键 'main-<n>:<k>'（v1345 起 AE 段级改径可产生）暂不入本断言：本断言比对
-       的是「覆盖层档位 ⊆ 演示卡整管档位集合」，段级档位天然可能不在整管档集合里，
-       照旧前缀匹配会把合法段级改径误判为不一致 → 发布被误拦。段级一致性断言
-       （段级档位 ⊆ 快照段级口径）随均衡引擎增量一并建立，届时此处同步扩展。 */
-    var exact = new RegExp('^' + prefix.replace(/[-]/g, '\\-') + '\\d+$');
+    /* [v1346 均衡引擎段级化] 段级键恢复参与断言：均衡引擎段级改径（写入前过
+       advice.segIndex 校验 + AE segGuard，只写被路由覆盖的合法段）的档位必须
+       在卡片口径汇总（pipes.mainOds 已按段级优先链汇总逐段 od）中真实生效；
+       段号漂移 / 覆盖未生效 → 该档位值在 mainOds 缺失 → 断言红 → 发布被拦。
+       手写垃圾段级键由写入层 segGuard 拦截，不依赖本断言。 */
+    var exact = new RegExp('^' + prefix.replace(/[-]/g, '\\-') + '(\\d+)?(:\\d+)?$');
     return Object.keys(map || {}).filter(function (k) { return exact.test(k); })
       .map(function (k) { return Number(map[k]); }).filter(Number.isFinite)
       .sort(function (a, b) { return a - b; });

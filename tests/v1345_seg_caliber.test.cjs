@@ -174,8 +174,11 @@ test('C③ tlNormalizePipeOverride 放行 main 段级键', () => {
 });
 
 /* ---------- D：B 断言段级键语义 ---------- */
-test('D① flow-publication prefixVals 改整管精确匹配（段级键不入断言防误拦）', () => {
+test('D① flow-publication prefixVals：整管精确匹配 + [v1346] 段级键参与', () => {
   assert.ok(sFlowPub.includes("exact.test(k)"), 'prefixVals 必须用整管精确正则过滤');
   assert.ok(!sFlowPub.includes("k.indexOf(prefix) === 0"), '旧前缀 includes 匹配必须移除（会把 main-0:3 误入断言）');
-  assert.ok(sFlowPub.includes('v1345'), '段级键跳过语义必须有 v1345 注释依据');
+  /* [v1346 语义升级] 段级键恢复参与断言（均衡引擎段级改径的档位须在卡片 mainOds 真实生效），
+     正则升级为 ^main-\d+(:\d+)?$；v1345 注释依据由 v1346 接替。 */
+  assert.ok(sFlowPub.includes('v1346'), '段级参与语义必须有 v1346 注释依据');
+  assert.ok(sFlowPub.includes('(:\\\\d+)?$'), '段级可选组必须在正则中（v1346 段级参与）');
 });

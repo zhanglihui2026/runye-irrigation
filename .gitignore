@@ -309,3 +309,6 @@ tmp/mountain-interaction-work/
 
 # v1345 阶段2第一增量：段级改径数据层 + 段级水力取径
 !tests/v1345_seg_caliber.test.cjs
+
+# v1346 均衡引擎段级化：段清单提取 + hi 路径贪心 + 段级双重把关
+!tests/v1346_spread_seg.test.cjs

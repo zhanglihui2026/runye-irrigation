@@ -627,6 +627,16 @@
     /* [v1259] 明细容器的委托统一在 wireDetailBox（右缘面板体 / 回退明细框共用），
        这里不再重复绑。 */
   }
+  /* [v1346 段级化] changes 命名：段级 pid 'main-<i>:<k>' 显示「主管N·第K段」。
+     整管 pid 显示不变（主管N/支管N/手绘总管）。 */
+  function changeName(pid) {
+    if (pid === 'front') return '手绘总管';
+    var m = /^(main|branch)-(\d+)(?::(\d+))?$/.exec(String(pid));
+    if (!m) return pid;
+    var n = (m[1] === 'main' ? '主管' : '支管') + (Number(m[2]) + 1);
+    return m[3] != null ? n + '·第' + (Number(m[3]) + 1) + '段' : n;
+  }
+
   function setupHeadCap() {
     var input = $('mapHeadCap'), output = $('mapHeadCapResult'), button = $('mapHeadCapApply');
     if (!input || !output || !button || input.__headCapBound) return;
@@ -646,7 +656,7 @@
         var changes = advice.changes || [];
         output.textContent = '最大扬程 ' + advice.before.toFixed(2) + ' → ' + advice.after.toFixed(2) + ' m；' +
           (changes.length ? changes.map(function (c) {
-            var name = c.pid === 'front' ? '手绘总管' : c.pid.indexOf('main-') === 0 ? '主管' + (Number(c.pid.slice(5)) + 1) : '支管' + (Number(c.pid.slice(7)) + 1);
+            var name = changeName(c.pid);   /* [v1346] 段级 pid 感知命名 */
             return name + ' Ø' + c.from + '→Ø' + c.to;
           }).join('、') : '无须改径') +
           (changes.length && isFinite(advice.extraCost) && Math.abs(advice.extraCost) >= 0.5
@@ -684,7 +694,7 @@
         var txt = '区际差 ' + advice.spreadBefore.toFixed(2) + ' → ' + advice.spreadAfter.toFixed(2) + ' m' +
           '（最高 ' + (advice.hiAfter.zi + 1) + '区 ' + advice.hiAfter.head.toFixed(2) + ' / 最低 ' + (advice.loAfter.zi + 1) + '区 ' + advice.loAfter.head.toFixed(2) + ' m）；' +
           (ch.length ? ch.map(function (c) {
-            var name = c.pid === 'front' ? '手绘总管' : c.pid.indexOf('main-') === 0 ? '主管' + (Number(c.pid.slice(5)) + 1) : '支管' + (Number(c.pid.slice(7)) + 1);
+            var name = changeName(c.pid);   /* [v1346] 段级 pid 感知命名 */
             return name + ' Ø' + c.from + '→Ø' + c.to;
           }).join('、') : '无须改径') +
           (ch.length && isFinite(advice.extraCost) ? '；估算增加管材费约 ' + Math.abs(advice.extraCost).toFixed(0) + ' 元' : '') +
