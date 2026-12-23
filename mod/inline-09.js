@@ -566,19 +566,11 @@ function compute() {
   const zoneMuInput = Math.max.apply(null, mapZoneAreas) / MU_TO_SQM;
   const fixedSideInput = readNumber('fld_zoneFixedSide', MAX_ZONE_SIDE, { min: 1 });
   const fixedSide = Math.min(MAX_ZONE_SIDE, Math.max(1, fixedSideInput));
-  document.getElementById('fld_zoneFixedSide').value = fixedSide;
   const zoneAreaM2 = zoneMuInput * MU_TO_SQM;
   const zoneMu = zoneAreaM2 / MU_TO_SQM;
-  const zoneMuField = document.getElementById('fld_zoneMu');
-  if (zoneMuField) zoneMuField.value = fmt(zoneMu, 2);
-  const zoneMuProxy = document.querySelector('sl-input[data-ry-proxy-for="fld_zoneMu"]');
-  if (zoneMuProxy) zoneMuProxy.value = fmt(zoneMu, 2);
   const derivedSide = Math.max(1, zoneAreaM2 / fixedSide);
   const A = fixedSide;
   const B = derivedSide;
-  document.getElementById('fld_A').value = Math.round(A);
-  document.getElementById('fld_B').value = Math.round(B);
-  document.getElementById('fld_N').value = 1;
   const dh = window.RyTerrain ? window.RyTerrain.resolveDh(readNumber('fld_dh', 8), false) : readNumber('fld_dh', 8);
   const zoneLayout = {cols:1,rows:1,N:1,zoneW:A,zoneH:B,zoneArea:zoneAreaM2,drawZoneW:A,drawZoneH:B};
   const N = 1;
@@ -685,207 +677,14 @@ function branchCountLabel(perSide, sides) {
 function render() {
   const r = compute();
   window._r = r;
-  if (!r) {
-    var panel = document.getElementById('resultPanel');
-    if (panel) panel.innerHTML = '<p class="area-source-warning">当前地块缺少地图实测总面积或本页分区几何，设计计算已停止。请先取得地块边界与实测面积。</p>';
-    return;
-  }
+  if (!r) return;
 
-  // 首屏 hero 已取消，原 heroSummary 渲染逻辑一并移除（同数据见下方 result-panel 的 .area-strip）
-  // 02 标题栏（02 实际方案 · 实时更新）已按要求取消，内容直接从 .area-strip 开始
-  // 底部数据条原有 4 条（每亩流量 / 每亩滴灌带长度 / 支管多孔折减系数 F / 扬程安全系数前），
-  // 其中「支管多孔折减系数 F」「扬程安全系数前」两条中间过程值已按要求取消；
-  // r.branchF / r.headBeforeSafety 计算仍在（管径表与扬程算式都在用），只是不再列出。
-  // 如需恢复：在下面 </dl> 前加回
-  //   <div><dt>支管多孔折减系数 F</dt><dd>${fmt(r.branchF,4)}</dd></div>
-  //   <div><dt>扬程安全系数前</dt><dd>${fmt(r.headBeforeSafety,2)} m</dd></div>
-  document.getElementById('resultPanel').innerHTML = `
-    <div class="area-strip">
-      <div><span>单个轮灌区</span><strong>${fmt(r.zoneMu,2)} 亩</strong></div>
-      <div><span>单区滴灌带</span><strong>${fmt0(r.tapesPerZone)} 条</strong></div>
-      <small>按单区面积试算；1 亩 = 666.67 m²，实际地块在下方绘图区落图。</small>
-    </div>
-    <div class="optimal-card">
-      <div class="optimal-top"><span>单区流量选型结果 · 推荐管径</span><b>经济流速法</b></div>
-      <div class="optimal-title">
-        <strong>主管 Ø ${r.mainPipe.od} mm · 支管 ${branchCountLabel(r.branchCount, r.layoutSides)} · Ø ${r.branchPipe.od} mm</strong>
-      </div>
-      <div class="optimal-specs">
-        <span>目标流速<b>${fmt(r.targetV,2)} m/s</b><small class="spec-note">主管按单区流量选型；阀门后的支管按 2、3 或 4 根并联分流。</small></span>
-        <span>主管实际流速<b>${fmt(r.mainPipe.v,2)} m/s</b><small class="spec-note">理论内径 ${fmt(r.mainPipe.id,1)} mm · 主管长 ${fmt(r.mainPipeLen,1)} m · 损失 ${fmt(r.mainLoss,2)} m</small></span>
-        <span>支管实际流速<b>${fmt(r.branchPipe.v,2)} m/s</b><small class="spec-note">${branchCountLabel(r.branchCount, r.layoutSides)} · 单根 ${fmt(r.branchLen,1)} m · ${fmt(r.branchFlow,2)} m³/h · 损失 ${fmt(r.branchLoss,2)} m</small></span>
-      </div>
-    </div>
-    <div class="pump-card">
-      <div class="pump-topline"><span>水泵建议工作点</span><span class="confidence">含 ${MARGIN_HEAD} m 富余及 ${SAFETY_FACTOR.toFixed(2)} 安全系数</span></div>
-      <div class="pump-metrics">
-        <div><strong>${fmt(r.zoneFlow,1)}</strong><span>m³/h 流量</span></div>
-        <b>×</b>
-        <div><strong>${fmt0(r.pumpHead)}</strong><span>m 扬程</span></div>
-      </div>
-      <div class="motor-row"><span>轴功率计算 / 建议电机</span><strong>${fmt(r.pumpPower,1)} / ${fmt0(r.motorKW_rounded)} kW</strong></div>
-      <div class="motor-row"><span>滴灌带入口压力</span><strong>${fmt(r.tapePressure,2)} bar · ${fmt(r.tapePressureM,1)} m</strong></div>
-      <div class="motor-row"><span>主管＋支管沿程损失</span><strong>${fmt(r.mainLoss + r.branchLoss,2)} m</strong></div>
-    </div>
-    <!-- 主管推荐规格 / 单根支管推荐规格 / 轮灌流量依据 三卡块（.diameter-grid）已按要求取消（2026-09-12）：
-         这三卡与上方「单区流量选型结果」、左上「单个轮灌区 / 单区滴灌带」重复 ——
-         Ø140 / Ø110 已在 .optimal-title 标题行、「252 条/区」已在 .area-strip、
-         「单区流量 66.7 m³/h」已在 .pump-card；
-         其中两段未在别处出现的细节小字（理论内径/主管长/损失、每区 N 根·单根长·流量·损失）
-         已并入上一张卡「主管实际流速」「支管实际流速」两格内（.spec-note）。
-         原标记整段留档如下，恢复只需去掉注释符号：
-        <div class="diameter-grid">
-          <article>
-            <span class="metric-label">主管推荐规格</span>
-            <strong>Ø ${r.mainPipe.od} mm</strong>
-            <small>理论内径 ${fmt(r.mainPipe.id,1)} mm · 主管长 ${fmt(r.mainPipeLen,1)} m · 损失 ${fmt(r.mainLoss,2)} m</small>
-          </article>
-          <article>
-            <span class="metric-label">单根支管推荐规格</span>
-            <strong>Ø ${r.branchPipe.od} mm</strong>
-            <small>${branchCountLabel(r.branchCount, r.layoutSides)} · 单根 ${fmt(r.branchLen,1)} m · ${fmt(r.branchFlow,2)} m³/h · 损失 ${fmt(r.branchLoss,2)} m</small>
-          </article>
-          <article>
-            <span class="metric-label">轮灌流量依据</span>
-            <strong>${fmt0(r.tapesPerZone)} 条/区</strong>
-            <small>单区折算 ${fmt(r.zoneW,0)}×${fmt(r.zoneH,0)} m · 单区流量 ${fmt(r.zoneFlow,1)} m³/h</small>
-          </article>
-        </div>
-    -->
-    <div class="branch-compare">
-<div class="branch-compare-title"><span>分区阀门后支管方案对比</span><small>点击方案即可采用</small>
-        <div role="group" id="layoutGroup" class="layout-inline">
-          <button type="button" data-sides="1" class="${r.layoutSides===1?'selected':''}" onclick="setLayoutSides(1)">单边</button>
-          <button type="button" data-sides="2" class="${r.layoutSides===2?'selected':''}" onclick="setLayoutSides(2)">双边</button>
-        </div>
-      </div>
-      <div class="branch-compare-head"><span>方案</span><span>单根长度</span><span>单根流量</span><span>推荐规格</span></div>
-      ${r.branchAlternatives.map(alt => `
-        <button type="button" class="branch-option ${alt.n === r.branchCount ? 'selected' : ''}" onclick="selectBranch(${alt.n})">
-          <strong>${branchCountLabel(alt.n, r.layoutSides)}</strong>
-          <span>${fmt(alt.len,1)} m</span>
-          <span>${fmt(alt.flow,2)} m³/h</span>
-          <b>Ø ${alt.pipe.od} mm</b>
-        </button>
-      `).join('')}
-      <!-- 「每根支管最多连接 ceil(单区滴灌带数/支管根数) 条滴灌带；主管和水泵仍按单区总流量计算。」已按要求取消 -->
-    </div>
-    <dl class="result-list result-list-compact">
-      <div><dt>每亩流量</dt><dd>${fmt(r.zoneFlow / r.zoneMu, 2)} m³/h·亩</dd></div>
-      <div><dt>每亩滴灌带长度</dt><dd>${fmt(r.zoneTapeLen / r.zoneMu, 1)} m/亩</dd></div>
-    </dl>
-  `;
-
-  // Pipe Tables
-  // 子表标题右侧的规格标签「PE100 · PN0.4 · SDR13.6」已按要求取消。
-  // 恢复：在 .pipe-table-title 内的 <div><h3>…</h3><p>…</p></div> 之后补回
-  //       <span>PE100 · PN0.4 · SDR13.6</span>（样式 .pipe-table-title>span 仍保留）。
-  // 注：隐藏的三级视图 renderTLTable 内还留有一份，未动。
-  const renderTable = (title, subtitle, spec, data, recommendedOd, L) => {
-    const recIdx = data.findIndex(d => d.od === recommendedOd);
-    const view = recIdx >= 0 ? data.slice(Math.max(0, recIdx - 3), Math.min(data.length, recIdx + 4)) : data;
-    const rows = view.map(d => {
-      const isRec = d.od === recommendedOd;
-      const loss = hazenWilliams(L, spec === 'main' ? r.zoneFlow : r.branchFlow, d.id);
-      const status = pipeStatusLabel(d.v, isRec);
-      const cls = pipeStatusClass(d.v, isRec);
-      const rowClass = isRec ? 'recommended-row' : '';
-      return `<tr class="${rowClass}">
-        <td>Ø ${d.od} mm</td>
-        <td>${fmt(d.id,1)} mm</td>
-        <td>${fmt(d.v,2)} m/s</td>
-        <td>${fmt(loss,2)} m</td>
-        <td><span class="pipe-status ${cls}">${status}</span></td>
-      </tr>`;
-    }).join('');
-    return `<article class="pipe-table-card">
-      <div class="pipe-table-title">
-        <div><h3>${title}</h3><p>${subtitle}</p></div>
-      </div>
-      <div class="table-scroll">
-        <table class="selection-table">
-          <thead><tr><th>规格（外径）</th><th>理论内径</th><th>流速</th><th>沿程损失</th><th>判定</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    </article>`;
-  };
-
-  // 管径查询区标题栏（PE · 主管、支管管径选型对比表）已按要求取消；
-  // 各子表内的「主管 / 支管管径选型对比」小标题保留，用于区分两张表；
-  // 卡片底部的 .pipe-table-note 计算依据说明（理论内径按 d=外径×(1−2/13.6) 估算…
-  // 以厂家资料为准）已按要求取消 —— 计算内核仍按 SDR13.6 公式执行，不影响结果。
-  document.getElementById('pipeTablesSection').innerHTML = `
-    <div class="container">
-      <div class="pipe-table-grid">
-        ${renderTable('主管管径选型对比', `主管长 ${fmt(r.mainPipeLen,1)} m · 单区流量 ${fmt(r.zoneFlow,2)} m³/h · 不折减`, 'main', r.mainAll, r.mainPipe.od, r.mainPipeLen)}
-        ${renderTable('支管管径选型对比', `当前 ${branchCountLabel(r.branchCount, r.layoutSides)} · 单根长 ${fmt(r.branchLen,1)} m · 单根流量 ${fmt(r.branchFlow,2)} m³/h · F=${fmt(r.branchF,4)}`, 'branch', r.branchAll, r.branchPipe.od, r.branchLen)}
-      </div>
-    </div>
-  `;
-
-  // Network Diagram - linear horizontal
-  const zoneLines = [];
-  for (let z = 1; z <= r.N; z++) {
-    zoneLines.push(`
-      <div class="zone-linear">
-        <div class="valve-connector"></div>
-        <div class="zone-tap"><i></i><span>阀 ${z}</span></div>
-        <div class="zone-branch-line">
-          ${Array.from({length: r.branchParallelCount}, () => `<div class="zone-branch"></div>`).join('')}
-        </div>
-        <div class="zone-info">
-          <strong>第 ${z} 区</strong>
-          <span>${fmt0(r.tapesPerZone)} 条 · ${fmt(r.zoneFlow,1)} m³/h</span>
-        </div>
-      </div>
-    `);
-  }
-
-  document.getElementById('networkSection').innerHTML = `
-    <div class="container">
-      <div class="network-heading">
-        <div class="detail-heading">
-          <span class="step">04</span>
-          <div>
-            <h2>管网布置示意图</h2>
-      <p>主管沿 A 方向；轮灌区一边固定为「滴灌带铺设长度」＝面板「单边铺设长度」（默认 100m，可调），另一边由单区面积除以该值折算。</p>
-          </div>
-        </div>
-        <div class="network-legend">
-          <span><i class="legend-main"></i>主管</span>
-          <span><i class="legend-branch"></i>支管</span>
-          <span><i class="legend-tape"></i>滴灌带</span>
-          <span><i class="legend-valve"></i>阀门</span>
-        </div>
-      </div>
-      <div class="network-card">
-        <div class="network-entry">
-          <div class="water-source"><svg class="svg-icon"><use href="#icon-water"/></svg>水源</div>
-          <div class="entry-pipe"></div>
-          <div class="pump-node"><span>水泵</span><strong>${fmt(r.zoneFlow,1)} m³/h</strong><small>${fmt0(r.pumpHead)} m · ${fmt(r.pumpPower,1)} kW</small></div>
-          <div class="entry-pipe" style="position:relative"><span class="main-label">主管 Ø ${r.mainPipe.od} mm · 主管长 ${fmt(r.mainPipeLen,1)} m</span></div>
-        </div>
-        <div class="field-plan-head">
-          <div><span>地块俯视图</span><strong>A ${r.A} × B ${r.B} m</strong></div>
-          <small>${fmt(r.totalMu,2)} 亩 · ${r.N} 个轮灌区</small>
-        </div>
-        <div class="diagram-shell">
-          <span class="main-pipe-label">主管</span>
-          <div class="main-pipe-vertical"></div>
-          <div class="zones-linear">${zoneLines.join('')}</div>
-        </div>
-        <div class="network-summary">
-          <div><span>主管</span><strong>Ø ${r.mainPipe.od} mm</strong><small>主管长 ${fmt(r.mainPipeLen,1)} m</small></div>
-          <div><span>支管</span><strong>${r.branchParallelCount * r.N} 根</strong><small>${branchCountLabel(r.branchCount, r.layoutSides)} · 单根 ${fmt(r.branchLen,1)} m</small></div>
-          <div><span>滴灌带</span><strong>${fmt0(r.totalTapes)} 条</strong><small>单条 ${fmt(r.tapeLen,1)} m · ${r.tapeRolls} 卷</small></div>
-          <div><span>分区阀门</span><strong>${r.N} 套</strong><small>每区独立控制</small></div>
-        </div>
-        <p class="network-caption">示意图用于表达连接关系，不代表施工比例；实际走向应结合水源位置、现场高程和田间道路调整。</p>
-      </div>
-    </div>
-  `;
-
+  /* [v1366 一级页退役] 原三段渲染已删：
+     ① #resultPanel 一级估算结果区（参数面板壳已随 #designInput 从 index.html 删除）；
+     ② #pipeTablesSection 主管/支管管径选型对比表（同上）；
+     ③ #networkSection 线性网络示意图（无导航入口的孤儿区块，一并退役）。
+     render() 现只渲染材料清单（#detailsSection）；compute() 引擎完整保留，
+     参数读取全部落在二级区隐藏参数仓 designInputStore（fld_dh/fld_lift/…）。 */
   // Details
 
   const suggestions = [];
@@ -1174,36 +973,14 @@ function render() {
   try { matDecorate(); } catch (eMatDec) { }
 }
 
+/* [v1366 一级页退役] selectBranch 仅保留「支管并行数」隐藏状态源切换（#branchGroup 已迁入
+   大田规划区隐藏参数仓 designInputStore）；render() 调用保留 —— render 现为材料清单渲染口，
+   支管根数变化仍会刷新材料表。selectLayout / setLayoutSides / resetDefaults（一级页专属）
+   已随页退役删除；inline-33 的 resetDefaults 包装点同步摘除。 */
 function selectBranch(n) {
   document.querySelectorAll('#branchGroup button').forEach(b => b.classList.toggle('selected', +b.dataset.n === n));
   render();
 }
-function selectLayout(sides) {
-  document.querySelectorAll('#layoutGroup button').forEach(b => b.classList.toggle('selected', +b.dataset.sides === sides));
-  render();
-}
-/* 单边/双边已移入「支管方案对比」标题行（2026-09-15）：面板随 innerHTML 重建，走 inline onclick */
-function setLayoutSides(sides) {
-  selectLayout(sides);
-  calcPlan();
-}
-
-function resetDefaults() {
-  const defaults = {fld_zoneMu:30,fld_zoneFixedSide:200,fld_A:200,fld_B:100,fld_dh:5,fld_N:1,fld_tapeLen:100,fld_tapeSpacing:0.8,fld_tapeDh:1,fld_emitterSpacing:0.3,fld_emitterFlow:0.8,fld_tapeOD:16,fld_tapePressure:1,fld_lift:5,fld_existPressure:0,fld_targetV:1.5,fld_filterLoss:5,fld_efficiency:65,fld_mainPipeLen:200,fld_tapeRollLen:2000,planSrcDist:0};
-  Object.entries(defaults).forEach(([id, val]) => { document.getElementById(id).value = val; });
-  // v91：fld_lift / fld_dh 被复位后，二级面板的同名镜像框要一起跟上
-  if (typeof ppPullLiftDh === 'function') ppPullLiftDh();
-  document.querySelectorAll('#branchGroup button').forEach(b => b.classList.toggle('selected', +b.dataset.n === 2));
-  document.querySelectorAll('#layoutGroup button').forEach(b => b.classList.toggle('selected', +b.dataset.sides === 1));
-  render();
-}
-
-document.querySelectorAll('input[type="number"]').forEach(inp => {
-  if (inp.closest('.materials-card')) return;
-  if (inp.closest('#threeLevelView')) return;
-  inp.addEventListener('input', render);
-  inp.addEventListener('change', render);
-});
 document.querySelectorAll('#branchGroup button').forEach(btn => {
   btn.addEventListener('click', () => { selectBranch(+btn.dataset.n); calcPlan(); });
 });
@@ -4155,8 +3932,8 @@ function syncThreeLevelFromPlan() {
   setv('tl_emitterSpacing', pd.emitterSpacing);
   setv('tl_emitterFlow', pd.emitterFlow);
   setv('tl_tapeLen', pd.tapeLen);
-  var odEl = document.getElementById('fld_tapeOD');
-  if (odEl) setv('tl_tapeOD', odEl.value);
+  /* [v1366] 原「tl_tapeOD ← 一级页 fld_tapeOD」联动随一级页退役：tl_tapeOD 由三级面板
+     自持（tl_ 前缀 localStorage 持久化），不再被已删字段覆盖。 */
   setv('tl_mainPipeLen', Math.round(pd.mainPipeLen));
   setv('tl_lift', pd.lift);
   setv('tl_dh', pd.dh);

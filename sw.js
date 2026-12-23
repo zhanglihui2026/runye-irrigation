@@ -1860,7 +1860,7 @@
 /* VERSION 沿革：v1287-two-tone-zones（用户指令：分区四色太花，改为灰/彩两色交替；新增相邻分区必异色规则（棋盘取色）；改 CORE 内 mod/plot-palette.js、mod/plot-editor.js、mod/map-flow-demo.js、mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
 /* v1291-gray-lighter（用户指令「分区颜色填充的灰色再浅一些」：中性灰 #9aa0a6→#b7bdc3，plot-palette 唯一色源 + plot-editor/map-flow-demo 回退字面量同步 + version-hash 重派生） */
 /* v1290-flow-valve（用户要求：规划页轮灌演示总管/主管水流动画提亮、虚线加粗加快；分区阀门改「圆体+手柄」并绕阀心转动） */
-const VERSION = 'v1365-satpick-remove';
+const VERSION = 'v1366-design-input-retire';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -2106,6 +2106,7 @@ const CORE = [
      （离线壳保障 + ci_check_static notCached 闸门要求；只追加，不重排既有条目）。 */
   "core/defer-scripts.js",
   "core/defer-manifest.js",
+  /* [v1366-design-input-retire] 升 VERSION 刷新 CORE：一级参数页（标准分区预设 #designInput + 网络示意图宿主）彻底退役——估算 UI 全删、compute() 保留为材料清单引擎、7 个活参数迁入大田规划隐藏参数仓 designInputStore。 */
   /* [v1365-satpick-remove] 升 VERSION 刷新 CORE：工具轨「图上取水源」按钮撤除（与「标记水源」重复，用户拍板）；取水源模式函数族守卫保留。 */
   /* [v1364-terrain-toolbar-align] 升 VERSION 刷新 CORE：多地形规划工具轨模式钮 32→28（34px 轨内容区裁切修正）+ 图纸下拉 select 统一 28px 高。 */
   /* [v1363-terrain-grip-align] 升 VERSION 刷新 CORE：多地形规划拖拽把手定位漏加 .t-body padding-left 8px 致与边线分离，竖条修正到压在边框中心线上。 */

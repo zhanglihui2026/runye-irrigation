@@ -139,7 +139,8 @@
 
   /* ---- 复位按钮是程序赋值、不触发 change，包一层补存；顺带清脏标记
      （复位后字段不再是「用户手改态」，联动恢复对它们的覆盖权） ---- */
-  ['resetDefaults', 'resetThreeLevelDefaults'].forEach(function (fn) {
+  ['resetThreeLevelDefaults'].forEach(function (fn) {
+    /* [v1366] resetDefaults 已随一级页（designInput）退役删除，包装点同步摘除。 */
     var orig = window[fn];
     if (typeof orig === 'function') {
       window[fn] = function () {

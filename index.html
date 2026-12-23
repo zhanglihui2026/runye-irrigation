@@ -35,7 +35,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1365-satpick-remove"/>
+<meta name="ry-app-version" content="v1366-design-input-retire"/>
 <link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=8782e8fc"></script>
@@ -46,7 +46,7 @@
 (function () {
   if (!/[?&]smart=1(?:&|$)/.test(location.search)) return;
   var s = document.createElement('script');
-  s.src = 'runye-ai-plan.js?v=1e838ac0';
+  s.src = 'runye-ai-plan.js?v=17290f19';
   (document.head || document.documentElement).appendChild(s);
 })();
 </script>
@@ -448,95 +448,7 @@
      （如需恢复：从 git 历史取回原 <section class="hero"> 与 render() 里的 heroSummary 赋值即可。） -->
 
 
-<!-- ===== WORKSPACE：设计参数 + 管径选型对比（合并为同一个整屏版面） ===== -->
-<section class="workspace ry-sec" id="designInput">
-  <div class="mw-shell">
-   <!-- ① 输入设计参数 -->
-   <div class="mw-col mw-col-input">
-    <!-- INPUT PANEL -->
-    <div class="input-panel" id="designParametersPanel" data-ry-panel data-ry-panel-key="designInput" data-ry-reset="372" data-ry-min="300" data-ry-max="420" data-ry-fold-key="ryDesignInputFolded" data-ry-fold-width="48">
-      <div class="ryp-sidebar-head" data-ry-toggle>
-        <span class="ryp-title">设计参数</span>
-        <button class="ryp-fold" type="button" data-ry-fold aria-label="折叠或展开设计参数" aria-expanded="true" data-ry-fold-open="▾" data-ry-fold-closed="▸">▾</button>
-      </div>
-      <button class="ryp-rail-tab" type="button" data-ry-rail aria-label="展开设计参数面板" title="展开设计参数">参数</button>
-      <div class="ryp-body" data-ry-body>
-      <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path fill-rule="evenodd" d="M7.21.8C7.69.295 8 0 8 0c.109.363.234.708.371 1.038.812 1.946 2.073 3.35 3.197 4.6C12.878 7.096 14 8.345 14 10a6 6 0 0 1-12 0C2 6.668 5.58 2.517 7.21.8zm.413 1.021A31.25 31.25 0 0 0 5.794 3.99c-.726.95-1.436 2.008-1.96 3.07C3.304 8.133 3 9.138 3 10a5 5 0 0 0 10 0c0-1.201-.796-2.157-2.181-3.7l-.03-.032C9.75 5.11 8.5 3.72 7.623 1.82z"/><path fill-rule="evenodd" d="M4.553 7.776c.82-1.641 1.717-2.753 2.093-3.13l.708.708c-.29.29-1.128 1.311-1.907 2.87l-.894-.448z"/></svg><span>水源与地形</span></legend>
-        <div class="form-grid">
-          <div class="field ryp-row"><span class="ryp-key">水源至最高点高差</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_dh" type="number" min="0" step="1" value="5" aria-label="水源至最高点高差"><sl-input data-ry-proxy-for="fld_dh" type="number" min="0" step="1" value="5" size="small" aria-label="水源至最高点高差" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">井/水池提升高度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_lift" type="number" min="0" step="1" value="5" aria-label="井/水池提升高度"><sl-input data-ry-proxy-for="fld_lift" type="number" min="0" step="1" value="5" size="small" aria-label="井/水池提升高度" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">水源已有压力</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_existPressure" type="number" min="0" step="0.1" value="0" aria-label="水源已有压力"><sl-input data-ry-proxy-for="fld_existPressure" type="number" min="0" step="0.1" value="0" size="small" aria-label="水源已有压力" hidden></sl-input><em>bar</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">过滤与阀门损失</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_filterLoss" type="number" min="0" step="0.5" value="5" aria-label="过滤与阀门损失"><sl-input data-ry-proxy-for="fld_filterLoss" type="number" min="0" step="0.5" value="5" size="small" aria-label="过滤与阀门损失" hidden></sl-input><em>m</em></span></div>
-        </div>
-      </fieldset>
-
-      <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path fill-rule="evenodd" d="M6 3.5A1.5 1.5 0 0 1 7.5 2h1A1.5 1.5 0 0 1 10 3.5v1A1.5 1.5 0 0 1 8.5 6v1H14a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0V8h-5v.5a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 2 7h5.5V6A1.5 1.5 0 0 1 6 4.5v-1zM8.5 5a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1zM0 11.5A1.5 1.5 0 0 1 1.5 10h1A1.5 1.5 0 0 1 4 11.5v1A1.5 1.5 0 0 1 2.5 14h-1A1.5 1.5 0 0 1 0 12.5v-1zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm4.5.5A1.5 1.5 0 0 1 7.5 10h1a1.5 1.5 0 0 1 1.5 1.5v1A1.5 1.5 0 0 1 8.5 14h-1A1.5 1.5 0 0 1 6 12.5v-1zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm4.5.5a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-1zm1.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1z"/></svg><span>主管与支管</span></legend>
-        <div class="form-grid">
-          <div class="field ryp-row"><span class="ryp-key">主管长度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_mainPipeLen" type="number" min="0" step="1" value="200" aria-label="主管长度"><sl-input data-ry-proxy-for="fld_mainPipeLen" type="number" min="0" step="1" value="200" size="small" aria-label="主管长度" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">目标经济流速</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_targetV" type="number" min="0" max="5" step="0.1" value="1.5" aria-label="目标经济流速"><sl-input data-ry-proxy-for="fld_targetV" type="number" min="0" max="5" step="0.1" value="1.5" size="small" aria-label="目标经济流速" hidden></sl-input><em>m/s</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">预计水泵效率 η</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_efficiency" type="number" min="1" max="100" step="1" value="65" aria-label="预计水泵效率"><sl-input data-ry-proxy-for="fld_efficiency" type="number" min="1" max="100" step="1" value="65" size="small" aria-label="预计水泵效率" hidden></sl-input><em>%</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">滴灌带入口工作压力</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapePressure" type="number" min="0" step="0.1" value="1" aria-label="滴灌带入口工作压力"><sl-input data-ry-proxy-for="fld_tapePressure" type="number" min="0" step="0.1" value="1" size="small" aria-label="滴灌带入口工作压力" hidden></sl-input><em>bar</em></span></div>
-        </div>
-      </fieldset>
-
-      <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path d="M8.235 1.559a.5.5 0 0 0-.47 0l-7.5 4a.5.5 0 0 0 0 .882L3.188 8 .264 9.559a.5.5 0 0 0 0 .882l7.5 4a.5.5 0 0 0 .47 0l7.5-4a.5.5 0 0 0 0-.882L12.813 8l2.922-1.559a.5.5 0 0 0 0-.882l-7.5-4zm3.515 7.008L14.438 10 8 13.433 1.562 10 4.25 8.567l3.515 1.874a.5.5 0 0 0 .47 0l3.515-1.874zM8 9.433 1.562 6 8 2.567 14.438 6 8 9.433z"/></svg><span>滴灌带与滴头</span></legend>
-        <div class="form-grid">
-          <div class="field ryp-row"><span class="ryp-key">单条滴灌带长度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeLen" type="number" min="0" step="1" value="100" aria-label="单条滴灌带长度"><sl-input data-ry-proxy-for="fld_tapeLen" type="number" min="0" step="1" value="100" size="small" aria-label="单条滴灌带长度" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">滴灌带间距 D</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeSpacing" type="number" min="0" step="0.1" value="0.8" aria-label="滴灌带间距"><sl-input data-ry-proxy-for="fld_tapeSpacing" type="number" min="0" step="0.1" value="0.8" size="small" aria-label="滴灌带间距" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">滴灌带沿线高差</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeDh" type="number" min="0" step="0.1" value="1" aria-label="滴灌带沿线高差"><sl-input data-ry-proxy-for="fld_tapeDh" type="number" min="0" step="0.1" value="1" size="small" aria-label="滴灌带沿线高差" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">滴头间距</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_emitterSpacing" type="number" min="0" step="0.05" value="0.3" aria-label="滴头间距"><sl-input data-ry-proxy-for="fld_emitterSpacing" type="number" min="0" step="0.05" value="0.3" size="small" aria-label="滴头间距" hidden></sl-input><em>m</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">单滴头流量</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_emitterFlow" type="number" min="0" step="0.1" value="0.8" aria-label="单滴头流量"><sl-input data-ry-proxy-for="fld_emitterFlow" type="number" min="0" step="0.1" value="0.8" size="small" aria-label="单滴头流量" hidden></sl-input><em>L/h</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">滴灌带外径</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapeOD" type="number" min="0" step="1" value="16" aria-label="滴灌带外径"><sl-input data-ry-proxy-for="fld_tapeOD" type="number" min="0" step="1" value="16" size="small" aria-label="滴灌带外径" hidden></sl-input><em>mm</em></span></div>
-        </div>
-      </fieldset>
-
-      <fieldset class="ryp-group">
-        <legend class="ryp-group-head"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" style="vertical-align:-2px"><path d="M0 1.5A1.5 1.5 0 0 1 1.5 0h13A1.5 1.5 0 0 1 16 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 14.5v-13zM1.5 1a.5.5 0 0 0-.5.5V5h4V1H1.5zM5 6H1v4h4V6zm1 4h4V6H6v4zm-1 1H1v3.5a.5.5 0 0 0 .5.5H5v-4zm1 0v4h4v-4H6zm5 0v4h3.5a.5.5 0 0 0 .5-.5V11h-4zm0-1h4V6h-4v4zm0-5h4V1.5a.5.5 0 0 0-.5-.5H11v4zm-1 0V1H6v4h4z"/></svg><span>分区与铺设方式</span></legend>
-        <div class="form-grid">
-          <div class="field ryp-row"><span class="ryp-key">地图最大分区面积</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_zoneMu" type="number" min="0.1" step="0.1" value="30" aria-label="地图最大分区面积" readonly><sl-input data-ry-proxy-for="fld_zoneMu" type="number" min="0.1" step="0.1" value="30" size="small" aria-label="地图最大分区面积" readonly hidden></sl-input><em>亩</em></span></div>
-          <div class="field ryp-row"><span class="ryp-key">分区固定边长</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_zoneFixedSide" type="number" min="1" max="200" step="1" value="200" aria-label="分区固定边长"><sl-input data-ry-proxy-for="fld_zoneFixedSide" type="number" min="1" max="200" step="1" value="200" size="small" aria-label="分区固定边长" hidden></sl-input><em>m</em></span></div>
-          <input id="fld_A" type="hidden" value="200">
-          <input id="fld_B" type="hidden" value="100">
-          <input id="fld_N" type="hidden" value="1">
-          <input id="fld_tapeRollLen" type="hidden" value="2000">
-        </div>
-<p class="field-hint">按单个分区试算：一边默认 200m，另一边由“分区面积 ÷ 固定边长”折算；滴灌带沿固定边方向铺设。</p>
-<!-- 「分区阀门后并联支管」选择卡已取消（2026-09-15 用户要求）：支管根数改由右侧
-     「支管方案对比」点选方案决定（selectBranch）。#branchGroup 保留为隐藏状态源，
-     供计算 / 保存 / 恢复示例读写选中态，勿删。 -->
-<div id="branchGroup" hidden>
-          <button type="button" data-n="2" class="selected"></button>
-          <button type="button" data-n="3"></button>
-          <button type="button" data-n="4"></button>
-        </div>
-      </fieldset>
-
-      </div><!-- /.ryp-body -->
-      <div class="panel-foot ryp-panel-foot">
-        <button class="text-button" type="button" onclick="resetDefaults()">恢复默认参数</button>
-      </div>
-      <div class="ryp-grip" data-ry-grip title="拖动调整面板宽度 · 双击恢复默认"></div>
-</div><!-- /.input-panel -->
-   </div><!-- /.mw-col-input -->
-
-   <!-- ② 方案区（实际方案／计算结果） -->
-   <div class="mw-col mw-col-right">
-    <aside class="result-panel" id="resultPanel"></aside>
-   </div><!-- /.mw-col-right -->
-
-   <!-- ③ 管径查询区（主管 / 支管管径选型对比表） -->
-   <div class="mw-col mw-col-query">
-    <!-- PIPE SELECTION TABLES -->
-    <section class="pipe-selection-section" id="pipeTablesSection"></section>
-   </div><!-- /.mw-col-query -->
-  </div><!-- /.mw-shell -->
-</section>
-
-<!-- ===== NETWORK DIAGRAM ===== -->
-<section class="network-section" id="networkSection"></section>
+<!-- [v1366] NETWORK DIAGRAM（#networkSection 一级网络示意图宿主）已随一级页退役删除。 -->
 
 <!-- ===== METHOD NOTE ===== -->
 <section class="method-note">
@@ -941,6 +853,33 @@
   <input type="checkbox" id="planZoneMergeLast" hidden>
   <input type="hidden" id="planN" value="4">
   <input type="hidden" id="planZoneMode" value="manual">
+
+  <!-- [v1366 2026-12-23 用户拍板「彻底取消」] 一级参数页（标准分区预设 #designInput）整页退役：
+       估算 UI（结果区/管径对比表/参数面板壳/恢复默认）与网络示意图全部删除；compute() 引擎保留
+       —— 它是材料清单（#detailsSection）与管径建议的活数据源。以下 7 个元素仍被二级管线
+       （inline-11 calcPlan 直读）、AI 规划模块（runye-ai-plan 读写）与三级联动消费，
+       故以隐藏参数仓原样迁入大田规划区：fld_dh / fld_lift / fld_existPressure / fld_filterLoss /
+       fld_efficiency / fld_tapePressure / #branchGroup（支管并行数状态源，勿删）。
+       可见镜像 planLift / planDh / planTapePressure 的双向同步（PP_LIFTDH_PAIRS）与
+       工程文件 / localStorage（runye_design_inputs_v1）口径零改动。
+       要恢复估算页：git show 45070a30:index.html 取回 #designInput 区块 + inline-09 render()
+       中 resultPanel / pipeTablesSection / networkSection 三段。 -->
+  <div id="designInputStore" hidden>
+    <div class="field ryp-row"><span class="ryp-key">水源至最高点高差</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_dh" type="number" min="0" step="1" value="5" aria-label="水源至最高点高差"><sl-input data-ry-proxy-for="fld_dh" type="number" min="0" step="1" value="5" size="small" aria-label="水源至最高点高差" hidden></sl-input><em>m</em></span></div>
+    <div class="field ryp-row"><span class="ryp-key">井/水池提升高度</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_lift" type="number" min="0" step="1" value="5" aria-label="井/水池提升高度"><sl-input data-ry-proxy-for="fld_lift" type="number" min="0" step="1" value="5" size="small" aria-label="井/水池提升高度" hidden></sl-input><em>m</em></span></div>
+    <div class="field ryp-row"><span class="ryp-key">水源已有压力</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_existPressure" type="number" min="0" step="0.1" value="0" aria-label="水源已有压力"><sl-input data-ry-proxy-for="fld_existPressure" type="number" min="0" step="0.1" value="0" size="small" aria-label="水源已有压力" hidden></sl-input><em>bar</em></span></div>
+    <div class="field ryp-row"><span class="ryp-key">过滤与阀门损失</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_filterLoss" type="number" min="0" step="0.5" value="5" aria-label="过滤与阀门损失"><sl-input data-ry-proxy-for="fld_filterLoss" type="number" min="0" step="0.5" value="5" size="small" aria-label="过滤与阀门损失" hidden></sl-input><em>m</em></span></div>
+    <div class="field ryp-row"><span class="ryp-key">预计水泵效率 η</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_efficiency" type="number" min="1" max="100" step="1" value="65" aria-label="预计水泵效率"><sl-input data-ry-proxy-for="fld_efficiency" type="number" min="1" max="100" step="1" value="65" size="small" aria-label="预计水泵效率" hidden></sl-input><em>%</em></span></div>
+    <div class="field ryp-row"><span class="ryp-key">滴灌带入口工作压力</span><span class="input-shell ryp-value"><input class="ryp-native-fallback" id="fld_tapePressure" type="number" min="0" step="0.1" value="1" aria-label="滴灌带入口工作压力"><sl-input data-ry-proxy-for="fld_tapePressure" type="number" min="0" step="0.1" value="1" size="small" aria-label="滴灌带入口工作压力" hidden></sl-input><em>bar</em></span></div>
+    <!-- 「分区阀门后并联支管」选择卡已取消（2026-09-15 用户要求）：支管根数改由方案对比决定。
+         #branchGroup 保留为隐藏状态源，供计算 / 保存 / 恢复示例读写选中态，勿删。
+         [v1366] 原位于一级页 designInput，随页退役迁入本仓。 -->
+    <div id="branchGroup" hidden>
+      <button type="button" data-n="2" class="selected"></button>
+      <button type="button" data-n="3"></button>
+      <button type="button" data-n="4"></button>
+    </div>
+  </div>
   <!-- [v972 2026-11-05 用户要求] 原「水力计算结果」结果条（#ppPlanBar2，v252/v609 折叠头）整条裁撤：
        每亩流量移入上方灌溉参数区（目标流速之下）；水泵流量/扬程/轴功率/电机功率、
        主管/主管流速、支管/支管流速全部取消 —— 同类数据三级页「水力计算结果」（#tlPlanBar2，
@@ -2729,7 +2668,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=bb37d0cf"></script>
+<script src="mod/inline-09.js?v=86ac9654"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
@@ -2761,7 +2700,7 @@
 <script src="mod/ry-diag.js?v=fd6be4d3"></script>
 
 <!-- ===== 主区 Tab 绑定 + 底部状态栏 + 视口自适应 ===== -->
-<script src="mod/inline-17.js?v=7fc0deb1"></script>
+<script src="mod/inline-17.js?v=75f1345b"></script>
 
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
@@ -3049,6 +2988,6 @@
 <!-- [v978] 设计输入自动持久化：二级 fld_* / 三级 tl_* / planSrcDist 存 localStorage，
      刷新自动还原（版本升级强刷不再丢参数）。必须是最后一个脚本——还原时要调 calcPlan /
      renderThreeLevel，且要在「与二级联动」派生之后用存档覆盖回用户手改值。 -->
-<script src="mod/inline-33.js?v=2c7e60f9"></script>
+<script src="mod/inline-33.js?v=4a7accbb"></script>
 </body>
 </html>

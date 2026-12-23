@@ -59,7 +59,8 @@ test('[v978] 只存设计输入：fld_ / tl_ / planSrcDist', () => {
 });
 
 test('[v978] 复位按钮包一层补存（程序赋值不触发 change）', () => {
-  assert.ok(modText.includes("'resetDefaults'"), '二级复位要补存');
+  /* [v1366] resetDefaults 已随一级页（designInput）退役删除，包装点同步摘除——只锁三级。 */
+  assert.ok(!modText.includes("'resetDefaults'"), 'resetDefaults 包装点不得回流（一级页已退役）');
   assert.ok(modText.includes("'resetThreeLevelDefaults'"), '三级复位要补存');
 });
 
