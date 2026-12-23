@@ -95,7 +95,7 @@ test('⑤ 层级条 CSS 在 style-01.css（不与 .gr-tl-bar 合并）', () => {
 
 test('⑥ 全站可见文案页名同步（抽查产品字符串字面量）', () => {
   const i09 = read('mod/inline-09.js');
-  assert.ok(i09.includes('请先在「大田规划」页生成管线图'), 'inline-09 空态文案（v1341 新口径）');
+  assert.ok(i09.includes('请先在「大田规划」页完成分区与管路规划（管线图自动生成）'), 'inline-09 空态文案（v1370 口径：生成管线图按钮已下线，改自动链口径）');
   assert.ok(!i09.includes('「分区与管路」'), 'inline-09 不再引用旧页名（字符串字面量内）');
   const mp = read('runye-map-partition.js');
   assert.ok(mp.includes('「④ 多地块」'), 'map-partition 文案同步');

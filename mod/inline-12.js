@@ -1297,9 +1297,9 @@
       }catch(e){}finally{ window.alert=_ryAlert0; }
       try{ if(typeof tlUpdatePlanBar==='function') tlUpdatePlanBar(); }catch(e){}
       try{ if(typeof atShowToast==='function') atShowToast(_staleCut
-        ? '分区参数已变化，旧管线已清空——请重新生成管线图'
-        : (_stalePipeVersion?'已恢复旧版管线和节点；请到「大田规划」点「更新管路」，检查后再生成管线图'
-          :(snap.ppGenCutSig?'已恢复上次生成的管线图':'已恢复上次生成的管线图（若分区参数改过，请重新生成管线图）'))); }catch(e){}
+        ? '分区参数已变化，旧管线已清空——请用「更新管路」重排管线'
+        : (_stalePipeVersion?'已恢复旧版管线和节点；请到「大田规划」点「更新管路」重排管线'
+          :(snap.ppGenCutSig?'已恢复上次生成的管线图':'已恢复上次生成的管线图（若分区参数改过，请用「更新管路」重排）'))); }catch(e){}
     }catch(e){ try{ console.warn('[v355] ppGen restore skipped:',e&&e.message); }catch(_){} }
   }
   if(document.readyState==='complete') setTimeout(function(){ryAutoRestoreProject();ryAiRestoreProject();ryPpGenRestoreProject();},0);

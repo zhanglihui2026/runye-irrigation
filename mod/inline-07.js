@@ -130,7 +130,7 @@
       hours=parseFloat(document.getElementById('optHours').value)||2000;
       years=parseFloat(document.getElementById('optYears').value)||15;
       var D=window.tlEconPanel.build();
-      if(!D){ box.innerHTML='<div style="color:#dc2626">未找到图面数据。请先在三级管路编辑页「生成管线图」。</div>'; return; }
+      if(!D){ box.innerHTML='<div style="color:#dc2626">未找到图面数据。请先在「大田规划」页完成管线规划。</div>'; return; }
       var rows=D.combos.map(function(c){ var elec=c.kw*hours*price; return {c:c, elec:elec, annual:c.mat/years+elec, combinedFlow:D.combinedFlow}; });
       rows.sort(function(a,b){return a.annual-b.annual;});
       curRows=rows;

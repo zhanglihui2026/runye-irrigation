@@ -35,8 +35,8 @@ ok(html.includes('id="ppUpdatePipes"'), '[v1083] index.html 有 #ppUpdatePipes �
 ok(/id="ppRotateZones"[^>]*>[\s\S]{0,700}?id="ppUpdatePipes"/.test(html),
   '[v1083] 「更新管路」紧跟在「↻ +90°」之后（同一工具条）');
 ok(html.includes('title="更新管路：按当前分区角度立刻重排'), '[v1083] 按钮 title 说明重排范围');
-ok(html.includes('不推送在线地图，确认无误后再重新生成管线图同步'),
-  '[v1083→v1341] title 明确「不推送地图」，发布随管线图重新生成');
+ok(html.includes('不推送在线地图；确认无误后重新发布同步'),
+  '[v1083→v1370] title 明确「不推送地图」，发布动作独立指向（v1370 生成管线图按钮已下线，文案去按钮指向）');
 
 /* 锁2：行为 —— 复用 ppAutoGeneratePipes，不另写一套布管 */
 ok(/function ppUpdatePipesNow\(\)/.test(pe), '[v1083] ppUpdatePipesNow 函数在位');

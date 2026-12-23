@@ -2634,7 +2634,7 @@ window.tlHeadCapAdvice = function (limit, groups) {
   var before = evalAll(base), current = Object.assign({}, base), state = before;
   if (!before.ok) return { ok: false, reason: '存在缺失或估算的分区路径（' +
     before.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') +
-    '），无法可靠反推；请在「大田规划」页重新生成管线图后再试' };
+    '），无法可靠反推；请在「大田规划」页点「更新管路」重排管线后再试' };
   /* 未逐段确认的主管由路径复核选档决定，不能仍按较细的设计代表档做层级判断。 */
   var mainFloor = 0, branchFloor = 0;
   before.results.forEach(function (result) {
@@ -2935,7 +2935,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
   var EB = window.RyEconBalance;
   if (!EB || typeof EB.combos !== 'function') return { ok: false, reason: '经济比选模块未加载（mod/econ-balance.js）' };
   var list = (Array.isArray(groups) ? groups : []).filter(function (g) { return Array.isArray(g) && g.length; });
-  if (!list.length) return { ok: false, reason: '请先生成管线图并选中地块（无轮灌组可算）' };
+  if (!list.length) return { ok: false, reason: '请先完成管线规划并选中地块（无轮灌组可算）' };
   var r = computeThreeLevel(), AE = window.RyTlAutoEdits, data = window.tlDiagramData;
   if (!r || !r.wp || !r.wp.fromFigure || !AE || !data) return { ok: false, reason: '请先生成包含实际路径的施工图' };
   var mapTrunk = r.frontLenSrc === 'mapTrunk' ? tlMapTrunkLen() : null;
@@ -3144,7 +3144,7 @@ window.tlEconBalanceAdvice = function (groups, options) {
     }
     return { ok: false, reason: '所有组合的分区路径都缺失或为估算口径（' +
       (broken[0] && broken[0].badZones ? broken[0].badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') : '未知区') +
-      '），请回「大田规划」重新生成管线图后再比选', broken: broken };
+      '），请回「大田规划」点「更新管路」重排后再比选', broken: broken };
   }
   var feasibleRows = rows.filter(function (row) { return !(Number(row.maxFrontMainV) > velCap + 1e-3); });
   var overVelocity = rows.length - feasibleRows.length;
@@ -3560,7 +3560,7 @@ window.tlHeadSpreadAdvice = function (delta, groups) {
   var before = evalAll(base);
   if (!before.ok) return { ok: false, reason: '存在缺失或估算的分区路径（' +
     before.badZones.map(function (zi) { return (zi + 1) + '区'; }).join('、') +
-    '），无法可靠均衡；请在「大田规划」页重新生成管线图后再试' };
+    '），无法可靠均衡；请在「大田规划」页点「更新管路」重排管线后再试' };
   var mainFloor = 0, branchFloor = 0;
   before.results.forEach(function (result) {
     mainFloor = Math.max(mainFloor, Number(result.pipes && result.pipes.mainOd) || 0);
@@ -3741,7 +3741,7 @@ function renderTLDerivation(r) {
         : (r.wp && r.wp.fromFigure ? '（图面实际几何 · 最远 ' + fmt0(r.wp.zoneIndex + 1) + ' 区）'
           : (tlDiagramHasPipes()
             ? '（试算输入值 · <b style="color:#b45309">自动水路不可用</b>，请在在线地图绘制总管后重算）'
-            : '（试算输入值；生成管线图后改用图面实际几何）'))}
+            : '（试算输入值；管线图生成后改用图面实际几何）'))}
     </div>
     <div class="derivation-sum">
       <div class="expr">
@@ -4712,7 +4712,7 @@ function tlRefreshLossCard(r) {
       + ' · 损失 <b style="color:#b45309">' + f2(r.totalPipeLoss) + ' m</b></span></div>'
       + calsLine
       + '<div class="tl-flat-note">'
-      + (fromFig ? '主管含由总管接入该区的连接段' : '生成管线图后改用图面实际几何') + '</div>';
+      + (fromFig ? '主管含由总管接入该区的连接段' : '管线图生成后改用图面实际几何') + '</div>';
     el.style.display = 'block';
   } catch (e) { }
 }
@@ -5118,7 +5118,7 @@ function tlSyncGeneratedMapSnapshot() {
   var generatedAngle = dd.zones && dd.zones.frame && isFinite(Number(dd.zones.frame.angle))
     ? Number(dd.zones.frame.angle) : null;
   if (currentAngle !== null && (generatedAngle === null || Math.abs(currentAngle - generatedAngle) > 0.05)) {
-    alert('当前分区角度与管线成果不一致，在线地图未同步。请重新生成管线图。');
+    alert('当前分区角度与管线成果不一致，在线地图未同步。请用「更新管路」重排管线后重试。');
     return false;
   }
   /* tlAutoGenerate 的网络投影必须确实落到当前地块的正式网络槽；只检查三级内存图
@@ -5135,12 +5135,12 @@ function tlSyncGeneratedMapSnapshot() {
   if(!plotId||!network||!networkState||networkState.status!=='current'||
       network.needsReplan||String(network.plotId)!==plotId||
       String(network.diagramGeometrySig||'')!==geometrySig){
-    alert('当前管线成果尚未完整写入在线地图数据，或分区角度已变更；地图未同步。请重新生成管线图。');
+    alert('当前管线成果尚未完整写入在线地图数据，或分区角度已变更；地图未同步。请用「更新管路」重排管线后重试。');
     return false;
   }
   var publishedNodeState=network.publishedNodes;
   if(!publishedNodeState||publishedNodeState.version!==2||publishedNodeState.geometrySig!==geometrySig||!Array.isArray(publishedNodeState.items)){
-    alert('施工节点尚未与当前管线一起发布到在线地图。请确认三级节点已保存；节点会在几何同代时自动同步，或重新生成管线图发布。');
+    alert('施工节点尚未与当前管线一起发布到在线地图。请确认三级节点已保存；节点会在几何同代时自动同步，或用「更新管路」重排后发布。');
     return false;
   }
   var route=network.routeGeometry;
@@ -5169,7 +5169,7 @@ function tlSyncGeneratedMapSnapshot() {
           Math.abs(Number(ll[0])-Number(item.lat))>1e-7||Math.abs(Number(ll[1])-Number(item.lng))>1e-7||
           !validLLPair(n.displayLL);
       })){
-    alert('在线地图管线、阀门或节点寻路快照不完整/不同步，地图未确认发布。请重新生成管线图。');
+    alert('在线地图管线、阀门或节点寻路快照不完整/不同步，地图未确认发布。请用「更新管路」重排管线后重试。');
     return false;
   }
   /* 回传前核对图面与地图快照的关键构件数量。生成阶段已将唯一快照写入地块管网槽；
@@ -5189,7 +5189,7 @@ function tlSyncGeneratedMapSnapshot() {
   if((network.dripTapes||[]).length<expectedTapes)missing.push('滴灌带');
   if(dd.sourcePos&&!network.sourcePos)missing.push('水源点');
   if(missing.length){
-    alert('在线地图快照缺少：'+missing.join('、')+'。地图未同步，请重新生成管线图。');
+    alert('在线地图快照缺少：'+missing.join('、')+'。地图未同步，请用「更新管路」重排管线后重试。');
     return false;
   }
   /* 同标签页写入不触发 storage 事件，显式重绘在线地图、节点捕捉点与轮灌演示。 */
@@ -6036,7 +6036,7 @@ function tlAutoGenerate(options) {
      typeof window.ppCurrentCutSignature==='function'){
     var publishPipeSig=window.ppCurrentCutSignature();
     if(publishPipeSig&&ppShare.genCutSig!==publishPipeSig)
-      throw new Error('管线与当前分区或布管算法不同代；请先在「大田规划」页更新管路，再重新生成管线图');
+      throw new Error('管线与当前分区或布管算法不同代；请先在「大田规划」页点「更新管路」重排管线');
   }
   /* [v1342 2026-12-23 数据唯一性 C] 总管口径两份存储一致性断言（fail-closed）：
      tlManualCals.front（面板档）与图面手绘总管实物 od（tlMapTrunkLen）是同一实物口径
@@ -6774,7 +6774,7 @@ function tlAutoGenerate(options) {
   var _tlAxisHintText = '';
   try {
     if (window.__tlPipesReusedStale) {
-      var _txStale = '⚠ 管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「大田规划」页重新生成管线图后再复核';
+      var _txStale = '⚠ 管线与当前分区不同代，本次图面按当前分区兜底生成 — 请回「大田规划」页用「更新管路」重排后再复核';
       _tlAxisHintText = _txStale;
       parts.push('<g id="tlAxisHintStaleGroup"><text x="40" y="' + (iy + 38) + '" font-size="9.5" font-weight="700" fill="#b91c1c">' + _txStale + '</text></g>');
     }
@@ -8423,7 +8423,7 @@ function rySetTab(sectionId, view) {
           }
         } catch (eHidRestore) { }
       } else {
-        wsCtn.innerHTML = '<div class="tl-ws-empty">请先在「大田规划」页生成管线图</div>';
+        wsCtn.innerHTML = '<div class="tl-ws-empty">请先在「大田规划」页完成分区与管路规划（管线图自动生成）</div>';
       }
     }
     /* 工具栏只在施工图已生成后显示管线编辑工具。 */

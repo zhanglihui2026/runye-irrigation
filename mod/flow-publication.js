@@ -71,14 +71,14 @@
   }
   function inspect(net, owner, signature, diagram, editSignature, effectiveCalibers) {
     var p = net && net.flowPresentation;
-    if (!owner || !p || p.version !== 1) return { ok: false, error: '请在规划页生成管线图后演示' };
+    if (!owner || !p || p.version !== 1) return { ok: false, error: '请先在规划页完成分区与管路规划（管线图自动生成）' };
     if (net.needsReplan || String(owner.id) !== String(net.plotId) || p.plotId !== String(owner.id) ||
         p.geometrySig !== net.diagramGeometrySig || p.hydraulicSignature !== net.hydraulicSignature ||
         (signature != null && signature !== p.hydraulicSignature) ||
         (diagram && geometry(diagram) !== p.geometrySig) ||
         (editSignature != null && editSignature !== p.editSignature) ||
         JSON.stringify(p.trunk) !== JSON.stringify(owner.trunk || null))
-      return { ok: false, error: '规划已修改，演示结果已过期；请在规划页重新生成管线图' };
+      return { ok: false, error: '规划已修改，演示结果已过期；请用「更新管路」重排管线后重新演示' };
     if (!Array.isArray(p.groups) || !p.groups.length || !Array.isArray(p.results) || p.results.length !== p.groups.length ||
         p.results.some(function (r) { return !r || !Number.isFinite(r.flow) || !Number.isFinite(r.head); }))
       return { ok: false, error: '已发布轮灌结果不完整，请重新生成' };
@@ -89,7 +89,7 @@
       for (var i = 0; i < pairs.length; i++) {
         var eff = prefixVals(effectiveCalibers, pairs[i][0]);
         if (eff.length && !cardCoversEff(eff, cardVals(p.results, pairs[i][1])))
-          return { ok: false, error: '演示卡口径与图面标注不一致；请在规划页重新生成管线图' };
+          return { ok: false, error: '演示卡口径与图面标注不一致；请用「更新管路」重排管线后重新演示' };
       }
     }
     return { ok: true, presentation: copy(p), network: net };

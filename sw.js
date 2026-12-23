@@ -1860,7 +1860,7 @@
 /* VERSION 沿革：v1287-two-tone-zones（用户指令：分区四色太花，改为灰/彩两色交替；新增相邻分区必异色规则（棋盘取色）；改 CORE 内 mod/plot-palette.js、mod/plot-editor.js、mod/map-flow-demo.js、mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
 /* v1291-gray-lighter（用户指令「分区颜色填充的灰色再浅一些」：中性灰 #9aa0a6→#b7bdc3，plot-palette 唯一色源 + plot-editor/map-flow-demo 回退字面量同步 + version-hash 重派生） */
 /* v1290-flow-valve（用户要求：规划页轮灌演示总管/主管水流动画提亮、虚线加粗加快；分区阀门改「圆体+手柄」并绕阀心转动） */
-const VERSION = 'v1369-label-tweak';
+const VERSION = 'v1370-pipe-copy-unify';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';
@@ -2110,6 +2110,7 @@ const CORE = [
   /* [v1367-inverse-guard-fallback] v1366 深度审计收口：① runye-inverse-design.js——tl 作用域「应用长度方案」路径 el('fld_tapeSpacing')/el('fld_tapeLen') 等 6 处无守卫直读直写，元素已删必抛 TypeError（真险，活路径）；加 numSafe/setVal 守卫，plan 死分支（v437 已无入口）num('fld_tapeOD')→numSafe(16)。② inline-09.js compute() 三个回退值对齐退役前 HTML 常量（git 45070a30）：fld_tapeSpacing 1.2→0.8、fld_emitterFlow 2→0.8、fld_mainPipeLen A→200——无图面场景材料清单 BOM 回退量此前与退役前口径漂移。 */
   /* [v1368-statusbar-names] v1367 深挖续：状态栏 NAMES 补 4 条历史漏项（onlineMapSection 在线地图/grPipeSection 多地块管路/terrainSection 多地形规划/hydraulicsSection 水力校核）——缺条目时底部状态栏显示裸 id，自 v357 拆分起一直如此（对照退役前快照确认非 v1366 误删）；index.html ryStSection 静态兜底文案「标准分区预设」→「在线地图」。tests/v1368_statusbar_names 13 断言锁定（含 designInput 不回流）。 */
   /* [v1369-label-tweak] 2026-12-23 用户指令截图文案微调：左栏「灌溉参数库」→「参数库」（标题 :848 + 操作说明 ppParamNote :1214）；「区际扬程差上限」→「扬程差值上限」（label :2818 + inline-09:3404 报错 reason 同步）。历史注释保留原称。 */
+  /* [v1370-pipe-copy-unify] 2026-12-23 交互深挖实锤：「生成管线图」手动按钮早已下线（管线图改自动链生成，手动重排唯一入口=「更新管路」），但 31 处运行时文案仍教用户去找不存在的按钮。按用户逐类拍板统一：①死引导 5 处（三级/系统简图空态「点击上方生成管线图」、inline-07 经济面板、inline-12 恢复 toast、在线地图 hint）→「管线图自动生成；改动后用『更新管路』重排」；②发布同步 alert 9 处（inline-09:5121-5192/2637/3147/3563/6039）→「请用『更新管路』重排管线后重试」；③状态描述 13 处 →「管线图生成后/完成管线规划」；④清尸体：inline-18 ppGenerate:'▣' 死图标映射删除、三级区副标题改「管线自动生成」。注释保留原称；tests/v1053/v1083 断言同步演进；tests/v1112/v1128 锁的 plot-editor 回执文案不在本批范围。 */
   /* [v1365-satpick-remove] 升 VERSION 刷新 CORE：工具轨「图上取水源」按钮撤除（与「标记水源」重复，用户拍板）；取水源模式函数族守卫保留。 */
   /* [v1364-terrain-toolbar-align] 升 VERSION 刷新 CORE：多地形规划工具轨模式钮 32→28（34px 轨内容区裁切修正）+ 图纸下拉 select 统一 28px 高。 */
   /* [v1363-terrain-grip-align] 升 VERSION 刷新 CORE：多地形规划拖拽把手定位漏加 .t-body padding-left 8px 致与边线分离，竖条修正到压在边框中心线上。 */

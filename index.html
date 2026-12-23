@@ -35,7 +35,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1369-label-tweak"/>
+<meta name="ry-app-version" content="v1370-pipe-copy-unify"/>
 <link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=eb261d76"></script>
@@ -762,7 +762,7 @@
           <!-- [v1080 用户拍板「刷新即清空 + 清空按钮」] 一键清空在线地图的管网发布快照
                与手绘总管，杜绝新旧几何叠加；地块边界/分区划分/设计数据保留。 -->
           <button class="mdt-btn" id="btnClearLayers"
-                  title="清空管网：清除发布到地图的分区/管线/阀门/节点快照与各地块手绘总管（地块边界与设计数据保留）；清空后请回「大田规划」页重新生成管线图发布">清空管网</button>
+                  title="清空管网：清除发布到地图的分区/管线/阀门/节点快照与各地块手绘总管（地块边界与设计数据保留）；清空后请回「大田规划」页用「更新管路」重排管线并重新发布">清空管网</button>
         </div>
       </div>
       <!-- ===== [v832] 总管绘制状态栏 + 常驻提示条（二期；v847 提示条挪到底部）=====
@@ -1139,7 +1139,7 @@
            为什么要有这一颗：角度变化虽有 400ms 防抖自动重算，但失败会静默清空管线、
            成功也只在角标弹一句 toast，用户看不到"到底按新角度重排了没有"。这里给一个
            可重复点、带回执（主管/支管/阀门条数）的确定动作。 -->
-      <button class="pp-btn-ghost ry-hbar-btn" id="ppUpdatePipes" title="更新管路：按当前分区角度立刻重排主管/支管/阀门，并刷新三级图层；不推送在线地图，确认无误后再重新生成管线图同步">更新管路</button>
+      <button class="pp-btn-ghost ry-hbar-btn" id="ppUpdatePipes" title="更新管路：按当前分区角度立刻重排主管/支管/阀门，并刷新三级图层；不推送在线地图；确认无误后重新发布同步">更新管路</button>
       <!-- [v1150] 「清空主管」维护按钮：主管一律手绘后，旧存档遗留/投影回流的自动主管
            数据可能残留在画面上（用户实测反复出现来源不明主管线）。一键清空全部主管
            条目（含手绘注册与旧自动主管），清后可重新手绘。 -->
@@ -1229,7 +1229,7 @@
          原按钮：<button class="pp-btn-generate" id="ppHeadGen" style="padding:5px 14px;font-size:12px">⚙️ 生成系统图</button>
          （点击 openL2Head() 新窗口打开 二级系统图.html）。
          恢复：把上面这行按钮放回本处，并恢复 11938 行的点击绑定与 #ppGenerate 内的 openL2Head() 调用。 -->
-    <div id="ppDiagramContent"><div class="pp-diagram-empty">完成面积测量并生成管线图后，这里显示最终施工图。</div></div>
+    <div id="ppDiagramContent"><div class="pp-diagram-empty">完成面积测量后管线图自动生成，这里显示最终施工图。</div></div>
   </div><!-- /.pp-diagram-wrap -->
   </div><!-- /.ry-pane-draw -->
   </div><!-- /.pp-stage -->
@@ -1398,7 +1398,7 @@
        恢复：把下面这段放回本 section 首行即可，配套 CSS 原值见样式区注释。
        <div class="tl-section-title">
          <span class="step">05</span>
-         <div><h3>三级管路规划与施工简图</h3><p>多分区联合灌溉 · 生成管线图</p></div>
+         <div><h3>三级管路规划与施工简图</h3><p>多分区联合灌溉 · 管线自动生成</p></div>
        </div> -->
   <!-- 版式：复用二级管路「左参数栏 ＋ 右图纸区」的 .pp-body 两栏布局 -->
   <div class="pp-body">
@@ -1518,7 +1518,7 @@
     <div id="tlDemoBar" style="width:100%;padding-top:0">
       <strong>轮灌动画演示</strong>
       <div id="tlDemoChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div id="tlDemoHint" role="status" style="margin-top:6px">请在规划页生成管线图后演示</div>
+      <div id="tlDemoHint" role="status" style="margin-top:6px">管线图生成后即可在此演示</div>
       <!-- [v1256] 面板内演示数字卡已删（用户拍板）：演示水力数字与简图画布左下角的
            #tlWsGroupInfo 浮卡（tl-workspace buildGroupInfo，同一份 getPublishedCard html）完全重复，
            面板不再显示第二份；数字只看画布卡片。 -->
@@ -1537,7 +1537,7 @@
        位于「制图」标签之前。同一个节点、同一个 id，JS 用 getElementById('tlTabs') 绑定事件。 -->
   <div class="ry-pane ry-pane-pipe">
   <div class="pp-diagram-wrap" id="tlDiagramWrap" style="position:relative">
-    <div id="tlDiagramContent"><div class="pp-diagram-empty">完成面积测量并点击上方「生成管线图」后，这里显示三级管线施工简图；切到「系统简图」标签可查看首部系统图。</div></div>
+    <div id="tlDiagramContent"><div class="pp-diagram-empty">完成面积测量后管线图自动生成，这里显示三级管线施工简图；改动分区或主管后用「更新管路」重排；切到「系统简图」标签可查看首部系统图。</div></div>
     <!-- [2026-10-27 第三轮] 图面细调悬浮卡（右上角）：平移九宫格 + 角度滑块/数字框。
          仅「三级简图」视图显示（rySetTab 联动 #tlRotFine 显隐）；绑定在 inline-09.js。
          ↑↓←→ 每次微移 0.5% 图面尺寸，● 复位位置；只动地块内容，指北针/装饰不动。 -->
@@ -1569,7 +1569,7 @@
            <button class="pp-btn-generate" id="tlSysGen" type="button" style="padding:5px 14px;font-size:12px">⚙️ 生成 / 重绘系统图</button>
          </div> -->
     <div id="tlSysDiagramContent">
-      <div class="pp-diagram-empty">完成面积测量并点击「生成管线图」后，切到「系统简图」视图会自动在此内嵌渲染首部系统图。</div>
+      <div class="pp-diagram-empty">完成面积测量后管线图自动生成，切到「系统简图」视图会自动在此内嵌渲染首部系统图。</div>
       <iframe id="tlSysFrame" style="display:none;width:100%;border:0;background:#fff" title="三级系统图"></iframe>
       <!-- 三级管线施工简图·图框（2026-09-19，用户要求「这部分内容加个图框在系统简图中显示出来」）：
            tlAutoGenerate 生成管线图后把同一 SVG 克隆进此图框（id 加 sc_ 前缀防 DOM id 重复），
@@ -1767,7 +1767,7 @@
     <button class="pp-btn-ghost" id="ppPrint">🖨️ 打印A3</button>
     <span class="tl-ws-hint" id="tlWsHint">点「阀门/三通/弯头/节点」后再点管线即插入配件</span>
   </div>
-  <div id="tlWsContent"><div class="tl-ws-empty">请先在「大田规划」页生成管线图</div></div>
+  <div id="tlWsContent"><div class="tl-ws-empty">请先在「大田规划」页完成分区与管路规划（管线图自动生成）</div></div>
   <!-- 标注显隐勾选框（2026-09-28 用户要求：做图区右上角、勾选方式显示/隐藏）：
        勾=显示标注（文字：区号/尺寸/亩数 + 标注线：尺寸线/改径套壳/最不利路径；节点连线常显），
        取消勾选=隐藏（选管道不被标注干扰）。与工具栏 🖍 按钮双向同步；位置 JS 对齐画布右上角
@@ -2233,7 +2233,7 @@
     </div>
   </div>
 </section>
-<script src="mod/inline-07.js?v=a8b7f1a0"></script>
+<script src="mod/inline-07.js?v=c4ca8839"></script>
 <section id="parametricModelingSection" class="ry-sec ry-modeling-section" aria-label="数字化建模 · 参数化建模" data-modeling-state="idle">
   <!-- 2026-09-19（用户指令）：数字化建模只保留占位说明，宿主 iframe 接线已移除；
        参数化建模源码仍可从 modeling/parametric/index.html 独立运行。
@@ -2258,8 +2258,8 @@
         <div class="sec-t">数据源 · 已布置管网</div>
         <div class="card" id="srcCard">读取中…</div>
         <button class="mbtn" id="btnReload" style="margin-top:6px">↻ 重新读取管网</button>
-        <div class="hint">数据来自主页「生成管线图」反投卫星图的 <b>runye_network_layout</b>（只读）。
-          没有数据？先去 <a href="#onlineMapSection">在线地图</a> 布置管网或回主页生成管线图。</div>
+        <div class="hint">数据来自主页管线图反投卫星图的 <b>runye_network_layout</b>（只读）。
+          没有数据？先去 <a href="#onlineMapSection">在线地图</a> 布置管网，或回主页用「更新管路」重排发布。</div>
       </section>
       <section>
         <div class="sec-t">计算参数</div>
@@ -2668,7 +2668,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=461dc25e"></script>
+<script src="mod/inline-09.js?v=23b34dd0"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
@@ -2681,7 +2681,7 @@
 <!-- [v1282] 地块分区填充色板唯一出处：plot-editor / map-flow-demo / inline-18 之前同步加载（同 econ-defs 无 ?v= 契约，SW CORE 收编） -->
 <script src="mod/plot-palette.js"></script>
 <script src="mod/plot-editor.js?v=90ffbba0"></script>
-<script src="mod/inline-12.js?v=e717274d"></script>
+<script src="mod/inline-12.js?v=01ec97e1"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
 <script src="mod/head-system-svg.js?v=eb943771"></script>
@@ -2706,7 +2706,7 @@
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
 <script src="mod/ry-icons.js?v=6032bd18"></script>
-<script src="mod/inline-18.js?v=3e75d851"></script>
+<script src="mod/inline-18.js?v=2d8dc23d"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
 
@@ -2977,7 +2977,7 @@
      依赖 trunk-panel.js / inline-09 引擎 / 地块库，全部惰性调用。 -->
 <script src="mod/pp-trunk-panel.js?v=ad3a40f1"></script>
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
-<script src="mod/flow-publication.js?v=73aee95b"></script>
+<script src="mod/flow-publication.js?v=884eade7"></script>
 <script src="mod/map-flow-demo.js?v=b3c267cc"></script>
 <script src="mod/online-map.js?v=75c06dbf"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
