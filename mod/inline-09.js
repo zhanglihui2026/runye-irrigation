@@ -3401,7 +3401,7 @@ window.tlStaleSegCalsOf = function (calsMap, segIndex) {
    位置约束：必须在 head_cap_hierarchy 测试切片结束锚点之后，不得挤进旧切片。 */
 window.tlHeadSpreadAdvice = function (delta, groups) {
   delta = Number(delta);
-  if (!(delta > 0) || !Array.isArray(groups) || !groups.length) return { ok: false, reason: '请输入有效的区际扬程差上限' };
+  if (!(delta > 0) || !Array.isArray(groups) || !groups.length) return { ok: false, reason: '请输入有效的扬程差值上限' }; /* [v1369] 文案与界面 label 同步（原「区际扬程差上限」） */
   var r = computeThreeLevel(), AE = window.RyTlAutoEdits, data = window.tlDiagramData;
   if (!r || !r.wp || !r.wp.fromFigure || !AE || !data) return { ok: false, reason: '请先生成包含实际路径的施工图' };
   var sharedPick = tlSharedTrunkPick(r.zoneAreas, groups, r);

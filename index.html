@@ -35,7 +35,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1368-statusbar-names"/>
+<meta name="ry-app-version" content="v1369-label-tweak"/>
 <link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=eb261d76"></script>
@@ -845,7 +845,7 @@
        #ppRecipeStatus 自悬浮窗迁来（id 不变，status() 双写设置页 zero 改动）。 ===== -->
   <div class="pp-recipe-lib" id="ppRecipeLib">
     <div class="pp-recipe-lib-head">
-      <span class="pp-recipe-lib-title">灌溉参数库</span>
+      <span class="pp-recipe-lib-title">参数库</span>
     </div>
     <div class="pp-recipe-lib-list" id="ppRecipeList" role="listbox" aria-label="灌溉参数方案列表，点击套用"></div>
     <span class="pp-recipe-status" id="ppRecipeStatus" role="status"></span>
@@ -1211,7 +1211,7 @@
              点条目直接套用 10 项；方案保存/改名/删除在「设置 → 灌溉参数」。
              纯静态文字，样式 = ry-panel.css 的 #ppParamFloat .ry-float-note 段，零 JS；
              面板折叠时随 body 一起收起。要撤掉：删本 div 与 CSS 里那两条规则即可。 ===== -->
-        <div class="ry-float-note" id="ppParamNote"><b>操作说明</b>改数值即自动重算；左栏「灌溉参数库」点方案一键套用；方案的保存、改名、删除在「设置 → 灌溉参数」。</div>
+        <div class="ry-float-note" id="ppParamNote"><b>操作说明</b>改数值即自动重算；左栏「参数库」点方案一键套用；方案的保存、改名、删除在「设置 → 灌溉参数」。</div>
       </div>
     </div>
 <button type="button" class="pp-rail-toggle pp-rail-tab" id="ppRailToggle" aria-expanded="false" title="展开工具栏">工具栏</button>
@@ -2668,7 +2668,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=19dff1b8"></script>
+<script src="mod/inline-09.js?v=461dc25e"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
@@ -2815,7 +2815,7 @@
                只加粗相关管段把「最高区扬程 − 最低区扬程」压到该上限；与上面的扬程上限
                双向反推（可缩径省钱）分开，避免两条目标函数打架。 -->
           <div class="map-head-cap-row map-head-cap-row-inline">
-            <label for="mapHeadSpread">区际扬程差上限</label>
+            <label for="mapHeadSpread">扬程差值上限</label>
             <input id="mapHeadSpread" type="number" min="0.5" max="10" step="0.5" value="3"
                    title="按轮灌演示各分区扬程自动加粗高扬程区相关管段，把最高区与最低区的扬程差压到该上限内；只加粗不缩径，总/主管流速不超过 2.0 m/s"><span class="map-head-cap-unit">m</span>
             <button id="mapHeadSpreadApply" type="button" disabled>均衡</button>
