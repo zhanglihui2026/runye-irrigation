@@ -1,0 +1,219 @@
+{
+  "s1": {
+    "pubOk": true,
+    "aeCals": {
+      "branch-0": 110
+    },
+    "overrideCals": {
+      "branch-0": 110
+    },
+    "manualCals": {
+      "front": null,
+      "main": null,
+      "branch": null
+    },
+    "cards": [
+      {
+        "gi": 0,
+        "members": [
+          0
+        ],
+        "branchOds": [
+          110
+        ],
+        "branchOd": 125,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 1,
+        "members": [
+          1
+        ],
+        "branchOds": [
+          125
+        ],
+        "branchOd": 125,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 2,
+        "members": [
+          2
+        ],
+        "branchOds": [
+          125
+        ],
+        "branchOd": 125,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 3,
+        "members": [
+          3
+        ],
+        "branchOds": [
+          125
+        ],
+        "branchOd": 125,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 4,
+        "members": [
+          4
+        ],
+        "branchOds": [
+          125
+        ],
+        "branchOd": 125,
+        "mainOds": [
+          160
+        ]
+      }
+    ]
+  },
+  "s2": {
+    "pubOk": true,
+    "aeCals": {
+      "branch-0": 110
+    },
+    "overrideCals": {
+      "branch-0": 160,
+      "branch-1": 160,
+      "branch-2": 160,
+      "branch-3": 160,
+      "branch-4": 160
+    },
+    "manualCals": {
+      "front": null,
+      "main": null,
+      "branch": 160
+    },
+    "cards": [
+      {
+        "gi": 0,
+        "members": [
+          0
+        ],
+        "branchOds": [
+          160
+        ],
+        "branchOd": 160,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 1,
+        "members": [
+          1
+        ],
+        "branchOds": [
+          160
+        ],
+        "branchOd": 160,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 2,
+        "members": [
+          2
+        ],
+        "branchOds": [
+          160
+        ],
+        "branchOd": 160,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 3,
+        "members": [
+          3
+        ],
+        "branchOds": [
+          160
+        ],
+        "branchOd": 160,
+        "mainOds": [
+          160
+        ]
+      },
+      {
+        "gi": 4,
+        "members": [
+          4
+        ],
+        "branchOds": [
+          160
+        ],
+        "branchOd": 160,
+        "mainOds": [
+          160
+        ]
+      }
+    ]
+  },
+  "labels": {
+    "branchDesignOd": 160,
+    "perBranch": [
+      {
+        "pid": "branch-0",
+        "ae": 110
+      },
+      {
+        "pid": "branch-1",
+        "ae": null
+      },
+      {
+        "pid": "branch-2",
+        "ae": null
+      },
+      {
+        "pid": "branch-3",
+        "ae": null
+      },
+      {
+        "pid": "branch-4",
+        "ae": null
+      }
+    ]
+  },
+  "svgTexts": {
+    "texts": [
+      {
+        "src": "plan",
+        "t": "Ø110"
+      },
+      {
+        "src": "other",
+        "t": "总管 Ø 160 mm · 330.0 m · 主管 Ø 160 mm · 240.0 m · 支管 Ø 110~160"
+      },
+      {
+        "src": "other",
+        "t": "总管 Ø 160 mm · 330.0 m · 主管 Ø 160 mm · 240.0 m · 支管 Ø 110~160"
+      },
+      {
+        "src": "other",
+        "t": "供水主管 Ø90"
+      },
+      {
+        "src": "other",
+        "t": "注：管材Ø为外径，设备DN为公称接口，两者不可直接等同；吸水管须独立核查流速、吸程及接口。吸肥管接于泵前吸水管。"
+      }
+    ],
+    "canvasNote": null
+  },
+  "pageErrors": []
+}

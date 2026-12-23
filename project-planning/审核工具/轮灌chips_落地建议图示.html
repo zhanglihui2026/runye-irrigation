@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>轮灌 chips · 落地建议（图示）</title>
+<style>
+  :root{--g7:#16a34a;--g9:#196544;--s2:#cbd5e1;--s3:#94a3b8;--s5:#64748b;--s6:#475569;--s7:#334155;--s0:#f1f5f9}
+  *{box-sizing:border-box}
+  body{margin:0;padding:26px 32px 34px;background:#f8fafc;
+       font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#0f172a}
+  h1{font-size:18px;margin:0 0 6px}
+  .sub{font-size:11.5px;color:var(--s5);line-height:1.7;margin:0 0 4px}
+  .card{background:#fff;border:1px solid #e2e8f0;padding:14px 16px 12px;margin-bottom:14px;overflow:hidden}
+  .head{display:flex;align-items:baseline;gap:10px}
+  .head b{font-size:13.5px}
+  .tag{font-size:10px;padding:1px 6px;background:var(--s0);color:var(--s5);border:1px solid #e2e8f0}
+  .why{font-size:11px;color:var(--s5);line-height:1.6;margin:3px 0 10px}
+  .why em{color:#b45309;font-style:normal}
+  .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .line+.line{margin-top:9px}
+  .cap{font-size:10px;color:var(--s3);flex:0 0 74px}
+  .bar{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;background:#fff;border:1px solid #e2e8f0}
+  .lab{font-size:11px;color:var(--s6)}
+  .ctl{min-width:18px;height:18px;padding:0 3px;border:1px solid var(--s2);background:#fff;color:var(--s6);
+       font-size:9px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .ctl.off{color:#cbd5e1;border-color:#e2e8f0;background:#fafafa}
+  .hint{font-size:10px;color:var(--s3)}
+  .ok{color:#15803d;font-weight:700}
+  .no{color:#b91c1c;font-weight:700}
+  .note{font-size:10.5px;color:var(--s5);margin-top:9px;padding-top:7px;border-top:1px dashed #e2e8f0;line-height:1.65}
+  .note em{color:#b45309;font-style:normal}
+
+  /* 圆标：22px，描边 + 状态色 */
+  .chip{width:22px;height:22px;border:1.5px solid var(--s2);background:#fff;color:var(--s7);
+        font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:50%;
+        display:inline-flex;align-items:center;justify-content:center;position:relative}
+  .chip.g{font-size:9px;letter-spacing:-.2px}          /* G1 / G10 两字符 */
+  .chip.done{border-style:dashed;color:var(--s3);background:#fafafa}
+  .chip.sel{background:var(--g9);border-color:var(--g9);color:#fff;box-shadow:0 0 0 3px rgba(25,101,68,.16)}
+  .chip .band{position:absolute;left:3px;right:3px;bottom:2px;height:3px;display:flex;overflow:hidden}
+  .chip .band i{flex:1}
+  .chip .pg{position:absolute;left:3px;bottom:2px;height:2px;background:var(--g7)}
+  .stack{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+  .band4{width:20px;height:4px;display:flex;overflow:hidden}
+  .band4 i{flex:1}
+  .pg2{width:20px;height:2px;background:#e2e8f0}
+  .pg2 i{display:block;height:100%;background:var(--g7)}
+  .zoombox{transform:scale(2);transform-origin:left top;height:58px;margin-left:74px}
+  .chip .flag{position:absolute;top:-2px;right:-2px;width:0;height:0;
+              border-top:7px solid #dc2626;border-left:7px solid transparent}
+
+  /* 小地图示意 */
+  .mini{display:inline-flex;gap:3px;padding:6px;background:#f8fafc;border:1px solid #e2e8f0}
+  .mini .z{width:52px;height:34px;border:1px solid rgba(0,0,0,.10);display:flex;align-items:center;justify-content:center;
+           font-size:10px;font-weight:700;color:#1f2937;opacity:.55}
+  .mini .z.on{opacity:1;outline:2px solid var(--g7);outline-offset:1px}
+
+  /* 热区示意 */
+  .hot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;outline:1px dashed #f59e0b}
+  .hot .chip{position:absolute}
+  .hotlab{font-size:9.5px;color:#b45309}
+
+  /* 对比卡 */
+  .pair{display:inline-flex;gap:14px;align-items:stretch;margin-top:2px}
+  .mini2{border:1px solid #e2e8f0;padding:7px 10px;font-size:10.5px;color:var(--s6);background:#fff;min-width:250px}
+  .mini2 b{color:var(--s7);font-variant-numeric:tabular-nums}
+  .bad{border-color:#fecaca;background:#fef2f2}
+  .good{border-color:#bbf7d0;background:#f0fdf4}
+</style></head>
+<body>
+
+<h1>轮灌演示 · chips 落地建议（逐条画出来）</h1>
+<p class="sub">与上一张同一套色值、同一真机尺寸（11px 字 / 22px 圆标）。<b>左灰=现状或错误做法，右绿=建议</b>。字体层级按产品当前规范。</p>
+
+<!-- A 组/区记号 -->
+<section class="card">
+  <div class="head"><b>① 组号与区号必须长得不一样</b><span class="tag">优先级最高</span></div>
+  <div class="why">屏幕上同时有两套阿拉伯数字：图上标注是<em>分区号</em>，chips 是<em>轮灌组号</em>。都用纯数字时，“3”到底指哪个，只能靠位置猜。</div>
+  <div class="line"><span class="cap">现状（会误读）</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip">1</span><span class="chip">2</span><span class="chip sel">3</span><span class="chip">4</span>
+    </div>
+    <div class="mini">
+      <div class="z" style="background:#bbf7d0">3区</div>
+      <div class="z" style="background:#bfdbfe">5区</div>
+      <div class="z" style="background:#fde68a">6区</div>
+    </div>
+    <span class="no">✗</span><span class="hint">chip 的「3」和图上「3区」不是一回事</span>
+  </div>
+  <div class="line"><span class="cap">建议</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span><span class="chip g done">G2</span>
+      <span class="chip g sel">G3</span><span class="chip g">G4</span>
+    </div>
+    <div class="mini">
+      <div class="z on" style="background:#bbf7d0">3区</div>
+      <div class="z on" style="background:#bfdbfe">5区</div>
+      <div class="z" style="background:#fde68a">6区</div>
+    </div>
+    <span class="ok">✓</span><span class="hint">G3 = 3区、5区（图上描边的那两块）；G=组，数字=区，字形已区分</span>
+  </div>
+  <div class="note">G1–G9 是两字符、G10 起三字符：<em>圆标要能吃到 3 个字符</em>，宽度给到 24px 或改成短横（`G-3`）。这条比换形状重要，因为它决定“会不会看错人”。</div>
+</section>
+
+<!-- B 颜色桥 -->
+<section class="card">
+  <div class="head"><b>② 用 chip 下沿的一条小色带，把 chips 和地图重新连起来</b><span class="tag">便宜且有效</span></div>
+  <div class="why">v1293 把圆标改成灰/深绿交替后，chips 与地图分区填充色彻底脱钩——“点第 3 组”和“图上哪几块亮”之间没有视觉桥。但一组含多个区，chip 本身套不上单一颜色。</div>
+  <div class="line"><span class="cap">建议形态</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="stack"><span class="chip">1</span><span class="band4"><i style="background:#86efac"></i><i style="background:#93c5fd"></i></span></span>
+      <span class="stack"><span class="chip">2</span><span class="band4"><i style="background:#fcd34d"></i><i style="background:#a5b4fc"></i></span></span>
+      <span class="stack"><span class="chip sel">3</span><span class="band4"><i style="background:#bbf7d0"></i><i style="background:#bfdbfe"></i><i style="background:#fde68a"></i><i style="background:#c7d2fe"></i></span></span>
+      <span class="stack"><span class="chip">4</span><span class="band4"><i style="background:#f9a8d4"></i><i style="background:#67e8f9"></i></span></span>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+    <span class="hint">色条 = 该组成员分区的填充色，按区号顺序排列</span>
+  </div>
+  <div class="line"><span class="cap">放大 2×</span>
+    <div class="zoombox"><div class="bar"><span class="lab">轮灌演示</span>
+      <span class="stack"><span class="chip">1</span><span class="band4"><i style="background:#86efac"></i><i style="background:#93c5fd"></i></span></span>
+      <span class="stack"><span class="chip sel">3</span><span class="band4"><i style="background:#bbf7d0"></i><i style="background:#bfdbfe"></i><i style="background:#fde68a"></i><i style="background:#c7d2fe"></i></span></span>
+    </div></div>
+  </div>
+  <div class="note">色条只有 3px 高、<em>不承担精确读数</em>，只承担“对号”：一眼看出这组是图上那几块浅绿+浅蓝。也不必重写 `CHIP_TONES`，色值直接从分区色板取。</div>
+</section>
+
+<!-- C 轮播进度 -->
+<section class="card">
+  <div class="head"><b>③ 轮播要让人知道「还在跑」和「还有多久」</b><span class="tag">纯 CSS 可做</span></div>
+  <div class="why">现在点 ▶ 只换图标，选中圆点整组跳一次，但这一组要播多久、有没有卡住，完全看不出来。</div>
+  <div class="line"><span class="cap">t = 0 s</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span><span class="chip g done">G2</span>
+      <span class="stack"><span class="chip g sel">G3</span><span class="pg2"><i style="width:2px"></i></span></span>
+      <span class="chip g">G4</span><button class="ctl">⏸</button>
+    </div>
+    <span class="hint">刚开始</span>
+  </div>
+  <div class="line"><span class="cap">t = 16 s</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span><span class="chip g done">G2</span>
+      <span class="stack"><span class="chip g sel">G3</span><span class="pg2"><i style="width:9px"></i></span></span>
+      <span class="chip g">G4</span><button class="ctl">⏸</button>
+    </div>
+    <span class="hint">残 10 s</span>
+  </div>
+  <div class="line"><span class="cap">t = 26 s</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span><span class="chip g done">G2</span>
+      <span class="stack"><span class="chip g sel">G3</span><span class="pg2"><i style="width:16px"></i></span></span>
+      <span class="chip g">G4</span><button class="ctl">⏸</button>
+    </div>
+    <span class="hint">即将切换</span>
+  </div>
+  <div class="line"><span class="cap">放大 2×</span>
+    <div class="zoombox"><div class="bar"><span class="lab">轮灌演示</span>
+      <span class="stack"><span class="chip g done">G2</span><span class="pg2"></span></span>
+      <span class="stack"><span class="chip g sel">G3</span><span class="pg2"><i style="width:9px"></i></span></span>
+      <span class="stack"><span class="chip g">G4</span><span class="pg2"></span></span>
+    </div></div>
+  </div>
+  <div class="note">一条 2px 线、`animation-duration` 设成单组时长，切组时重置即可，<em>不新增定时器、不碰现有 setInterval</em>。若采纳 V4/V5 的分段条，这条信息天然就在段宽里。</div>
+</section>
+
+<!-- D 守门态 -->
+<section class="card">
+  <div class="head"><b>④ 三种“不正常”都要有样子</b><span class="tag">现在看起来像坏了</span></div>
+  <div class="why">`demoChipsHtml(M)` 在 M=0 时只吐出 ▶ 和 ■ 两个按钮悬在那里；分组里有空洞时也照常渲染，看不出问题。</div>
+  <div class="line"><span class="cap">0 组</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <button class="ctl off">▶</button><button class="ctl off">■</button>
+      <span class="hint">先成组，再演示</span>
+    </div>
+  </div>
+  <div class="line"><span class="cap">1 组</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g sel">G1</span><button class="ctl">■</button>
+      <span class="hint">只有一组，轮播按钮隐藏</span>
+    </div>
+  </div>
+  <div class="line"><span class="cap">分组有空缺</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span>
+      <span class="chip g sel">G2<span class="flag"></span></span>
+      <span class="chip g">G3</span>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+      <span class="hint" style="color:#b91c1c">缺 4 区，本组不完整</span>
+    </div>
+  </div>
+  <div class="note">异常角标不要只做颜色，<em>必须带文字</em>（低对比度屏、强光下红三角会消失）。这句话也应同步进组卡，避免两处口径不一。</div>
+</section>
+
+<!-- E 热区 + 读屏 -->
+<section class="card">
+  <div class="head"><b>⑤ 触屏热区与读屏标签</b><span class="tag">给甲方演示时的硬伤</span></div>
+  <div class="why">22px 在手机上远低于 44px 的可点击标准，田里单手操作经常点不中；读屏则只会念一个孤零零的“3”。</div>
+  <div class="line"><span class="cap">视觉 vs 热区</span>
+    <div class="hot"><span class="chip sel">3</span></div>
+    <span class="hotlab">视觉 22px ／ 虚线热区 38px（`::before` 扩张，不改布局）</span>
+  </div>
+  <div class="line"><span class="cap">读屏文案</span>
+    <div class="mini2" style="min-width:auto;font-family:Consolas,monospace;font-size:10px;background:#0f172a;color:#e2e8f0;border-color:#0f172a">
+      aria-label="第3轮灌组，含5、6区，112.4立方米每小时"<br>aria-current="true"
+    </div>
+  </div>
+  <div class="note">热区用 `::before{inset:-8px}` 即可，<em>不动 DOM、不动布局</em>，也不与 `.selected` 的 `box-shadow` 环冲突。</div>
+</section>
+
+<!-- F 数值同源 -->
+<section class="card">
+  <div class="head"><b>⑥ 同一个数，别在两处各算一遍</b><span class="tag">v1093 踩过的坑</span></div>
+  <div class="why">v1093 那次「组卡说总管损失 1.00 m、拆分表说 1.86 m」就是同量两算。chips 一旦显示数值，必须直接取 `buildGroupCard` 的返回值。</div>
+  <div class="pair">
+    <div class="mini2 bad"><span class="no">✗</span> 组卡 <b>112.4</b> m³/h ／ 条上 <b>112.38</b> m³/h<br>
+      <span style="color:#b91c1c">对不上 → 甲方会问“到底哪个对”</span></div>
+    <div class="mini2 good"><span class="ok">✓</span> 组卡 <b>112.4</b> m³/h ／ 条上 <b>112.4</b> m³/h<br>
+      <span style="color:#15803d">同一个 `toFixed(1)`，同一份返回值</span></div>
+  </div>
+  <div class="pair" style="margin-top:8px">
+    <div class="mini2 bad"><span class="no">✗</span> 亩数走 `toLocaleString` → <b>1,234.56</b> 亩<br>
+      <span style="color:#b91c1c">`online-map.js:363` 现存问题，会打穿“五处逐字相同”</span></div>
+    <div class="mini2 good"><span class="ok">✓</span> 统一 `toFixed` → <b>1234.6</b> 亩<br>
+      <span style="color:#15803d">全部量（亩/m/m³/h/min）同一格式化函数</span></div>
+  </div>
+  <div class="note">最稳的边界：<em>chips 只显示组号与区数，数值留给下面一行</em>，而那一行由组卡同一份数据驱动——信息不重复，就不存在第二个口径。</div>
+</section>
+
+<!-- G 两宿主 -->
+<section class="card">
+  <div class="head"><b>⑦ 两个面板共用一条选择器，是漂移源头</b><span class="tag">结构问题</span></div>
+  <div class="why">`#tlDemoChips` 与 `#mapDemoChips` 共享 `style-01.css:797-804`。任何一侧单独加规则就会分叉——v867 就是为了追平才把地图版并进来。</div>
+  <div class="line"><span class="cap">三级简图</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span><span class="chip g sel">G2</span><span class="chip g">G3</span>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+    <span class="hint">#tlDemoChips</span>
+  </div>
+  <div class="line"><span class="cap">在线地图</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g done">G1</span><span class="chip g sel">G2</span><span class="chip g">G3</span>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+    <span class="hint">#mapDemoChips　<span class="no">✗</span> 一旦某侧被单独改，两处立刻不一样</span>
+  </div>
+  <div class="note">建议抽成 `ry-chip-*` 独立区块，两处只挂类；并在 `ci_check_static.cjs` 加一条断言：两个宿主里 chip 类必须<em>同时存在且同数</em>。这类断言比人眼靠得住。</div>
+</section>
+
+<!-- H 字号层叠 -->
+<section class="card">
+  <div class="head"><b>⑧ 字号会被两条 `!important` 夹住</b><span class="tag">v460 已记录</span></div>
+  <div class="why">`#tlPlanBar button{font-size:11px!important}` 与全站 `input,button{font-size:13px!important}` 同强度，谁写在后面谁赢——新控件的字号会来回跳。</div>
+  <div class="line"><span class="cap">11px（期望）</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <span class="chip g">G1</span><span class="chip g sel">G2</span><span class="chip g">G3</span>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="line"><span class="cap">被 13px 压过</span>
+    <div class="bar" style="font-size:13px"><span class="lab" style="font-size:13px">轮灌演示</span>
+      <span class="chip g" style="width:26px;height:26px;font-size:12px">G1</span>
+      <span class="chip g sel" style="width:26px;height:26px;font-size:12px">G2</span>
+      <span class="chip g" style="width:26px;height:26px;font-size:12px">G3</span>
+      <button class="ctl" style="font-size:11px">▶</button><button class="ctl" style="font-size:11px">■</button>
+    </div>
+    <span class="no">✗</span><span class="hint">整条变高、圆点变胖，与相邻控件不再等高</span>
+  </div>
+  <div class="note">两种解法：按 v460 用 ID 优先级收口；或者<em>干脆不用 `button`，用 `div[role="tab"]`</em> —— 顺手还解决嵌套按钮与 `aria-selected` 的语义问题。</div>
+</section>
+
+<p class="sub" style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0">
+  <b>顺序建议：</b>① 组/区记号 → ④ 守门态 → ⑤ 热区与读屏 → ② 颜色桥 → ③ 进度线 → ⑥ 数值同源 → ⑦⑧ 结构收口。<br>
+  理由：①②③④⑤ 是<b>看得见、改得小、可单独回滚</b>的；⑥⑦⑧ 是口径与结构，动一次要跟着动测试，宜单独一轮。本页仅为样式预览，<b>未改动任何产品代码</b>。
+</p>
+
+</body></html>

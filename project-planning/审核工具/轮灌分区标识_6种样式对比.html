@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>轮灌演示 chips · 样式对比</title>
+<style>
+  :root{
+    --g7:#16a34a; --g9:#196544;        /* 选中环 / 导航深绿（与产品一致） */
+    --s2:#cbd5e1; --s3:#94a3b8; --s5:#64748b; --s6:#475569; --s7:#334155;
+    --s0:#f1f5f9; --s1:#e9edf0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 34px 40px;background:#f8fafc;
+       font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#0f172a;}
+  h1{font-size:19px;margin:0 0 6px;font-weight:700;letter-spacing:.3px}
+  .sub{font-size:12px;color:var(--s5);margin:0 0 4px;line-height:1.7}
+  .sub b{color:var(--s7)}
+  .legend{display:flex;gap:18px;align-items:center;font-size:11.5px;color:var(--s6);
+          margin:14px 0 22px;padding:10px 14px;background:#fff;border:1px solid #e2e8f0}
+  .legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px;border-radius:50%}
+  .card{background:#fff;border:1px solid #e2e8f0;padding:16px 18px 14px;margin-bottom:16px;overflow:hidden}
+  .head{display:flex;align-items:baseline;gap:12px;margin-bottom:2px}
+  .head b{font-size:14px}
+  .tag{font-size:10.5px;padding:1px 6px;background:var(--s0);color:var(--s5);border:1px solid #e2e8f0}
+  .why{font-size:11.5px;color:var(--s5);line-height:1.65;margin:4px 0 12px}
+  .row{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+  .row+.row{margin-top:10px}
+  .row{overflow:hidden}
+  .cap{font-size:10.5px;color:var(--s3);width:60px;flex:0 0 60px}
+  .bar{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;background:#fff;border:1px solid #e2e8f0}
+  .lab{font-size:11px;color:var(--s6);margin-right:2px}
+  .zoom{transform:scale(1.7);transform-origin:left top;margin-left:66px;height:62px}
+  .note{font-size:11px;color:var(--s5);margin-top:11px;padding-top:9px;border-top:1px dashed #e2e8f0;line-height:1.75}
+  .note em{color:#b45309;font-style:normal}
+
+  /* ── 通用按钮外壳 ── */
+  .ctl{min-width:20px;height:20px;padding:0 3px;border:1px solid var(--s2);background:#fff;
+       color:var(--s6);font-size:10px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+
+  /* ══ V1 现状：18px 圆 · 灰绿交替 · 白绿双环 ══ */
+  .v1{width:18px;height:18px;border:none;border-radius:50%;padding:0;
+      font-size:11px;font-weight:700;line-height:1;text-align:center;
+      display:inline-flex;align-items:center;justify-content:center}
+  .v1.sel{box-shadow:0 0 0 1.5px #fff,0 0 0 3px var(--g7)}
+
+  /* ══ V2 描边数字：白底细边 · 选中实心 · 已播虚线 ══ */
+  .v2{min-width:20px;height:20px;padding:0 3px;border:1.5px solid var(--s2);background:#fff;
+      color:var(--s7);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;
+      display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+  .v2.two{font-size:9.5px;letter-spacing:-.3px}
+  .v2.done{border-style:dashed;color:var(--s3);background:#fafafa}
+  .v2.sel{background:var(--g9);border-color:var(--g9);color:#fff;
+          box-shadow:0 0 0 3px rgba(25,101,68,.16)}
+
+  /* ══ V3 胶囊 + 成员区号 ══ */
+  .v3{height:20px;padding:0 7px 0 6px;border:1px solid var(--s2);background:#fff;
+      display:inline-flex;align-items:center;gap:5px;border-radius:4px;
+      font-variant-numeric:tabular-nums;color:var(--s7)}
+  .v3 b{font-size:11px;font-weight:700;min-width:11px;text-align:center}
+  .v3 span{font-size:9.5px;color:var(--s3);letter-spacing:.2px}
+  .v3.sel{background:var(--g9);border-color:var(--g9);color:#fff}
+  .v3.sel b,.v3.sel span{color:#fff}
+  .v3.sel span{opacity:.82}
+  .v3 em{font-size:9px;padding-left:5px;border-left:1px solid rgba(255,255,255,.35);margin-left:1px}
+
+  /* ══ V4 分段进度条 ══ */
+  .v4{display:inline-flex;height:24px;border:1px solid var(--s2);overflow:hidden;background:#fff}
+  .v4 .seg{width:78px;display:flex;align-items:center;justify-content:center;gap:4px;
+           font-size:11px;font-weight:600;color:var(--s6);border-right:1px solid var(--s2);
+           font-variant-numeric:tabular-nums;position:relative}
+  .v4 .seg:last-child{border-right:none}
+  .v4 .seg small{font-size:8.5px;font-weight:400;color:var(--s3)}
+  .v4 .seg.done{background:var(--s0);color:var(--s3)}
+  .v4 .seg.sel{background:var(--g9);color:#fff}
+  .v4 .seg.sel small{color:rgba(255,255,255,.72)}
+  .v4 .seg.sel:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff}
+  .v4meta{font-size:10.5px;color:var(--s5);margin-top:7px;font-variant-numeric:tabular-nums}
+  .v4meta b{color:var(--s7)}
+
+  /* ══ V5 时间轴（按时长成比例）══ */
+  .v5{position:relative;height:26px;border:1px solid var(--s2);display:inline-flex;background:#fff;overflow:hidden}
+  .v5 .seg{display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;
+           color:var(--s6);border-right:1px solid var(--s2);font-variant-numeric:tabular-nums;
+           white-space:nowrap;overflow:hidden}
+  .v5 .seg:last-child{border-right:none}
+  .v5 .seg.done{background:var(--s0);color:var(--s3)}
+  .v5 .seg.sel{background:rgba(25,101,68,.10);color:var(--g9)}
+  .v5 .cursor{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--g7);left:186px}
+  .v5 .cursor:before{content:"";position:absolute;top:0;left:-4px;width:10px;height:10px;
+                     background:var(--g7);border-radius:50%}
+  .v5meta{font-size:10.5px;color:var(--s5);margin-top:9px;font-variant-numeric:tabular-nums}
+
+  /* ══ V6 网格（多组兜底，方块免圆角豁免）══ */
+  .v6{display:inline-grid;grid-template-columns:repeat(8,24px);gap:4px}
+  .v6 button{width:24px;height:24px;border:1px solid var(--s2);background:#fff;color:var(--s6);
+             font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;padding:0;
+             display:flex;align-items:center;justify-content:center;border-radius:0}
+  .v6 button.two{font-size:10px;letter-spacing:-.4px}
+  .v6 button.done{background:var(--s0);color:var(--s3)}
+  .v6 button.sel{background:var(--g9);border-color:var(--g9);color:#fff;box-shadow:0 0 0 2px rgba(25,101,68,.16)}
+</style></head>
+<body>
+
+<h1>轮灌演示 · 分区标识 6 种表达</h1>
+<p class="sub">现状 = <b>18px 圆形填充 + 阿拉伯数字</b>（<code>map-flow-demo.js:1622</code> 内联色 / <code>style-01.css:797</code> 几何），浅灰 <b>#e9edf0</b> 与导航深绿 <b>#196544</b> 交替，选中 = 白 + 绿双环 <b>#16a34a</b>。</p>
+<p class="sub">下列每款都按<b>原尺寸 1×</b> 与 <b>放大 2×</b> 各出一行，方便同时看“真机能不能认”和“形好不好看”。小标题后面的灰字是它的取舍。</p>
+
+<div class="legend">
+  <span><i style="background:#fff;border:1.5px solid #cbd5e1"></i>未播</span>
+  <span><i style="background:#f1f5f9;border:1.5px dashed #cbd5e1"></i>已播（轮播中已过）</span>
+  <span><i style="background:#196544"></i>当前组</span>
+  <span style="color:#94a3b8">— 这套语义是本次建议的核心：颜色开始<b>表示状态</b>，而不是交替条纹</span>
+</div>
+
+<!-- V1 -->
+<section class="card">
+  <div class="head"><b>V1 · 现状（对照）</b><span class="tag">18px 实心圆</span></div>
+  <div class="why">灰绿交替只是条纹，不承载信息；选中环是绿色，与常态的深绿底撞在同一个色系里，一眼分不出“哪个是当前”。</div>
+  <div class="row"><span class="cap">1×</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v1" style="background:#e9edf0;color:#475569">1</button>
+      <button class="v1" style="background:#196544;color:#fff">2</button>
+      <button class="v1 sel" style="background:#e9edf0;color:#475569">3</button>
+      <button class="v1" style="background:#196544;color:#fff">4</button>
+      <button class="v1" style="background:#e9edf0;color:#475569">5</button>
+      <button class="v1" style="background:#196544;color:#fff">6</button>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">1× 12组</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v1" style="background:#e9edf0;color:#475569">1</button><button class="v1" style="background:#196544;color:#fff">2</button>
+      <button class="v1" style="background:#e9edf0;color:#475569">3</button><button class="v1" style="background:#196544;color:#fff">4</button>
+      <button class="v1" style="background:#e9edf0;color:#475569">5</button><button class="v1" style="background:#196544;color:#fff">6</button>
+      <button class="v1" style="background:#e9edf0;color:#475569">7</button><button class="v1" style="background:#196544;color:#fff">8</button>
+      <button class="v1" style="background:#e9edf0;color:#475569">9</button><button class="v1" style="background:#196544;color:#fff">10</button>
+      <button class="v1" style="background:#e9edf0;color:#475569">11</button><button class="v1" style="background:#196544;color:#fff">12</button>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">2×</span>
+    <div class="zoom"><div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v1" style="background:#e9edf0;color:#475569">1</button>
+      <button class="v1" style="background:#196544;color:#fff">2</button>
+      <button class="v1 sel" style="background:#e9edf0;color:#475569">3</button>
+      <button class="v1" style="background:#196544;color:#fff">4</button>
+    </div></div>
+  </div>
+  <div class="note">问题在 12 组那一行：<em>两位数在 18px 圆里几乎糊在一起</em>（10/11/12 的 1 与 0 挤到粘连），而这正是分区多的地块常态。</div>
+</section>
+
+<!-- V2 -->
+<section class="card">
+  <div class="head"><b>V2 · 描边数字 <span style="font-weight:400;color:#94a3b8">（最小改动，推荐先上）</span></b><span class="tag">结构不动，只换皮</span></div>
+  <div class="why">仍然是一排圆，但把“底色”让给状态：未播白底细边、已播虚线灰、当前实心深绿。几何尺寸、DOM、事件、选中类全部不用改，只换 CSS 与三个内联色值。</div>
+  <div class="row"><span class="cap">1×</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v2 done">1</button><button class="v2 done">2</button>
+      <button class="v2 sel">3</button>
+      <button class="v2">4</button><button class="v2">5</button><button class="v2">6</button>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">1× 12组</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v2 done">1</button><button class="v2 done">2</button>
+      <button class="v2 sel">3</button>
+      <button class="v2">4</button><button class="v2">5</button><button class="v2">6</button>
+      <button class="v2">7</button><button class="v2">8</button><button class="v2">9</button>
+      <button class="v2 two">10</button><button class="v2 two">11</button><button class="v2 two">12</button>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">2×</span>
+    <div class="zoom"><div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v2 done">1</button><button class="v2 done">2</button>
+      <button class="v2 sel">3</button><button class="v2">4</button>
+    </div></div>
+  </div>
+  <div class="note">两位数组字号降到 9.5px 并开 <code>tabular-nums</code>，10–16 组不再糊。代价：<em>“已播”要靠轮播过程才知道</em>，单点某一组时前面不会有虚线态——这是可接受的降级。</div>
+</section>
+
+<!-- V3 -->
+<section class="card">
+  <div class="head"><b>V3 · 胶囊 + 成员区号</b><span class="tag">信息密度最高</span></div>
+  <div class="why">把“第几组”和“这组含哪几个分区”压进同一个胶囊：左边组号，右边成员区号。选中时再补一个流量 —— 轮灌时人真正要问的就是“这组开哪几个区、多少水”。</div>
+  <div class="row"><span class="cap">1×</span>
+    <div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v3"><b>1</b><span>1·2</span></button>
+      <button class="v3"><b>2</b><span>3·4</span></button>
+      <button class="v3 sel"><b>3</b><span>5·6</span></button>
+      <button class="v3"><b>4</b><span>7·8</span></button>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">2×</span>
+    <div class="zoom"><div class="bar"><span class="lab">轮灌演示</span>
+      <button class="v3"><b>2</b><span>3·4</span></button>
+      <button class="v3 sel"><b>3</b><span>5·6</span><em>112 m³/h</em></button>
+    </div></div>
+  </div>
+  <div class="note">1× 实测：<em>塞不下“112 m³/h”</em>，选中态的流量必须落到下面一行（这正是 V4 的做法）。代价<em>两条</em>：①全站有 <code>body *{border-radius:0!important}</code> 扁平化，胶囊要再加一条 <code>!important</code> 豁免，且比“圆”更容易被后人当赘余删掉；②宽度随成员数量变化，组多时一行放不下，要配换行或折叠。</div>
+</section>
+
+<!-- V4 -->
+<section class="card">
+  <div class="head"><b>V4 · 分段进度条 <span style="font-weight:400;color:#94a3b8">（对标工程软件）</span></b><span class="tag">一条即全部</span></div>
+  <div class="why">一整条等分为 N 段，段内是组号与区数。它把“总共几组、现在第几组、还剩几组”压成一个连续图形——圆点做不到“进度感”，因为圆点之间永远是等距的、没有方向。</div>
+  <div class="row"><span class="cap">1×</span>
+    <div class="bar" style="flex-direction:column;align-items:flex-start;gap:2px;padding:7px 9px">
+      <div class="v4">
+        <div class="seg done">1 <small>2区</small></div>
+        <div class="seg done">2 <small>2区</small></div>
+        <div class="seg sel">3 <small>2区</small></div>
+        <div class="seg">4 <small>2区</small></div>
+      </div>
+      <div class="v4meta"><b>第 3 / 4 组</b> · 4 区 · 112.4 m³/h · 需扬程 41.2 m · 余 27 min</div>
+    </div>
+  </div>
+  <div class="row"><span class="cap">2×</span>
+    <div class="zoom"><div class="v4">
+      <div class="seg done">1 <small>2区</small></div>
+      <div class="seg done">2 <small>2区</small></div>
+      <div class="seg sel">3 <small>2区</small></div>
+      <div class="seg">4 <small>2区</small></div>
+    </div></div>
+  </div>
+  <div class="note">代价：等分意味着<em>每段宽度被组数除</em>——4 组很舒服，12 组每段只剩 26px，必须退到 V6。好处是它天然带“当前 / 已完成”的位置感，且能顺手把流量扬程挂在下面一行。</div>
+</section>
+
+<!-- V5 -->
+<section class="card">
+  <div class="head"><b>V5 · 按时长成比例的时间轴</b><span class="tag">最贴“轮灌”本义</span></div>
+  <div class="why">轮灌本质是<b>时间分配</b>，不是分区枚举。段宽按每组实际灌水时长成比例，绿色游标是“现在”。一眼能看出“第 3 段最长，所以它面积最大或流量最小”。</div>
+  <div class="row"><span class="cap">1×</span>
+    <div class="bar" style="flex-direction:column;align-items:flex-start;gap:2px;padding:7px 9px">
+      <div class="v5">
+        <div class="seg done" style="width:96px">1 · 32min</div>
+        <div class="seg done" style="width:72px">2 · 24</div>
+        <div class="seg sel" style="width:126px">3 · 42min</div>
+        <div class="seg" style="width:66px">4 · 22</div>
+        <div class="cursor"></div>
+      </div>
+      <div class="v5meta">总时长 <b>2 h 00 min</b> · 已过 1:48 · 当前第 3 组剩 8 min</div>
+    </div>
+  </div>
+  <div class="row"><span class="cap">2×</span>
+    <div class="zoom"><div class="v5">
+      <div class="seg done" style="width:64px">1 · 32</div>
+      <div class="seg sel" style="width:100px">3 · 42min</div>
+      <div class="cursor" style="left:150px"></div>
+    </div></div>
+  </div>
+  <div class="note">前提是<em>已有每组灌水时长</em>。你系统里 `buildGroupCard` 已按面积/流量算过组内流量与扬程，时长可由“灌水定额 ÷ 组流量”推出——数据链是通的，只是没呈现在 chips 上。</div>
+</section>
+
+<!-- V6 -->
+<section class="card">
+  <div class="head"><b>V6 · 方形网格（多组兜底）</b><span class="tag">免圆角豁免</span></div>
+  <div class="why">组数超过 8 时的收口形态：方块、无圆角、两行网格。它不依赖任何 <code>border-radius</code> 豁免，在今天这套“全站扁平化”的样式体系里最不容易被后来的人破坏。</div>
+  <div class="row"><span class="cap">1×</span>
+    <div class="bar" style="align-items:flex-start">
+      <div class="v6">
+        <button class="done">1</button><button class="done">2</button><button class="done">3</button>
+        <button class="sel">4</button><button>5</button><button>6</button><button>7</button><button>8</button>
+        <button>9</button><button class="two">10</button><button class="two">11</button><button class="two">12</button>
+        <button class="two">13</button><button class="two">14</button><button class="two">15</button><button class="two">16</button>
+      </div>
+      <span style="font-size:10.5px;color:#64748b;margin-left:2px">第 4 / 16 组</span>
+      <button class="ctl">▶</button><button class="ctl">■</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">2×</span>
+    <div class="zoom"><div class="v6" style="grid-template-columns:repeat(4,24px)">
+      <button class="done">1</button><button class="done">2</button>
+      <button class="sel">3</button><button class="two">10</button>
+    </div></div>
+  </div>
+  <div class="note">这是“组多”的兜底，不建议替代 1–8 组时的单行形态：<em>方块在视觉上比圆更“重”</em>，少量组时会显得像按钮而不像状态指示。</div>
+</section>
+
+<p class="sub" style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0">
+  <b>一句话取舍：</b>只想不再糊 → V2；想让人一眼知道“这组开哪几个区” → V3；想有进度感、像工程软件 → V4；想把轮灌讲成时间安排 → V5；组数经常过 10 → V6 兜底。<br>
+  本页仅为样式预览，<b>未改动任何产品代码</b>；色值沿用现有 <code>#196544 / #16a34a / #e9edf0</code>，不引入新色。
+</p>
+
+</body></html>

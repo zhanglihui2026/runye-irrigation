@@ -35,7 +35,7 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1370-pipe-copy-unify"/>
+<meta name="ry-app-version" content="v1371-retire-da-member-switch"/>
 <link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=eb261d76"></script>
@@ -406,7 +406,7 @@
        cloud-sync ensureCloudbase / member-ui whenSdk 两处。未触发时权益门控
        保持「无 SDK = 全放行」（v361 契约），首屏不再下载大件。 -->
   <script src="cloud-sync.js?v=4835f3d2"></script>
-  <script src="runye-entitle.js?v=8cdafa05"></script>
+  <script src="runye-entitle.js?v=63924f30"></script>
   <script src="runye-member-ui.js?v=1f527515"></script>
   <!-- [v605-announce-modal] 首页公告弹窗（每次访问展示）：删掉本行即卸载，样式随脚本注入 #ryAnnCss -->
   <!-- [v1219-guide-nav] 公告弹窗（runye-announce.js）按用户指令取消：弹窗太多打扰使用。
@@ -2928,7 +2928,7 @@
   if(location.protocol==='file:')return;
   var s=document.createElement('script');
   s.type='module';
-  s.src="core/bootstrap.js?v=992d944c";
+  s.src="core/bootstrap.js?v=fa6705b8";
   document.head.appendChild(s);
 })();
 </script>

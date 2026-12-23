@@ -1,0 +1,148 @@
+{
+  "seeded": {
+    "write": true
+  },
+  "trunkWrite": {
+    "write": true,
+    "points": 3
+  },
+  "ddMains": 1,
+  "valvePixels": 5,
+  "dialogs": [],
+  "genBtnInfo": {
+    "exists": false,
+    "disabled": null,
+    "hasFn": "function"
+  },
+  "pubInit": {
+    "ok": true,
+    "pubOk": true,
+    "head0": 40.28403155716718
+  },
+  "menuOpen": {
+    "pid": "main-0",
+    "cur": null,
+    "visible": true,
+    "optCount": 19
+  },
+  "targetOd": "50",
+  "before": {
+    "currentPlotId": "econ-p1",
+    "hasOwnerPlot": true,
+    "hasNet": true,
+    "hasFlowPres": true,
+    "pubOk": true,
+    "pubHead0": 40.28403155716718,
+    "cardOk": true,
+    "cardHeadLines": [
+      "需求扬程",
+      "需求扬程按损失最大组 ",
+      "扬程王"
+    ],
+    "computeHead": 36.12131034575939,
+    "groupInfoHtml": "",
+    "delta": "",
+    "pumpStat": {
+      "n": 0,
+      "byKind": {
+        "front": 0,
+        "main": 0,
+        "branch": 0
+      },
+      "applied": false
+    },
+    "aeCals": {},
+    "appliedOverride": null,
+    "groupCalcWithOverride": {
+      "head": 40.28403155716718,
+      "totalLoss": 9.421846870151986
+    },
+    "pubCalls": []
+  },
+  "afterPick": {
+    "currentPlotId": "econ-p1",
+    "hasOwnerPlot": true,
+    "hasNet": true,
+    "hasFlowPres": true,
+    "pubOk": false,
+    "pubErr": "规划已修改，演示结果已过期；请重新生成并同步管网",
+    "pubHead0": null,
+    "cardOk": false,
+    "cardHead": null,
+    "cardHeadLines": [],
+    "computeHead": 38.36328452640085,
+    "groupInfoHtml": "",
+    "delta": "",
+    "pumpStat": {
+      "n": 1,
+      "byKind": {
+        "front": 0,
+        "main": 1,
+        "branch": 0
+      },
+      "applied": true
+    },
+    "aeCals": {
+      "main-0": 50
+    },
+    "appliedOverride": {
+      "version": 1,
+      "geoKey": "[null,[[{\"x\":30.00014999999999,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}]],[[{\"x\":0,\"y\":-110},{\"x\":60.000299999999996,\"y\":-110}],[{\"x\":60.000299999999996,\"y\":-110},{\"x\":120.00059999999999,\"y\":-110}],[{\"x\":120.00059999999999,\"y\":-110},{\"x\":180.0009,\"y\":-110}],[{\"x\":180.0009,\"y\":-110},{\"x\":240.00119999999998,\"y\":-110}],[{\"x\":240.00119999999998,\"y\":-110},{\"x\":300,\"y\":-110}]],[{\"x\":30.00014999999999,\"y\":-110},{\"x\":90.00045,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":210.00105,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}],[{\"x\":0,\"y\":0},{\"x\":300,\"y\":0},{\"x\":300,\"y\":-220},{\"x\":0,\"y\":-220}]]",
+      "calibers": {
+        "main-0": 50
+      }
+    },
+    "groupCalcWithOverride": {
+      "head": 69.6912342522751,
+      "estimated": true,
+      "totalLoss": 36.15566750206826
+    },
+    "pubCalls": []
+  },
+  "afterApply": {
+    "currentPlotId": "econ-p1",
+    "hasOwnerPlot": true,
+    "hasNet": true,
+    "hasFlowPres": true,
+    "pubOk": false,
+    "pubErr": "规划已修改，演示结果已过期；请重新生成并同步管网",
+    "pubHead0": null,
+    "cardOk": false,
+    "cardHead": null,
+    "cardHeadLines": [],
+    "computeHead": 38.36328452640085,
+    "groupInfoHtml": "",
+    "delta": "",
+    "pumpStat": {
+      "n": 1,
+      "byKind": {
+        "front": 0,
+        "main": 1,
+        "branch": 0
+      },
+      "applied": true
+    },
+    "aeCals": {
+      "main-0": 50
+    },
+    "appliedOverride": {
+      "version": 1,
+      "geoKey": "[null,[[{\"x\":30.00014999999999,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}]],[[{\"x\":0,\"y\":-110},{\"x\":60.000299999999996,\"y\":-110}],[{\"x\":60.000299999999996,\"y\":-110},{\"x\":120.00059999999999,\"y\":-110}],[{\"x\":120.00059999999999,\"y\":-110},{\"x\":180.0009,\"y\":-110}],[{\"x\":180.0009,\"y\":-110},{\"x\":240.00119999999998,\"y\":-110}],[{\"x\":240.00119999999998,\"y\":-110},{\"x\":300,\"y\":-110}]],[{\"x\":30.00014999999999,\"y\":-110},{\"x\":90.00045,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":210.00105,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}],[{\"x\":0,\"y\":0},{\"x\":300,\"y\":0},{\"x\":300,\"y\":-220},{\"x\":0,\"y\":-220}]]",
+      "calibers": {
+        "main-0": 50
+      }
+    },
+    "groupCalcWithOverride": {
+      "head": 69.6912342522751,
+      "estimated": true,
+      "totalLoss": 36.15566750206826
+    },
+    "pubCalls": []
+  },
+  "afterRepublish": {
+    "ok": true,
+    "pubOk": true,
+    "pubHead0": 40.28403155716718
+  },
+  "pageErrors": []
+}

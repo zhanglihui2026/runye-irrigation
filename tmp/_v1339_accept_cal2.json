@@ -1,0 +1,930 @@
+{
+  "seeded": {
+    "write": true
+  },
+  "trunkWrite": {
+    "write": true,
+    "points": 3
+  },
+  "ddMains": 1,
+  "valvePixels": 5,
+  "dialogs": [],
+  "genBtnInfo": {
+    "exists": false,
+    "disabled": null,
+    "hasFn": "function"
+  },
+  "pubInit": {
+    "ok": true,
+    "pubOk": true,
+    "head0": 40.28403155716718
+  },
+  "pubDetail": {
+    "editSigBefore": "{\"groups\":null,\"calibers\":{\"front\":null,\"main\":null,\"branch\":null},\"planning\":{\"poly\":[{\"x\":0,\"y\":0},{\"x\":300,\"y\":0},{\"x\":300,\"y\":-220},{\"x\":0,\"y\":-220}],\"source\":null,\"mains\":[[{\"x\":30.00014999999999,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}]],\"branches\":[[{\"x\":0,\"y\":-110},{\"x\":60.000299999999996,\"y\":-110}],[{\"x\":60.000299999999996,\"y\":-110},{\"x\":120.00059999999999,\"y\":-110}],[{\"x\":120.00059999999999,\"y\":-110},{\"x\":180.0009,\"y\":-110}],[{\"x\":180.0009,\"y\":-110},{\"x\":240.00119999999998,\"y\":-110}],[{\"x\":240.00119999999998,\"y\":-110},{\"x\":300,\"y\":-110}]],\"valves\":[{\"x\":30.00014999999999,\"y\":-110},{\"x\":90.00045,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":210.00105,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}],\"cuts\":{\"x\":{},\"y\":{}},\"angle\":0},\"pipeCalibers\":{\"main-0\":50},\"lengths\":{},\"moves\":{},\"hidden\":{},\"fittings\":[]}",
+    "editSigAfter": "{\"groups\":null,\"calibers\":{\"front\":null,\"main\":null,\"branch\":null},\"planning\":{\"poly\":[{\"x\":0,\"y\":0},{\"x\":300,\"y\":0},{\"x\":300,\"y\":-220},{\"x\":0,\"y\":-220}],\"source\":null,\"mains\":[[{\"x\":30.00014999999999,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}]],\"branches\":[[{\"x\":0,\"y\":-110},{\"x\":60.000299999999996,\"y\":-110}],[{\"x\":60.000299999999996,\"y\":-110},{\"x\":120.00059999999999,\"y\":-110}],[{\"x\":120.00059999999999,\"y\":-110},{\"x\":180.0009,\"y\":-110}],[{\"x\":180.0009,\"y\":-110},{\"x\":240.00119999999998,\"y\":-110}],[{\"x\":240.00119999999998,\"y\":-110},{\"x\":300,\"y\":-110}]],\"valves\":[{\"x\":30.00014999999999,\"y\":-110},{\"x\":90.00045,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":210.00105,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}],\"cuts\":{\"x\":{},\"y\":{}},\"angle\":0},\"pipeCalibers\":{\"main-0\":50},\"lengths\":{},\"moves\":{},\"hidden\":{},\"fittings\":[]}",
+    "resultsBefore": [
+      {
+        "members": [
+          0
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 0,
+            "flow": 88.00044000000001,
+            "frontLoss": 9.259583527475638,
+            "mainLoss": 0,
+            "branchLoss": 0.16226334267634906,
+            "totalLoss": 9.421846870151986,
+            "head": 40.28403155716718
+          }
+        ],
+        "flow": 88.00044000000001,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641558
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            50
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641558,
+          "mainV": 17.112532702785135,
+          "branchV": 1.3690026162228108,
+          "velocitiesByPipe": {
+            "front": 3.535647252641558,
+            "main-0": 17.112532702785135,
+            "branch-0": 1.3690026162228108
+          }
+        },
+        "lengths": {
+          "front": 89.98905085929688,
+          "main": 0,
+          "branch": 30.000149999999998
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641558,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 9.259583527475638,
+        "mainLoss": 0,
+        "branchLoss": 0.16226334267634906,
+        "totalLoss": 9.421846870151986,
+        "head": 40.28403155716718
+      },
+      {
+        "members": [
+          1
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 1,
+            "flow": 88.00044000000001,
+            "frontLoss": 15.431235276818127,
+            "mainLoss": 0,
+            "branchLoss": 0.16226334267634906,
+            "totalLoss": 15.593498619494476,
+            "head": 47.07284848144392
+          }
+        ],
+        "flow": 88.00044000000001,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641558
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            160
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641558,
+          "mainV": 1.6711457717563607,
+          "branchV": 1.3690026162228108,
+          "velocitiesByPipe": {
+            "front": 3.535647252641558,
+            "main-1": 1.6711457717563607,
+            "branch-1": 1.3690026162228108
+          }
+        },
+        "lengths": {
+          "front": 149.9681073157225,
+          "main": 0,
+          "branch": 30.000149999999998
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641558,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 15.431235276818127,
+        "mainLoss": 0,
+        "branchLoss": 0.16226334267634906,
+        "totalLoss": 15.593498619494476,
+        "head": 47.07284848144392
+      },
+      {
+        "members": [
+          2
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 2,
+            "flow": 88.00044000000005,
+            "frontLoss": 21.61215377063738,
+            "mainLoss": 0,
+            "branchLoss": 0.16226334267634923,
+            "totalLoss": 21.77441711331373,
+            "head": 53.87185882464511
+          }
+        ],
+        "flow": 88.00044000000005,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641559
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            160
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641559,
+          "mainV": 1.6711457717563614,
+          "branchV": 1.3690026162228113,
+          "velocitiesByPipe": {
+            "front": 3.535647252641559,
+            "main-2": 1.6711457717563614,
+            "branch-2": 1.3690026162228113
+          }
+        },
+        "lengths": {
+          "front": 210.03722241652918,
+          "main": 0,
+          "branch": 30.000150000000005
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641559,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 21.61215377063738,
+        "mainLoss": 0,
+        "branchLoss": 0.16226334267634923,
+        "totalLoss": 21.77441711331373,
+        "head": 53.87185882464511
+      },
+      {
+        "members": [
+          3
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 3,
+            "flow": 88.00043999999995,
+            "frontLoss": 21.612153770637335,
+            "mainLoss": 287.0802546978184,
+            "branchLoss": 0.16226334267634882,
+            "totalLoss": 308.8546718111321,
+            "head": 369.6601389922453
+          }
+        ],
+        "flow": 88.00043999999995,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641555
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            50
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641555,
+          "mainV": 17.11253270278512,
+          "branchV": 1.3690026162228097,
+          "velocitiesByPipe": {
+            "front": 3.535647252641555,
+            "main-0": 17.11253270278512,
+            "branch-3": 1.3690026162228097
+          }
+        },
+        "lengths": {
+          "front": 210.03722241652918,
+          "main": 59.979533661308096,
+          "branch": 30.00014999999999
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641555,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 21.612153770637335,
+        "mainLoss": 287.0802546978184,
+        "branchLoss": 0.16226334267634882,
+        "totalLoss": 308.8546718111321,
+        "head": 369.6601389922453
+      },
+      {
+        "members": [
+          4
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 4,
+            "flow": 87.99824000000005,
+            "frontLoss": 27.78251915017952,
+            "mainLoss": 287.06696309004184,
+            "branchLoss": 0.16225177362568952,
+            "totalLoss": 315.01173401384705,
+            "head": 376.4329074152318
+          }
+        ],
+        "flow": 87.99824000000005,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535558861902197
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            50
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535558861902197,
+          "mainV": 17.112104891606627,
+          "branchV": 1.3689683913285302,
+          "velocitiesByPipe": {
+            "front": 3.535558861902197,
+            "main-0": 17.112104891606627,
+            "branch-4": 1.3689683913285302
+          }
+        },
+        "lengths": {
+          "front": 270.01627887551444,
+          "main": 59.979533661308096,
+          "branch": 29.99940000000001
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535558861902197,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 27.78251915017952,
+        "mainLoss": 287.06696309004184,
+        "branchLoss": 0.16225177362568952,
+        "totalLoss": 315.01173401384705,
+        "head": 376.4329074152318
+      }
+    ],
+    "resultsAfter": [
+      {
+        "members": [
+          0
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 0,
+            "flow": 88.00044000000001,
+            "frontLoss": 9.259583527475638,
+            "mainLoss": 0,
+            "branchLoss": 0.16226334267634906,
+            "totalLoss": 9.421846870151986,
+            "head": 40.28403155716718
+          }
+        ],
+        "flow": 88.00044000000001,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641558
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            50
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641558,
+          "mainV": 17.112532702785135,
+          "branchV": 1.3690026162228108,
+          "velocitiesByPipe": {
+            "front": 3.535647252641558,
+            "main-0": 17.112532702785135,
+            "branch-0": 1.3690026162228108
+          }
+        },
+        "lengths": {
+          "front": 89.98905085929688,
+          "main": 0,
+          "branch": 30.000149999999998
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641558,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 9.259583527475638,
+        "mainLoss": 0,
+        "branchLoss": 0.16226334267634906,
+        "totalLoss": 9.421846870151986,
+        "head": 40.28403155716718
+      },
+      {
+        "members": [
+          1
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 1,
+            "flow": 88.00044000000001,
+            "frontLoss": 15.431235276818127,
+            "mainLoss": 0,
+            "branchLoss": 0.16226334267634906,
+            "totalLoss": 15.593498619494476,
+            "head": 47.07284848144392
+          }
+        ],
+        "flow": 88.00044000000001,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641558
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            160
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641558,
+          "mainV": 1.6711457717563607,
+          "branchV": 1.3690026162228108,
+          "velocitiesByPipe": {
+            "front": 3.535647252641558,
+            "main-1": 1.6711457717563607,
+            "branch-1": 1.3690026162228108
+          }
+        },
+        "lengths": {
+          "front": 149.9681073157225,
+          "main": 0,
+          "branch": 30.000149999999998
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641558,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 15.431235276818127,
+        "mainLoss": 0,
+        "branchLoss": 0.16226334267634906,
+        "totalLoss": 15.593498619494476,
+        "head": 47.07284848144392
+      },
+      {
+        "members": [
+          2
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 2,
+            "flow": 88.00044000000005,
+            "frontLoss": 21.61215377063738,
+            "mainLoss": 0,
+            "branchLoss": 0.16226334267634923,
+            "totalLoss": 21.77441711331373,
+            "head": 53.87185882464511
+          }
+        ],
+        "flow": 88.00044000000005,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641559
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            160
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641559,
+          "mainV": 1.6711457717563614,
+          "branchV": 1.3690026162228113,
+          "velocitiesByPipe": {
+            "front": 3.535647252641559,
+            "main-2": 1.6711457717563614,
+            "branch-2": 1.3690026162228113
+          }
+        },
+        "lengths": {
+          "front": 210.03722241652918,
+          "main": 0,
+          "branch": 30.000150000000005
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641559,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 21.61215377063738,
+        "mainLoss": 0,
+        "branchLoss": 0.16226334267634923,
+        "totalLoss": 21.77441711331373,
+        "head": 53.87185882464511
+      },
+      {
+        "members": [
+          3
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 3,
+            "flow": 88.00043999999995,
+            "frontLoss": 21.612153770637335,
+            "mainLoss": 287.0802546978184,
+            "branchLoss": 0.16226334267634882,
+            "totalLoss": 308.8546718111321,
+            "head": 369.6601389922453
+          }
+        ],
+        "flow": 88.00043999999995,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535647252641555
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            50
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535647252641555,
+          "mainV": 17.11253270278512,
+          "branchV": 1.3690026162228097,
+          "velocitiesByPipe": {
+            "front": 3.535647252641555,
+            "main-0": 17.11253270278512,
+            "branch-3": 1.3690026162228097
+          }
+        },
+        "lengths": {
+          "front": 210.03722241652918,
+          "main": 59.979533661308096,
+          "branch": 30.00014999999999
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535647252641555,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 21.612153770637335,
+        "mainLoss": 287.0802546978184,
+        "branchLoss": 0.16226334267634882,
+        "totalLoss": 308.8546718111321,
+        "head": 369.6601389922453
+      },
+      {
+        "members": [
+          4
+        ],
+        "missing": [],
+        "zones": [
+          {
+            "zi": 4,
+            "flow": 87.99824000000005,
+            "frontLoss": 27.78251915017952,
+            "mainLoss": 287.06696309004184,
+            "branchLoss": 0.16225177362568952,
+            "totalLoss": 315.01173401384705,
+            "head": 376.4329074152318
+          }
+        ],
+        "flow": 87.99824000000005,
+        "pipes": {
+          "front": {
+            "od": 110,
+            "id": 93.8235294117647,
+            "v": 3.535558861902197
+          },
+          "mainOd": 160,
+          "branchOd": 125,
+          "mainOds": [
+            50
+          ],
+          "branchOds": [
+            125
+          ],
+          "mainRecheck": {
+            "od": 160,
+            "flow": 88.00044000000005
+          },
+          "frontV": 3.535558861902197,
+          "mainV": 17.112104891606627,
+          "branchV": 1.3689683913285302,
+          "velocitiesByPipe": {
+            "front": 3.535558861902197,
+            "main-0": 17.112104891606627,
+            "branch-4": 1.3689683913285302
+          }
+        },
+        "lengths": {
+          "front": 270.01627887551444,
+          "main": 59.979533661308096,
+          "branch": 29.99940000000001
+        },
+        "lengthSource": {
+          "front": "figure",
+          "main": "figure",
+          "branch": "figure"
+        },
+        "marginHead": 2,
+        "safetyFactor": 1.1,
+        "filterLoss": 5,
+        "trunkAdvice": {
+          "od": 110,
+          "id": 93.8235294117647,
+          "velocity": 3.535558861902197,
+          "targetVelocity": 1.5,
+          "minDownstreamOd": 160,
+          "mainOd": 160,
+          "branchOd": 125,
+          "shared": true,
+          "sharedFlow": 88.00044000000004,
+          "sharedGroupIndex": 2,
+          "sharedZoneCount": 1
+        },
+        "frontLoss": 27.78251915017952,
+        "mainLoss": 287.06696309004184,
+        "branchLoss": 0.16225177362568952,
+        "totalLoss": 315.01173401384705,
+        "head": 376.4329074152318
+      }
+    ],
+    "directHead": 69.6912342522751,
+    "directEstimated": true,
+    "directWithBaseHead": 69.6912342522751,
+    "directWithBaseEstimated": true,
+    "rebuilt": true
+  },
+  "menuOpen": {
+    "pid": "main-0",
+    "cur": null,
+    "visible": true,
+    "optCount": 19
+  },
+  "targetOd": "50",
+  "before": {
+    "currentPlotId": "econ-p1",
+    "hasOwnerPlot": true,
+    "hasNet": true,
+    "hasFlowPres": true,
+    "pubOk": true,
+    "pubHead0": 40.28403155716718,
+    "cardOk": true,
+    "cardHeadLines": [
+      "需求扬程",
+      "需求扬程按损失最大组 ",
+      "扬程王"
+    ],
+    "computeHead": 36.12131034575939,
+    "groupInfoHtml": "",
+    "delta": "",
+    "pumpStat": {
+      "n": 0,
+      "byKind": {
+        "front": 0,
+        "main": 0,
+        "branch": 0
+      },
+      "applied": false
+    },
+    "aeCals": {},
+    "appliedOverride": null,
+    "groupCalcWithOverride": {
+      "head": 40.28403155716718,
+      "totalLoss": 9.421846870151986
+    },
+    "pubCalls": []
+  },
+  "afterPick": {
+    "currentPlotId": "econ-p1",
+    "hasOwnerPlot": true,
+    "hasNet": true,
+    "hasFlowPres": true,
+    "pubOk": false,
+    "pubErr": "规划已修改，演示结果已过期；请重新生成并同步管网",
+    "pubHead0": null,
+    "cardOk": false,
+    "cardHead": null,
+    "cardHeadLines": [],
+    "computeHead": 38.36328452640085,
+    "groupInfoHtml": "",
+    "delta": "",
+    "pumpStat": {
+      "n": 1,
+      "byKind": {
+        "front": 0,
+        "main": 1,
+        "branch": 0
+      },
+      "applied": true
+    },
+    "aeCals": {
+      "main-0": 50
+    },
+    "appliedOverride": {
+      "version": 1,
+      "geoKey": "[null,[[{\"x\":30.00014999999999,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}]],[[{\"x\":0,\"y\":-110},{\"x\":60.000299999999996,\"y\":-110}],[{\"x\":60.000299999999996,\"y\":-110},{\"x\":120.00059999999999,\"y\":-110}],[{\"x\":120.00059999999999,\"y\":-110},{\"x\":180.0009,\"y\":-110}],[{\"x\":180.0009,\"y\":-110},{\"x\":240.00119999999998,\"y\":-110}],[{\"x\":240.00119999999998,\"y\":-110},{\"x\":300,\"y\":-110}]],[{\"x\":30.00014999999999,\"y\":-110},{\"x\":90.00045,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":210.00105,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}],[{\"x\":0,\"y\":0},{\"x\":300,\"y\":0},{\"x\":300,\"y\":-220},{\"x\":0,\"y\":-220}]]",
+      "calibers": {
+        "main-0": 50
+      }
+    },
+    "groupCalcWithOverride": {
+      "head": 69.6912342522751,
+      "estimated": true,
+      "totalLoss": 36.15566750206826
+    },
+    "pubCalls": []
+  },
+  "afterApply": {
+    "currentPlotId": "econ-p1",
+    "hasOwnerPlot": true,
+    "hasNet": true,
+    "hasFlowPres": true,
+    "pubOk": true,
+    "pubHead0": 40.28403155716718,
+    "cardOk": true,
+    "cardHeadLines": [
+      "需求扬程",
+      "需求扬程按损失最大组 ",
+      "扬程王"
+    ],
+    "computeHead": 38.36328452640085,
+    "groupInfoHtml": "<div class=\"mfg-head\"><span class=\"mfg-title\">联合灌溉组 G1</span><span class=\"mfg-sub\">含 1 区 · 共 5 组</span></div><table class=\"mfg-seg\"><thead><tr><th>管段</th><th>管径</th><th>长度</th><th>流速</th></tr></thead><tbody><tr><td>总管</t",
+    "delta": "",
+    "pumpStat": {
+      "n": 1,
+      "byKind": {
+        "front": 0,
+        "main": 1,
+        "branch": 0
+      },
+      "applied": true
+    },
+    "aeCals": {
+      "main-0": 50
+    },
+    "appliedOverride": {
+      "version": 1,
+      "geoKey": "[null,[[{\"x\":30.00014999999999,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}]],[[{\"x\":0,\"y\":-110},{\"x\":60.000299999999996,\"y\":-110}],[{\"x\":60.000299999999996,\"y\":-110},{\"x\":120.00059999999999,\"y\":-110}],[{\"x\":120.00059999999999,\"y\":-110},{\"x\":180.0009,\"y\":-110}],[{\"x\":180.0009,\"y\":-110},{\"x\":240.00119999999998,\"y\":-110}],[{\"x\":240.00119999999998,\"y\":-110},{\"x\":300,\"y\":-110}]],[{\"x\":30.00014999999999,\"y\":-110},{\"x\":90.00045,\"y\":-110},{\"x\":150.00074999999998,\"y\":-110},{\"x\":210.00105,\"y\":-110},{\"x\":270.00059999999996,\"y\":-110}],[{\"x\":0,\"y\":0},{\"x\":300,\"y\":0},{\"x\":300,\"y\":-220},{\"x\":0,\"y\":-220}]]",
+      "calibers": {
+        "main-0": 50
+      }
+    },
+    "groupCalcWithOverride": {
+      "head": 69.6912342522751,
+      "estimated": true,
+      "totalLoss": 36.15566750206826
+    },
+    "pubCalls": [
+      {
+        "publishToMap": true,
+        "stay": true,
+        "t": 1798001460516,
+        "stack": "    at window.tlAutoGenerate (pptr:evaluate;C%3A%5CUsers%5CAHS%5Crunye-irrigation%5Ctmp%5C_probe_v1339_cal_demo_recalc.cjs%3A174%3A16:7:27) |     at Object.refreshPublishedHead (http://127.0.0.1:8839/mod/pp-trunk-panel.js?v=c99128d9:384:24) |     at HTMLDivElement.<anonymous> (http://127.0.0.1:8839/mod/inline-27.js?v=dbdcc78b:448:45) |     at pptr:evaluate;C%3A%5CUsers%5CAHS%5Crunye-irrigation%5Ctmp%5C_probe_v1339_cal_demo_recalc.cjs%3A255%3A35:4:20"
+      }
+    ]
+  },
+  "afterRepublish": {
+    "ok": true,
+    "pubOk": true,
+    "pubHead0": 40.28403155716718
+  },
+  "pageErrors": []
+}

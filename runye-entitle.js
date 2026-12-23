@@ -111,6 +111,19 @@
   var MEMBER_GATE_ENABLED = false;
   function memberGateOpen() { return !MEMBER_GATE_ENABLED; }
 
+  /* ============================================================
+     [v1371 2026-12-24 用户拍板「会员按方案收口加开关」：门控已恒开（v1099），
+      但云端网络层仍在跑 —— syncMemberConfig/callServer 两处 fetch(ENT_URL)
+      每次启动都请求腾讯云 CloudBase，结果不影响任何界面。]
+     ------------------------------------------------------------
+     网络闸 MEMBER_NET_ENABLED = false ⇒ entFetchAllowed() 恒 false：
+       · syncMemberConfig / callServer 直接短路，不再发任何云端请求；
+       · MEMBER_GATE_ENABLED=false 已让 can()/access() 恒放行，短路零副作用。
+     ⇒ 恢复会员：本行与 MEMBER_GATE_ENABLED 都改回 true，并在 plugins.json
+       把 memberEnabled 改回 true（loader 的插件控制请求同闸）。
+     ============================================================ */
+  var MEMBER_NET_ENABLED = false;
+
   /* [v408] 云端规则配置（管理员在 plugin-admin 后台调整，存 ry_kv global:member-config）：
      trialDays / plans{L1,L2 → name,days,features} 拉取成功即覆盖上面内置默认值；
      拉取失败静默（fail-open 沿用内置默认），不影响任何判定。 */
@@ -253,6 +266,8 @@
      CloudBase 网关拒（实测 2 条 CORS 报错）；本地直开直接跳过远端通道，
      交由既有本地/降级口径处理，HTTP/HTTPS 行为完全不变。 */
   function entFetchAllowed() {
+    /* [v1371] 会员网络闸：MEMBER_NET_ENABLED=false 时整体短路（恢复方法见上方声明注释） */
+    if (!MEMBER_NET_ENABLED) return false;
     return typeof fetch === 'function' && !(typeof location !== 'undefined' && location.protocol === 'file:');
   }
 

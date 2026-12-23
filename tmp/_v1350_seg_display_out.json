@@ -1,0 +1,138 @@
+{
+  "seeded": {
+    "write": true
+  },
+  "trunkWrite": {
+    "write": true,
+    "points": 3
+  },
+  "pubInit": {
+    "ok": true,
+    "pubOk": true,
+    "head0": 40.28403155716718
+  },
+  "ui": {
+    "exists": true,
+    "value": "3",
+    "min": "0.5",
+    "max": "10",
+    "step": "0.5",
+    "disabledInit": true
+  },
+  "afterCalc": {
+    "result": "区际差 21.47 → 2.47 m（最高 5区 33.49 / 最低 1区 31.02 m）；手绘总管 Ø110→Ø180、主管1·第3段 Ø160→Ø180；估算增加管材费约 12660 元；规范校核：0 项通过、1 项待补参数",
+    "applyDisabled": false
+  },
+  "beforePub": {
+    "ok": true,
+    "maxHead": 61.75394899302864,
+    "heads": [
+      40.284,
+      47.073,
+      53.872,
+      54.967,
+      61.754
+    ]
+  },
+  "clicked": true,
+  "afterPub": {
+    "ok": true,
+    "maxHead": 33.97013767389757,
+    "heads": [
+      31.024,
+      31.641,
+      32.259,
+      33.353,
+      33.97
+    ],
+    "result": "均衡管径已应用，轮灌演示卡已同步刷新"
+  },
+  "pubDiag": {
+    "geomSigEq": true,
+    "hydSigEq": true,
+    "sigEq": true,
+    "editSigEq": true,
+    "trunkEq": true,
+    "pEditHasFront180": true,
+    "edHasFront180": true,
+    "pRev": 2,
+    "ownerRev": 2,
+    "pTrunkKeys": [
+      "schema",
+      "source",
+      "coordinateSystem",
+      "revision",
+      "trunks"
+    ],
+    "ownerTrunkKeys": [
+      "schema",
+      "source",
+      "coordinateSystem",
+      "revision",
+      "trunks"
+    ],
+    "pTrunkStr": "{\"schema\":2,\"source\":\"map\",\"coordinateSystem\":\"GCJ-02\",\"revision\":2,\"trunks\":[{\"id\":\"T1\",\"main\":true,\"points\":[{\"lat\":36.00098814681253,\"lng\":116.99933377274616},{\"lat\":36.00098814681253,\"lng\":117.00033311362692},{\"lat\":36.00098814681253,\"lng\":117.002998022642",
+    "ownerTrunkStr": "{\"schema\":2,\"source\":\"map\",\"coordinateSystem\":\"GCJ-02\",\"revision\":2,\"trunks\":[{\"id\":\"T1\",\"main\":true,\"points\":[{\"lat\":36.00098814681253,\"lng\":116.99933377274616},{\"lat\":36.00098814681253,\"lng\":117.00033311362692},{\"lat\":36.00098814681253,\"lng\":117.002998022642",
+    "pTrunkDn": 180,
+    "ownerTrunkDn": 180,
+    "pEditLen": 868,
+    "edLen": 868
+  },
+  "v1350": {
+    "segPids": [
+      "main-0:2"
+    ],
+    "cards": [
+      {
+        "pid": "main-0:2",
+        "name": "主管1·第3段",
+        "od": 180,
+        "baseOd": 160,
+        "len": 59.979533661308096,
+        "hf": null,
+        "delta": null
+      }
+    ],
+    "odsTxt": {
+      "main": "160",
+      "front": "180",
+      "branch": "125",
+      "mainL1": "总管 Ø 180 mm · 270.0 m · 主管 Ø 160 mm · 240.0 m · 支管 Ø 125 mm · 300.0 m"
+    }
+  },
+  "genLog": [
+    {
+      "o": {
+        "scroll": false,
+        "publishSnapshot": true,
+        "rethrowError": true
+      },
+      "ok": true,
+      "err": null,
+      "pubOk": true
+    },
+    {
+      "o": {
+        "scroll": false,
+        "stay": true,
+        "publishSnapshot": true,
+        "rethrowError": true
+      },
+      "ok": true,
+      "err": null,
+      "pubOk": true
+    },
+    {
+      "o": {
+        "scroll": false,
+        "stay": true,
+        "publishSnapshot": true,
+        "rethrowError": true
+      },
+      "ok": true,
+      "err": null,
+      "pubOk": true
+    }
+  ],
+  "pageErrors": []
+}

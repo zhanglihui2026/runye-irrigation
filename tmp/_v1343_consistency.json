@@ -1,0 +1,57 @@
+{
+  "checks": [
+    {
+      "name": "C1 分区数三方一致",
+      "pass": false,
+      "detail": "{\"zoneCount\":1,\"gLen\":null,\"areaLen\":5}"
+    },
+    {
+      "name": "C2 快照口径断言放行",
+      "pass": false,
+      "detail": "{\"ok\":false,\"error\":\"请在规划页生成管线图后演示\"}"
+    },
+    {
+      "name": "C3 面板扬程==引擎计算",
+      "pass": false,
+      "detail": "{\"shown\":\"—\",\"engine\":\"39.2\"}"
+    },
+    {
+      "name": "C4 卡片扬程==快照组扬程",
+      "pass": false,
+      "detail": "{\"cardOkFlag\":false,\"hasResults\":false}"
+    },
+    {
+      "name": "C5 材料清单总管长==图面长",
+      "pass": false,
+      "detail": "{\"figLen\":null,\"bomFront\":0}"
+    },
+    {
+      "name": "C6 面积缓存==实时分配",
+      "pass": true,
+      "detail": "{\"live0\":13200.07,\"snap0\":13200.07,\"n\":5}"
+    },
+    {
+      "name": "C7 状态条口径区间与覆盖层相符",
+      "pass": true,
+      "detail": "{\"bar\":\"\",\"eff\":[]}"
+    }
+  ],
+  "branchBar": "",
+  "branchEff": [],
+  "pubOk": false,
+  "genRes": {
+    "ok": false,
+    "raw": "null",
+    "err": "水路未闭环，未同步地图：no-trunk"
+  },
+  "zoneCountRaw": "1",
+  "seeded": true,
+  "trunkWrite": {
+    "err": "no projected endpoints",
+    "n": 0,
+    "mains": 0,
+    "zones": 5
+  },
+  "pageErrors": [],
+  "dialogs": []
+}

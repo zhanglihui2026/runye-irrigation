@@ -95,8 +95,6 @@ module.exports = [
       'hydraulic-calc/*.js',
       'plot-cloud/**/*.js',
       'terrain/**/*.js',
-      'qicai-huasheng/**/*.js',
-      'digital-agriculture/**/*.js',
       'filter-system/**/*.js',
       'plugins/**/*.js'
     ],

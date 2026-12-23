@@ -40,9 +40,8 @@ const PAGES = [
   '耐特菲姆滴灌带长度查询器.html',
   'ARCHITECTURE.html',          /* 根目录文档页：version_sync 全量扫描会审计到，须同入契约 */
   'invite.html',                /* 邀请落地页：同样在 version_sync 全量扫描范围内 */
-  'peanut-tool.html',           /* 花生小工具页：同上 */
+  /* [v1371] peanut-tool.html / 数字农业.html 已随数字农业板块彻底剥离，移出契约（防回流见 tests/irrigation_bridge） */
   'runye-irrigation-illustrated-manual.html', /* 图解手册页：同上 */
-  '数字农业.html',               /* 数字农业页：同上 */
   '操作指南.html',              /* v1205 使用前必读指南页：version_sync 全量扫描会审计到，须同入契约 */
   'core/bootstrap.js',         /* 内部依赖更新后须再计算页面对入口本身的哈希 */
   'cloud-sync.js',             /* SDK_BUNDLE_FILE 动态加载本地资源 */

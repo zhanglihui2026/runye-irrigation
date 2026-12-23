@@ -211,7 +211,9 @@ export function createLoader(cfg) {
         /* Global kill switches are fetched from the same-origin admin API before any
            plugin code is imported. If the service is unavailable, fail open to keep
            the main application usable and expose the degraded control state. */
-        var controlUrl = (cfg2 && cfg2.controlEndpoint) || '';
+        var controlUrl = (cfg2 && cfg2.memberEnabled !== false && cfg2.controlEndpoint) || '';
+        /* [v1371 会员收口] plugins.json 新增 memberEnabled 开关（false=跳过云端插件控制请求，
+           controlEndpoint 原值保留；恢复=改回 true，与 runye-entitle.js MEMBER_NET_ENABLED 同闸）。 */
         var controlPromise = controlUrl
           ? fetch(controlUrl, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pluginsGet' }) }).then(function (r) {
               if (!r.ok) throw new Error('插件控制服务 HTTP ' + r.status);
