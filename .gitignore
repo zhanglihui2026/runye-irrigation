@@ -298,3 +298,6 @@ npm-debug.log*
 !tests/v1329_trunk_cut_drag_exclude.test.cjs
 !tests/v1330_trunk_save_republish.test.cjs
 !tests/v1331_trunk_republish_debounce.test.cjs
+
+# v1332 terrain 并入主页后的废弃实验工场（磁盘保留，git 不可见 ⇒ 引用核对 ⑩ 不再扫描）
+tmp/mountain-interaction-work/

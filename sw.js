@@ -2089,6 +2089,9 @@ const CORE = [
   /* [v1281] 山地精简设置面板退役：多地形规划设置并入总设置弹窗（terrain/index.html
      装载 mod/inline-28.js + mod/style-05.css + mod/econ-defs.js，均已在 CORE）。 */
   "terrain/mountain-geotiff.js",
+  /* [v1344] v1332 搬迁收尾：主页 index.html:2994 装载 mountain-fittings.js（管件损失），
+     补收编进 CORE——契约 ④ 检出的唯一漏项。 */
+  "terrain/mountain-fittings.js",
   "core/mountain-plan-assembly.js",
   "core/mountain-plan-contract.js",
   "tl-workspace/tl-auto-edits.js",

@@ -366,16 +366,16 @@ const tabAnchorOwnershipOk = irrigationStoreSource.includes("currentPlotAnchorBy
 check('④a8 当前标签页只经锚点适配器读写，适配器缺失时不回退共享锚点', tabAnchorOwnershipOk,
   tabAnchorOwnershipOk ? '' : '工程存取未通过sessionStorage适配器，或适配器缺失时仍读写共享锚点');
 
-/* The standalone terrain page has its own classic-script assembly. Keep its
-   storage bridges and shared hydraulic core ahead of the terrain consumers,
-   and make sure these assets remain available to the offline CORE cache. */
-const terrainPage = path.join(ROOT, 'terrain', 'index.html');
+/* [v1344 契约演进] v1332 用户拍板「彻底并入」：terrain 独立页退役为重定向页，业务脚本
+   全部搬回主页 index.html（terrain/ 前缀）。本契约宿主随架构演进迁移到主页；重定向页
+   另断言「只做跳转、不装载业务脚本」——防止有人把脚本装回去造成双宿主。 */
+const terrainPage = path.join(ROOT, 'index.html');
 const terrainSource = fs.readFileSync(terrainPage, 'utf8');
 const terrainScripts = [];
 for (const match of terrainSource.matchAll(/<script\b([^>]*)>/gi)) {
   const srcMatch = match[1].match(/\bsrc\s*=\s*["']([^"']+)["']/i);
   if (!srcMatch) continue;
-  const asset = path.posix.normalize(path.posix.join('terrain', decodeURIComponent(srcMatch[1].split(/[?#]/, 1)[0])));
+  const asset = path.posix.normalize(decodeURIComponent(srcMatch[1].split(/[?#]/, 1)[0]));
   terrainScripts.push({ asset, attrs: match[1] });
 }
 const terrainOrderRules = [
@@ -404,6 +404,14 @@ for (const [before, after] of terrainOrderRules) {
   const afterIndex = terrainScripts.findIndex((item) => item.asset === after);
   if (beforeIndex >= 0 && afterIndex >= 0 && beforeIndex >= afterIndex) terrainOrderErrors.push(`${before} 必须先于 ${after}`);
 }
+/* [v1344] 重定向页守卫：terrain/index.html 只许做跳转，业务脚本装回去 = 双宿主分叉。 */
+const terrainRedirectSource = fs.readFileSync(path.join(ROOT, 'terrain', 'index.html'), 'utf8');
+if (!terrainRedirectSource.includes("location.replace('../index.html#terrainSection')"))
+  terrainOrderErrors.push('terrain/index.html 必须保留指向主页 #terrainSection 的重定向跳转');
+const terrainRedirectBizScripts = [...terrainRedirectSource.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)]
+  .map((m) => m[1]).filter((src) => /terrain-core|terrain-ui|mountain-|bridge-store|hc-core/.test(src));
+if (terrainRedirectBizScripts.length)
+  terrainOrderErrors.push('terrain/index.html 重定向页不得装载业务脚本：' + terrainRedirectBizScripts.join('、'));
 check('④b 独立地形页桥接、公式与计算脚本顺序及 CORE 缓存', terrainOrderErrors.length === 0,
   terrainOrderErrors.join(' | '));
 

@@ -40,8 +40,12 @@ if (!tracked.size) {
 }
 
 /* 只扫已入库的 .html（未入库的页面本来就上不去，它引用什么不影响线上）。
-   归档目录（feature-archive/）是历史快照，本身就故意不完整，不参与核对。 */
-const SKIP = ['feature-archive/'];
+   归档目录（feature-archive/）是历史快照，本身就故意不完整，不参与核对。
+   [v1344] tmp/ 同性质：v1118~v1170 时代的历史 wip 工作树快照与实验工场
+   （mountain-preview / mountain-interaction-work 等），已入库但故意不完整、
+   永不发布（发布流程只发根目录主资产），不参与核对——发布门禁 ⑩ 曾被这
+   38 个目录的坏引用长期阻断（总任务书 U4 行「tmp/ 不完整副本」）。 */
+const SKIP = ['feature-archive/', 'tmp/'];
 const pages = [...tracked].filter((f) => /\.html?$/i.test(f) && !SKIP.some((s) => f.startsWith(s)));
 /* 引用抽取：先剥 HTML 注释（index.html 里有用注释写脚本名的段落，不剥会假红），再抓 src/href */
 const stripComments = (h) => h.replace(/<!--[\s\S]*?-->/g, '');
