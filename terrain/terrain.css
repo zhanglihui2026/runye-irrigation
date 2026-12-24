@@ -15,9 +15,8 @@
        结构断言与拖拽记忆行为不受影响
    ============================================================ */
 
-/* [v535→v1333] 令牌双命中保留兼容；组件级规则自 v1332 并入主页后统一挂 #terrainSection（独立页已退役为重定向页）。
-   这样 terrain.css 被主页加载时不会把 --g-* / --u-* / --radius 等全局令牌顶掉。 */
-body.t-page,
+/* [v535→v1333] 令牌挂 #terrainSection：组件级规则自 v1332 并入主页后统一挂 #terrainSection
+   （独立页已退役为重定向壳、不装载本 CSS，v1373 删 body.t-page 双命中分支）。 */
 #terrainSection{
   /* —— 与主页最终扁平层同名同值：品牌绿阶（低饱和灰绿） —— */
   --g-50:#f3f6f5; --g-100:#e4ece9; --g-200:#cddbd6; --g-300:#a9c1ba;
@@ -67,11 +66,8 @@ details.t-fold > summary small { color: var(--u-ink-3); font-weight: 400; font-s
 details.t-fold > .t-cardbody { padding: 10px 12px; }
 
 /* —— 山地喷灌参数表单 —— */
-.t-spgroup {
-  font-size: 11px; color: var(--u-accent-2); font-weight: 700;
-  border-left: 3px solid var(--g-500); padding-left: 6px; margin: 8px 0 6px;
-}
-.t-spgroup:first-child { margin-top: 0; }
+/* [v1373-css-dead] 旧 .t-spgroup（绿字 3px 色条版）删除：全值被下方同名的
+   灰条版（22px #dcdfdd，对齐大田 ry-props-head）覆盖，无一生效。 */
 .t-sprow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .t-sprow label { flex: 0 0 auto; width: 108px; font-size: 11px; color: var(--u-ink-2); }
 .t-sprow input, .t-sprow select {
@@ -154,18 +150,18 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
 
 /* [v1225] 拖拽把手统一为「分区与布管」#ryCadWGrip 口径：贴工具栏右缘的 7px 透明热区 +
    3px×36px 竖条（#cfdcd4，hover/拖动 #173e32 加高 60px）；把手 absolute overlay 在
-   .t-body（定位父级）上、骑在工具栏与制图区的接缝上——制图区紧贴工具栏，无独立间隙列。
-   [v1363 2026-12-23 用户实测「把手与边线没重叠」] 旧算式 left:calc(--t-side-w - 7px)
-   以 .t-body 的 padding box 原点为基准，漏加 padding-left:8px ⇒ 把手整体左偏 8px
-   （探针实测热区 [311,318] vs 侧栏右缘 326）。修：padding-left 提为 --t-body-pl 变量
-   （与 .t-body padding 同源），热区左沿 = 栏宽 + padding-left - 4px，竖条中心恰好
-   压在侧栏 1px 右边框的中心线上（真正重叠）；热区右沿骑过接缝 3px 属正常热区。 */
+   .t-body（定位父级）上、骑在侧栏与制图区的接缝上——制图区紧贴侧栏，无独立间隙列。
+   [v1363 2026-12-23 用户实测「把手与边线没重叠」] 竖条中心压在侧栏 1px 右边框的中心线上。
+   [v1373 2026-12-24 用户指令「拖抓条跟大田规划页一样」] ①top:0→34px——大田 #ryCadWGrip
+   top:34px（热区从标题区之下起步，竖条落在 y≈71）；本页把手原为 top:0 全高热区，
+   竖条落在栏中部，两页手感位置不一致，对齐后竖条屏幕 y 完全相同。②left 算式随
+   .t-body padding 归零简化（原 padding-left 变量项删除——该变量从未声明恒吃 8px）。 */
 .t-grip{display:none}
 @media(min-width:1101px){
   .t-grip{
     display:flex;align-items:center;justify-content:center;
-    position:absolute;top:0;bottom:0;width:7px;z-index:6;
-    left:calc(var(--t-side-w,318px) + var(--t-body-pl,8px) - 4px);
+    position:absolute;top:34px;bottom:0;width:7px;z-index:6;
+    left:calc(var(--t-side-w,318px) - 7px);   /* [v1373] 贴栏内右缘（大田 #ryCadWGrip 同式：热区右缘=栏右边框内缘，竖条中心在框内侧） */
     cursor:col-resize;touch-action:none;
     -webkit-user-select:none;user-select:none;
   }
@@ -176,9 +172,7 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
   .t-grip:hover::before,
   .t-grip.dragging::before{background:#173e32;height:60px}
 }
-body.t-page.t-col-resizing,
 #terrainSection.t-col-resizing{-webkit-user-select:none;user-select:none;cursor:col-resize}
-body.t-page.t-col-resizing .t-stage,
 #terrainSection.t-col-resizing .t-stage{pointer-events:none}   /* 拖拽中不让画布吃指针 */
 
 /* 右：制图区 */
@@ -246,15 +240,12 @@ body.t-page.t-col-resizing .t-stage,
 .t-canvas-nav button:hover{background:var(--g-50);color:var(--g-700);border-color:var(--g-400)}
 
 /* —— 卡片（左栏内；白卡直角 + 1px 边，同主页扁平面板） —— */
-.t-card {
-  background: var(--u-panel); border: 1px solid var(--u-line-2); border-radius: var(--radius-xs);
-  padding: 10px 12px;
-}
-.t-card h2 { font-size: 13px; margin: 0 0 8px; color: var(--u-nav-active); border-bottom: 1px solid var(--u-line-2); padding-bottom: 5px; }
-.t-card h2 small { color: var(--u-ink-3); font-weight: 400; margin-left: 4px; font-size: 11px; }
-
-/* 按钮组（左栏竖排） */
-.t-btncol{display:flex;flex-direction:column;gap:6px}
+/* [v1373-css-dead] .t-card 基础版与 .t-card h2 删除：左栏 9 个卡全部是
+   details.t-fold.t-card（由 .t-side>details.t-fold.t-card 灰条平铺版接管皮肤），
+   区块内无 <h2>，基础版 padding:10px 12px 无一生效。
+   [v1373-btncol-merge] .t-btncol 双定义收敛：gap 6px 与 #terrainSection 版 gap 4px
+   合并为一条（左栏按钮组行距 4px 口径不变）。 */
+.t-btncol{display:flex;flex-direction:column;gap:4px}
 .t-btncol .t-btn{width:100%;text-align:left}
 
 /* 按钮（绿阶取主页最终扁平层低饱和 g-600/g-700） */
@@ -278,10 +269,10 @@ body.t-page.t-col-resizing .t-stage,
    被 runye-typography.css 的 `button{font-size:13px!important}` 顶回去了。
    口径对齐「② 分区与布管」左栏（那里按钮就是 11px / 最小高 26px）：
    .t-btncol 已有专门规则（v535 时期），这里把 .t-btnrow 与零散 .t-btn 一起补齐，
-   整栏按钮与正文同号，不再有「按钮比字大一号」的断层。 */
-body.t-page .t-side .t-btn,
+   整栏按钮与正文同号，不再有「按钮比字大一号」的断层。
+   [v1373-css-dead] body.t-page 前缀分支删除：独立地形页 v1332 退役为重定向壳
+   （不装载本 CSS），body.t-page 永不出现，只保留 #terrainSection 活分支。 */
 #terrainSection .t-side .t-btn,
-body.t-page .t-side .t-btnrow .t-btn,
 #terrainSection .t-side .t-btnrow .t-btn{
   font-size: 11px !important;
   min-height: 26px;
@@ -289,7 +280,6 @@ body.t-page .t-side .t-btnrow .t-btn,
   line-height: 1.35;
 }
 /* 左栏卡片标题(small)与分组条已经是 11/10px：按钮不许比它们更醒目 */
-body.t-page .t-side .t-btnrow .t-btn:disabled,
 #terrainSection .t-side .t-btnrow .t-btn:disabled{ opacity: .45; }
 
 /* [v1321 2026-12-22 用户要求] 「山地规划」栏头（.t-headrow）整行取消：步骤导航顶上来贴住顶部导航栏，
@@ -450,7 +440,13 @@ details.t-fold > summary .t-unit { margin-bottom: 0; }
   height:calc(100vh - var(--fn-nav-h,48px) - 42px); /* 42px = 模式条 */
   min-height:480px;box-sizing:border-box;position:relative;display:grid;
   grid-template-columns:var(--t-side-w,clamp(272px,20vw,318px)) minmax(0,1fr);
-  column-gap:0;row-gap:0;padding:8px 10px 8px var(--t-body-pl,8px); /* [v1363] 左距提变量：.t-grip 定位算式同源消费 */
+  column-gap:0;row-gap:0;
+  /* [v1373] 四边间距归零（用户指令「面板上下左右间距跟大田规划页一样」）：
+     大田 #ryCadSide 是 fixed 贴屏左缘（x=1 y=36）零留白；本页 .t-body 原为
+     padding:8px 10px 8px 8px（栏四周一圈留白）。归零后栏贴工具轨底/左缘/页底、
+     画布贴右缘。★ 原 v1363 引入的 padding-left 变量从未声明、恒吃 fallback 8px（
+     花活），本版连同算式一并清除。 */
+  padding:0;
 }
 #terrainSection .t-body>.t-side{grid-column:1;grid-row:1}
 #terrainSection .t-body>.t-stage{grid-column:2;grid-row:1}
@@ -462,7 +458,7 @@ details.t-fold > summary .t-unit { margin-bottom: 0; }
    的 padding:0 10px 供给）。
    [v1323 2026-12-22 用户指令] 左距 +2px：导航文字整体右移 2px 落 12px 线
    （容器级 padding 平移，各项相对间距不变）。 */
-body.t-page .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
+/* [v1373-css-dead] 独立页时代的 fn-nav 内距规则整条删除（死宿主）；主页导航内距由 runye-nav.css 供给。 */
 #terrainSection.ry-embedded-page .t-body{height:calc(100vh - 42px)}
 /* ⚠ 顺序是承重的：本条与上一条特异性同为 (1,1,0)，靠文档序决胜 —— 高度必须由 flex:1 接管
    （容器是 flex column，内容再高也不许撑破视口）。**必须写在上面的 height:calc 之后**，
@@ -563,7 +559,7 @@ body.t-page .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
    [v1177] 对齐 pp 页：侧栏去 1px 外框（pp-side 无皮肤口径），画布区去外框，
    栏与画布之间只剩拖拽列那条 2px 浅线 —— 四步面板页与 pp 页风格统一。 */
 /* [v1231 2026-12-19 用户要求] 用户复看后定稿：分界线用最细的浅灰线（1px var(--u-line)），去掉深灰绿与投影。栏宽/把手定位不变（box-sizing:border-box）。 */
-#terrainSection .t-side{gap:0;padding:0;background:#fff;border:0;border-right:1px solid var(--u-line)}
+#terrainSection .t-side{gap:0;padding:0;background:#fff;border:0;border-right:1px solid #cfdcd4}   /* [v1373] 边框 var(--u-line)#d7dddf→#cfdcd4：与大田 #ryCadSide 同色 */
 #terrainSection .t-canvas-wrap{border:0}
 /* [v1174c] 用户要求取消「⚙ 工具栏」栏头与绿色底条：DOM 已从 terrain/index.html 移除，
    本条规则一并删除。四步步骤导航（.t-stepnav）顶上来成为侧栏首行。 */
@@ -591,7 +587,10 @@ body.t-page .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
 .t-side>details.t-fold.t-card{padding:0;margin:0;border:0;border-bottom:1px solid #e8ecea;background:#fff;box-shadow:none}
 .t-side>details.t-fold.t-card:last-child{border-bottom:0}
 #terrainSection .t-side>details.t-fold>summary{
-  position:sticky;top:0;z-index:3;align-items:center;gap:6px;
+  /* [v1373] position:sticky/top:0/z-index:3 删除：大田灰条随滚动走，本页 sticky 悬停
+     观感与之不一致——普通文档流，滚动时灰条随卡滚走（details 折叠交互保留）。
+     布局模型不动（块级 + ::after margin-left:auto 推右箭头）。 */
+  align-items:center;gap:6px;
   min-height:22px;padding:0 10px;border:0;border-top:1px solid #cfd4d1;
   border-bottom:1px solid #cfd4d1;background:#dcdfdd;
   color:#2c2c2a;font-size:11px!important;font-weight:600;line-height:21px;
@@ -600,18 +599,21 @@ body.t-page .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
 #terrainSection .t-side>details.t-fold>summary::after{content:'▸';transform:none;margin-left:auto;color:#52625b;font-size:10px}
 #terrainSection .t-side>details.t-fold[open]>summary::after{content:'▾';transform:none}
 #terrainSection .t-side>details.t-fold>summary small{font-size:11px!important;color:#64748b;font-weight:400} /* [v1315] 10px→11px（用户指令 B 口径：10px 档全部归 11px，全栏只留正文 11px+大数字 17px 两档） */
-.t-side>details.t-fold>.t-cardbody{padding:6px 10px}
+/* [v1373] cardbody 通栏化：6px 10px → 0 10px——大田 .pp-side 灰条下内容行直接通栏
+   （.pp-plan-item padding:0 10px 紧贴灰条），本页原多一层 6px 上下留白；
+   行间距由 .t-sprow margin-bottom:6px / .t-btncol gap:4px 供给，扁平一致。 */
+.t-side>details.t-fold>.t-cardbody{padding:0 10px}
 /* [v1228 2026-12-19 用户要求] 第②步顶部「流量来源/末端压头/高差」是裸 div（无 .t-cardbody），
    实测左右 padding=0，内容贴面板边缘、与下方卡片缩进不齐、视觉字号显大。
    按面板总体规则补 6px 10px（同 .t-side>.t-cardbody），字号/色彩继续继承 11px 口径，不改 DOM 结构。 */
-.t-side>.t-topblock{padding:6px 10px}
-.t-side .t-btncol{gap:4px}
+.t-side>.t-topblock{padding:0 10px}   /* [v1373] 通栏化同 cardbody */
+/* [v1373-btncol-merge] gap 覆盖条删除：.t-btncol 基础版已收敛为 gap:4px 一条 */
 #terrainSection .t-side .t-btncol .t-btn{
   display:block;width:100%;height:26px;min-height:26px;margin:0;padding:0 8px;
   text-align:left;line-height:24px;font-size:11px!important;font-weight:400;
-  border:1px solid #cbd5e1;background:#fff;color:#334155;
+  border:1px solid #cfdcd4;background:#fff;color:#334155;   /* [v1373] 边框 #cbd5e1→#cfdcd4：与大田 #ryCadSide 栏边框同色 */
 }
-#terrainSection .t-side .t-btncol .t-btn:hover{background:#eef2f6;color:#1f2a24}
+#terrainSection .t-side .t-btncol .t-btn:hover{background:#f6f8f7;color:#173f2d}   /* [v1373] hover 对齐大田 .pp-btn:hover */
 #terrainSection .t-side .t-btncol .t-btn:disabled{opacity:.45}
 .t-side .t-spgroup{
   display:block;height:22px;line-height:20px;margin:8px 0 0;padding:0 10px;
@@ -667,19 +669,9 @@ body.t-page .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}
    （板框过滤器/溶肥容器/图上显示布置三个勾选行）是「label 自身当行」，不命中
    `.t-sprow label` 子选择器，回落继承 body 13px —— 给 .t-sprow 容器本体定 11px 兜住。
    （原还有 .t-side-head 12px 归档一条，v1174c 栏头整体取消后随之删除。） */
-/* 嵌套折叠卡卡头（全局滴灌默认值 / 喷灌BOM）：字号与外观同步进紧凑口径 */
-#terrainSection .t-side details.t-fold details.t-fold>summary{
-  font-size:11px!important;font-weight:600;line-height:21px;min-height:22px;
-  padding:0 10px;border-top:1px solid #cfd4d1;background:#dcdfdd;color:#2c2c2a;
-}
-#terrainSection .t-side details.t-fold details.t-fold>summary::after{
-  content:'▸';font-size:10px;color:#52625b;transform:none;
-}
-#terrainSection .t-side details.t-fold details.t-fold[open]>summary::after{content:'▾';transform:none}
-#terrainSection .t-side details.t-fold details.t-fold>summary small{
-  font-size:11px!important;color:#64748b;font-weight:400; /* [v1315] 同上 */
-}
-#terrainSection .t-side details.t-fold details.t-fold>.t-cardbody{padding:6px 10px}
+/* [v1373-css-dead] 嵌套折叠卡（details.t-fold 内再嵌 details.t-fold）4+1 条规则删除：
+   探针实测左栏嵌套 details 数 = 0（「全局滴灌默认值/喷灌BOM」卡已随精简退役），
+   五条选择器无一生效；嵌套层取消后顶层灰条规则即唯一出处。 */
 .t-mountain-zone{fill:#f59e0b;fill-opacity:.18;stroke:#b45309;stroke-width:2;cursor:pointer;pointer-events:all}
 .t-mountain-zone.selected{fill-opacity:.35;stroke:#047857;stroke-width:3}
 .t-mountain-vertex{fill:#fff;stroke:#047857;stroke-width:1.5;cursor:grab;touch-action:none}

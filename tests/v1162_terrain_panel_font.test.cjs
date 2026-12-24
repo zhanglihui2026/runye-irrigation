@@ -31,13 +31,15 @@ function ruleBody(selector) {
 }
 
 test('① 左栏按钮统一 11px，且必须带 !important（否则被全局 13px 兜底顶回去）', () => {
-  const body = ruleBody('body.t-page .t-side .t-btn,');
+  /* [v1373] body.t-page 死宿主分支删除（独立页退役为重定向壳、不装载 terrain.css），
+     断言宿主演进为 #terrainSection 活分支（规则体不变）。 */
+  const body = ruleBody('#terrainSection .t-side .t-btn,');
   assert.match(body, /font-size:\s*11px\s*!important/, '字号必须 11px 且带 !important');
   assert.match(body, /min-height:\s*26px/, '最小高对齐「② 分区与布管」左栏（26px）');
   /* 三种写法都要覆盖：.t-btn 本体、.t-btnrow 里、以及嵌入形态 #terrainSection */
   assert.match(css, /#terrainSection \.t-side \.t-btn,/, '嵌入形态 #terrainSection 也要管');
-  assert.match(css, /body\.t-page \.t-side \.t-btnrow \.t-btn,/, '.t-btnrow 里的按钮（计算分区流量/设置组别）');
   assert.match(css, /#terrainSection \.t-side \.t-btnrow \.t-btn\{/, '嵌入形态的 .t-btnrow');
+  assert.ok(!/\nbody\.t-page \.t-side/.test(css), 'body.t-page 死宿主分支不得回流（v1373 清理）');
 });
 
 test('② 正文基准仍是 11px：按钮不得高于同栏文字', () => {

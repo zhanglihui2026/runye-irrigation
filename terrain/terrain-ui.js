@@ -4202,13 +4202,17 @@
      rAF 节流派发 resize，画布 SVG preserveAspectRatio 自适应，无需重算。 */
 
   var GRIP_KEY = 'runye_terrain_grip_w';
-  var GRIP_MIN = 220, GRIP_MAX = 520, CANVAS_MIN = 360;
+  /* [v1373] 拖拽上限对齐大田 #ryCadWGrip 口径（46vw-16，ry-cad-toolbar.js W_MAX 同式）：
+     原 GRIP_MAX 520 是独立页时代拍板值，与大田同屏拖两栏时上限不一致；
+     GRIP_MIN 220 与大田 W_MIN 一致保留；CANVAS_MIN 360 是本页画布下限缓冲，保留。 */
+  var GRIP_MIN = 220, CANVAS_MIN = 360;
 
-  function gripClamp(px, maxPx) { return Math.max(GRIP_MIN, Math.min(GRIP_MAX, px, maxPx)); }
+  function gripClamp(px, maxPx) { return Math.max(GRIP_MIN, Math.min(px, maxPx)); }
   function gripMax() {
     var body = root.querySelector('.t-body');
-    /* [v1225] 拖拽把手改 overlay 骑缝，不再占独立 10px 列——上限只留 28px 缓冲 */
-    return Math.max(GRIP_MIN, Math.min(GRIP_MAX, (body ? body.clientWidth : 1200) - 28 - CANVAS_MIN));
+    var byVw = Math.max(GRIP_MIN, Math.floor((window.innerWidth || 1600) * 0.46) - 16);   /* 大田同式 */
+    var byCanvas = Math.max(GRIP_MIN, Math.min(byVw, (body ? body.clientWidth : 1200) - 28 - CANVAS_MIN));
+    return byCanvas;
   }
   function gripApply(px) {
     var body = root.querySelector('.t-body');

@@ -13,14 +13,14 @@
 <!-- AUTO-SNAPSHOT:BEGIN -->
 | 项 | 值 |
 |---|---|
-| 快照日期 | 2026-12-23 |
-| HEAD | `fab43d0`（master） |
+| 快照日期 | 2026-12-24 |
+| HEAD | `5908544`（master） |
 | index.html 外链 | 145 条（本地 144 + CDN 1） |
 | index.html 带 ?v= | 122 条 |
 | 全站页面 | 13 个 html，本地引用 187 条 / 带 ?v= 162 条 |
 | 插件（plugins.json） | 8 个：archive、bom、case-lib、hydraulics、filter-system、material-list、sys-view、contour-dxf |
 | 导航项（runye-nav ITEMS） | 8 个：智能规划、在线地图、大田规划、管线编辑、多地形规划、水力校核、使用指南、材料清单 |
-| 测试文件 | 305 个 *.test.cjs（最近改：input_persist.test.cjs@2026-12-23、irrigation_bridge.test.cjs@2026-12-23、map_flow_demo.test.cjs@2026-12-23、mountain_draw_to_head_chain.test.cjs@2026-12-23、mountain_main_integration.test.cjs@2026-12-23） |
+| 测试文件 | 305 个 *.test.cjs（最近改：v1162_terrain_panel_font.test.cjs@2026-12-24、v1225_grip_unify.test.cjs@2026-12-24、v1241_terrain_nav_file.test.cjs@2026-12-24、input_persist.test.cjs@2026-12-23、irrigation_bridge.test.cjs@2026-12-23） |
 | 存储键（core/storage-keys.js） | persistent 36 / bridge 17 / session 8 / slots 5 |
 | 门禁命令 | `npm run lint` → `npm run check` → `npm test`（scripts: lint、lint:fix、globals、check、test） |
 <!-- AUTO-SNAPSHOT:END -->

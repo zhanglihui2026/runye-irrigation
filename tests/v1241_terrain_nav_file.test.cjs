@@ -34,7 +34,10 @@ assert.match(terrainHtml, /location\.replace\('\.\.\/index\.html#terrainSection'
 /* ② 导航左侧留边 → [v1322 用户指令] 导航文字整体左移对齐：容器内距 12px→0，
    左距由 .fn-link padding:0 10px 供给，「文件」文字对齐 10px 基准线（下方工具栏容器
    padding:3px 10px / 左栏 10px 同一竖线）。v1241 的 12px 内距标准随之退役。 */
-assert.ok(/\.fn-nav \.fn-inner\{max-width:none;margin:0;padding:0 0 0 2px\}/.test(terrainCss), 'terrain.css .fn-inner 容器左距必须 2px（10px 基准 +2，v1323 用户指令）');
+/* [v1373] terrain.css 的 body.t-page .fn-nav 分支已随死宿主清理（独立页退役为
+   重定向壳不装载 terrain.css，主页导航内距由 style-01/runye-nav.css 供给，同值 2px）：
+   断言演进为「死分支不得回流 + 主页两处 2px 同步保留」。 */
+assert.ok(!terrainCss.includes('body.t-page .fn-nav'), 'terrain.css body.t-page .fn-nav 死分支不得回流（v1373 清理）');
 assert.ok(style01.includes('body.ry-tool .fn-nav .fn-inner{max-width:none;margin:0;padding:0 0 0 2px}'), '主页工具模式容器左距 2px 同步');
 assert.ok(style01.includes('.fn-nav .fn-inner{max-width:1120px;margin:0 auto;padding:0 0 0 2px}'), '主页非工具模式 1120px 居中 + 左距 2px 同步');
 const navCss = read('runye-nav.css');
