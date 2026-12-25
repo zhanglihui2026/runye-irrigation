@@ -5644,3 +5644,19 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    用户反馈之前的透明效果更好）。按 §15 语义例外用双类撤回外壳底色/描边/阴影：标题条与 12px 标题规格不动，
    正文仍是透出画布/地图的浮层。 */
 #ppEconPanel.ry-float-card{background:transparent;border-color:transparent;box-shadow:none}
+
+/* ===== [v1380] 「删除当前地块」图标钮（#ppQuickBar 文字工具条中唯一的图标钮） =====
+   用户指令：文字按钮把整条工具栏拉长。ppQuickBar 不在 data-ry-iconize 扫描范围
+   （ry-icons.js decorate 显式跳过），SVG 由 plot-editor.js 手动插入（trash 笔画，
+   颜色随按钮 currentColor）；此处只压尺寸：32×32 / font-size:0，语义走 title/aria-label。
+   [v1380b 收尾] font-size:0 必须带 !important —— runye-typography.css 归一层
+   `button{font-size:var(--ry-fs-body)!important}`(13px) 会压过普通声明（headless 实测
+   computed 仍 11px 文字并排）。对抗口径与 ry-panel.css v538/#tlPlanBar v534 先例一致：
+   ID 选择器（1-0-1 > 归一层 0-0-1）+ 同强度 !important。height 同步 !important 防
+   .pp-btn-ghost 的 26px min-height 抢高。 */
+#pipePlanSection #ppDeleteCurrentPlot{
+  width:32px !important;height:32px !important;min-height:0 !important;
+  padding:0 !important;font-size:0 !important;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+#pipePlanSection #ppDeleteCurrentPlot svg{width:18px;height:18px;display:block}

@@ -133,12 +133,10 @@
     return false;
   }
   function syncBottomMapHints(){
-    var message=document.getElementById('tip'), hint=document.getElementById('mapTrunkHint');
-    if(!hint) return;
-    if(hint.hidden){ hint.style.bottom=''; return; }
-    /* #tip 的底边固定在状态栏上方；按实际换行高度抬高常驻帮助，避免两条文案相撞。 */
-    var messageHeight=message&&message.textContent.trim()?message.getBoundingClientRect().height:0;
-    hint.style.bottom=(messageHeight?34+messageHeight+8:50)+'px';
+    var hint=document.getElementById('mapTrunkHint');
+    /* [v1382] #tip 已移到右下角，与左侧常驻帮助不再同列相撞 —— hint 固定用 CSS 的
+       bottom:50px，不再按 #tip 换行高度上抬。保留函数壳：tip() 的 rAF 调用零改动。 */
+    if(hint) hint.style.bottom='';
   }
   function tip(s){
     var el=document.getElementById('tip');
@@ -2900,13 +2898,21 @@
     if(drawing) map.dragging.disable(); else map.dragging.enable();
     setBtnLabel(btnDraw, drawing ? '绘制中…' : '开始画框');
     document.getElementById('tip').textContent = drawing
-      ? '十字光标处即落点：依次点击地块边界顶点；点「完成」即可定稿并**直接接着画下一块**（可连画多块，最后再成组；想停时**右键地图**截止）。'
-      : '点击工具条上的「开始画框」后，在卫星图上依次点击地块边界顶点即可；点「完成」自动保存该块、清空画布并继续下一块。';
+      ? '依次点击边界顶点；「完成」定稿并接着画下一块；右键停止。'
+      : '点「开始画框」后在图上依次点击边界顶点。';
     /* [v831] 画框会改变「绘制」总管按钮的可用性（互斥矩阵），必须通知一次 UI；
        漏了这行就会出现"正在画框，总管按钮却还能点进去"。 */
     syncTrunkUI();
   }
   btnDraw.onclick=function(){ setDrawing(!drawing); };
+  /* [v1382 用户反馈：不绘制地块时不能拖动平移地图] 空闲拖拽守卫：绘制/总管/加点/
+     测距/配件等模式的退出路径若漏掉 dragging.enable（Leaflet 会摘掉 .leaflet-grab
+     类 ⇒ 光标变箭头且拖不动），1s 内巡检纠正。巡检只读 5 个布尔/枚举，开销可忽略。 */
+  setInterval(function(){
+    if(!drawing && trunkMode==='idle' && !nodePlaceMode && !reservoirPlaceMode && !measuring){
+      if(map.dragging && !map.dragging.enabled()) map.dragging.enable();
+    }
+  }, 1000);
   // [v153] 加点模式开关：需先有框（≥2 点）才有「边」可插点
   document.getElementById('btnAddPt').onclick=function(){
     if(!addMode && points.length<2){ tip('先点「开始画框」画出一个框（至少 2 个顶点），再用「加点」在框线上插点。'); return; }
@@ -2936,15 +2942,15 @@
       clearDraft();
       if(!drawing) setDrawing(true);      // 保持可继续画：面板已清空，落点即新块
       tip(saved
-        ? '✅ 已保存「'+saved.name+'」（'+saved.mu+' 亩）并清空画布 —— 可直接点击画下一块，画完继续点「完成」；不想再画右键地图截止。'
-        : '已清空画布 —— 可直接点击画下一块。');
+        ? '✅ 已保存「'+saved.name+'」（'+saved.mu+' 亩），可接着画下一块；右键停止。'
+        : '已清空，可接着画下一块。');
     } else {
       // 无效草稿（点太少）：只清空，不入库
       clearDraft();
       if(!drawing) setDrawing(true);
       tip(points.length===0
-        ? '已清空。请点击地图依次描绘下一块的边界顶点，画完点「完成」。'
-        : '顶点不足 3 个、无法成块，已清空。请重新描绘地块边界。');
+        ? '已清空，可接着画。'
+        : '顶点不足 3 个，已清空，请重新描绘。');
     }
   };
   document.getElementById('btnUndo').onclick=function(){
@@ -4054,6 +4060,12 @@
         var saved=store.replace(now,latest.revision);
         if(!saved.ok){alert(saved.error==='plot-library-conflict'?'删除失败：地块库已被其他操作更新，请刷新后重试。':'删除失败：地块库没有更改。');return;}
         renderMyPlots();
+        /* [v1380] 删除的是工作台正开着的地块 ⇒ 同步丢弃画布设计与锚点，
+           避免孤儿设计卡住回传守卫（旧设计存不下又看不见）。放在重列之后：
+           v993 契约要求删除成功先接 renderMyPlots 回收收口。 */
+        if(window.currentPlotId!=null&&String(window.currentPlotId)===String(p.id)){
+          try{ if(typeof window.runyeDiscardCurrentDesign==='function') window.runyeDiscardCurrentDesign(); }catch(eSync){}
+        }
         if(typeof rymHandle!=='undefined' && rymHandle && rymHandle.refresh){ try{ rymHandle.refresh(); }catch(e){} }
       };
       row.appendChild(go);

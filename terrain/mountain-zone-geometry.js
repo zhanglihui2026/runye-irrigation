@@ -25,7 +25,7 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = 'b0.2';
+  var VERSION = 'b0.7';
   var SCHEMA = 'runye-mountain-zone-geometry';
 
   /* 面积守恒默认门槛（契约 §2.2）：max(0.01 m², 原面积 × 1e-6) */
@@ -146,7 +146,10 @@
 
   /* 点与多边形（含洞）的关系：'inside' | 'outside' | 'boundary' */
   function locate(p, poly) {
-    var eps = 1e-9;
+    /* [b0.7 v1379] 贴边容差随坐标量级缩放：地图投影坐标是百万级大数，
+       双精度噪声 ~1e-8 绝对值会把「贴在边界上」误判成 outside/inside。
+       eps = max(1e-9, |x|+|y| 的 1e-12)：小坐标行为不变，大坐标下放宽到毫米级。 */
+    var eps = Math.max(1e-9, (Math.abs(p[0]) + Math.abs(p[1])) * 1e-12);
     if (pointOnRing(p, poly.outer, eps)) return 'boundary';
     for (var h = 0; h < poly.holes.length; h++) {
       if (pointOnRing(p, poly.holes[h], eps)) return 'boundary';
@@ -1129,8 +1132,45 @@
       }
     }
 
+    /* [阶段 2] 块隔离：zone.componentId 必须对应当前 components[]，轮廓完全在所属块内，
+       与其它块的分区零重叠、零共边；opt.components 未传时保持原有行为逐字节兼容。 */
+    var components = opt.components || (isObj(opt.site) && opt.site.components) || null;
+    var comp = null;
+    if (components) {
+      if (!isDenseArray(components)) {
+        push(errors, 'invalid-components', 'options.components', { reason: 'not-an-array' });
+      } else if (typeof zone.componentId !== 'string' || !zone.componentId) {
+        push(errors, 'component-not-found', 'zone.componentId', { reason: 'missing-componentId', zoneId: zone.id });
+      } else {
+        for (var ci = 0; ci < components.length; ci++) {
+          if (components[ci] && components[ci].id === zone.componentId) { comp = components[ci]; break; }
+        }
+        if (!comp) {
+          push(errors, 'component-not-found', 'zone.componentId', { reason: 'unknown-componentId', zoneId: zone.id, componentId: zone.componentId });
+        } else if (typeof opt.componentId === 'string' && opt.componentId !== zone.componentId) {
+          push(errors, 'component-mismatch', 'zone.componentId', {
+            reason: 'not-in-target-component', zoneId: zone.id,
+            componentId: zone.componentId, expectedComponentId: opt.componentId
+          });
+        } else {
+          var cn = normalizePolygon(comp.polygon, { at: 'components[' + ci + '].polygon' });
+          if (cn.polygon) {
+            var compOut = geometryOutside(poly, cn.polygon);
+            if (compOut.outside) {
+              push(errors, 'outside-component', 'zone.polygon', {
+                reason: compOut.reason, zoneId: zone.id, componentId: comp.id,
+                vertexOutside: compOut.vertexOutside, sampleOutside: compOut.sampleOutside,
+                crossings: compOut.crossings, coveredHoles: compOut.coveredHoles
+              });
+            }
+          }
+        }
+      }
+    }
+
     /* 不与其他已提交区重叠 */
     if (isDenseArray(opt.others)) {
+      var crossTol = isFiniteNum(opt.componentIsolationTolM) ? opt.componentIsolationTolM : SNAP_TOL_M;
       for (var i = 0; i < opt.others.length; i++) {
         var other = opt.others[i];
         if (!isObj(other) || other.id === zone.id) continue;
@@ -1141,6 +1181,15 @@
           push(errors, 'zone-overlap', 'zone.polygon', {
             reason: 'interior-overlap', zoneId: zone.id, otherId: other.id, at: ov.at
           });
+        }
+        if (comp && typeof other.componentId === 'string' && other.componentId !== comp.id) {
+          var crossEdges = findSharedEdges(poly, on.polygon, crossTol);
+          if (crossEdges.length) {
+            push(errors, 'cross-component-edge', 'zone.polygon', {
+              reason: 'shared-edge-across-components', zoneId: zone.id, otherId: other.id,
+              componentId: comp.id, otherComponentId: other.componentId, sharedCount: crossEdges.length
+            });
+          }
         }
       }
     }
@@ -1168,6 +1217,7 @@
     var out2 = {
       id: zone.id,
       name: typeof zone.name === 'string' ? zone.name : null,
+      componentId: zone.componentId === undefined ? null : zone.componentId,
       polygon: poly,
       areaM2: area,
       targetAreaM2: isFiniteNum(zone.targetAreaM2) ? zone.targetAreaM2 : null,
@@ -1202,6 +1252,25 @@
       return result(errors, warnings, { zones: null });
     }
     if (dist(origin, nextPoint) <= 1e-9) return result(errors, warnings, { zones: zones, changedZoneIds: [] });
+    /* [阶段 2] 跨块顶点硬拒绝：不联动其它有效块的顶点 */
+    if (typeof target.componentId === 'string' && target.componentId) {
+      for (var xi = 0; xi < zones.length; xi++) {
+        var oz = zones[xi];
+        if (!oz || oz.id === zoneId || oz.componentId === target.componentId) continue;
+        var orings = oz.polygon ? [oz.polygon.outer].concat(oz.polygon.holes || []) : [];
+        for (var ori = 0; ori < orings.length; ori++) {
+          for (var ov = 0; ov < orings[ori].length; ov++) {
+            if (dist(orings[ori][ov], origin) <= 1e-6) {
+              push(errors, 'cross-component-vertex', 'zones[' + xi + '].polygon', {
+                reason: 'vertex-belongs-to-another-component', zoneId: zoneId,
+                otherId: oz.id, componentId: target.componentId, otherComponentId: oz.componentId
+              });
+              return result(errors, warnings, { zones: null });
+            }
+          }
+        }
+      }
+    }
     var next = zones.map(function (z) {
       return Object.assign({}, z, { polygon: {
         outer: z.polygon.outer.map(function (p) { return [p[0], p[1]]; }),
@@ -1334,6 +1403,13 @@
         var u = rg[k], v = rg[(k + 1) % rg.length];
         var shared = (dist(u, a) <= 1e-6 && dist(v, b) <= 1e-6) || (dist(u, b) <= 1e-6 && dist(v, a) <= 1e-6);
         if (!shared) continue;
+        if (typeof target.componentId === 'string' && target.componentId && next[i].componentId !== target.componentId) {
+          push(errors, 'cross-component-vertex', 'zones[' + i + '].polygon', {
+            reason: 'shared-edge-across-components', zoneId: zoneId, otherId: zones[i].id,
+            componentId: target.componentId, otherComponentId: zones[i].componentId
+          });
+          return result(errors, warnings, { zones: null });
+        }
         if (zones[i].locked) { push(errors, 'zone-locked', 'zones[' + i + '].polygon', { zoneId: zones[i].id }); return result(errors, warnings, { zones: null }); }
         rg.splice(k + 1, 0, [nextPoint[0], nextPoint[1]]);
         changed.push(zones[i].id);
@@ -1373,6 +1449,13 @@
       var rg = next[i].polygon.outer, hits = [];
       for (var k = 0; k < rg.length; k++) if (dist(rg[k], origin) <= 1e-6) hits.push(k);
       if (!hits.length) continue;
+      if (typeof target.componentId === 'string' && target.componentId && zones[i].componentId !== target.componentId) {
+        push(errors, 'cross-component-vertex', 'zones[' + i + '].polygon', {
+          reason: 'vertex-belongs-to-another-component', zoneId: zoneId, otherId: zones[i].id,
+          componentId: target.componentId, otherComponentId: zones[i].componentId
+        });
+        return result(errors, warnings, { zones: null });
+      }
       if (zones[i].locked) { push(errors, 'zone-locked', 'zones[' + i + '].polygon', { zoneId: zones[i].id }); return result(errors, warnings, { zones: null }); }
       if (rg.length - hits.length < 3) { push(errors, 'invalid-vertex-remove', 'zones[' + i + '].polygon', { reason: 'ring-too-short', zoneId: zones[i].id }); return result(errors, warnings, { zones: null }); }
       for (var d = hits.length - 1; d >= 0; d--) rg.splice(hits[d], 1);
@@ -1441,13 +1524,37 @@
     }
     var siteRings = [{ ring: site.outer, name: 'outer' }];
     for (i = 0; i < site.holes.length; i++) siteRings.push({ ring: site.holes[i], name: 'hole', index: i });
+    /* [b0.7 v1379] 穿越判定的 orient 容差随坐标量级缩放：分区边贴着园区边（共线重叠/共享
+       端点）在大坐标下 orient 残留 ~1e-8 噪声，零容差 crossesProperly 会把「贴边」误判成
+       「真穿越」。容差 = L²×1e-13（L 为最大坐标绝对值）：比浮点噪声高 5 个数量级，
+       比真实斜穿（sinθ×len²）低 4 个数量级；真正的越界仍由顶点/采样点检查兜底。 */
+    var scaleL = 0;
+    for (i = 0; i < verts.length; i++) {
+      for (k = 0; k < verts[i].length; k++) {
+        scaleL = Math.max(scaleL, Math.abs(verts[i][k][0]), Math.abs(verts[i][k][1]));
+      }
+    }
+    for (i = 0; i < siteRings.length; i++) {
+      for (k = 0; k < siteRings[i].ring.length; k++) {
+        scaleL = Math.max(scaleL, Math.abs(siteRings[i].ring[k][0]), Math.abs(siteRings[i].ring[k][1]));
+      }
+    }
+    var tolO = Math.max(1e-12, scaleL * scaleL * 1e-13);
+    var orientT = function (a, b, c) {
+      var v = orient(a, b, c);
+      return Math.abs(v) <= tolO ? 0 : v;
+    };
+    var crossesProperT = function (a, b, c, d) {
+      var o1 = orientT(a, b, c), o2 = orientT(a, b, d), o3 = orientT(c, d, a), o4 = orientT(c, d, b);
+      return o1 !== 0 && o2 !== 0 && o3 !== 0 && o4 !== 0 && o1 !== o2 && o3 !== o4;
+    };
     for (i = 0; i < verts.length; i++) {
       for (k = 0; k < verts[i].length; k++) {
         var e1 = verts[i][k], e2 = verts[i][(k + 1) % verts[i].length];
         for (var r = 0; r < siteRings.length; r++) {
           var sr = siteRings[r].ring;
           for (var j = 0; j < sr.length; j++) {
-            if (crossesProperly(e1, e2, sr[j], sr[(j + 1) % sr.length])) {
+            if (crossesProperT(e1, e2, sr[j], sr[(j + 1) % sr.length])) {
               crossings.push({ boundary: siteRings[r].name, holeIndex: siteRings[r].index === undefined ? null : siteRings[r].index });
             }
           }
@@ -1522,6 +1629,9 @@
       for (var n = m + 1; n < refs.length; n++) {
         if (refs[m].zi === refs[n].zi) continue;                 /* 同区内部不吸附（那是自己的形状） */
         if (!refs[m].movable && !refs[n].movable) continue;
+        /* [阶段 2] 不同有效块的顶点永不吸附联动 */
+        var ca = zones[refs[m].zi].componentId, cb = zones[refs[n].zi].componentId;
+        if ((typeof ca === 'string' || typeof cb === 'string') && ca !== cb) continue;
         if (dist(refs[m].p, refs[n].p) <= tol) union(m, n);
       }
     }
@@ -1631,6 +1741,14 @@
       push(errors, 'zone-locked', 'zone.locked', { reason: 'locked-zone-cannot-merge', a: a.id, b: b.id });
       return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
     }
+    /* [阶段 2] 跨块合并硬拒绝：块与块之间没有公共边，绝不合并 */
+    if ((typeof a.componentId === 'string' || typeof b.componentId === 'string') && a.componentId !== b.componentId) {
+      push(errors, 'cross-component-merge', 'zone.componentId', {
+        reason: 'zones-in-different-components', a: a.id, b: b.id,
+        componentIdA: a.componentId || null, componentIdB: b.componentId || null
+      });
+      return result(errors, warnings, { zone: null, areaM2: null, metrics: null });
+    }
 
     /* 用「外环合并」的保守判据：两块必须共享一段边，且合并后面积 = 两者之和。
        做法：把 b 的边界当作切割线不可行（共享边会退化），改用「并集」判定：
@@ -1689,6 +1807,7 @@
       zone: {
         id: (isObj(opt) && typeof opt.newId === 'string') ? opt.newId : (a.id + '+' + b.id),
         name: (isObj(opt) && typeof opt.newName === 'string') ? opt.newName : null,
+        componentId: a.componentId === undefined ? null : a.componentId,
         polygon: chk.polygon,
         areaM2: chk.areaM2,
         targetAreaM2: isFiniteNum(a.targetAreaM2) && a.targetAreaM2 > 0 &&
@@ -1907,6 +2026,848 @@
     return Math.max(0,Math.min(base.areaM2,area));
   }
 
+  /* ── 有效灌溉块（effectiveComponents）────────────────────────────────
+     由 site.boundary − 扣除面并集 确定性派生「互不相连的有效灌溉块」。
+     独立 arrangement + 半边遍历取面（与折线切割 cut() 并存，不复用其逻辑，
+     后续收敛另立任务）；不引入第二套面积算法，结果以 irrigationArea 交叉断言
+     面积守恒，任何无效输入/超限均 fail-closed。
+     显示编号 A/B/C… 按外环左下角排序，可随扣除变更重排；
+     内部持久 id 由块自身世界坐标几何指纹派生，或按 priorComponents 的
+     几何重叠率 IoU ≥ 0.9 继承旧 id，不随位置、排序或增删其它块而漂移。 */
+  function shiftRing(ring, origin, sign) {
+    return ring.map(function (p) { return [p[0] + origin[0] * sign, p[1] + origin[1] * sign]; });
+  }
+
+  function hashString(str) {
+    var h = 2166136261;
+    for (var k = 0; k < str.length; k++) {
+      h ^= str.charCodeAt(k);
+      h = (h * 16777619) >>> 0;
+    }
+    return h.toString(16);
+  }
+
+  function fingerprintOfRings(rings) {
+    var parts = [];
+    for (var r = 0; r < rings.length; r++) {
+      var ring = rings[r], s = '';
+      for (var i = 0; i < ring.length; i++) {
+        s += Math.round(ring[i][0] * 1000) + ',' + Math.round(ring[i][1] * 1000) + ';';
+      }
+      parts.push(s);
+    }
+    parts.sort();
+    return hashString(parts.join('|'));
+  }
+
+  /* 竖线 x 与多边形（含洞）的实体区间：奇偶规则，外环/洞环交点成对排序 */
+  function xIntervalsInPolygon(poly, x) {
+    var ys = [], rings = [poly.outer].concat(poly.holes);
+    for (var r = 0; r < rings.length; r++) {
+      var rg = rings[r];
+      for (var i = 0; i < rg.length; i++) {
+        var p = rg[i], q = rg[(i + 1) % rg.length];
+        if ((p[0] <= x && q[0] > x) || (q[0] <= x && p[0] > x)) {
+          var t = (x - p[0]) / (q[0] - p[0]);
+          ys.push(p[1] + t * (q[1] - p[1]));
+        }
+      }
+    }
+    ys.sort(function (u, v) { return u - v; });
+    var out = [];
+    for (var k = 0; k + 1 < ys.length; k += 2) out.push([ys[k], ys[k + 1]]);
+    return out;
+  }
+
+  function intervalOverlapLength(ia, ib) {
+    var i = 0, j = 0, sum = 0;
+    while (i < ia.length && j < ib.length) {
+      var lo = Math.max(ia[i][0], ib[j][0]), hi = Math.min(ia[i][1], ib[j][1]);
+      if (hi > lo) sum += hi - lo;
+      if (ia[i][1] <= ib[j][1]) i++; else j++;
+    }
+    return sum;
+  }
+
+  /* 两个多边形（可带洞）的交集面积：分带断点取双方顶点 x + 双方边集交点 x，
+     带内被积函数为线性，1/4 与 3/4 两点均值积分精确；局部坐标避免大坐标抖动。 */
+  function intersectionAreaOfPolygons(a, b) {
+    var origin = a.outer[0];
+    var la = { outer: shiftRing(a.outer, origin, -1), holes: a.holes.map(function (h) { return shiftRing(h, origin, -1); }) };
+    var lb = { outer: shiftRing(b.outer, origin, -1), holes: b.holes.map(function (h) { return shiftRing(h, origin, -1); }) };
+    var ra = [la.outer].concat(la.holes), rb = [lb.outer].concat(lb.holes);
+    var xs = [], ri, rj, i, j;
+    for (ri = 0; ri < ra.length; ri++) for (i = 0; i < ra[ri].length; i++) xs.push(ra[ri][i][0]);
+    for (rj = 0; rj < rb.length; rj++) for (j = 0; j < rb[rj].length; j++) xs.push(rb[rj][j][0]);
+    for (ri = 0; ri < ra.length; ri++) {
+      for (i = 0; i < ra[ri].length; i++) {
+        var a1 = ra[ri][i], a2 = ra[ri][(i + 1) % ra[ri].length];
+        for (rj = 0; rj < rb.length; rj++) {
+          for (j = 0; j < rb[rj].length; j++) {
+            var hit = segIntersect(a1, a2, rb[rj][j], rb[rj][(j + 1) % rb[rj].length]);
+            if (hit) xs.push(hit.point[0]);
+          }
+        }
+      }
+    }
+    if (xs.length < 2) return 0;
+    xs.sort(function (u, v) { return u - v; });
+    var ext = Math.max(1e-9, Math.sqrt(Math.max(1, Math.abs(signedArea(la.outer)))) * 1e-9);
+    var uniq = [xs[0]];
+    for (i = 1; i < xs.length; i++) if (xs[i] - uniq[uniq.length - 1] > ext) uniq.push(xs[i]);
+    var area = 0, probes = [0.25, 0.75];
+    for (var e = 0; e + 1 < uniq.length; e++) {
+      var x0 = uniq[e], w = uniq[e + 1] - x0;
+      if (w <= ext) continue;
+      var band = 0;
+      for (var pi = 0; pi < probes.length; pi++) {
+        var x = x0 + w * probes[pi];
+        band += intervalOverlapLength(xIntervalsInPolygon(la, x), xIntervalsInPolygon(lb, x));
+      }
+      area += w * band / probes.length;
+    }
+    return Math.max(0, Math.min(area, Math.abs(areaM2(a)), Math.abs(areaM2(b))));
+  }
+
+  /* 两块几何重叠率 IoU = 交集 / 并集；用于扣除变更后的「还是不是同一块」判定。
+     先把各自平移到自身外环 bbox 左下角，故对整体坐标平移不变（坐标纠偏不失效 ID），
+     但对形状/面积变化敏感（切分或明显缩放会掉到阈值以下）。 */
+  function normalizedForIoU(poly) {
+    var b = bboxOf(poly.outer);
+    return {
+      outer: shiftRing(poly.outer, [b.minX, b.minY], -1),
+      holes: (poly.holes || []).map(function (h) { return shiftRing(h, [b.minX, b.minY], -1); })
+    };
+  }
+
+  function componentIoU(a, b) {
+    var pa = a && a.polygon ? a.polygon : a;
+    var pb = b && b.polygon ? b.polygon : b;
+    if (!pa || !pb || !isDenseArray(pa.outer) || !isDenseArray(pb.outer)) return 0;
+    var na = normalizedForIoU(pa), nb = normalizedForIoU(pb);
+    var aa = Math.abs(areaM2(na)), ab = Math.abs(areaM2(nb));
+    if (!(aa > 0) || !(ab > 0)) return 0;
+    var inter = intersectionAreaOfPolygons(na, nb);
+    var union = aa + ab - inter;
+    return union > 0 ? inter / union : 0;
+  }
+
+  /* 新旧块 1:1 贪心匹配：按 IoU 降序，达到阈值（默认 0.9）才继承旧 id。
+     返回与 next 等长的数组，元素为 { priorIndex, iou } 或 null。 */
+  function matchComponents(prior, next, options) {
+    var opt = options || {};
+    var thr = typeof opt.iouThreshold === 'number' ? opt.iouThreshold : 0.9;
+    var P = prior || [], N = next || [], pairs = [], i, j;
+    for (i = 0; i < N.length; i++) {
+      for (j = 0; j < P.length; j++) {
+        var iou = componentIoU(N[i], P[j]);
+        if (iou >= thr) pairs.push({ nextIndex: i, priorIndex: j, iou: iou });
+      }
+    }
+    pairs.sort(function (x, y) {
+      return y.iou - x.iou || x.nextIndex - y.nextIndex || x.priorIndex - y.priorIndex;
+    });
+    var map = [], k;
+    for (i = 0; i < N.length; i++) map.push(null);
+    var usedNext = {}, usedPrior = {};
+    for (k = 0; k < pairs.length; k++) {
+      var p = pairs[k];
+      if (usedNext[p.nextIndex] || usedPrior[p.priorIndex]) continue;
+      usedNext[p.nextIndex] = true; usedPrior[p.priorIndex] = true;
+      map[p.nextIndex] = { priorIndex: p.priorIndex, iou: p.iou };
+    }
+    return map;
+  }
+
+  /* ── 共享 arrangement + 半边遍历取面 ─────────────────────────────────
+     effectiveComponents 与 gridPartitionComponent 共用这一套取面内核，
+     不允许各自重建。输入 rings 为已局部化（减 origin）的环/辅助线段，
+     输出正面 pos、极大负环 maxNeg、面环列表 faces 与统计信息。
+     节点用空间哈希查重，段求交用空间网格筛选候选，并支持时间预算 fail-closed。 */
+  function arrangementFaces(rings, origin, options) {
+    var opt = options || {};
+    var limit = typeof opt.segmentLimit === 'number' ? opt.segmentLimit : 2000;
+    var budget = typeof opt.timeBudgetMs === 'number' ? opt.timeBudgetMs : null;
+    var started = budget !== null ? Date.now() : 0;
+    if (budget !== null && budget <= 0) {
+      return { ok: false, code: 'time-budget-exceeded', segments: 0, budgetMs: budget, eps: 1e-9 };
+    }
+    var extent = 0;
+    for (var ri0 = 0; ri0 < rings.length; ri0++) {
+      var rg0 = rings[ri0];
+      for (var pi0 = 0; pi0 < rg0.length; pi0++) {
+        var p0 = rg0[pi0];
+        extent = Math.max(extent, Math.abs(p0[0]), Math.abs(p0[1]));
+      }
+    }
+    extent = Math.max(1, extent * 2);
+    var eps = Math.max(1e-9, extent * 1e-9);
+
+    var segs = [];
+    for (var ri = 0; ri < rings.length; ri++) {
+      var rg = rings[ri];
+      for (var ei = 0; ei + 1 < rg.length; ei++) segs.push([rg[ei], rg[ei + 1]]);
+      if (rg.length > 2) segs.push([rg[rg.length - 1], rg[0]]);
+    }
+    if (segs.length > limit) {
+      return { ok: false, code: 'too-many-segments', segments: segs.length, limit: limit, eps: eps };
+    }
+
+    var cellSize = Math.max(eps * 8, extent / 32);
+    var gridKey = function (cx, cy) { return cx + ',' + cy; };
+    var cellOf = function (x, y) { return [Math.floor(x / cellSize), Math.floor(y / cellSize)]; };
+
+    /* 节点空间哈希：桶边长 ≥ eps，查 3×3 邻桶并取最小下标，与线性扫描同语义 */
+    var nodeBuckets = Object.create(null), nodes = [];
+    var nodeOf = function (p) {
+      var c = cellOf(p[0], p[1]);
+      var best = -1;
+      for (var dx = -1; dx <= 1; dx++) {
+        for (var dy = -1; dy <= 1; dy++) {
+          var list = nodeBuckets[gridKey(c[0] + dx, c[1] + dy)];
+          if (!list) continue;
+          for (var k = 0; k < list.length; k++) {
+            var idx = list[k];
+            if ((best < 0 || idx < best) && dist(nodes[idx], p) <= eps) best = idx;
+          }
+        }
+      }
+      if (best >= 0) return best;
+      best = nodes.length;
+      nodes.push([p[0], p[1]]);
+      var nc = cellOf(p[0], p[1]);
+      var nk = gridKey(nc[0], nc[1]);
+      (nodeBuckets[nk] = nodeBuckets[nk] || []).push(best);
+      return best;
+    };
+
+    var segBuckets = Object.create(null);
+    for (var sb = 0; sb < segs.length; sb++) {
+      var sa = segs[sb][0], sz = segs[sb][1];
+      var c1 = cellOf(Math.min(sa[0], sz[0]), Math.min(sa[1], sz[1]));
+      var c2 = cellOf(Math.max(sa[0], sz[0]), Math.max(sa[1], sz[1]));
+      for (var cx = c1[0]; cx <= c2[0]; cx++) {
+        for (var cy = c1[1]; cy <= c2[1]; cy++) {
+          var sk = gridKey(cx, cy);
+          (segBuckets[sk] = segBuckets[sk] || []).push(sb);
+        }
+      }
+    }
+
+    var edges = [], edgeSet = {};
+    var addEdge = function (a, b) {
+      var u = nodeOf(a), v = nodeOf(b);
+      if (u === v) return;
+      var key = u < v ? u + '>' + v : v + '>' + u;
+      if (edgeSet[key]) return;
+      edgeSet[key] = true;
+      edges.push({ u: u, v: v, key: key });
+    };
+    var paramOnSeg = function (p, a, b) {
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var len2 = dx * dx + dy * dy;
+      if (len2 < 1e-24) return null;
+      var t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+      if (t <= 1e-12 || t >= 1 - 1e-12) return null;
+      var proj = [a[0] + dx * t, a[1] + dy * t];
+      return dist(p, proj) <= eps ? t : null;
+    };
+
+    var stamp = 0, seen = Object.create(null);
+    for (var si = 0; si < segs.length; si++) {
+      if (budget !== null && (si & 15) === 0 && Date.now() - started > budget) {
+        return { ok: false, code: 'time-budget-exceeded', segments: segs.length, budgetMs: budget, eps: eps };
+      }
+      var a = segs[si][0], b = segs[si][1], hits = [0, 1];
+      var bc1 = cellOf(Math.min(a[0], b[0]) - eps, Math.min(a[1], b[1]) - eps);
+      var bc2 = cellOf(Math.max(a[0], b[0]) + eps, Math.max(a[1], b[1]) + eps);
+      stamp++;
+      for (var cx2 = bc1[0]; cx2 <= bc2[0]; cx2++) {
+        for (var cy2 = bc1[1]; cy2 <= bc2[1]; cy2++) {
+          var cand = segBuckets[gridKey(cx2, cy2)];
+          if (!cand) continue;
+          for (var ci = 0; ci < cand.length; ci++) {
+            var sj = cand[ci];
+            if (sj === si || seen[sj] === stamp) continue;
+            seen[sj] = stamp;
+            var c = segs[sj][0], d = segs[sj][1];
+            var ir = segIntersect(a, b, c, d);
+            if (ir) hits.push(Math.max(0, Math.min(1, ir.t)));
+            var tp1 = paramOnSeg(c, a, b); if (tp1 !== null) hits.push(tp1);
+            var tp2 = paramOnSeg(d, a, b); if (tp2 !== null) hits.push(tp2);
+          }
+        }
+      }
+      hits.sort(function (x, y) { return x - y; });
+      var prev = a;
+      for (var hi = 0; hi < hits.length; hi++) {
+        var t = hits[hi];
+        if (t <= 1e-12 || t >= 1 - 1e-12) continue;
+        var pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        addEdge(prev, pt);
+        prev = pt;
+      }
+      addEdge(prev, b);
+    }
+
+    var adj = [];
+    for (var ni = 0; ni < nodes.length; ni++) adj.push([]);
+    for (var ed = 0; ed < edges.length; ed++) {
+      adj[edges[ed].u].push(edges[ed].v);
+      adj[edges[ed].v].push(edges[ed].u);
+    }
+    for (var ai = 0; ai < adj.length; ai++) {
+      (function (i) {
+        adj[i].sort(function (p, q) {
+          return Math.atan2(nodes[p][1] - nodes[i][1], nodes[p][0] - nodes[i][0])
+            - Math.atan2(nodes[q][1] - nodes[i][1], nodes[q][0] - nodes[i][0]);
+        });
+      }(ai));
+    }
+
+    var used = {}, faces = [], faceKeys = [];
+    var guardLimit = 2 * edges.length + 8;
+    for (var u0 = 0; u0 < nodes.length; u0++) {
+      for (var a0 = 0; a0 < adj[u0].length; a0++) {
+        var v0 = adj[u0][a0];
+        if (used[u0 + '>' + v0]) continue;
+        var loop = [], keys = {}, from = u0, to = v0, guard = 0;
+        while (guard++ < guardLimit) {
+          used[from + '>' + to] = true;
+          keys[from < to ? from + '>' + to : to + '>' + from] = true;
+          loop.push(nodes[from]);
+          var list = adj[to];
+          var back = list.indexOf(from);
+          var nxt = list[(back - 1 + list.length) % list.length];
+          from = to; to = nxt;
+          if (from === u0 && to === v0) break;
+        }
+        if (loop.length >= 3) { faces.push(loop); faceKeys.push(keys); }
+      }
+    }
+
+    var info = [];
+    for (var fii = 0; fii < faces.length; fii++) {
+      info.push({ ring: faces[fii], keys: faceKeys[fii], area: signedArea(faces[fii]), inner: ringInnerPoint(faces[fii]) });
+    }
+    var pos = [], negAll = [];
+    for (var ii = 0; ii < info.length; ii++) {
+      if (info[ii].area > eps) pos.push(info[ii]);
+      else if (info[ii].area < -eps) negAll.push(info[ii]);
+    }
+    var isOuterFace = function (n) {
+      for (var i = 0; i < pos.length; i++) if (!pointInRing(pos[i].inner, n.ring)) return false;
+      return true;
+    };
+    var neg = [];
+    for (var nj = 0; nj < negAll.length; nj++) if (!isOuterFace(negAll[nj])) neg.push(negAll[nj]);
+    /* 极大负环：不被任何其它负环包住。重叠扣除并集的外圈是极大负环，
+       内部交叠环不是；只把极大负环挂成洞，才不会重复扣面积。
+       注意：独立环（不相交的洞/扣除面）与外环无共享边，故不能用共享边判据。 */
+    var maxNeg = [];
+    for (var mn = 0; mn < neg.length; mn++) {
+      var candidate = neg[mn], insideAnother = false;
+      for (var kn = 0; kn < neg.length; kn++) {
+        var other = neg[kn];
+        if (other === candidate || Math.abs(other.area) <= Math.abs(candidate.area)) continue;
+        if (pointInRing(candidate.inner, other.ring)) { insideAnother = true; break; }
+      }
+      if (!insideAnother) maxNeg.push(candidate);
+    }
+    return {
+      ok: true, eps: eps, segs: segs, nodes: nodes, edges: edges, faces: faces,
+      pos: pos, maxNeg: maxNeg
+    };
+  }
+
+  function effectiveComponents(site, options) {
+    var opt = options || {};
+    var errors = [], warnings = [];
+    var nb = normalizePolygon(site && site.boundary, { at: 'site.boundary' });
+    errors.push.apply(errors, nb.errors);
+    if (!nb.polygon) {
+      return result(errors, warnings, { components: null, netAreaM2: null, siteFingerprint: null, metrics: null });
+    }
+
+    var masks = [];
+    var feats = (site && site.features) || [];
+    for (var fi = 0; fi < feats.length; fi++) {
+      var f = feats[fi];
+      if (!f || f.excludeFromIrrigation !== true) continue;
+      var g = f.geometry;
+      if (!isObj(g) || g.type !== 'polygon') {
+        push(errors, 'invalid-exclusion', 'site.features[' + fi + '].geometry', { reason: 'not-polygon' });
+        continue;
+      }
+      var nm = normalizePolygon(g, { at: 'site.features[' + fi + '].geometry' });
+      errors.push.apply(errors, nm.errors);
+      if (nm.polygon) masks.push(nm);
+    }
+    if (errors.length) {
+      return result(errors, warnings, { components: null, netAreaM2: null, siteFingerprint: null, metrics: null });
+    }
+
+    var origin = nb.polygon.outer[0];
+    var extent = nb.metrics.extentM;
+    var eps = Math.max(1e-9, extent * 1e-9);
+    var boundaryLocal = {
+      outer: shiftRing(nb.polygon.outer, origin, -1),
+      holes: nb.polygon.holes.map(function (h) { return shiftRing(h, origin, -1); })
+    };
+    var maskLocal = masks.map(function (m) {
+      return {
+        outer: shiftRing(m.polygon.outer, origin, -1),
+        holes: m.polygon.holes.map(function (h) { return shiftRing(h, origin, -1); })
+      };
+    });
+
+    var rings = [boundaryLocal.outer].concat(boundaryLocal.holes);
+    for (var mi = 0; mi < maskLocal.length; mi++) {
+      rings.push(maskLocal[mi].outer);
+      for (var mh = 0; mh < maskLocal[mi].holes.length; mh++) rings.push(maskLocal[mi].holes[mh]);
+    }
+    var arr = arrangementFaces(rings, origin, { segmentLimit: 2000, timeBudgetMs: opt.timeBudgetMs });
+    if (!arr.ok) {
+      push(errors, arr.code, 'site', { segments: arr.segments, limit: arr.limit, budgetMs: arr.budgetMs });
+      return result(errors, warnings, { components: null, netAreaM2: null, siteFingerprint: null, metrics: null });
+    }
+    var eps = arr.eps, nodes = arr.nodes, edges = arr.edges, faces = arr.faces, pos = arr.pos, maxNeg = arr.maxNeg;
+
+    var items = [];
+    for (var pk = 0; pk < pos.length; pk++) {
+      var P = pos[pk];
+      if (locate(P.inner, boundaryLocal) !== 'inside') continue;
+      var excluded = false;
+      for (var mk = 0; mk < maskLocal.length; mk++) {
+        if (locate(P.inner, maskLocal[mk]) === 'inside') { excluded = true; break; }
+      }
+      if (excluded) continue;
+      var holeRings = [];
+      var holeArea = 0;
+      for (var nh = 0; nh < maxNeg.length; nh++) {
+        var N = maxNeg[nh];
+        if (Math.abs(N.area) >= P.area) continue;
+        if (!pointInRing(N.inner, P.ring)) continue;
+        holeRings.push(N.ring);
+        holeArea += N.area;
+      }
+      var area = P.area + holeArea;
+      if (!(area > SLIVER_AREA_M2)) {
+        push(warnings, 'tiny-component-ignored', 'site', { areaM2: area });
+        continue;
+      }
+      var outerWorld = canonicalRing(shiftRing(P.ring, origin, 1));
+      var holesWorld = holeRings.map(function (hr) { return canonicalRing(shiftRing(hr, origin, 1)); });
+      var b = bboxOf(outerWorld);
+      var worldRings = [outerWorld].concat(holesWorld);
+      items.push({
+        polygon: { outer: outerWorld, holes: holesWorld },
+        areaM2: area,
+        bounds: { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY },
+        fingerprintLocal: fingerprintOfRings([P.ring].concat(holeRings)),
+        fingerprintWorld: fingerprintOfRings(worldRings)
+      });
+    }
+
+    items.sort(function (x, y) {
+      var ax = Math.round(x.bounds.minX * 1000), bx = Math.round(y.bounds.minX * 1000);
+      if (ax !== bx) return ax - bx;
+      return Math.round(x.bounds.minY * 1000) - Math.round(y.bounds.minY * 1000);
+    });
+    var prior = opt.priorComponents;
+    var matches = isDenseArray(prior) ? matchComponents(prior, items, opt) : null;
+    var usedIds = {};
+    var components = items.map(function (it, idx) {
+      var m = matches && matches[idx];
+      var inherited = !!(m && prior[m.priorIndex] && typeof prior[m.priorIndex].id === 'string' && prior[m.priorIndex].id);
+      var id = inherited ? prior[m.priorIndex].id : 'cmp-' + it.fingerprintWorld;
+      var dup = 0, baseId = id;
+      while (usedIds[id]) id = baseId + '-' + (++dup);
+      usedIds[id] = true;
+      return {
+        id: id,
+        name: idx < 26 ? String.fromCharCode(65 + idx) : 'C' + (idx + 1),
+        displayOrder: idx + 1,
+        polygon: it.polygon,
+        areaM2: it.areaM2,
+        bounds: it.bounds,
+        fingerprint: it.fingerprintWorld,
+        fingerprintLocal: it.fingerprintLocal,
+        idSource: inherited ? 'inherited' : 'fingerprint',
+        matchIoU: m ? m.iou : 0
+      };
+    });
+
+    if (!components.length && nb.areaM2 > SLIVER_AREA_M2) {
+      push(errors, 'no-effective-component', 'site', { reason: 'exclusions-cover-boundary' });
+      return result(errors, warnings, { components: [], netAreaM2: 0, siteFingerprint: null, metrics: null });
+    }
+    var netArea = irrigationArea(site.boundary, site);
+    var sumArea = components.reduce(function (s, c) { return s + c.areaM2; }, 0);
+    var tol = areaTolerance(netArea, opt);
+    var metrics = {
+      netAreaM2: netArea,
+      sumAreaM2: sumArea,
+      areaDeltaM2: sumArea - netArea,
+      toleranceM2: tol,
+      componentCount: components.length,
+      maskCount: masks.length,
+      nodes: nodes.length,
+      edges: edges.length,
+      faces: faces.length
+    };
+    if (!isFiniteNum(netArea) || Math.abs(metrics.areaDeltaM2) > tol) {
+      push(errors, 'area-not-conserved', 'site', {
+        reason: 'components-vs-irrigationArea',
+        netAreaM2: netArea, sumAreaM2: sumArea, deltaM2: metrics.areaDeltaM2, toleranceM2: tol
+      });
+      return result(errors, warnings, { components: null, netAreaM2: netArea, siteFingerprint: null, metrics: metrics });
+    }
+    var siteFp = fingerprintOfRings([boundaryLocal.outer].concat(boundaryLocal.holes).concat(
+      maskLocal.reduce(function (acc, m) { return acc.concat([m.outer], m.holes); }, [])
+    ));
+    return result(errors, warnings, { components: components, netAreaM2: netArea, siteFingerprint: siteFp, metrics: metrics });
+  }
+
+  /* ── 块内独立网格分区（gridPartitionComponent）────────────────────────
+     每块用自己的旋转格系（只转格系、不转地块外边界）：把旋转格线作切分辅助线
+     与该块外环/洞环一起送进共享 arrangement + 极大负环挂洞取面，按格坐标归类
+     得到每格显式多边形。碎格只并入同块共边且合并后仍简单单环的邻格；
+     minUsableAreaM2 / minWidthM 之下视为细缝，并入同块最近邻格保守恒，
+     无可并邻格时诚实记 sliver-ignored。
+     [b0.6 阶段 4] 水力布局尺寸模式：opts.tapeLenM（滴灌带单侧长度）+ opts.manifoldLenM
+     （支管长度，列方向格宽，滴灌带垂直支管布置）。[b0.7 用户口径] 支管双侧出带，
+     行方向格长 = 单侧带长 × 2；格线按固定步距铺排（不整除时末条贴块缘，末格带长/支管长
+     更短，水力上仍是更短跑水，安全）；两者必须成对出现，且不得与 targetAreaMu/cols/rows
+     混用，违者 invalid-grid fail-closed。不带水力参数时行为与 b0.5 逐位一致。 */
+  var MU_TO_M2 = 666.67;
+  var GRID_MIN_USABLE_AREA_M2 = 1.0;
+  var GRID_MIN_WIDTH_M = 0.5;
+  var GRID_MAX_GRIDLINES = 60;
+
+  function rotatePoint(p, rad, center, sign) {
+    var dx = p[0] - center[0], dy = p[1] - center[1];
+    var c = Math.cos(rad * sign), s = Math.sin(rad * sign);
+    return [center[0] + dx * c - dy * s, center[1] + dx * s + dy * c];
+  }
+
+  function findGridIndex(pos, value) {
+    var idx = 0;
+    for (var k = 1; k < pos.length; k++) if (value >= pos[k]) idx = k;
+    return Math.min(Math.max(0, idx), pos.length - 2);
+  }
+
+  function minFrameDim(poly, toFrame) {
+    var pts = poly.outer.map(toFrame), b = bboxOf(pts);
+    return Math.min(b.maxX - b.minX, b.maxY - b.minY);
+  }
+
+  function gridPartitionComponent(component, opts) {
+    var opt = opts || {};
+    var errors = [], warnings = [];
+    var compId = component && typeof component.id === 'string' ? component.id : null;
+    if (!compId) push(errors, 'invalid-component', 'component.id', { reason: 'missing-id' });
+    var nc = normalizePolygon(component && component.polygon, { at: 'component.polygon' });
+    errors.push.apply(errors, nc.errors);
+    var angleDeg = opt.angleDeg === undefined ? 0 : opt.angleDeg;
+    if (!isFiniteNum(angleDeg) || angleDeg < -90 || angleDeg > 90) {
+      push(errors, 'invalid-angle', 'opts.angleDeg', { reason: 'out-of-range', value: angleDeg });
+    }
+    var targetAreaMu = opt.targetAreaMu;
+    if (targetAreaMu !== undefined && (!isFiniteNum(targetAreaMu) || targetAreaMu <= 0)) {
+      push(errors, 'invalid-target-area', 'opts.targetAreaMu', { reason: 'not-positive', value: targetAreaMu });
+    }
+    /* [b0.6 阶段 4] 水力布局模式：滴灌带长度 × 支管长度定格，成对出现、不与面积/行列混用 */
+    var tapeLenM = opt.tapeLenM, manifoldLenM = opt.manifoldLenM;
+    var hydraulic = tapeLenM !== undefined || manifoldLenM !== undefined;
+    if (hydraulic) {
+      if (!isFiniteNum(tapeLenM) || tapeLenM <= 0 || !isFiniteNum(manifoldLenM) || manifoldLenM <= 0) {
+        push(errors, 'invalid-grid', 'opts.tapeLenM/manifoldLenM', { reason: 'hydraulic-not-positive', tapeLenM: tapeLenM, manifoldLenM: manifoldLenM });
+      }
+      if (opt.cols !== undefined || opt.rows !== undefined || opt.targetAreaMu !== undefined) {
+        push(errors, 'invalid-grid', 'opts', { reason: 'conflict-hydraulic-vs-area', cols: opt.cols, rows: opt.rows, targetAreaMu: targetAreaMu });
+      }
+    }
+    var minUsable = opt.minUsableAreaM2 === undefined ? GRID_MIN_USABLE_AREA_M2 : opt.minUsableAreaM2;
+    var minWidth = opt.minWidthM === undefined ? GRID_MIN_WIDTH_M : opt.minWidthM;
+    if (!isFiniteNum(minUsable) || minUsable <= 0 || !isFiniteNum(minWidth) || minWidth <= 0) {
+      push(errors, 'invalid-threshold', 'opts.minUsableAreaM2', { reason: 'not-positive', minUsableAreaM2: minUsable, minWidthM: minWidth });
+    }
+    if (errors.length) {
+      return result(errors, warnings, { componentId: compId, zones: null, signature: null, xPos: null, yPos: null, metrics: null });
+    }
+
+    var poly = nc.polygon;
+    var cb = bboxOf(poly.outer);
+    var center = [(cb.minX + cb.maxX) / 2, (cb.minY + cb.maxY) / 2];
+    var rad = angleDeg * Math.PI / 180;
+    var toFrame = function (p) { return rotatePoint(p, rad, center, -1); };
+    var fromFrame = function (p) { return rotatePoint(p, rad, center, 1); };
+    var frameOuter = poly.outer.map(toFrame);
+    var fb = bboxOf(frameOuter);
+    var fw = Math.max(1e-6, fb.maxX - fb.minX), fh = Math.max(1e-6, fb.maxY - fb.minY);
+
+    var targetCount = targetAreaMu !== undefined
+      ? Math.max(1, Math.min(GRID_MAX_GRIDLINES * GRID_MAX_GRIDLINES, Math.round(nc.areaM2 / (targetAreaMu * MU_TO_M2))))
+      : 1;
+    var cols = opt.cols, rows = opt.rows;
+    if (cols !== undefined && (!Number.isInteger(cols) || cols < 1 || cols > GRID_MAX_GRIDLINES)) {
+      push(errors, 'invalid-grid', 'opts.cols', { reason: 'out-of-range', value: cols });
+    }
+    if (rows !== undefined && (!Number.isInteger(rows) || rows < 1 || rows > GRID_MAX_GRIDLINES)) {
+      push(errors, 'invalid-grid', 'opts.rows', { reason: 'out-of-range', value: rows });
+    }
+    if (errors.length) {
+      return result(errors, warnings, { componentId: compId, zones: null, signature: null, xPos: null, yPos: null, metrics: null });
+    }
+    if (hydraulic) {
+      /* [b0.6] 列数/行数由水力步距在后文按块旋转包络推出，不走目标面积推导 */
+    } else if (cols === undefined && rows === undefined) {
+      cols = Math.max(1, Math.min(targetCount, Math.round(Math.sqrt(targetCount * fw / fh))));
+      rows = Math.max(1, Math.ceil(targetCount / cols));
+    } else if (cols === undefined) {
+      cols = Math.max(1, Math.ceil(targetCount / rows));
+    } else if (rows === undefined) {
+      rows = Math.max(1, Math.ceil(targetCount / cols));
+    }
+    if (cols > GRID_MAX_GRIDLINES || rows > GRID_MAX_GRIDLINES) {
+      push(errors, 'too-many-gridlines', 'opts', { cols: cols, rows: rows, limit: GRID_MAX_GRIDLINES });
+      return result(errors, warnings, { componentId: compId, zones: null, signature: null, xPos: null, yPos: null, metrics: null });
+    }
+    var xPos = [], yPos = [], k, j;
+    if (hydraulic) {
+      var rowStepM = tapeLenM * 2; /* [b0.7] 支管双侧出带：行方向格长 = 单侧带长 × 2 */
+      cols = Math.max(1, Math.ceil(fw / manifoldLenM));
+      rows = Math.max(1, Math.ceil(fh / rowStepM));
+      if (cols > GRID_MAX_GRIDLINES || rows > GRID_MAX_GRIDLINES) {
+        push(errors, 'too-many-gridlines', 'opts', { cols: cols, rows: rows, limit: GRID_MAX_GRIDLINES, reason: 'hydraulic-cell-too-small' });
+        return result(errors, warnings, { componentId: compId, zones: null, signature: null, xPos: null, yPos: null, metrics: null });
+      }
+      for (k = 0; k <= cols; k++) xPos.push(Math.min(fb.minX + manifoldLenM * k, fb.maxX));
+      for (j = 0; j <= rows; j++) yPos.push(Math.min(fb.minY + rowStepM * j, fb.maxY));
+    } else {
+      for (k = 0; k <= cols; k++) xPos.push(fb.minX + fw * k / cols);
+      for (j = 0; j <= rows; j++) yPos.push(fb.minY + fh * j / rows);
+    }
+
+    /* 辅助格线（世界坐标 → 局部坐标），不作为扣除面 */
+    var margin = Math.max(fw, fh) + Math.max(1, (fw + fh) * 0.1);
+    var aux = [];
+    for (k = 1; k < cols; k++) {
+      aux.push([fromFrame([xPos[k], fb.minY - margin]), fromFrame([xPos[k], fb.maxY + margin])]);
+    }
+    for (j = 1; j < rows; j++) {
+      aux.push([fromFrame([fb.minX - margin, yPos[j]]), fromFrame([fb.maxX + margin, yPos[j]])]);
+    }
+    var origin = poly.outer[0];
+    var localBoundary = {
+      outer: shiftRing(poly.outer, origin, -1),
+      holes: poly.holes.map(function (h) { return shiftRing(h, origin, -1); })
+    };
+    var rings = [localBoundary.outer].concat(localBoundary.holes);
+    for (var ai = 0; ai < aux.length; ai++) rings.push([shiftRing([aux[ai][0]], origin, -1)[0], shiftRing([aux[ai][1]], origin, -1)[0]]);
+    var arr = arrangementFaces(rings, origin, {
+      segmentLimit: opt.segmentLimit === undefined ? 2000 : opt.segmentLimit,
+      timeBudgetMs: opt.timeBudgetMs === undefined ? 800 : opt.timeBudgetMs
+    });
+    if (!arr.ok) {
+      push(errors, arr.code, 'component.polygon', { segments: arr.segments, limit: arr.limit, budgetMs: arr.budgetMs });
+      return result(errors, warnings, { componentId: compId, zones: null, signature: null, xPos: xPos, yPos: yPos, metrics: null });
+    }
+    var eps = arr.eps;
+
+    var cells = [];
+    for (var pi = 0; pi < arr.pos.length; pi++) {
+      var P = arr.pos[pi];
+      if (locate(P.inner, localBoundary) !== 'inside') continue;
+      var holeRings = [], holeArea = 0;
+      for (var nh = 0; nh < arr.maxNeg.length; nh++) {
+        var N = arr.maxNeg[nh];
+        if (Math.abs(N.area) >= P.area) continue;
+        if (!pointInRing(N.inner, P.ring)) continue;
+        holeRings.push(N.ring);
+        holeArea += N.area;
+      }
+      var area = P.area + holeArea;
+      if (!(area > SLIVER_AREA_M2)) {
+        push(warnings, 'tiny-cell-ignored', 'component.polygon', { areaM2: area });
+        continue;
+      }
+      var worldPoly = {
+        outer: canonicalRing(shiftRing(P.ring, origin, 1)),
+        holes: holeRings.map(function (hr) { return canonicalRing(shiftRing(hr, origin, 1)); })
+      };
+      var innerWorld = shiftRing([P.inner], origin, 1)[0];
+      var fpInner = toFrame(innerWorld);
+      cells.push({
+        col: findGridIndex(xPos, fpInner[0]),
+        row: findGridIndex(yPos, fpInner[1]),
+        polygon: worldPoly,
+        areaM2: area,
+        mergedAreaM2: 0,
+        minDimM: minFrameDim(worldPoly, toFrame)
+      });
+    }
+
+    /* 细缝/碎格只并入同块、共边、合并后仍简单单环的邻格 */
+    var isSliver = function (c) { return c.areaM2 < minUsable || c.minDimM < minWidth; };
+    var sharedTol = Math.max(eps * 10, 1e-4);
+    var changed = true, guard = 0;
+    while (changed && guard++ < cells.length + 2) {
+      changed = false;
+      for (var si2 = 0; si2 < cells.length && !changed; si2++) {
+        var sl = cells[si2];
+        if (!isSliver(sl)) continue;
+        var best = null;
+        for (var ci = 0; ci < cells.length; ci++) {
+          if (ci === si2) continue;
+          var nb = cells[ci];
+          if (nb.polygon.holes.length || sl.polygon.holes.length) continue;
+          var shared = findSharedEdges(sl.polygon, nb.polygon, sharedTol);
+          if (!shared.length) continue;
+          var merged = stitchBySharedEdges(sl.polygon, nb.polygon);
+          if (!merged || ringSelfIntersect(merged.outer)) continue;
+          var mn = normalizePolygon(merged, { at: 'merged-cell' });
+          if (!mn.polygon) continue;
+          if (Math.abs(mn.areaM2 - (sl.areaM2 + nb.areaM2)) > areaTolerance(sl.areaM2 + nb.areaM2, opt)) continue;
+          var score = shared.length * 1000 - Math.abs(mn.areaM2 - (sl.areaM2 + nb.areaM2));
+          if (!best || score > best.score) best = { index: ci, polygon: mn.polygon, areaM2: mn.areaM2, score: score };
+        }
+        if (!best) continue;
+        var tgt = cells[best.index];
+        tgt.polygon = best.polygon;
+        tgt.areaM2 = best.areaM2;
+        tgt.mergedAreaM2 += sl.areaM2;
+        tgt.minDimM = minFrameDim(tgt.polygon, toFrame);
+        push(warnings, 'sliver-merged', 'component.polygon', {
+          areaM2: sl.areaM2, intoCol: tgt.col, intoRow: tgt.row, mergedAreaM2: tgt.mergedAreaM2
+        });
+        cells.splice(si2, 1);
+        changed = true;
+      }
+    }
+    var unconservedAreaM2 = 0;
+    for (var ui = cells.length - 1; ui >= 0; ui--) {
+      if (!isSliver(cells[ui])) continue;
+      unconservedAreaM2 += cells[ui].areaM2;
+      push(warnings, 'sliver-ignored', 'component.polygon', {
+        reason: 'no-simple-same-component-neighbor', areaM2: cells[ui].areaM2,
+        note: '该部分面积不参与守恒，UI 须显式提示'
+      });
+      cells.splice(ui, 1);
+    }
+
+    cells.sort(function (x, y) {
+      return x.row - y.row || x.col - y.col
+        || Math.round(x.polygon.outer[0][0] * 1000) - Math.round(y.polygon.outer[0][0] * 1000);
+    });
+    var usedZoneIds = {};
+    var zones = cells.map(function (c, idx) {
+      var baseId = 'g-' + compId + '-r' + c.row + 'c' + c.col;
+      var id = baseId, dup = 0;
+      while (usedZoneIds[id]) id = baseId + '-' + (++dup);
+      usedZoneIds[id] = true;
+      return {
+        id: id,
+        code: (typeof component.name === 'string' && component.name ? component.name : '?')
+          + '-' + (c.row * cols + c.col + 1),
+        componentId: compId,
+        angleDeg: angleDeg,
+        col: c.col,
+        row: c.row,
+        polygon: c.polygon,
+        areaM2: c.areaM2,
+        mergedAreaM2: c.mergedAreaM2
+      };
+    });
+
+    var compFp = typeof component.fingerprint === 'string' && component.fingerprint
+      ? component.fingerprint
+      : fingerprintOfRings([poly.outer].concat(poly.holes));
+    var sigParts = ['cid=' + compId, 'ang=' + angleDeg, 'mu=' + targetAreaMu,
+      'grid=' + cols + 'x' + rows, 'thr=' + minUsable + '/' + minWidth, 'fp=' + compFp];
+    if (hydraulic) sigParts.push('mode=hydraulic', 'cell=' + manifoldLenM + 'x' + tapeLenM + 'side2');
+    for (var zi = 0; zi < zones.length; zi++) {
+      sigParts.push(zones[zi].id + ':' + fingerprintOfRings(
+        [zones[zi].polygon.outer].concat(zones[zi].polygon.holes)));
+    }
+    var signature = hashString(sigParts.join('|'));
+
+    var sumArea = zones.reduce(function (s, z) { return s + z.areaM2; }, 0);
+    var mergedAreaM2 = zones.reduce(function (s, z) { return s + z.mergedAreaM2; }, 0);
+    var tol = areaTolerance(nc.areaM2, opt);
+    var metrics = {
+      componentId: compId, componentAreaM2: nc.areaM2, conservedAreaM2: sumArea,
+      unconservedAreaM2: unconservedAreaM2, mergedAreaM2: mergedAreaM2,
+      areaDeltaM2: sumArea + unconservedAreaM2 - nc.areaM2, toleranceM2: tol,
+      cols: cols, rows: rows, angleDeg: angleDeg, zoneCount: zones.length,
+      gridMode: hydraulic ? 'hydraulic' : 'area',
+      cellManifoldM: hydraulic ? manifoldLenM : null, cellTapeM: hydraulic ? tapeLenM : null,
+      cellRowStepM: hydraulic ? tapeLenM * 2 : null,
+      nodes: arr.nodes.length, edges: arr.edges.length, faces: arr.faces.length
+    };
+    if (Math.abs(metrics.areaDeltaM2) > tol) {
+      push(errors, 'area-not-conserved', 'component.polygon', {
+        reason: 'grid-vs-component', componentId: compId,
+        componentAreaM2: nc.areaM2, conservedAreaM2: sumArea,
+        unconservedAreaM2: unconservedAreaM2, deltaM2: metrics.areaDeltaM2, toleranceM2: tol
+      });
+      return result(errors, warnings, { componentId: compId, zones: null, signature: null, xPos: xPos, yPos: yPos, metrics: metrics });
+    }
+    for (var zj = 0; zj < zones.length; zj++) zones[zj].signature = signature;
+    return result(errors, warnings, {
+      componentId: compId, angleDeg: angleDeg, cols: cols, rows: rows,
+      xPos: xPos, yPos: yPos, signature: signature, zones: zones,
+      areaM2: nc.areaM2, conservedAreaM2: sumArea, unconservedAreaM2: unconservedAreaM2,
+      mergedAreaM2: mergedAreaM2, metrics: metrics
+    });
+  }
+
+  /* 折线切割 / 局部精修前的候选邻区过滤：只保留与 componentId 相同的分区。
+     未标 componentId 的分区在单块场景（无 components[]）下保留，保持旧行为兼容。 */
+  function filterZonesByComponent(zones, componentId) {
+    if (!Array.isArray(zones)) return [];
+    return zones.filter(function (z) {
+      return isObj(z) && (typeof componentId !== 'string' || !z.componentId || z.componentId === componentId);
+    });
+  }
+
+  /* ── 扣除变更影响分析（componentChangeReport）────────────────────────
+     阶段 3：把「哪些块受这次扣除变更影响」写成纯函数。
+     prior/next 都是 effectiveComponents 的 components[]（next 应以 prior 为
+     priorComponents 计算，匹配上的块已继承 id）。判定：
+     unchanged = id 相同且 fingerprint 相同；changed = id 相同但几何变了；
+     new = prior 中无此 id；gone = next 中已无此 id。
+     affectedIds = changed + new + gone，供事务守卫与「需重排」标记使用。 */
+  function componentChangeReport(prior, next) {
+    var P = Array.isArray(prior) ? prior : [], N = Array.isArray(next) ? next : [];
+    var rows = [], affectedIds = {}, i, j;
+    for (i = 0; i < N.length; i++) {
+      var c = N[i], prev = null;
+      for (j = 0; j < P.length; j++) {
+        if (P[j] && P[j].id === c.id) { prev = P[j]; break; }
+      }
+      var status = prev ? (prev.fingerprint === c.fingerprint ? 'unchanged' : 'changed') : 'new';
+      if (status !== 'unchanged') affectedIds[c.id] = true;
+      rows.push({
+        id: c.id, name: c.name || null, status: status,
+        fingerprint: c.fingerprint || null,
+        previousFingerprint: prev ? prev.fingerprint : null
+      });
+    }
+    for (i = 0; i < P.length; i++) {
+      var pid = P[i] && P[i].id;
+      var still = false;
+      for (j = 0; j < N.length; j++) if (N[j] && N[j].id === pid) { still = true; break; }
+      if (!still) {
+        affectedIds[pid] = true;
+        rows.push({ id: pid, name: P[i].name || null, status: 'gone', fingerprint: P[i].fingerprint || null, previousFingerprint: null });
+      }
+    }
+    rows.sort(function (x, y) { return x.id < y.id ? -1 : x.id > y.id ? 1 : 0; });
+    return { rows: rows, affectedIds: Object.keys(affectedIds) };
+  }
+
   /* ── 导出 ──────────────────────────────────────────────────────────── */
 
   return {
@@ -1920,6 +2881,14 @@
     normalizePolygon: normalizePolygon,
     areaM2: areaM2,
     irrigationArea: irrigationArea,
+    effectiveComponents: effectiveComponents,
+    gridPartitionComponent: gridPartitionComponent,
+    GRID_MIN_USABLE_AREA_M2: GRID_MIN_USABLE_AREA_M2,
+    GRID_MIN_WIDTH_M: GRID_MIN_WIDTH_M,
+    intersectionAreaOfPolygons: intersectionAreaOfPolygons,
+    componentIoU: componentIoU,
+    matchComponents: matchComponents,
+    componentChangeReport: componentChangeReport,
     pointInPolygon: pointInPolygon,
     labelPoint: labelPoint,
     ringSelfIntersect: ringSelfIntersect,
@@ -1929,6 +2898,7 @@
     splitByRing: splitByRing,
 
     validateZone: validateZone,
+    filterZonesByComponent: filterZonesByComponent,
     moveSharedVertex: moveSharedVertex,
     insertSharedVertex: insertSharedVertex,
     removeSharedVertex: removeSharedVertex,

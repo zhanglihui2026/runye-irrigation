@@ -320,15 +320,9 @@ window.ppRenderHeadBreakdown = ppRenderHeadBreakdown;
   document.getElementById(id).addEventListener('change', calcPlan);
 });
 
-/* ===== 任务⑮（2026-09-24 用户要求）：「水源距离」→ 三级总管长度/总管损失/水泵扬程 + 总管长度统计 =====
-   输入即重算三级（renderThreeLevel + tlUpdatePlanBar→损失卡），与二级面板参数联动。 */
-['planSrcDist'].forEach(id=>{
-  var elx=document.getElementById(id);
-  if(!elx) return;
-  var refx=function(){ if(typeof renderThreeLevel==='function') renderThreeLevel(); if(typeof tlUpdatePlanBar==='function') tlUpdatePlanBar(); };
-  elx.addEventListener('input', refx);
-  elx.addEventListener('change', refx);
-});
+/* ===== [v1381] 「水源距离」输入已退役删除（水路距离由手绘总管/主管几何直接算得，
+   手填值无意义），其 input/change → 三级重算监听随之摘除；三级计算读取点
+   （inline-09 readNumber('planSrcDist',0)）对缺失元素回退 0，行为不变。 ===== */
 
 /* ===== 面板「水泵提升高度 / 地形高差」⇄ 一级表单 fld_lift / fld_dh 双向镜像（2026-09-20 v91）=====
    这两个量是**同一个物理量**：01 一级表单的「井/水池提升高度 fld_lift」「水源至最高点高差 fld_dh」；

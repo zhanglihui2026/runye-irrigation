@@ -167,6 +167,9 @@
        标签「手绘总管」在 BY_LABEL 里也没有 /总管/ 规则——加泛词会波及「完成总管」
        等别的按钮，精确表最稳）；trunk 图标 v1185 已有（山地页画管用）。 */
     ppSatToggle:'sat', ppTrunkDrawBtn:'trunk',
+    /* [v1380] 「删除当前地块」不加进本表：#ppQuickBar 在 decorate 里被显式跳过
+       （整条工具栏是文字钮口径），BY_ID 登记永远不会被走到；该按钮的图标化
+       由 plot-editor.js 手动挂 trash SVG + style-01.css 专项段完成。 */
     /* [v1265] 「画管 ▾」触发钮图标化（用户指令：工具栏上就用线段图标）。
        照搬 terrain 页 mtnPipeMenuBtn:'line' 同款——线段+两端节点，语义=逐点画折线。 */
     ppDrawMenuBtn:'line',

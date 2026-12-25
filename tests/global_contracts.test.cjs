@@ -83,14 +83,22 @@ const EXPECTED = {
   },
   measuredPolygon: {
     'mod/inline-09.js': 1, 'mod/inline-10.js': 1, 'mod/inline-12.js': 2,
-    'mod/inline-13.js': 2, 'mod/inline-16.js': 4, 'mod/inline-29.js': 2
+    'mod/inline-13.js': 2, 'mod/inline-16.js': 4, 'mod/inline-29.js': 2,
+    /* [v1380 用户拍板] 规划页「删除当前地块」：runyeDiscardCurrentDesign 清边界（置 null）。
+       plot-editor 是工作台画布的所有者，丢弃当前设计归它管；与 inline-16 回传交接写点
+       互斥使用（回传=写入新边界，删除=清空），无抢值冲突。 */
+    'mod/plot-editor.js': 1
   },
   currentPlotId: {
-    'mod/inline-10.js': 1, 'mod/inline-12.js': 1, 'mod/inline-13.js': 6, 'mod/inline-16.js': 1
+    'mod/inline-10.js': 1, 'mod/inline-12.js': 1, 'mod/inline-13.js': 6, 'mod/inline-16.js': 1,
+    /* [v1380 用户拍板] 同上：删除当前地块置 null（先清库记录再清锚点）。 */
+    'mod/plot-editor.js': 1
   },
   measuredArea: {
     'mod/inline-10.js': 1, 'mod/inline-11.js': 1, 'mod/inline-12.js': 1,
-    'mod/inline-13.js': 1, 'mod/inline-16.js': 2
+    'mod/inline-13.js': 1, 'mod/inline-16.js': 2,
+    /* [v1380 用户拍板] 同上：删除当前地块置 null。 */
+    'mod/plot-editor.js': 1
   },
   runyeSaveProject: {
     'mod/inline-12.js': 1

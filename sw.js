@@ -1860,7 +1860,57 @@
 /* VERSION 沿革：v1287-two-tone-zones（用户指令：分区四色太花，改为灰/彩两色交替；新增相邻分区必异色规则（棋盘取色）；改 CORE 内 mod/plot-palette.js、mod/plot-editor.js、mod/map-flow-demo.js、mod/inline-18.js、mod/style-01.css，按规矩抬 VERSION。）→ */
 /* v1291-gray-lighter（用户指令「分区颜色填充的灰色再浅一些」：中性灰 #9aa0a6→#b7bdc3，plot-palette 唯一色源 + plot-editor/map-flow-demo 回退字面量同步 + version-hash 重派生） */
 /* v1290-flow-valve（用户要求：规划页轮灌演示总管/主管水流动画提亮、虚线加粗加快；分区阀门改「圆体+手柄」并绕阀心转动） */
-const VERSION = 'v1373-terrain-panel-flatten';
+/* [v1374-terrain-component-grid-stage1] 2026-12-24 多地形有效块与分块网格分区阶段 1：
+   改了 CORE 白名单内 terrain/mountain-zone-geometry.js 的内容（契约 b0.2→b0.3：
+   独立 arrangement + 半边遍历取面、世界坐标几何指纹 id、IoU≥0.9 继承旧 id），
+   按「改 CORE 内文件内容必抬 VERSION」规矩抬号。CORE 白名单本已含该文件，
+   且 versionedCoreFallback() 以 key() 去 query 匹配裸路径 + SHA-1 校验 ?v=，
+   离线链路有效，白名单结构不动。 */
+/* [v1375-terrain-component-grid-stage2] 2026-12-24 多地形有效块与分块网格分区阶段 2：
+   改 CORE 内 terrain/mountain-zone-geometry.js（b0.3→b0.4：共享 arrangement + 时间预算、
+   gridPartitionComponent、componentId 校验与跨块隔离）、terrain/terrain-ui.js、
+   terrain/terrain.css，按规矩抬 VERSION。 */
+/* [v1376-terrain-component-grid-stage3] 2026-12-24 多地形有效块与分块网格分区阶段 3：
+   改 CORE 内 terrain/mountain-zone-geometry.js（b0.4→b0.5：componentChangeReport）、
+   terrain/terrain-ui.js（扣除变更事务守卫 mountainAssertComponentsSafe、三态状态、
+   「需重排」标记），按规矩抬 VERSION。 */
+/* [v1377-terrain-hydraulic-grid] 2026-12-24 多地形分块阶段 4 水力布局网格尺寸模式：
+   改 CORE 内 terrain/mountain-zone-geometry.js（b0.5→b0.6：gridPartitionComponent
+   支持 tapeLenM×manifoldLenM 固定步距定格、参数校验 fail-closed）、terrain/terrain-ui.js
+   （尺寸模式下拉、带长/支管长输入、覆盖不混存）、index.html、terrain.css，按规矩抬 VERSION。 */
+/* [v1378-terrain-zone-delete] 2026-12-24 多地形补「删除分区」入口（用户现场反馈）：
+   块网格工作流下未挂块的旧分区无删除手段、永久挡住生成；工具栏新增 #mtnDeleteZone
+   （锁定/已接阀门守卫、事务可撤销），生成失败文案错误码去重计数并指路。 */
+/* [v1379-terrain-tape-side2] 2026-12-25 用户口径修正：滴灌带长度输入为单侧长度，
+   支管双侧出带 ⇒ 行方向格长 = 单侧 × 2（内核 b0.6→b0.7，签名加 side2 作废旧水力签名）；
+   UI 标签改「滴灌带长度（单侧）」，成功提示带单侧/实际格长。
+   同版并入修复：地图投影大坐标（百万级）下贴边分区的 orient 浮点噪声曾被零容差
+   crossesProperly 误判成「真穿越」⇒ 假报 outside-site/outside-component；
+   locate 贴边容差与 geometryOutside 穿越容差改为随坐标量级缩放（真越界仍 fail-closed）。 */
+/* [v1380-plot-delete-current] 2026-12-25 用户拍板补规划页「删除当前地块」入口：
+   地块库面板（含删除按钮）v806 已删、地图页 × 不管工作台正开着的地块 ⇒ 旧设计
+   「存不下（回传守卫拦）又删不掉」死结。#ppDeleteCurrentPlot（confirm 确认，不可撤销）：
+   库记录 + 画布设计（runyeDiscardCurrentDesign，与回传交接同套复位）+ 锚点一起清；
+   地图页 × 删到工作台正开的地块时同步丢弃画布。 */
+/* [v1381-plan-srcdist-retire] 2026-12-25 用户指令「参数面板改下细节」：①悬浮面板
+   「水源距离」输入退役删除——水路传送距离由手绘总管/手绘主管与自动生成的支管几何
+   直接算得，手填值无意义；同步除名四处登记面（inline-28 设置页参数集 PLAN_DEFS、
+   plot-editor 方案库 IDS（10 项→9 项）、inline-33 持久化白名单 SPECIAL_IDS（收回）、
+   runye-ai-plan FIELDS/ALIAS/prompt/锁定列表/变更清单）；读取点 inline-09
+   readNumber('planSrcDist',0) 保留（缺失回退 0，水力签名零改动，v1107 契约锚定），
+   inline-11 死监听块摘除；旧存档残留键经 getElementById 判空跳过。②「目标分区面积」
+   改名「分区面积」（悬浮窗口径，id/设置页不动）。api/ai-irrigation.js 与手机预览页
+   不动（isNum 守卫缺字段安全；手机页自有同名输入另行口径）。 */
+/* [v1382-map-tip-corner-idle-grab] 2026-12-25 用户截图反馈两件事：①地图页左下黑色
+   提示条遮挡绘图信息 → 移到右下角（.tip left:auto;right:14px，首访 PWA 安装条在场时
+   上抬让位），文案全面精简（绘制中/空闲/完成保存/清空重画四条，每条一句话说中心思想）；
+   ②不绘制地块时应显示小手、可拖动平移 —— 探针实锤空闲态光标本是 grab（Fresh load），
+   用户真机异常 = 某模式退出路径漏掉 dragging.enable（Leaflet 摘 .leaflet-grab ⇒
+   箭头+拖不动），双保险修复：CSS :not(.drawing):not(.placing-node):not(.placing-
+   reservoir) 强制 grab/grabbing（各模式专属 crosshair 规则不受影响）+ JS 空闲拖拽
+   1s 巡检守卫自动纠正漏 enable；syncBottomMapHints 相应简化（tip 右移后与左侧
+   常驻帮助不再同列，hint 固定 bottom:50px）。 */
+const VERSION = 'v1384-area-tip-transparent';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

@@ -9,7 +9,8 @@
  *  ① mod/inline-33.js 存在且挂载在 index.html 最后（还原要在「与二级联动」派生之后
  *     用存档覆盖回用户手改值，挂早了手改值会被联动值顶掉）；
  *  ② 还原顺序铁律：先 calcPlan()（走联动派生）再覆盖 tl_*——顺序倒了持久化就形同虚设；
- *  ③ 只认 fld_ / tl_ / planSrcDist 三类 id，别的输入（搜索框、坐标框）一概不存；
+ *  ③ 只认 fld_ / tl_ 两类 id，别的输入（搜索框、坐标框）一概不存；
+ *     [v1381] planSrcDist 白名单项已随「水源距离」输入退役收回（不得回流）；
  *  ④ sw.js CORE 含 inline-33 且不带 ?v=（version_sync ③ 的离线雷）；index.html
  *     版本串与 sw VERSION 同抬。
  */
@@ -49,11 +50,12 @@ test('[v978] 还原顺序：calcPlan 先于 tl_ 覆盖（手改值赢联动派�
   assert.ok(saveAt > tlAt, '还原收尾必须 save() 回写最终屏幕态，防中间联动值留在存档');
 });
 
-test('[v978] 只存设计输入：fld_ / tl_ / planSrcDist', () => {
+test('[v978] 只存设计输入：fld_ / tl_（v1381 起 planSrcDist 白名单收回）', () => {
   assert.ok(modText.includes('ID_RE = /^(fld_|tl_)/'), 'id 白名单正则必须钉死');
-  assert.ok(modText.includes("SPECIAL_IDS = { planSrcDist: 1 }"), 'planSrcDist 在白名单');
+  /* [v1381] 水源距离输入退役：白名单不得再含 planSrcDist（防止给已删除的元素留死键） */
+  assert.ok(!modText.includes('planSrcDist'), 'planSrcDist 不得回流持久化白名单');
   /* 快照循环里必须有白名单过滤，不允许整表无差别保存 */
-  assert.ok(/ID_RE\.test\(id\) \|\| SPECIAL_IDS\[id\]/.test(modText));
+  assert.ok(/ID_RE\.test\(id\)/.test(modText));
   assert.ok(!/querySelectorAll\('input\)\s*\.forEach/.test(modText.replace(/\[id\]/g, '')),
     '快照不得绕过白名单');
 });

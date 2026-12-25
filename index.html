@@ -35,8 +35,8 @@
 <!-- [v1234] 导航角标数据源：发布时由 scripts/version-hash.cjs 自动与 sw.js VERSION 同步。
      本地 file:// 下 fetch('sw.js') 被浏览器拦截，原降级路径显示的是内容哈希开头数字
      （实测显示成无意义的「v7」「v916」，被用户当成版本号质疑）——meta 先行，全环境显示真版本。 -->
-<meta name="ry-app-version" content="v1373-terrain-panel-flatten"/>
-<link rel="stylesheet" href="mod/style-01.css?v=55e684a9">
+<meta name="ry-app-version" content="v1384-area-tip-transparent"/>
+<link rel="stylesheet" href="mod/style-01.css?v=ca06ec71">
 <link rel="stylesheet" href="runye-inverse-design.css?v=0d81342c">
 <script defer src="runye-inverse-design.js?v=eb261d76"></script>
 <link rel="stylesheet" href="runye-ai-plan.css?v=3893a91a">
@@ -46,7 +46,7 @@
 (function () {
   if (!/[?&]smart=1(?:&|$)/.test(location.search)) return;
   var s = document.createElement('script');
-  s.src = 'runye-ai-plan.js?v=17290f19';
+  s.src = 'runye-ai-plan.js?v=b9327023';
   (document.head || document.documentElement).appendChild(s);
 })();
 </script>
@@ -70,8 +70,8 @@
 <link rel="stylesheet" href="hydraulic-calc/hydraulic-calc.css">
 <link rel="stylesheet" href="filter-system/filter-system.css">
 <link rel="stylesheet" href="pwa/vendor/leaflet.css">
-<link rel="stylesheet" href="terrain/terrain.css?v=2cbc85c4">
-<link rel="stylesheet" href="mod/online-map.css?v=aba9d39b">
+<link rel="stylesheet" href="terrain/terrain.css?v=19ba273f">
+<link rel="stylesheet" href="mod/online-map.css?v=d8ad77a4">
 <link rel="stylesheet" href="hydraulics-main.css?v=0a04d6d5">
 <style id="ryCadTwinCss">
 /* --- CAD global toolbar · generated selector twins ---
@@ -801,7 +801,7 @@
              runye-map-partition.js 保留（按 id 取不到 box 时 early-return，无副作用），将来需要恢复从 git 取回本段。 -->
       </div>
       <div class="warn" id="warn">⚠️ 地图瓦片加载失败，请检查网络（本工具需要联网获取卫星影像）。</div>
-      <div class="tip" id="tip">点击「✏️ 开始画框」后，在卫星图上依次点击地块边界顶点即可。</div>
+      <div class="tip" id="tip">点「开始画框」后在图上依次点击边界顶点。</div>
     </div>
   </div>
   </div>
@@ -1144,6 +1144,10 @@
            数据可能残留在画面上（用户实测反复出现来源不明主管线）。一键清空全部主管
            条目（含手绘注册与旧自动主管），清后可重新手绘。 -->
       <button class="pp-btn-ghost ry-hbar-btn" id="ppClearAllMains" title="清空主管：移除图上全部分区主管（含旧存档遗留的自动主管），清后可按需重新手绘主管">清空主管</button>
+      <!-- [v1380 用户拍板] 规划页「删除当前地块」：地块库面板（含删除按钮）v806 已删、
+           地图页 × 又不管工作台正开着的地块 ⇒ 旧设计「存不下（回传守卫拦）又删不掉」死结。
+           库记录 + 画布设计 + 锚点一起清，清完回到空态等回传/导入；confirm 确认，不可撤销。 -->
+      <button class="pp-btn-ghost ry-hbar-btn" id="ppDeleteCurrentPlot" title="删除当前地块：把工作台正打开的地块从地块库删除，并清空画布上的全部设计（分区/管路/撤销记录）；操作不可撤销">删除当前地块</button>
       <!-- [v804 取消「重新分区」按钮] 用户实测：分区角度一调（输入框 input 事件 →
            ppApplyZoneAngle(raw,false,true) 实时重算；↻+90° 亦然）就自动按新角度重算分区，
            无需再手动驱动。按钮行删除；plot-editor.js 的 click 绑定同步移除（原绑定无判空，
@@ -1183,20 +1187,22 @@
              保存/改名/删除管理（window.RyRecipes）不受影响。 -->
         <!-- 地块规划参数 — 第1行：输入参数（v996 起宿主为本悬浮面板，id 与消费点零改动）。
              [v91] 水泵提升高度/地形高差与 01 一级表单同源镜像（PP_LIFTDH_PAIRS）；
-             [任务⑮] 水源距离计入总管长度→沿程损失→扬程与材料清单；
+             [任务⑮→v1381] 「水源距离」已退役删除：水路传送距离由手绘总管/主管与自动
+             生成的支管几何直接算得（srcLinkLen + 已绘管长），手填值无意义；读取点
+             （inline-09 readNumber）对缺失元素回退 0，计算链与签名零改动；
              [v466] 「滴灌带间距」改名「滴带间距」；[v463] 「单边铺设长度」改名「铺设长度」，
              分区划分固定边 = 此值，另一边 = 单区面积÷固定边；
              [v199] 入口压力与 01 表单 fld_tapePressure 同一物理量（bar×10.2 折算水头）；
-             [v972] 每亩流量 = 面积÷间距÷孔距×滴头流量，设计输入的派生参考值。 -->
+             [v972] 每亩流量 = 面积÷间距÷孔距×滴头流量，设计输入的派生参考值。
+             [v1381] 「目标分区面积」改名「分区面积」（用户指令，仅悬浮窗口径）。 -->
         <div class="pp-plan-bar" id="ppPlanBar">
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">提升高度</span><input class="ryp-native-fallback" type="number" id="planLift" value="5" min="0" step="1" aria-label="水泵提升高度"><sl-input data-ry-proxy-for="planLift" type="number" value="5" min="0" step="1" size="small" aria-label="水泵提升高度" hidden></sl-input><span class="pp-plan-unit">m</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">地形高差</span><input class="ryp-native-fallback" type="number" id="planDh" value="5" min="0" step="1" aria-label="地形高差"><sl-input data-ry-proxy-for="planDh" type="number" value="5" min="0" step="1" size="small" aria-label="地形高差" hidden></sl-input><span class="pp-plan-unit">m</span></span>
-          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">水源距离</span><input class="ryp-native-fallback" type="number" id="planSrcDist" value="0" min="0" step="1" aria-label="水源距离" title="水源到地块边界的距离（m）：计入总管长度 → 总管沿程损失 → 水泵扬程；同时计入总管长度统计与材料清单"><sl-input data-ry-proxy-for="planSrcDist" type="number" value="0" min="0" step="1" size="small" aria-label="水源距离" hidden></sl-input><span class="pp-plan-unit">m</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">滴带间距</span><input class="ryp-native-fallback" type="number" id="planTapeSpacing" value="0.4" min="0.1" step="0.1" aria-label="滴带间距"><sl-input data-ry-proxy-for="planTapeSpacing" type="number" value="0.4" min="0.1" step="0.1" size="small" aria-label="滴带间距" hidden></sl-input><span class="pp-plan-unit">m</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">滴孔间距</span><input class="ryp-native-fallback" type="number" id="planEmitterSpacing" value="0.3" min="0.05" step="0.05" aria-label="滴孔间距"><sl-input data-ry-proxy-for="planEmitterSpacing" type="number" value="0.3" min="0.05" step="0.05" size="small" aria-label="滴孔间距" hidden></sl-input><span class="pp-plan-unit">m</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">滴头流量</span><input class="ryp-native-fallback" type="number" id="planEmitterFlow" value="0.8" min="0.1" step="0.1" aria-label="滴头流量"><sl-input data-ry-proxy-for="planEmitterFlow" type="number" value="0.8" min="0.1" step="0.1" size="small" aria-label="滴头流量" hidden></sl-input><span class="pp-plan-unit">L/h</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">铺设长度</span><input class="ryp-native-fallback" type="number" id="planTapeLaySide" value="100" min="10" step="10" aria-label="铺设长度" title="滴灌带在分区内单边铺设的长度；分区固定边随之联动，调节后分区划分自动跟随"><sl-input data-ry-proxy-for="planTapeLaySide" type="number" value="100" min="10" step="10" size="small" aria-label="铺设长度" hidden></sl-input><span class="pp-plan-unit">m</span></span>
-          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">目标分区面积</span><input class="ryp-native-fallback" type="number" id="planZoneMuManual" value="18" min="0.1" step="0.1" aria-label="目标分区面积"><sl-input data-ry-proxy-for="planZoneMuManual" type="number" value="18" min="0.1" step="0.1" size="small" aria-label="目标分区面积" hidden></sl-input><span class="pp-plan-unit">亩</span></span>
+          <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">分区面积</span><input class="ryp-native-fallback" type="number" id="planZoneMuManual" value="18" min="0.1" step="0.1" aria-label="分区面积"><sl-input data-ry-proxy-for="planZoneMuManual" type="number" value="18" min="0.1" step="0.1" size="small" aria-label="分区面积" hidden></sl-input><span class="pp-plan-unit">亩</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">入口压力</span><input class="ryp-native-fallback" type="number" id="planTapePressure" value="1" min="0" step="0.1" aria-label="入口压力" title="滴灌带入口工作压力（bar）：计入水泵扬程（×10.2 折算水头），与 01 一级表单同源联动"><sl-input data-ry-proxy-for="planTapePressure" type="number" value="1" min="0" step="0.1" size="small" aria-label="入口压力" hidden></sl-input><span class="pp-plan-unit">bar</span></span>
           <span class="pp-plan-item pp-plan-item-fluid-input"><span class="pp-plan-label">目标流速</span><input class="ryp-native-fallback" type="number" id="planTargetV" value="1.5" min="0.3" max="5" step="0.1" aria-label="目标流速"><sl-input data-ry-proxy-for="planTargetV" type="number" value="1.5" min="0.3" max="5" step="0.1" size="small" aria-label="目标流速" hidden></sl-input><span class="pp-plan-unit">m/s</span></span>
           <span class="pp-plan-item"><span class="pp-plan-label">每亩流量</span><span class="pp-plan-val" id="planIntensity">—</span><span class="pp-plan-unit">m³/h</span></span>
@@ -1940,6 +1946,38 @@
       </div>
     </details>
 
+    <!-- [阶段 2] 有效灌溉块与分块独立网格：每块独立角度、参数可覆盖，折线分区降级为块内局部精修。 -->
+    <details class="t-card t-fold" id="mtnComponentCard" data-mtn-step="1" open>
+      <summary>有效灌溉块 <small>分块独立网格与角度</small></summary>
+      <div class="t-cardbody">
+        <div id="mtnComponentList"></div>
+        <div id="mtnComponentStatus" role="status"></div>
+        <div class="t-mtn-subttl">全地块默认网格</div>
+        <div class="t-sprow"><label for="mtnGridDefaultMode">尺寸模式</label><select id="mtnGridDefaultMode"><option value="area">按目标面积 / 行列</option><option value="hydraulic">按水力布局（滴灌带×支管）</option></select><span></span></div>
+        <div id="mtnGridDefaultAreaRows">
+          <div class="t-sprow"><label for="mtnGridDefaultMu">目标面积</label><input id="mtnGridDefaultMu" type="number" min="0.1" step="any" placeholder="按目标面积自动行列"><span>亩</span></div>
+          <div class="t-sprow"><label for="mtnGridDefaultCols">默认列 / 行</label><input id="mtnGridDefaultCols" type="number" min="1" max="60" step="1" placeholder="自动"><input id="mtnGridDefaultRows" type="number" min="1" max="60" step="1" placeholder="自动"></div>
+        </div>
+        <div id="mtnGridDefaultHydRows" class="t-mtn-hide">
+          <div class="t-sprow"><label for="mtnGridDefaultTape">滴灌带长度（单侧）</label><input id="mtnGridDefaultTape" type="number" min="1" step="any" placeholder="支管双侧出带：格长 = 单侧×2"><span>m</span></div>
+          <div class="t-sprow"><label for="mtnGridDefaultManifold">支管长度</label><input id="mtnGridDefaultManifold" type="number" min="1" step="any" placeholder="列方向格宽（带垂直支管）"><span>m</span></div>
+        </div>
+        <div class="t-sprow"><label for="mtnGridDefaultAngle">默认角度</label><input id="mtnGridDefaultAngle" type="number" min="-90" max="90" step="any" value="0"><span>°</span></div>
+        <div class="t-mtn-subttl">所选块覆盖</div>
+        <div id="mtnGridAreaRows">
+          <div class="t-sprow"><label for="mtnGridMu">目标面积</label><input id="mtnGridMu" type="number" min="0.1" step="any" placeholder="继承默认"><span>亩</span></div>
+          <div class="t-sprow"><label for="mtnGridCols">列 / 行</label><input id="mtnGridCols" type="number" min="1" max="60" step="1" placeholder="继承默认"><input id="mtnGridRows" type="number" min="1" max="60" step="1" placeholder="继承默认"></div>
+        </div>
+        <div id="mtnGridHydRows" class="t-mtn-hide">
+          <div class="t-sprow"><label for="mtnGridTape">滴灌带长度（单侧）</label><input id="mtnGridTape" type="number" min="1" step="any" placeholder="继承默认"><span>m</span></div>
+          <div class="t-sprow"><label for="mtnGridManifold">支管长度</label><input id="mtnGridManifold" type="number" min="1" step="any" placeholder="继承默认"><span>m</span></div>
+        </div>
+        <div class="t-sprow"><label for="mtnGridAngle">独立角度</label><input id="mtnGridAngle" type="number" min="-90" max="90" step="any" placeholder="0"><span>°</span><button class="t-btn ghost" id="mtnGridAnglePlus90" type="button" title="在当前角度上加 90°">↻+90°</button></div>
+        <div class="t-btnrow"><button class="t-btn" id="mtnGridGenerate" type="button">生成该块网格</button><button class="t-btn ghost" id="mtnGridClearOverride" type="button">恢复默认</button></div>
+        <div id="mtnGridStatus" role="status"></div>
+      </div>
+    </details>
+
     <details class="t-card t-fold" data-mtn-step="1">
       <summary>高程数据 <small>仅上传/登记 · 采集由外部设备完成</small></summary>
       <div class="t-cardbody">
@@ -2039,6 +2077,10 @@
       <button class="t-btn ghost" id="mtnSplitMode" type="button" title="折线分区：逐点点击画折线，把地块切分成任意形状的分区">折线分区</button>
       <!-- [v1175] 原「画多边形分区」按钮已取消：折线分区保留，功能少而精。 -->
       <button class="t-btn ghost" id="mtnMergeMode" type="button" title="合并分区：把相邻的两个分区并成一个">合并分区</button>
+      <!-- [v1378] 补「删除分区」入口：块网格工作流下，未挂块的旧分区会让生成被校验拒绝，
+           而页面此前没有任何删除分区的手段（用户现场死循环）。选中分区后点此删除，
+           锁定/已接阀门的分区按既有守卫拒绝。 -->
+      <button class="t-btn ghost" id="mtnDeleteZone" type="button" title="删除分区：删除当前选中的分区（锁定的分区需先解锁；已接支管阀门的分区需先删除对应支管）">删除分区</button>
       <button class="t-btn ghost" id="mtnRename" type="button" title="分区命名：给选中分区改名">分区命名</button>
       <button class="t-btn ghost" id="mtnLock" type="button" title="锁定/解锁分区：锁定的分区不可被误改">锁定/解锁</button>
       <button class="t-btn ghost" id="mtnSnap" type="button" title="共享边吸附：相邻分区沿公共边贴合">共享边吸附</button>
@@ -2668,7 +2710,7 @@
 <!-- [v1157 管径经济比选] 纯计算模块（UMD、零 DOM）：三档口径组合枚举 + 管材费/年电费/年均排序。
      必须早于 mod/inline-09.js —— 它的 tlEconBalanceAdvice 直接用 window.RyEconBalance。 -->
 <script src="mod/econ-balance.js?v=2830824e"></script>
-<script src="mod/inline-09.js?v=23b34dd0"></script>
+<script src="mod/inline-09.js?v=bfca0e5b"></script>
 <!-- [v423-header-layout] 三级简图标题布局依赖 inline-09 的 tlMeasureText 与生成时写入的标题状态。 -->
 <script src="mod/tl-header-layout.js?v=5f124095"></script>
 
@@ -2676,11 +2718,11 @@
 <script src="mod/inline-10.js?v=99e403d1"></script>
 
 <!-- ===== 实际地块规划 JS ===== -->
-<script src="mod/inline-11.js?v=3af0dec4"></script>
+<script src="mod/inline-11.js?v=fb6ad131"></script>
 <!-- [v420-split] 绘图编辑器 IIFE 自 inline-11 迁出：必须紧随 inline-11 之后同步执行 -->
 <!-- [v1282] 地块分区填充色板唯一出处：plot-editor / map-flow-demo / inline-18 之前同步加载（同 econ-defs 无 ?v= 契约，SW CORE 收编） -->
 <script src="mod/plot-palette.js"></script>
-<script src="mod/plot-editor.js?v=90ffbba0"></script>
+<script src="mod/plot-editor.js?v=a363db0c"></script>
 <script src="mod/inline-12.js?v=01ec97e1"></script>
 <script src="mod/inline-13.js?v=f3e72915"></script>
 <!-- [v422-head-system-svg] 纯 SVG 核心先于 inline-14 同步加载。 -->
@@ -2693,7 +2735,7 @@
 <!-- ===== 地图面积测量回传：消费在线地图 / 地形模块写入的交接数据（v821 起地图页唯一即本页 #onlineMapSection） ===== -->
 <!-- 山地方案接收依赖：基础地理校验、分区几何、方案契约与地块绑定，须先于 inline-16。 -->
 <script src="terrain/mountain-basemap.js?v=8acbd297"></script>
-<script src="terrain/mountain-zone-geometry.js?v=acb76544"></script>
+<script src="terrain/mountain-zone-geometry.js?v=efe56f5d"></script>
 <script src="core/mountain-plan-contract.js?v=82412416"></script>
 <script src="core/mountain-plan-assembly.js?v=8cc61686"></script>
 <script src="mod/inline-16.js?v=08b2eb54"></script>
@@ -2705,7 +2747,7 @@
 <!-- ===== 顶部功能区导航：平滑滚动 + 当前区块高亮 + 隐藏区块自动剔除 ===== -->
 <!-- [v815] 绘图工具栏统一图标集（单色线性 SVG）：必须先于 inline-18.js 加载，
      inline-18 的 decorateToolbar 会在首次装饰时调用 window.RyIcons.decorate。 -->
-<script src="mod/ry-icons.js?v=6032bd18"></script>
+<script src="mod/ry-icons.js?v=f8811407"></script>
 <script src="mod/inline-18.js?v=2d8dc23d"></script>
 
 <script src="mod/inline-19.js?v=628afc07"></script>
@@ -2902,7 +2944,7 @@
   </div>
 </div>
 <input type="file" id="rySetCsvInput" accept=".csv,text/csv" style="display:none">
-<script src="mod/inline-28.js?v=e67dbed3"></script>
+<script src="mod/inline-28.js?v=b4133752"></script>
 
 <!-- Read-only migration shadow: canonical model and legacy/level-3/group converters must load before group export. -->
 <script src="core/drawing-design-model.js?v=eeb5c4eb"></script>
@@ -2950,7 +2992,7 @@
 <script src="terrain/mountain-network-hydraulics.js?v=2fd373d5"></script>
 <script src="terrain/mountain-drawing.js?v=54954ad3"></script>
 <script src="terrain/mountain-geotiff.js?v=8c60c5f2"></script>
-<script src="terrain/terrain-ui.js?v=257f0284"></script>
+<script src="terrain/terrain-ui.js?v=d53b6485"></script>
 <script>
 /* [v1332-terrain-merge] 工具轨图标化（自 terrain 页 body 末尾行内脚本搬入）：
    RyIcons.decorate 幂等且按 BY_ID 精确表映射山地按钮（见 ry-icons.js v1185 段）；
@@ -2979,15 +3021,16 @@
 <!-- [v887-tape-zone-vgate] 在线地图轮灌演示（分组/校验纯函数 + Leaflet 图层），先于宿主装载。 -->
 <script src="mod/flow-publication.js?v=884eade7"></script>
 <script src="mod/map-flow-demo.js?v=b3c267cc"></script>
-<script src="mod/online-map.js?v=75c06dbf"></script>
+<script src="mod/online-map.js?v=6b0cafd4"></script>
 <!-- [v961] 在线地图右缘抽屉：把「图层」与「总管参数设置」两张浮层收成右缘竖排标签。
      参照「② 分区与布管」页的 #ppPlotDrawerTab / #tlWsLayerDrawerTab。必须在 online-map.js
      之后（它建的 #trunkPropPanel 由本模块接管；本模块自带轮询 + MutationObserver，顺序晚了也不丢）。 -->
 <script src="mod/map-right-drawer.js?v=acf564ea"></script>
 <script src="runye-hydraulics-page.js?v=6e7bbd06"></script>
-<!-- [v978] 设计输入自动持久化：二级 fld_* / 三级 tl_* / planSrcDist 存 localStorage，
+<!-- [v978] 设计输入自动持久化：二级 fld_* / 三级 tl_* 存 localStorage（v1381 起 planSrcDist 退役，
+     白名单同步收回，见 mod/inline-33.js），
      刷新自动还原（版本升级强刷不再丢参数）。必须是最后一个脚本——还原时要调 calcPlan /
      renderThreeLevel，且要在「与二级联动」派生之后用存档覆盖回用户手改值。 -->
-<script src="mod/inline-33.js?v=4a7accbb"></script>
+<script src="mod/inline-33.js?v=a4c3ad69"></script>
 </body>
 </html>

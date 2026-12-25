@@ -30,7 +30,6 @@
     { key: 'emitter_flow', name: '滴头流量', unit: 'L/h', min: 0.2, max: 8, required: true, ids: ['planEmitterFlow'] },
     { key: 'tape_lay_side', name: '单边铺设长度', unit: 'm', min: 10, max: 300, def: 100, ids: ['planTapeLaySide'] },
     { key: 'zone_mu', name: '单区亩数', unit: '亩/区', min: 0.5, max: 200, def: 18, ids: ['planZoneMuManual'] },
-    { key: 'src_distance', name: '水源距离', unit: 'm', min: 0, max: 2000, def: 0, ids: ['planSrcDist'] },
     { key: 'pump_lift', name: '水泵提升高度', unit: 'm', min: 0, max: 300, def: 5, ids: ['fld_lift', 'planLift'] },
     { key: 'terrain_dh', name: '地形高差', unit: 'm', min: -200, max: 300, def: 5, ids: ['fld_dh', 'planDh'] },
     { key: 'tape_pressure', name: '入口压力', unit: 'bar', min: 0, max: 10, def: 1, ids: ['fld_tapePressure', 'planTapePressure'] },
@@ -48,7 +47,6 @@
     emitter_flow: ['emitter_flow', 'emitterFlow', '滴头流量', '滴孔流量'],
     tape_lay_side: ['tape_lay_side', 'tapeLaySide', '单边铺设长度', '铺设长度'],
     zone_mu: ['zone_mu', 'zoneMu', 'zoneAreaMu', '单区亩数', '分区亩数', '单区面积'],
-    src_distance: ['src_distance', 'srcDistance', '水源距离'],
     pump_lift: ['pump_lift', 'pumpLift', 'lift', '水泵提升高度', '提升高度'],
     terrain_dh: ['terrain_dh', 'terrainDh', 'dh', '地形高差', '高差'],
     tape_pressure: ['tape_pressure', 'tapePressure', 'inletPressure', '入口压力', '入口工作压力'],
@@ -210,7 +208,8 @@
     L.push('- 地形高差：' + c.terrain_dh.toFixed(2) + ' m' + (c.slope_percent != null ? '（估算坡度 ' + c.slope_percent.toFixed(2) + '%）' : ''));
     L.push('- 坡度与坡向：未测量，请勿根据水源高差或地块面积推算。');
     L.push('- 水泵提升高度：' + c.pump_lift + ' m');
-    L.push('- 水源距离：' + c.src_distance + ' m');
+    /* [v1381] 「水源距离」提示行摘除：水路距离由手绘总管/主管几何算得，手填值退役；
+       c.src_distance 仍恒为 0（domNum 对缺失元素回退），上报载荷字段保持不变。 */
     L.push('- 滴灌带入口工作压力：' + c.tape_pressure + ' bar');
     L.push('');
     L.push('## 三、灌溉需求（用户填写）');
@@ -225,7 +224,7 @@
     L.push(schemaHint());
     L.push('');
     L.push('约束：tape_spacing 0.1~3；emitter_spacing 0.05~2；emitter_flow 0.2~8；tape_lay_side 10~300；');
-    L.push('zone_mu 0.5~200；src_distance 0~2000；pump_lift 0~300；terrain_dh -200~300；');
+    L.push('zone_mu 0.5~200；pump_lift 0~300；terrain_dh -200~300；');
     L.push('tape_pressure 0~10；target_velocity 0.3~5。remark 写方案说明，risks 写风险提示。');
     return L.join('\n');
   }
@@ -294,7 +293,7 @@
     if (!(c.area_m2 > 0)) return { ok: false, kind: 'noplot', msg: '尚未绘制地块：请先在画布上描绘地块边界并确认面积，再导入方案。' };
     if(isNum(plan.plot&&plan.plot.area_m2) && Math.abs(plan.plot.area_m2-c.area_m2)>Math.max(1,c.area_m2*.01)) return {ok:false,msg:'方案地块面积与当前边界不一致，未应用，请核对地块。'};
     var d = plan.design, lockedWarnings = [];
-    ['pump_lift','terrain_dh','src_distance','tape_pressure'].forEach(function(k) { if(isNum(d[k])) { delete d[k]; lockedWarnings.push(k==='terrain_dh'?'已保留手动高程或原地形高差；AI建议未覆盖。':'已保留实测工况：'+FIELDS.filter(function(f){return f.key===k;})[0].name); } });
+    ['pump_lift','terrain_dh','tape_pressure'].forEach(function(k) { if(isNum(d[k])) { delete d[k]; lockedWarnings.push(k==='terrain_dh'?'已保留手动高程或原地形高差；AI建议未覆盖。':'已保留实测工况：'+FIELDS.filter(function(f){return f.key===k;})[0].name); } });
     var written = [], terrainOverride = root.RyTerrain && root.RyTerrain.exportState().enabled && isNum(d.terrain_dh);
     if (terrainOverride) delete d.terrain_dh;
     var bridge=root.RunyeBridge, partition=bridge&&typeof bridge.getPartitionSnapshot==='function'?bridge.getPartitionSnapshot():null;
@@ -575,7 +574,7 @@
   }
   function preview(plan, expected){
     var slot=panel.querySelector('[data-ai="slot"]');
-    var changes=FIELDS.filter(function(f){return ['pump_lift','terrain_dh','src_distance','tape_pressure'].indexOf(f.key)<0 && isNum(plan.design[f.key]);}).map(function(f){var n=el(f.ids[0]);return f.name+'：'+(n?n.value:'—')+' → '+plan.design[f.key]+' '+f.unit;});
+    var changes=FIELDS.filter(function(f){return ['pump_lift','terrain_dh','tape_pressure'].indexOf(f.key)<0 && isNum(plan.design[f.key]);}).map(function(f){var n=el(f.ids[0]);return f.name+'：'+(n?n.value:'—')+' → '+plan.design[f.key]+' '+f.unit;});
     slot.innerHTML='<div class="ai-block"><b>待应用方案</b><p>'+esc(changes.join('；'))+'</p><p>实测高程、水源距离、提升高度及入口压力保持原值。模型说明仅供参考；数值以工具复算为准。</p><label><input type="checkbox" data-ai="replace"> 确认按原规则重建管路（包含已有手工调整；应用后可撤销）</label><button type="button" data-ai="apply">应用并生成管路</button><button type="button" data-ai="discard">取消</button></div>';
     slot.querySelector('[data-ai="discard"]').onclick=function(){slot.innerHTML='';setStatus('已取消，原规划未修改。');};
     slot.querySelector('[data-ai="apply"]').onclick=function(){

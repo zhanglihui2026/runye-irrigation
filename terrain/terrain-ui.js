@@ -66,6 +66,11 @@
   /* [v1172] 折线分区目标选择事务：点分区＝选目标（不落点），下一次点击才是第 1 个折线点。
      没有它时，二次切“留下来的区”会先点目标、再从外侧起笔，折线折返被判自交。 */
   var mountainSplitTargetPicked = false;
+  /* [阶段 2] L1 有效灌溉块派生缓存（不写入 draft/site，保持单一几何权威）+ 所选块与单块网格覆盖。
+     [阶段 3] 三态状态（未建园区 / no-effective-component / 其它错误码）与受影响块「需重排」标记。 */
+  var mountainComponentsCache = [], mountainSelectedComponentId = null, mountainComponentOverrides = {};
+  var mountainComponentsState = { ok: true, code: null, errors: [] };
+  var mountainStaleComponentIds = [], mountainPendingComponentReport = null;
   /* [v1171] 边线编辑：中点 ⊕ 手柄拖动（松手＝在边上插点）。与顶点拖拽共用 pointer 事务。 */
   var mountainMidInsert = null;
   var mountainHydraulicCache = null;
@@ -739,8 +744,9 @@
       var labelWorld = mountainWorldPoint(labelLocal);
       var cx = Number(labelWorld[0]), cy = mountainFlip - Number(labelWorld[1]);
       var shownPolygon={outer:ring,holes:z.polygon.holes || []};
-      var previewValid=!preview || MountainG.validateZone(Object.assign({},z,{polygon:shownPolygon}),{site:state.mountain.site,others:[]}).ok;
-      out.push('<polygon class="t-mountain-zone' + (z.id === state.mountain.selectedZoneId ? ' selected' : '') + (!previewValid?' t-mountain-invalid':'') + '" data-mtn-zone="' + esc(z.id) + '" points="' + xy + '"><title>' + esc(z.name || z.id) + ' · ' + (MountainG ? (MountainG.irrigationArea(shownPolygon, state.mountain.site) / 666.67).toFixed(2) : '—') + ' 亩</title></polygon>');
+      var previewValid=!preview || MountainG.validateZone(Object.assign({},z,{polygon:shownPolygon}),{site:state.mountain.site,components:mountainComponentsCache,others:[]}).ok;
+      var dimOther = mountainSelectedComponentId && z.componentId && z.componentId !== mountainSelectedComponentId;
+      out.push('<polygon class="t-mountain-zone' + (z.id === state.mountain.selectedZoneId ? ' selected' : '') + (!previewValid?' t-mountain-invalid':'') + (dimOther?' t-mtn-flow-dim':'') + '" data-mtn-zone="' + esc(z.id) + '" points="' + xy + '"><title>' + esc(z.name || z.id) + ' · ' + (MountainG ? (MountainG.irrigationArea(shownPolygon, state.mountain.site) / 666.67).toFixed(2) : '—') + ' 亩</title></polygon>');
       /* [v1181] 接入状态上标签：已接恒显；「待接」只在接驳模式提示目标，避免平时噪声。 */
       var inletLinked = z.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
         state.mountain.network.zoneInlets.some(function (item) { return item && item.zoneId === z.id; });
@@ -2334,8 +2340,9 @@
     var second = Object.assign({}, target, { id: newId, name: newName, targetAreaM2: null,
       polygon: { outer: result.pieces[1].outer, holes: result.pieces[1].holes || [] }, status: 'geometry-valid', locked: false, valveId: null });
     var others = m.zones.filter(function (z) { return z.id !== target.id; });
-    var v1 = MountainG.validateZone(first, { site: m.site, others: others });
-    var v2 = MountainG.validateZone(second, { site: m.site, others: others.concat([first]) });
+    var compCtx = typeof mountainComponentsCache !== 'undefined' && mountainComponentsCache.length ? mountainComponentsCache : null;
+    var v1 = MountainG.validateZone(first, { site: m.site, components: compCtx, others: others });
+    var v2 = MountainG.validateZone(second, { site: m.site, components: compCtx, others: others.concat([first]) });
     if (!v1.ok || !v2.ok) { drawCanvas(); mountainStatus('切割结果未通过园区/重叠校验，原分区保留'); return; }
     var splitGroups = MountainF && MountainF.inheritSplitGroup(m.operation && m.operation.groups || [], target.id, second.id);
     if (!splitGroups || !splitGroups.ok) { drawCanvas(); mountainStatus('轮灌分组数据无效，原分区保留'); return; }
@@ -2366,12 +2373,229 @@
   function mountainRenderExclusions() {
     var draft = state.mountain, site = draft && draft.site, summary = $('mtnAreaSummary'), list = $('mtnExclusionList');
     if (!summary || !list) return;
-    if (!site || !MountainG) { summary.textContent = '先建立园区'; list.innerHTML = ''; return; }
+    if (!site || !MountainG) {
+      summary.textContent = '先建立园区'; list.innerHTML = '';
+      if ($('mtnComponentList')) $('mtnComponentList').innerHTML = '';
+      if ($('mtnComponentStatus')) $('mtnComponentStatus').textContent = '';
+      mountainComponentsCache = []; mountainSelectedComponentId = null;
+      return;
+    }
     var gross = MountainG.areaM2(site.boundary), net = MountainG.irrigationArea(site.boundary, site);
     summary.textContent = isFinite(net) ? '园区 ' + (gross/666.67).toFixed(2) + ' 亩 · 扣除 ' + ((gross-net)/666.67).toFixed(2) + ' 亩 · 有效 ' + (net/666.67).toFixed(2) + ' 亩' : '扣除区域无效，请检查；暂不可计算面积流量';
     list.innerHTML = (site.features || []).filter(function (f) { return f && f.excludeFromIrrigation === true; }).map(function (f, i) {
       return '<div class="t-btnrow"><span>扣除区域 ' + (i+1) + '</span><button class="t-btn ghost" type="button" data-mtn-remove-exclusion="' + esc(f.id) + '">删除扣除</button></div>';
     }).join('');
+    mountainRenderComponentList();
+  }
+  /* ── [阶段 2] 有效灌溉块（L1 派生层）与分块独立网格 ─────────────────────
+     site.boundary + site.features 仍是唯一几何权威；这里只派生缓存，不另存几何。
+     priorComponents 使扣除微调时按 IoU 继承旧 id，保证分区 componentId 不悬空。 */
+  function mountainRefreshComponents() {
+    var site = state.mountain && state.mountain.site;
+    if (!site || !MountainG || typeof MountainG.effectiveComponents !== 'function') {
+      mountainComponentsCache = [];
+      mountainSelectedComponentId = null;
+      mountainComponentsState = { ok: false, code: 'no-site', errors: [] };
+      return [];
+    }
+    var prior = mountainComponentsCache;
+    var res = MountainG.effectiveComponents(site, { priorComponents: prior });
+    if (res.ok) {
+      mountainComponentsCache = res.components || [];
+      mountainComponentsState = { ok: true, code: null, errors: [] };
+    } else {
+      mountainComponentsCache = [];
+      mountainComponentsState = { ok: false, code: (res.errors && res.errors[0] && res.errors[0].code) || 'invalid-site', errors: res.errors || [] };
+    }
+    if (!mountainComponentsCache.some(function (c) { return c.id === mountainSelectedComponentId; })) {
+      mountainSelectedComponentId = mountainComponentsCache.length ? mountainComponentsCache[0].id : null;
+    }
+    mountainStaleComponentIds = mountainStaleComponentIds.filter(function (id) {
+      return mountainComponentsCache.some(function (c) { return c.id === id; });
+    });
+    return mountainComponentsCache;
+  }
+  function mountainRenderComponentList() {
+    var list = $('mtnComponentList'), status = $('mtnComponentStatus');
+    if (!list) return;
+    var comps = mountainRefreshComponents();
+    Object.keys(mountainComponentOverrides).forEach(function (cid) {
+      if (!comps.some(function (c) { return c.id === cid; })) delete mountainComponentOverrides[cid];
+    });
+    var zones = (state.mountain && state.mountain.zones) || [];
+    list.innerHTML = comps.map(function (c) {
+      var zc = zones.filter(function (z) { return z.componentId === c.id; }).length;
+      var stale = mountainStaleComponentIds.indexOf(c.id) >= 0;
+      return '<div class="t-mtn-comp' + (c.id === mountainSelectedComponentId ? ' on' : '') + '" data-mtn-component-select="' + esc(c.id) + '" title="点选该块后设置独立网格参数与角度">'
+        + '<b>块 ' + esc(c.name || c.displayOrder) + '</b>'
+        + '<span class="t-mtn-comp-meta">' + (c.areaM2 / 666.67).toFixed(2) + ' 亩 · ' + zc + ' 区' + (stale ? ' · 需重排' : '') + '</span></div>';
+    }).join('');
+    if (status) {
+      var goneZones = zones.filter(function (z) {
+        return z.componentId && !comps.some(function (c) { return c.id === z.componentId; });
+      }).length;
+      if (!mountainComponentsState.ok) {
+        status.textContent = mountainComponentsState.code === 'no-site'
+          ? '先建立园区'
+          : mountainComponentsState.code === 'no-effective-component'
+            ? '扣除覆盖全园区：没有剩余有效灌溉块；请缩小或删除扣除区域'
+            : '有效块计算失败：' + mountainComponentsState.errors.map(function (e) { return e.code; }).join('、') + '；请检查扣除区域几何';
+      } else if (goneZones) {
+        status.textContent = '扣除已变化：' + goneZones + ' 个分区所属块不存在，请重新生成对应块的网格';
+      } else if (mountainStaleComponentIds.length) {
+        status.textContent = '扣除已变化：块 ' + mountainStaleComponentIds.length + ' 个几何已变，请重新生成网格；未受影响块不受影响';
+      } else {
+        status.textContent = '';
+      }
+    }
+    mountainSyncSelectedGridInputs();
+  }
+  function mountainSelectedComponent() {
+    return mountainComponentsCache.find(function (c) { return c.id === mountainSelectedComponentId; }) || null;
+  }
+  function mountainNum(id) {
+    var el = $(id), v = el && el.value !== '' ? Number(el.value) : NaN;
+    return Number.isFinite(v) ? v : undefined;
+  }
+  /* [阶段 4] 网格尺寸模式：area=按目标面积/行列（旧行为）；hydraulic=按水力布局，
+     滴灌带长度（行方向格长）× 支管长度（列方向格宽，滴灌带垂直支管布置）。
+     块覆盖里填了带长/支管长 → 该块走水力；填了面积/行列 → 该块走面积（覆盖默认模式）。 */
+  function mountainGridModeHydraulic(comp) {
+    var sel = $('mtnGridDefaultMode');
+    var hydDefault = !!(sel && sel.value === 'hydraulic');
+    var ov = mountainComponentOverrides[comp.id] || {};
+    var ovHyd = ov.tapeLenM !== undefined || ov.manifoldLenM !== undefined;
+    var ovArea = ov.targetAreaMu !== undefined || ov.cols !== undefined || ov.rows !== undefined;
+    return (hydDefault && !ovArea) || ovHyd;
+  }
+  function mountainGridOptions(comp) {
+    var ov = mountainComponentOverrides[comp.id] || {};
+    var angle = ov.angleDeg !== undefined ? ov.angleDeg : mountainNum('mtnGridDefaultAngle');
+    if (mountainGridModeHydraulic(comp)) {
+      return {
+        tapeLenM: ov.tapeLenM !== undefined ? ov.tapeLenM : mountainNum('mtnGridDefaultTape'),
+        manifoldLenM: ov.manifoldLenM !== undefined ? ov.manifoldLenM : mountainNum('mtnGridDefaultManifold'),
+        angleDeg: angle
+      };
+    }
+    return {
+      targetAreaMu: ov.targetAreaMu !== undefined ? ov.targetAreaMu : mountainNum('mtnGridDefaultMu'),
+      cols: ov.cols !== undefined ? ov.cols : mountainNum('mtnGridDefaultCols'),
+      rows: ov.rows !== undefined ? ov.rows : mountainNum('mtnGridDefaultRows'),
+      angleDeg: angle
+    };
+  }
+  function mountainSyncSelectedGridInputs() {
+    var ov = mountainSelectedComponentId ? (mountainComponentOverrides[mountainSelectedComponentId] || {}) : {};
+    [['mtnGridMu', 'targetAreaMu'], ['mtnGridCols', 'cols'], ['mtnGridRows', 'rows'], ['mtnGridAngle', 'angleDeg'], ['mtnGridTape', 'tapeLenM'], ['mtnGridManifold', 'manifoldLenM']].forEach(function (pair) {
+      var el = $(pair[0]); if (!el) return;
+      el.value = ov[pair[1]] !== undefined ? ov[pair[1]] : '';
+    });
+  }
+  /* [v1378] 校验错误码去重计数：zone-overlap×14 这种墙式刷屏改成可读摘要 */
+  function mountainErrorCodeSummary(errors) {
+    var cnt = {};
+    (errors || []).forEach(function (e) { if (e && e.code) cnt[e.code] = (cnt[e.code] || 0) + 1; });
+    return Object.keys(cnt).map(function (c) { return c + (cnt[c] > 1 ? '×' + cnt[c] : ''); }).join('、');
+  }
+  function mountainApplySelectedGrid() {
+    var comp = mountainSelectedComponent(), box = $('mtnGridStatus');
+    if (!comp) { mountainStatus('请先建立园区并选中一个有效灌溉块'); return false; }
+    if (!MountainG || typeof MountainG.gridPartitionComponent !== 'function') {
+      mountainStatus('分块网格内核未加载，未改动分区'); return false;
+    }
+    var opts = mountainGridOptions(comp);
+    var grid = MountainG.gridPartitionComponent(comp, opts);
+    if (!grid.ok || !Array.isArray(grid.zones)) {
+      var msg = '块 ' + (comp.name || comp.id) + ' 网格生成失败：' + (grid.errors || []).map(function (e) { return e.code; }).join('、') + '；原分区保持不变';
+      if (box) box.textContent = msg;
+      mountainStatus(msg);
+      return false;
+    }
+    var m = state.mountain;
+    var others = (m.zones || []).filter(function (z) { return z.componentId !== comp.id; });
+    var usedIds = {}, usedNames = {};
+    others.forEach(function (z) { usedIds[z.id] = true; if (z.name) usedNames[z.name] = true; });
+    var fresh = grid.zones.map(function (gz) {
+      var id = gz.id, dup = 1;
+      while (usedIds[id]) id = gz.id + '-' + (++dup);
+      usedIds[id] = true;
+      var name = gz.code, nd = 2;
+      while (usedNames[name]) name = gz.code + '-' + (++nd);
+      usedNames[name] = true;
+      return Object.assign({}, gz, { id: id, name: name, status: 'geometry-valid' });
+    });
+    var next = others.concat(fresh);
+    for (var i = 0; i < next.length; i++) {
+      var chk = MountainG.validateZone(next[i], {
+        site: m.site, components: mountainComponentsCache,
+        others: next.filter(function (_, n) { return n !== i; })
+      });
+      if (!chk.ok) {
+        var summary = mountainErrorCodeSummary(chk.errors);
+        var hint = chk.errors.some(function (e) { return e.code === 'component-not-found'; })
+          ? '；画布上有未挂块的旧分区（多为升级前的手工分区），点选后用工具栏「删除分区」移除，再重新生成'
+          : chk.errors.some(function (e) { return e.code === 'zone-overlap'; })
+            ? '；分区之间有重叠，请调整或删除重叠分区后重新生成'
+            : '';
+        var bad = '块 ' + (comp.name || comp.id) + ' 网格未保存：分区校验失败（' + summary + '）' + hint;
+        if (box) box.textContent = bad;
+        mountainStatus(bad);
+        return false;
+      }
+    }
+    var hydNote = grid.metrics && grid.metrics.gridMode === 'hydraulic'
+      ? '，单侧带长 ' + grid.metrics.cellTapeM + 'm×2 双向 · 支管 ' + grid.metrics.cellManifoldM + 'm' : '';
+    var ok = mountainSaveMutation('块 ' + (comp.name || comp.id) + ' 已生成 ' + fresh.length + ' 个网格分区（角度 ' + grid.angleDeg + '°' + hydNote + '）', function (draft) {
+      draft.zones = next;
+      draft.selectedZoneId = fresh.length ? fresh[0].id : null;
+    });
+    if (ok) {
+      var hydHint = grid.metrics && grid.metrics.gridMode === 'hydraulic'
+        ? ' · 水力 ' + grid.metrics.cellRowStepM + '×' + grid.metrics.cellManifoldM + 'm（带单侧' + grid.metrics.cellTapeM + 'm）' : '';
+      var hint = '块 ' + (comp.name || comp.id) + '：' + fresh.length + ' 区 · ' + grid.angleDeg + '°' + hydHint + ' · 面积 ' + (grid.conservedAreaM2 / 666.67).toFixed(2) + ' 亩'
+        + (grid.unconservedAreaM2 > 0 ? '（' + (grid.unconservedAreaM2 / 666.67).toFixed(2) + ' 亩细缝无邻格可并，未计入分区，请调整网格）' : '');
+      if (box) box.textContent = hint;
+      mountainStaleComponentIds = mountainStaleComponentIds.filter(function (id) { return id !== comp.id; });
+    }
+    return ok;
+  }
+  /* ── [阶段 3] 扣除变更事务守卫 ───────────────────────────────────────
+     在 mountainSaveMutation 的 mutate 内调用：受影响块（changed/new/gone）中有
+     锁定或已接支管阀门的分区时 throw ⇒ 整笔事务回滚；无冲突时把受影响块记入
+     mountainPendingComponentReport，由调用方在保存成功后转成「需重排」标记。
+     未受影响块的分区、显示编号与支管接驳原样保留。 */
+  function mountainAssertComponentsSafe(site) {
+    if (!MountainG || typeof MountainG.effectiveComponents !== 'function' || typeof MountainG.componentChangeReport !== 'function') return;
+    var prior = mountainComponentsCache;
+    var res = MountainG.effectiveComponents(site, { priorComponents: prior });
+    if (!res.ok) {
+      var code = res.errors && res.errors[0] && res.errors[0].code;
+      throw new Error(code === 'no-effective-component'
+        ? '扣除覆盖全园区，已无有效灌溉块'
+        : '扣除后有效块计算失败（' + code + '），原方案保持不变');
+    }
+    var report = MountainG.componentChangeReport(prior, res.components);
+    if (!report.affectedIds.length) { mountainPendingComponentReport = null; return; }
+    var zones = (state.mountain && state.mountain.zones) || [];
+    var conflicts = [];
+    zones.forEach(function (z) {
+      if (!z || !z.componentId || report.affectedIds.indexOf(z.componentId) < 0) return;
+      var linked = z.valveId || (state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
+        state.mountain.network.zoneInlets.some(function (it) { return it && it.zoneId === z.id; }));
+      if (z.locked || linked) conflicts.push((z.name || z.id) + (z.locked ? '（锁定）' : '（已接支管阀门）'));
+    });
+    if (conflicts.length) {
+      mountainPendingComponentReport = null;
+      throw new Error('扣除变化影响块内已有锁定或已接阀门的分区：' + conflicts.join('、') + '；请先解锁或删除对应支管，再调整扣除区域');
+    }
+    mountainPendingComponentReport = report;
+  }
+  function mountainCommitComponentReport() {
+    if (mountainPendingComponentReport) {
+      mountainStaleComponentIds = mountainPendingComponentReport.affectedIds.slice();
+      mountainPendingComponentReport = null;
+    }
   }
   function mountainFinishExclusion() {
     var drawing = mountainRoad, draft = state.mountain;
@@ -2388,8 +2612,13 @@
     if (!isFinite(net) || net <= 0.01 || (draft.zones || []).some(function (z) { return !(MountainG.irrigationArea(z.polygon,site) > 0.01); })) {
       mountainStatus('扣除区域未保存：不能完全覆盖园区或已有分区，请先调整分区；原草稿保持不变'); return;
     }
-    if (mountainSaveMutation('扣除区域已保存，面积与滴灌流量已重算', function (m) { m.site = checked.site; })) {
+    if (mountainSaveMutation('扣除区域已保存，面积与滴灌流量已重算', function (m) {
+      m.site = checked.site;
+      if (typeof mountainAssertComponentsSafe === 'function') mountainAssertComponentsSafe(checked.site);
+    })) {
+      if (typeof mountainCommitComponentReport === 'function') mountainCommitComponentReport();
       mountainRoad = null; mountainDrawingPointerId = null; mountainExitDrawingMode();
+      if (typeof drawCanvas === 'function') drawCanvas();
     }
   }
   function mountainFinishRoad() {
@@ -2827,7 +3056,76 @@
       if (!feature || feature.locked) { mountainStatus('该扣除区域已锁定，未删除'); return; }
       mountainSaveMutation('扣除区域已删除，面积与滴灌流量已重算（可撤销）', function (draft) {
         draft.site.features = draft.site.features.filter(function (f) { return f.id !== id; });
+        if (typeof mountainAssertComponentsSafe === 'function') mountainAssertComponentsSafe(draft.site);
       });
+      if (typeof mountainCommitComponentReport === 'function') mountainCommitComponentReport();
+      if (typeof drawCanvas === 'function') drawCanvas();
+    });
+    /* [阶段 2] 有效灌溉块选择与块内独立网格/角度 */
+    if ($('mtnComponentList')) $('mtnComponentList').addEventListener('click', function (e) {
+      var item = e.target.closest('[data-mtn-component-select]');
+      if (!item) return;
+      mountainSelectedComponentId = item.getAttribute('data-mtn-component-select');
+      mountainRenderComponentList();
+      drawCanvas();
+      var comp = mountainSelectedComponent();
+      if (comp) mountainStatus('已选块 ' + (comp.name || comp.id) + '：设置独立角度与网格后点「生成该块网格」；其它块不受影响');
+    });
+    /* [阶段 4] 尺寸模式切换：默认区显示对应参数组，覆盖区跟随同一模式 */
+    function mountainSyncGridModeVisibility() {
+      var sel = $('mtnGridDefaultMode'); if (!sel) return;
+      var hyd = sel.value === 'hydraulic';
+      [['mtnGridDefaultAreaRows', !hyd], ['mtnGridDefaultHydRows', hyd], ['mtnGridAreaRows', !hyd], ['mtnGridHydRows', hyd]].forEach(function (pair) {
+        var el = $(pair[0]); if (!el) return;
+        el.classList.toggle('t-mtn-hide', !pair[1]);
+      });
+    }
+    if ($('mtnGridDefaultMode')) $('mtnGridDefaultMode').addEventListener('change', function () {
+      mountainSyncGridModeVisibility();
+      mountainSyncSelectedGridInputs();
+    });
+    mountainSyncGridModeVisibility();
+    /* [v1378] 删除分区：块网格工作流的必要出口——未挂块的旧分区既无产出也无删除手段，
+       会永久挡住任何块网格生成。守卫与折线切分同口径：锁定拒、已接阀门拒；走事务可撤销。 */
+    if ($('mtnDeleteZone')) $('mtnDeleteZone').addEventListener('click', function () {
+      var m = state.mountain;
+      var zid = m && m.selectedZoneId;
+      var z = zid && (m.zones || []).find(function (q) { return q && q.id === zid; });
+      if (!z) { mountainStatus('先在画布上点选一个分区，再点「删除分区」'); return; }
+      if (z.locked) { mountainStatus('分区「' + (z.name || z.id) + '」已锁定：请先用「锁定/解锁」解锁，再删除'); return; }
+      if (z.valveId || m.network && Array.isArray(m.network.zoneInlets) && m.network.zoneInlets.some(function (inlet) { return inlet && inlet.zoneId === z.id; })) {
+        mountainStatus('分区「' + (z.name || z.id) + '」已接支管阀门：请先删除对应支管，再删除分区'); return;
+      }
+      var name = z.name || z.id;
+      var ok = mountainSaveMutation('分区「' + name + '」已删除（可撤销）', function (draft) {
+        draft.zones = draft.zones.filter(function (q) { return q.id !== zid; });
+        draft.selectedZoneId = null;
+      });
+      if (ok) { drawCanvas(); mountainRenderComponentList(); }
+    });
+    if ($('mtnGridGenerate')) $('mtnGridGenerate').addEventListener('click', function () {
+      var comp = mountainSelectedComponent();
+      if (!comp) { mountainStatus('请先建立园区并选中一个有效灌溉块'); return; }
+      var ov = {}, fields = [['mtnGridMu', 'targetAreaMu'], ['mtnGridCols', 'cols'], ['mtnGridRows', 'rows'], ['mtnGridAngle', 'angleDeg'], ['mtnGridTape', 'tapeLenM'], ['mtnGridManifold', 'manifoldLenM']];
+      fields.forEach(function (pair) { var v = mountainNum(pair[0]); if (v !== undefined) ov[pair[1]] = v; });
+      /* 水力与面积参数不混存：填了带长/支管长走水力，否则走面积，避免内核 conflict 报错 */
+      if (ov.tapeLenM !== undefined || ov.manifoldLenM !== undefined) { delete ov.targetAreaMu; delete ov.cols; delete ov.rows; }
+      else { delete ov.tapeLenM; delete ov.manifoldLenM; }
+      mountainComponentOverrides[comp.id] = ov;
+      mountainApplySelectedGrid();
+    });
+    if ($('mtnGridAnglePlus90')) $('mtnGridAnglePlus90').addEventListener('click', function () {
+      var el = $('mtnGridAngle');
+      var cur = mountainNum('mtnGridAngle');
+      if (cur === undefined) cur = mountainNum('mtnGridDefaultAngle') || 0;
+      var next = ((cur + 90 + 90) % 180 + 180) % 180 - 90;
+      el.value = next;
+    });
+    if ($('mtnGridClearOverride')) $('mtnGridClearOverride').addEventListener('click', function () {
+      if (!mountainSelectedComponentId) return;
+      delete mountainComponentOverrides[mountainSelectedComponentId];
+      mountainSyncSelectedGridInputs();
+      if ($('mtnGridStatus')) $('mtnGridStatus').textContent = '已恢复全地块默认参数（尚未重新生成网格）';
     });
     mountainInitInteractionTools();
     /* [v1212] 保存支管流量并计算：算完（无论成败）自动跳到第④步「计算结果」，反馈不再落在看不见的面板里。 */
@@ -3567,6 +3865,11 @@
         var first = state.mountain.zones.find(function (zone) { return zone.id === mountainMergeFirstId; });
         var second = state.mountain.zones.find(function (zone) { return zone.id === nextId; });
         if (!first || !second) { mountainMergeFirstId = null; mountainStatus('分区已变化，请重新选择'); e.preventDefault(); e.stopPropagation(); return; }
+        if (first.componentId !== second.componentId) {
+          mountainMergeFirstId = null;
+          mountainStatus('分属不同有效灌溉块的分区不能合并；块与块之间互不干扰');
+          e.preventDefault(); e.stopPropagation(); return;
+        }
         var inlets = state.mountain.network && state.mountain.network.zoneInlets || [];
         if (!Array.isArray(inlets) || inlets.some(function (inlet) { return !inlet || typeof inlet.zoneId !== 'string'; })) {
           mountainStatus('分区接驳数据无效，未合并分区'); e.preventDefault(); e.stopPropagation(); return;
@@ -3801,6 +4104,11 @@
         var pickId = zoneEl.getAttribute('data-mtn-zone');
         var pickZone = state.mountain.zones.find(function (z) { return z.id === pickId; });
         if (!pickZone) { mountainStatus('目标分区已变化，请重新点选'); e.preventDefault(); e.stopPropagation(); return; }
+        var selectedComp = typeof mountainSelectedComponentId !== 'undefined' ? mountainSelectedComponentId : null;
+        if (selectedComp && pickZone.componentId && pickZone.componentId !== selectedComp) {
+          mountainStatus('该分区属于其它有效灌溉块；折线分区只作用于当前所选块，请先在左侧「有效灌溉块」切换所选块');
+          e.preventDefault(); e.stopPropagation(); return;
+        }
         if (pickZone.locked) { mountainStatus('此分区已锁定，先解锁再编辑'); e.preventDefault(); e.stopPropagation(); return; }
         if (pickZone.valveId || state.mountain.network && Array.isArray(state.mountain.network.zoneInlets) &&
             state.mountain.network.zoneInlets.some(function (inlet) { return inlet && inlet.zoneId === pickZone.id; })) {

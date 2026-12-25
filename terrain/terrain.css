@@ -861,3 +861,9 @@ polygon.t-mountain-zone.t-mtn-flow-dim{fill-opacity:.05;stroke-opacity:.35}
 @media(prefers-reduced-motion:reduce){
   .t-mtn-flow-dash,.t-mtn-flow-node,.t-mtn-flow-valve-handle{animation:none}
 }
+/* [阶段 2] 有效灌溉块列表：沿用 .t-card / .t-sprow 扁平口径，无 !important。 */
+.t-mtn-comp{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border:1px solid var(--t-line, #cfdcd4);margin-bottom:4px;cursor:pointer;font-size:11px;color:var(--u-ink-2, #334155)}
+.t-mtn-comp.on{border-color:#047857;background:#f1f8f4;color:#173f2d}
+.t-mtn-comp b{font-weight:700}
+.t-mtn-comp .t-mtn-comp-meta{font-size:10px;color:var(--u-ink-3, #64748b)}
+.t-mtn-hide{display:none}

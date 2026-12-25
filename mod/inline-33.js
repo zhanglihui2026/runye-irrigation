@@ -6,10 +6,10 @@
  * 用户看到的就是「之前的数据冒出来了」。
  *
  * 本模块只做两件事，不碰任何计算：
- *   1. 存：任何 fld_* / tl_* / planSrcDist 输入 change（input 防抖兜底）即整表快照
+ *   1. 存：任何 fld_* / tl_* 输入 change（input 防抖兜底）即整表快照
  *      到 localStorage['runye_design_inputs_v1']；四个支管/布设按钮组的选中态一并记。
  *   2. 还原：页面加载完（本文件是最后一个脚本）按固定顺序回填——
- *      ① fld_* + planSrcDist  →  ② 二级按钮组  →  ③ calcPlan()（二级算一遍，
+ *      ① fld_* 二级输入  →  ② 二级按钮组  →  ③ calcPlan()（二级算一遍，
  *      顺带走「与二级联动」把 tl_ 带成派生值）  →  ④ tl_* 用存档覆盖（用户手改值
  *      必须赢过联动派生值）  →  ⑤ 三级按钮组  →  ⑥ renderThreeLevel/tlUpdatePlanBar
  *      →  ⑦ save() 把最终屏幕态写回（防止中间联动值留在存档里）。
@@ -21,20 +21,21 @@
  *   · syncThreeLevelFromPlan（二级→三级联动）同样不触发 change，故意**不**包：
  *     联动写入的是 fld_ 的派生值，fld_ 本身在存档里，下次 calcPlan 会重新派生出
  *     同样的值；存档只保留用户「手动选择」的 tl_ 值（联动语义归决策点②管）。
- *   · 只认 id 前缀 fld_ / tl_ 与 planSrcDist，绝不碰别的输入（搜索框、坐标框等）。
+ *   · 只认 id 前缀 fld_ / tl_，绝不碰别的输入（搜索框、坐标框等）。
+ *     [v1381] 原 SPECIAL_IDS 白名单项随「水源距离」输入退役一并收回：元素已不存在，
+ *     旧存档里残留的同名键在 restore 时因 getElementById 落空被跳过。
  */
 (function () {
   'use strict';
   var LS_KEY = 'runye_design_inputs_v1';
   var ID_RE = /^(fld_|tl_)/;
-  var SPECIAL_IDS = { planSrcDist: 1 };
   var GROUPS = ['branchGroup', 'layoutGroup', 'tl_branchGroup', 'tl_layoutGroup'];
 
   function snapshot() {
     var out = { v: 1, at: new Date().toISOString(), inputs: {}, groups: {} };
     document.querySelectorAll('input[id]').forEach(function (el) {
       var id = el.id || '';
-      if (ID_RE.test(id) || SPECIAL_IDS[id]) out.inputs[id] = el.value;
+      if (ID_RE.test(id)) out.inputs[id] = el.value;
     });
     GROUPS.forEach(function (gid) {
       var sel = document.querySelector('#' + gid + ' button.selected');
@@ -99,7 +100,7 @@
 
   /* ---- 监听：只认设计输入的 id，别的输入一概不存 ---- */
   function isDesignInput(t) {
-    return !!(t && t.tagName === 'INPUT' && t.id && (ID_RE.test(t.id) || SPECIAL_IDS[t.id]));
+    return !!(t && t.tagName === 'INPUT' && t.id && ID_RE.test(t.id));
   }
   /* [v981] 决策点②：三级字段被用户亲手改过 → 打脏标记（dataset.ryDirty）。
      二级联动（syncThreeLevelFromPlan 的 setv）见到脏标记就跳过，不再悄悄顶回手改值；

@@ -26,7 +26,8 @@ test('export example is valid JSON accepted by importer',()=>{const {RyAiPlan:a}
 test('missing optional parameters preserve existing source and pump settings',()=>{
   const root=setup(),nodes=inputs(root);let calls=0;root.calcPlan=()=>calls++;
   assert.equal(root.RyAiPlan.apply(plan()).ok,true);
-  for(const id of ['fld_lift','planSrcDist','planTapeLaySide','planZoneMuManual']) assert.equal(nodes[id].value,'50',id);
+  /* [v1381] planSrcDist（水源距离）已退役：不在 FIELDS 里，无可保留值，断言清单同步除名 */
+  for(const id of ['fld_lift','planTapeLaySide','planZoneMuManual']) assert.equal(nodes[id].value,'50',id);
   assert.equal(nodes.planZoneMode.value,'auto');assert.equal(calls,1);
 });
 test('invalid direct apply and unavailable engine cannot partially change inputs',()=>{

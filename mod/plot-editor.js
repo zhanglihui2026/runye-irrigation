@@ -5714,6 +5714,120 @@
       ppUpdateTransform();
     });
   })();
+  /* [v1380 用户拍板] 「删除当前地块」：库记录 + 画布设计 + 锚点一起清。
+     背景死结：地块库面板（含删除按钮）v806 已删、地图页 × 不管工作台正开着的地块，
+     旧设计「保存校验不过（回传守卫拦）又无处删除」。清画布与回传交接同一套复位口径
+     （runyeResetPlotScopedNetworkState + 清锚点），ppLoadPolygon 回到空态等回传/导入。 */
+  window.runyeDiscardCurrentDesign=function(){
+    var id=window.currentPlotId;
+    window.measuredPolygon=null;
+    window.measuredArea=null;
+    window.measuredPolygonSource=null;
+    window.currentPlotId=null;
+    try{ if(window.runyeSetCurrentPlot) window.runyeSetCurrentPlot(null); }catch(eAnchor){}
+    try{ if(window.runyeResetPlotScopedNetworkState) window.runyeResetPlotScopedNetworkState(); }catch(eReset){}
+    try{ window.__runyeCurrentMountainPlan=null; }catch(eMtn){}
+    try{ if(window.RyTerrainUI&&typeof window.RyTerrainUI.loadMountainPlan==='function') window.RyTerrainUI.loadMountainPlan(null,null); }catch(eMtnLoad){}
+    if(id){ try{ localStorage.removeItem('runye_plot_design_v1:'+encodeURIComponent(String(id))); }catch(eArc){} }
+    /* 二级页运行态全部归零（ppLoadPolygon 只重置边界，管路/分区数组要显式清） */
+    try{
+      ppState.mode='main';
+      ppState.mainPipes=[];ppState.branchPipes=[];ppState.subBranchPipes=[];ppState.valves=[];
+      ppState.source=null;ppState.couplerNodes=[];ppState.nextPipeId=1;
+      ppState.manualMeta={};ppState.hiddenPipes={main:{},branch:{},subbranch:{}};
+      ppState.pipeIds={main:[],branch:[],subbranch:[]};
+      ppState.editTrunk=null;ppState.currentLine=[];ppState.hoverPt=null;ppState.hoverSnap=null;
+      ppState.zoneRotated=false;ppState.mainDirRot=false;ppState.zoneAngleDeg=0;
+      ppState.cutOverrides={x:{},y:{}};ppState.cutSnap={sig:'',x:null,y:null};
+      ppState.mergePreview=null;ppState.pickedPipe=null;ppState.pipeLevel='two';
+      window.__runyeGroupEdit=null;
+      if(typeof ppSyncGroupEditUI==='function')ppSyncGroupEditUI();
+      if(typeof ppResetCutSnap==='function')ppResetCutSnap('');
+    }catch(eState){}
+    ppLoadPolygon();
+    return true;
+  };
+  window.runyeDeleteCurrentPlot=function(){
+    var id=window.currentPlotId;
+    var store=window.RyPlotLibraryStore;
+    var name='';
+    if(id&&store&&typeof store.read==='function'){
+      try{
+        var st=store.read();
+        if(st.ok){
+          var m=st.plots.filter(function(p){return p&&String(p.id)===String(id);});
+          if(m.length===1)name=m[0].name||'';
+        }
+      }catch(eRead){}
+    }
+    var msg=id
+      ? '确定删除当前地块'+(name?'「'+name+'」':'')+'？\n将把它从地块库删除，并清空工作台上的全部设计（分区/管路/撤销记录）。\n此操作不可撤销。'
+      : '当前没有打开的地块。\n要清空画布上的残留设计吗？此操作不可撤销。';
+    if(!window.confirm(msg))return false;
+    if(id&&store&&typeof store.read==='function'&&typeof store.replace==='function'){
+      try{
+        var st2=store.read();
+        if(st2.ok){
+          var matches=st2.plots.filter(function(p){return p&&String(p.id)===String(id);});
+          if(matches.length===1){
+            var rest=st2.plots.filter(function(p){return p&&String(p.id)!==String(id);});
+            var saved=store.replace(rest,st2.revision);
+            if(!saved.ok){ alert('删除失败：地块库未更改（'+(saved.error||'未知原因')+'）。画布未清空。'); return false; }
+          }
+          /* 记录不存在/编号重复：库侧不动，画布残留照样可清（孤儿设计） */
+        }
+      }catch(eDel){ /* 库侧异常不阻断画布清理 */ }
+    }
+    window.runyeDiscardCurrentDesign();
+    try{ if(typeof window.atShowToast==='function')window.atShowToast('当前地块已删除，画布已清空'); }catch(eToast){}
+    return true;
+  };
+  (function(){
+    var btnDel=document.getElementById('ppDeleteCurrentPlot');
+    if(!btnDel)return;
+    /* [v1380 用户指令] 文字把工具条拉长 ⇒ 图标钮。#ppQuickBar 不在 data-ry-iconize
+       扫描范围（decorate 对其显式跳过），这里手动挂 trash SVG；32×32 样式走
+       style-01.css 的 #ppDeleteCurrentPlot 专项段，语义保留在 title/aria-label。
+       ★ plot-editor.js 在 ry-icons.js 之前加载（index.html 2723/2748 行），接线时
+         RyIcons 还不存在 ⇒ 挂不上就等 window load（同步脚本必然先于 load 执行完）。 */
+    function ppDecorateDeleteBtn(){
+      try{
+        if(window.RyIcons&&typeof window.RyIcons.svgFor==='function'){
+          if(!btnDel.querySelector('svg')){
+            btnDel.insertAdjacentHTML('afterbegin', window.RyIcons.svgFor('trash'));
+            btnDel.setAttribute('data-ry-icon','trash');
+            btnDel.setAttribute('aria-label','删除当前地块');
+          }
+          /* [v1380] 尺寸压成 32×32 图标钮用内联样式直写（style-01.css 专项段仅作
+             声明性备份）：用户实测单靠 CSS 在 SW 缓存旧样式时会被 11px 文字规则
+             盖回来（图标+文字并排出现）。内联优先级最高，与缓存状态无关。 */
+          btnDel.style.width='32px';
+          btnDel.style.height='32px';
+          btnDel.style.padding='0';
+          btnDel.style.fontSize='0';
+          btnDel.style.flex='none';
+          btnDel.style.display='inline-flex';
+          btnDel.style.alignItems='center';
+          btnDel.style.justifyContent='center';
+          btnDel.style.verticalAlign='middle';
+          var _svg=btnDel.querySelector('svg');
+          if(_svg){
+            _svg.style.width='18px';
+            _svg.style.height='18px';
+            _svg.style.display='block';
+          }
+          return true;
+        }
+      }catch(eIco){}
+      return false;
+    }
+    if(!ppDecorateDeleteBtn()){
+      window.addEventListener('load',ppDecorateDeleteBtn);
+      var nIcoTries=0;
+      var tIco=setInterval(function(){ if(ppDecorateDeleteBtn()||++nIcoTries>20)clearInterval(tIco); },100);
+    }
+    btnDel.addEventListener('click',function(){ window.runyeDeleteCurrentPlot(); });
+  })();
   /* [v804 取消「重新分区」按钮] 分区角度输入/↻+90° 均实时自动重算（ppApplyZoneAngle），
      手动驱动按钮冗余，按钮已删（index.html）。此处原 click 绑定无判空，必须随按钮
      一起移除，否则脚本加载即抛 TypeError 断掉整个编辑器初始化。
@@ -5850,7 +5964,7 @@
      灌溉参数组合方案库。DOM = index.html #ppRecipeBar；
      皮肤 = mod/ry-panel.css .pp-recipe-*。
      数据 = localStorage['runye_irrigation_recipes_v1']：
-       {version:1, recipes:[{id,name,at,params:{10 个参数 id:值}}]}
+       {version:1, recipes:[{id,name,at,params:{9 个参数 id:值}}]}
      交互（全部无弹窗，反馈走 #ppRecipeStatus）：
        💾 存  —— 按名称框保存（同名覆盖更新；空名自动「方案 N」）；
        调用   —— 回填 10 值 + 派发 change/input 触发实时重算（v517 起三级无独立目标流速输入、
@@ -5860,9 +5974,10 @@
      撤掉：删本 IIFE + index.html #ppRecipeBar + ry-panel.css .pp-recipe-* 即可。 ===== */
   (function ppRecipeFlow(){
     var KEY='runye_irrigation_recipes_v1';
-    /* 红框 10 项（2026-10-16 用户圈定）：水泵提升/地形高差/水源距离/滴带间距/滴孔间距/
-       滴头流量/铺设长度/分区划定/入口压力/目标流速 —— 均为 #ppPlanBar 内原生 input id */
-    var IDS=['planLift','planDh','planSrcDist','planTapeSpacing','planEmitterSpacing',
+    /* 红框 9 项（2026-10-16 用户圈定；v1381 起水源距离退役除名）：水泵提升/地形高差/
+       滴带间距/滴孔间距/滴头流量/铺设长度/分区面积/入口压力/目标流速
+       —— 均为 #ppPlanBar 内原生 input id */
+    var IDS=['planLift','planDh','planTapeSpacing','planEmitterSpacing',
       'planEmitterFlow','planTapeLaySide','planZoneMuManual','planTapePressure','planTargetV'];
     var $=function(id){return document.getElementById(id);};
     /* [v526]（2026-10-17 用户要求）工具栏只留「调用端口」（选择方案+调用）；
@@ -5971,7 +6086,7 @@
           var selAttr=r.id===lastApplied;
           h+='<button type="button" class="pp-recipe-lib-item'+(selAttr?' selected':'')+'"'
             +' data-rid="'+esc(r.id)+'" role="option" aria-selected="'+(selAttr?'true':'false')+'"'
-            +' title="点击套用「'+esc(r.name)+'」的 10 项参数并重算">'
+            +' title="点击套用「'+esc(r.name)+'」的 9 项参数并重算">'
             +'<span class="pp-recipe-lib-name">'+esc(r.name)+'</span>'
             +'<span class="pp-recipe-lib-meta">'+(meta.length?meta.join(' · ')+' · ':'')+(d.getMonth()+1)+'/'+d.getDate()+' 存</span>'
             +'</button>';

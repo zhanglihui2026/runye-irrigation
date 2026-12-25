@@ -1137,6 +1137,8 @@ function tlDiagramHasPipes() {
    「总管 342.6 m（在线地图实测）」和「总管 300.0 m（设计图面）」对用户是完全不同的信息。 */
 function tlFrontLenUse(wpFront, frontPipeLen, wpFromSeg) {
   var link = (typeof window.tlSourceLinkLen === 'function') ? window.tlSourceLinkLen() : 0;
+  /* [v1381] 「水源距离」输入已退役删除（水路距离由手绘总管/主管几何直接算得）；
+     本读取点保留：元素缺失时回退 0，水力签名与计算链零改动（v1107 契约测试锚定本行）。 */
   var srcDist = readNumber('planSrcDist', 0, { min: 0 });
   /* [v859] 段总管（自动生成的分区主管串联干线）计入总管长——它与手绘总管驳接后
      构成完整水路。长度读 tlDiagramData.segTrunk.len（世界坐标全长；v868 起止=首末

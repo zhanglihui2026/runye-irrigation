@@ -82,22 +82,22 @@
     }, 360);
   }
 
-  /* ---- [v520] 灌溉参数集：二级「地块与灌溉参数」10 项的「当前生效参数集」 ----
+  /* ---- [v520] 灌溉参数集：二级「地块与灌溉参数」9 项的「当前生效参数集」 ----
      三个入口（工具栏手动改 / 设置页保存 / AI·命名方案回填）最终都落在这里：
      localStorage['runye_plan_params_v1'] = {version:1, params:{planLift:5, ...}, at:时间戳}
-     · 工具栏输入框仍是数据源（10 个 id 全部不动 ⇒ calcPlan 实时重算 / fld_* 镜像 /
-       planSrcDist→三级联动 / AI 回填 / 命名方案 全部零改动）；
+     · 工具栏输入框仍是数据源（9 个 id 全部不动 ⇒ calcPlan 实时重算 / fld_* 镜像 /
+       AI 回填 / 命名方案 全部零改动）；
        任何 input/change 经 write-through 自动落盘（防抖 350ms）⇒ 刷新不再丢；
      · 设置页「灌溉参数」页签读的就是当前值；保存后经 set() 同步回工具栏
        （派发 change+input ⇒ 既有监听链原样触发重算）；
      · planApply 与「命名方案回填 applyParams」同一手法：赋 .value + 派发事件，
-       不走 .value 直接赋值不触发事件的坑。 */
+       不走 .value 直接赋值不触发事件的坑。
+     · [v1381] planSrcDist（水源距离）退役：水路距离由手绘总管/主管几何直接算得，
+       手填值无意义 ⇒ 从参数集除名，旧存档残留键被 planDomValues/set 的判空跳过。 */
   var PLAN_KEY = 'runye_plan_params_v1';
   var PLAN_DEFS = [
     { id: 'planLift',          label: '水泵提升高度', unit: 'm' },
     { id: 'planDh',            label: '地形高差',     unit: 'm' },
-    { id: 'planSrcDist',       label: '水源距离',     unit: 'm',
-      tip: '水源到地块边界的距离（m）：计入总管长度 → 总管沿程损失 → 水泵扬程，同时计入总管长度统计与材料清单。' },
     { id: 'planTapeSpacing',   label: '滴带间距',     unit: 'm' },
     { id: 'planEmitterSpacing',label: '滴孔间距',     unit: 'm' },
     { id: 'planEmitterFlow',   label: '滴头流量',     unit: 'L/h' },
@@ -123,8 +123,8 @@
     return o;
   }
   /* [v1281] 空集守卫加在源头：terrain/index.html 也装载本模块（总设置弹窗），但该页
-     没有主页工具栏的 10 项输入 ⇒ planDomValues() 为空对象。绝不能把空集写进
-     runye_plan_params_v1（会清掉主页已存的参数记忆）。主页 DOM 恒有 10 项，行为不变。 */
+     没有主页工具栏的 9 项输入 ⇒ planDomValues() 为空对象。绝不能把空集写进
+     runye_plan_params_v1（会清掉主页已存的参数记忆）。主页 DOM 恒有 9 项，行为不变。 */
   function planStoreWrite(vals) {
     if (!vals || !Object.keys(vals).length) return;
     try { localStorage.setItem(PLAN_KEY, JSON.stringify({ version: 1, params: vals, at: Date.now() })); } catch (e) { }
