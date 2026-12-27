@@ -4952,7 +4952,10 @@ body.ry-tool #tlPipePlanSection[data-ry-rail="1"] > .pp-body>.pp-grip-side,
 #ryDrawingHost>.ry-drawing-toolbar{
   /* [2026-12-21 用户指令] 顶部工具栏适当变低：40→34（按钮 32→28、padding 4→3，28+6=34）。
      grid 首行同步 34px（上一规则），二者必须同值，否则画布与条带错位。 */
-  grid-row:1;display:flex;align-items:center;gap:2px;min-width:0;width:100%;max-width:100%;min-height:34px;
+  /* [v1387-toolbar-c-skin] gap 2→8：三处物理组边界（图层开关↔#ppToolbar、
+     #ppToolbar↔#tlWsToolbar、#tlWsToolbar↔外观组）统一 8px 节奏；组内 #ppToolbar/
+     #tlWsToolbar 仍保持各自 gap:5px，组根本体透明护栏（v826）与旧分隔线隐藏（v788）不动。 */
+  grid-row:1;display:flex;align-items:center;gap:8px;min-width:0;width:100%;max-width:100%;min-height:34px;
   padding:3px 10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;background:#fff;box-sizing:border-box;
   border-bottom:1px solid #e4ebee;z-index:50;
 }
@@ -5345,19 +5348,21 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    `body.ry-tool #pipePlanSection #ppToolbar>.pp-btn-ghost` 这类 2 id + 2 class 的
    旧皮肤规则还在（v386/v663 遗产），特异性压过 1~2 id 的写法，实测把
    #ppAutoPipe 改成 #2c4a3d、把 .pp-btn.active（主管）改成深绿白字。三层 id 才能赢。 */
-#pipePlanSection #ryDrawingHost #ppToolbar button[data-ry-icon],
-#pipePlanSection #ryDrawingHost #tlWsToolbar button[data-ry-icon],
-#pipePlanSection #ryDrawingHost .ry-drawing-toolbar button[data-ry-icon],
-#pipePlanSection #ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle,
-#ryDrawingHost .ry-drawing-toolbar button[data-ry-icon],
-#ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle{
+/* [v1387-toolbar-c-skin] 默认/hover 加 :not(:disabled) 守卫，使禁用态能由下方
+   普通规则着色（强声明计数不增、css-budget 基线不抬）。 */
+#pipePlanSection #ryDrawingHost #ppToolbar button[data-ry-icon]:not(:disabled),
+#pipePlanSection #ryDrawingHost #tlWsToolbar button[data-ry-icon]:not(:disabled),
+#pipePlanSection #ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:not(:disabled),
+#pipePlanSection #ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle:not(:disabled),
+#ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:not(:disabled),
+#ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle:not(:disabled){
   color:#3f4a45 !important;background:transparent !important;border-color:transparent !important;
 }
-#pipePlanSection #ryDrawingHost #ppToolbar button[data-ry-icon]:hover,
-#pipePlanSection #ryDrawingHost #tlWsToolbar button[data-ry-icon]:hover,
-#pipePlanSection #ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:hover,
-#pipePlanSection #ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle:hover,
-#ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:hover{
+#pipePlanSection #ryDrawingHost #ppToolbar button[data-ry-icon]:not(:disabled):hover,
+#pipePlanSection #ryDrawingHost #tlWsToolbar button[data-ry-icon]:not(:disabled):hover,
+#pipePlanSection #ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:not(:disabled):hover,
+#pipePlanSection #ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle:not(:disabled):hover,
+#ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:not(:disabled):hover{
   color:#1f2a24 !important;background:#eef2f6 !important;
 }
 /* 激活态：一种绿（状态色只有这一对，不再是每个按钮一种颜色）。
@@ -5447,9 +5452,14 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    [v1265] 触发钮图标化（用户指令：工具栏上就用线段图标）后，.on 点亮态要压过
    v802 墨色段（3 id + [data-ry-icon] + !important）——照搬 terrain.css v1245 的
    高特异 .on 口径，用 #ppToolbar 第 4 个 id 取胜。 */
+/* [v1387-toolbar-c-skin] 当前工具（画管 .on，状态源仍是 plot-editor syncTrigger/
+   MutationObserver）演进为深绿实心白图标；保留 4 id + 3 个同强度强声明压 v802/v815，
+   计数不增；.on 4 id 特异性高于 v815 hover（3 id），故 hover / focus 自动保持实心。 */
 #pipePlanSection #ryDrawingHost #ppToolbar #ppDrawMenuBtn.on{
-  background:#e6f2ec!important;color:#173e32!important;border-color:transparent!important}
-#pipePlanSection #ryDrawingHost #ppToolbar #ppDrawMenuBtn[data-ry-icon]:hover{
+  background:#166534!important;color:#ffffff!important;border-color:transparent!important;
+  box-shadow:0 1px 3px rgba(22,101,52,.35)}
+/* [v1387-toolbar-c-skin] 非激活 hover 仍浅灰；:not(.on) 防止把实心态覆盖回浅灰 */
+#pipePlanSection #ryDrawingHost #ppToolbar #ppDrawMenuBtn[data-ry-icon]:hover:not(.on){
   color:#1f2a24!important;background:#eef2f6!important}
 #ppDrawMenuList{
   position:fixed;z-index:64000;min-width:150px;
@@ -5644,6 +5654,47 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
    用户反馈之前的透明效果更好）。按 §15 语义例外用双类撤回外壳底色/描边/阴影：标题条与 12px 标题规格不动，
    正文仍是透出画布/地图的浮层。 */
 #ppEconPanel.ry-float-card{background:transparent;border-color:transparent;box-shadow:none}
+
+/* ===== [v1387-toolbar-c-skin] 2026-12-27 方案C阶段一：高密度图标轨皮肤与缺陷修复 =====
+   范围：只改视图层，复用既有 .on / .active / aria-pressed 状态类，不新增状态类、
+   不动任何节点 / JS 状态机 / 显隐委托；不画组框、不常驻组名、不圆角、不碰 #ppQuickBar。
+   ① 图标 2px 仅顶部工具栏作用域（全局 .ry-ico 仍 1.7，其他页零影响）；
+      #ryPaletteBtn .ry-ico 保持 20×20（v1282 规则特异性更高，不受本段影响）。
+   ② 组间 8px 已在上文条带唯一出处（gap 2→8）演进，组内 5px 不变。
+   ③ 纯开关开启态右下状态点（::after；旧字形通道占用 ::before，::after 空闲，
+      不覆盖 [data-ry-ico-svg]::before 的 content:none 通道）。
+   ④ P0-1：#ppTrunkFinish 的 [hidden] 守卫（.pp-btn display:inline-flex 会盖 UA hidden）。
+   ⑤ P0-2：#ryCanvasBgBtn 白色块边框加深，方角不变。
+   ⑥ 禁用 / 危险态令牌与焦点环（焦点 outline 保留，不删）。
+   本段强声明计数 = 0；圆角仅状态点 50% 豁免。 */
+/* ① 工具栏作用域 2px 笔画 */
+#ryDrawingHost .ry-drawing-toolbar .ry-ico{stroke-width:2}
+/* ③ 纯开关：两枚直属图层钮、卫星底图、多选；复用 aria-pressed，不新增状态类 */
+#ryDrawingHost .ry-drawing-toolbar [data-ry-layer-toggle][aria-pressed="true"],
+#ryDrawingHost #ppToolbar #ppSatToggle[aria-pressed="true"],
+#ryDrawingHost #tlWsToolbar #tlWsMultiBtn[aria-pressed="true"]{position:relative}
+#ryDrawingHost .ry-drawing-toolbar [data-ry-layer-toggle][aria-pressed="true"]::after,
+#ryDrawingHost #ppToolbar #ppSatToggle[aria-pressed="true"]::after,
+#ryDrawingHost #tlWsToolbar #tlWsMultiBtn[aria-pressed="true"]::after{
+  content:'';position:absolute;right:3px;bottom:3px;width:5px;height:5px;
+  border-radius:50%;clip-path:circle(50%);background:#166534;border:1px solid #fff;
+  box-shadow:0 0 0 1px rgba(22,101,52,.25);pointer-events:none;
+}
+/* ④ P0-1 hidden 守卫：2 id + 属性高于单类 .pp-btn，不需强声明 */
+#pipePlanSection #ppTrunkFinish[hidden]{display:none;}
+/* ⑤ P0-2 背景色块可辨边框（JS 内联 background 与 title 均不动） */
+#ryDrawingHost>.ry-drawing-toolbar>#ryCanvasBgBtn .ry-canvas-bg-swatch{
+  width:14px;height:14px;border:1px solid #C3CFC8;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);
+}
+/* ⑥ 禁用态（v815 默认/hover 已加 :not(:disabled) 守卫，无需强声明即可生效） */
+#ryDrawingHost .ry-drawing-toolbar button[data-ry-icon]:disabled,
+#ryDrawingHost .ry-drawing-toolbar .ry-drawing-layer-toggle:disabled,
+#pipePlanSection #ppTrunkFinish:disabled{color:#aab6af;opacity:.45;cursor:not-allowed}
+/* 危险态令牌预留：顶部轨本期不新增危险按钮，二次确认沿用现有逻辑 */
+#ryDrawingHost.ry-drawing-host{
+  --ry-c-danger-bg:#fdecec;--ry-c-danger-fg:#b42318;--ry-c-danger-hover:#fbdcdc;
+}
 
 /* ===== [v1380] 「删除当前地块」图标钮（#ppQuickBar 文字工具条中唯一的图标钮） =====
    用户指令：文字按钮把整条工具栏拉长。ppQuickBar 不在 data-ry-iconize 扫描范围
