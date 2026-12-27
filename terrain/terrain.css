@@ -147,6 +147,15 @@ label.t-sp-overlay input { flex: 0 0 auto; width: auto; }
   min-width:0;
 }
 .t-side>*{flex:0 0 auto}
+/* [v1392 用户指令「左侧工具栏的滚动条太长了，改到最短」] 多地形规划左栏是页面上唯一
+   长滚动容器（1488×807 实测 client 705 / scroll 992 ⇒ 原生 thumb 约 500px）。
+   Chromium/WebKit 原生垂直滑块长度由 clientHeight/scrollHeight 比例强制决定，
+   ::-webkit-scrollbar-thumb 的 height/max-height 均不生效（仅 min-height 可抬高下限），
+   故把滚动条收到最短＝0：隐藏原生条，滚轮 / 触控板 / 触控滚动与滚动位置全部保留。
+   只锁定 #terrainSection .t-side（多地形规划自闭环），不动全站 4px 细滚动条令牌，
+   也不牵连大田 #ryCadSide / .pp-side。 */
+#terrainSection .t-side{scrollbar-width:none;-ms-overflow-style:none}
+#terrainSection .t-side::-webkit-scrollbar{display:none}
 
 /* [v1225] 拖拽把手统一为「分区与布管」#ryCadWGrip 口径：贴工具栏右缘的 7px 透明热区 +
    3px×36px 竖条（#cfdcd4，hover/拖动 #173e32 加高 60px）；把手 absolute overlay 在
