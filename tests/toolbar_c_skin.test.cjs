@@ -67,7 +67,7 @@ test('⑤ 未新增 .ry-is-current 等第二套状态类', () => {
 
 test('⑥ 纯开关状态点 ::after + border-radius:50%，不覆盖 ::before 字形通道', () => {
   assert.match(section, /\[data-ry-layer-toggle\]\[aria-pressed="true"\]::after/, '直属图层开关状态点');
-  assert.match(section, /#ppSatToggle\[aria-pressed="true"\]::after/, '卫星开关状态点');
+  assert.match(section, /#ppSatToggle\.active::after/, '卫星开关状态点（状态源 .active，pp-satbase v1250）');
   assert.match(section, /#tlWsMultiBtn\[aria-pressed="true"\]::after/, '多选开关状态点');
   assert.match(section, /::after\{[^}]*border-radius\s*:\s*50%/, '状态点为 50% 圆点');
   assert.match(css, /#ryDrawingHost \.ry-drawing-toolbar button\[data-ry-ico-svg\]::before[^}]*content\s*:\s*none\s*!important/,

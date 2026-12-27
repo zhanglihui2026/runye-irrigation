@@ -5670,11 +5670,13 @@ body.ry-tool #pipePlanSection #ryDrawingHost #ppToolbar{grid-column:auto;grid-ro
 /* ① 工具栏作用域 2px 笔画 */
 #ryDrawingHost .ry-drawing-toolbar .ry-ico{stroke-width:2}
 /* ③ 纯开关：两枚直属图层钮、卫星底图、多选；复用 aria-pressed，不新增状态类 */
+/* 卫星底图开关的状态源是 mod/pp-satbase.js 的 .active（v1250），其余三个是 aria-pressed；
+   两条都复用既有状态类，不新增状态类、不改 JS。 */
 #ryDrawingHost .ry-drawing-toolbar [data-ry-layer-toggle][aria-pressed="true"],
-#ryDrawingHost #ppToolbar #ppSatToggle[aria-pressed="true"],
+#ryDrawingHost #ppToolbar #ppSatToggle.active,
 #ryDrawingHost #tlWsToolbar #tlWsMultiBtn[aria-pressed="true"]{position:relative}
 #ryDrawingHost .ry-drawing-toolbar [data-ry-layer-toggle][aria-pressed="true"]::after,
-#ryDrawingHost #ppToolbar #ppSatToggle[aria-pressed="true"]::after,
+#ryDrawingHost #ppToolbar #ppSatToggle.active::after,
 #ryDrawingHost #tlWsToolbar #tlWsMultiBtn[aria-pressed="true"]::after{
   content:'';position:absolute;right:3px;bottom:3px;width:5px;height:5px;
   border-radius:50%;clip-path:circle(50%);background:#166534;border:1px solid #fff;
