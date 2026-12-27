@@ -962,6 +962,16 @@
           }
           total += AE.polylineLen(pts);
         }
+        /* [v1393 用户拍板「手绘补充管线两边都计入」] RyTlEditPipes 手工管线与材料清单
+           同源：kind 匹配的图面长度直接累加，左下角统计与 BOM buckets 完全一致。
+           手工管线不受遮蔽口径影响（独立图元）。 */
+        try {
+          var manPipes = window.RyTlEditPipes && window.RyTlEditPipes.list ? window.RyTlEditPipes.list() : [];
+          for (var mi2 = 0; mi2 < manPipes.length; mi2++) {
+            var mp2 = manPipes[mi2];
+            if (mp2 && mp2.kind === kind && mp2.pts && mp2.pts.length > 1) total += AE.polylineLen(mp2.pts);
+          }
+        } catch (eManLen) { /* 手工管线统计失败不阻塞参数行 */ }
         if (total > 0) return total;
         /* ★ 有这类管、但全被遮蔽 → 真实用量 0。**不能**回退 r.*LenUsed 设计值，否则
            「全遮蔽后材料清单又冒出理论管长」，正是用户要消掉的现象。

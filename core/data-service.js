@@ -168,7 +168,7 @@ export function createDataService(guard) {
       var TYPES = [['front', '地面支管（首部接管）'], ['main', '主管'], ['branch', '支管']];
       TYPES.forEach(function (t) {
         (bk[t[0]] || []).forEach(function (b) {
-          var len = Math.round((b.len || 0) * 1.1 * 10) / 10;   /* v1107：与页面材料表一致，含约 10% 余量 */
+          var len = Math.round((b.len || 0) * 10) / 10;   /* [v1393] 与页面材料表一致：净长不再乘 10% 余量 */
           if (!(len > 0)) return;
           var price = pipePrice(b.od);
           items.push({
@@ -181,14 +181,14 @@ export function createDataService(guard) {
       /* 滴灌带：面积 / 行距（与 inline-09 的 tapeTotalLen 同一口径） */
       var area = Number(w.measuredArea) || 0;
       var spacing = numFromInput(['planTapeSpacing', 'fld_tapeSpacing'], 1.2);
-      var tapeLen = (area > 0 && spacing > 0) ? Math.round((area / spacing) * 1.1) : 0;   /* v1107：页面材料表同口径 */
+      var tapeLen = (area > 0 && spacing > 0) ? Math.round(area / spacing) : 0;   /* [v1393] 页面材料表同口径：净长 */
       if (tapeLen > 0) {
         var tp = (w.materialPrices && Number(w.materialPrices.tape)) || 0.075;
         items.push({ type: 'tape', label: '滴灌带', spec: '行距 ' + spacing + ' m', qty: tapeLen, unit: 'm', unitPrice: tp, amount: Math.round(tapeLen * tp * 100) / 100 });
       }
       /* v1107：接头按实测总长 / 单条铺设长度同源折算，与页面材料表一致。 */
       var tapePieceLen = numFromInput(['tl_tapeLen', 'fld_tapeLen'], 100);
-      var tapeJointN = (tapeLen > 0 && tapePieceLen > 0) ? Math.ceil((tapeLen / 1.1 / tapePieceLen) * 1.05) : 0;
+      var tapeJointN = (tapeLen > 0 && tapePieceLen > 0) ? Math.ceil((tapeLen / tapePieceLen) * 1.05) : 0;
       if (tapeJointN > 0) items.push({ type: 'tapeJoint', label: '滴灌带接头', spec: '同滴灌带', qty: tapeJointN, unit: '套', unitPrice: 0, amount: 0 });
 
       /* 管件：只有数量，无价目（unitPrice=0，UI 明示「未计价」，由用户手填） */

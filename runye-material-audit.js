@@ -16,12 +16,17 @@
     var now=length(q);
     return info.full+Math.max(0,now-info.base);
   }
+  /* [v1393 用户拍板「材料清单与左下角完全一致」] 主管材料量 = 图面有效几何逐段累加
+     （与 tlFigParamLines().lens.main / plotLen('main') 同源），不再优先 inversePath
+     设计理论值；水力最不利路径口径不受影响。图面无有效几何时回退设计值（fail-safe）。 */
   function mainCalcLen(i,q){
+    var drawn=length(q);
+    if(drawn>0)return drawn;
     var zones=r&&r.inversePath&&r.inversePath.zones||[];
     for(var j=0;j<zones.length;j++){
       if(zones[j].zi===i&&Number(zones[j].main)>0)return Number(zones[j].main);
     }
-    return length(q);
+    return drawn;
   }
   /* [v1351 段级拆行] 主管线 i 的图面路由段长表：key='main:<i>' 的段按 seg 去重取 max
      （同一物理段被多区路由共享，v1350 segLenOf 同口径）。返回 {seg号:len}；无路由数据 → {}。 */
@@ -123,7 +128,7 @@
    if(!b[key]){b[key]={od:st.od,len:0};order.push(key);}
    b[key].len+=st.len;
   });
-  return order.map(function(key){var x=b[key];return {type:'nodeLink-'+key,label:'连接管（节点连线）',spec:x.od==null?'未定径（点连线可选 Ø）':('Ø '+x.od+' mm'),qty:Math.round(x.len*1.1*10)/10,unit:'m'};});
+  return order.map(function(key){var x=b[key];return {type:'nodeLink-'+key,label:'连接管（节点连线）',spec:x.od==null?'未定径（点连线可选 Ø）':('Ø '+x.od+' mm'),qty:Math.round(x.len*10)/10,unit:'m'};}); /* [v1393] 净长，与页面材料表一致 */
  }
  root.RyMaterialAudit={pipeKey:pipeKey,buckets:buckets,refs:refs,nodeHidden:nodeHidden,autoFittings:autoFittings,nodeFittingBuckets:nodeFittingBuckets,nodeLinkBuckets:nodeLinkBuckets};
 })(typeof window==='undefined'?globalThis:window);

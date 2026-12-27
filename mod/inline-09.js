@@ -773,7 +773,11 @@ function render() {
      水源连接段与 planSrcDist。旧写法把 planSrcDist 单独塞进空 front 桶，导致
      水源距离 >0 时总管材料只剩这一段；这里统一回落到 r.frontLenUsed，避免漏算/重复。 */
   if(rrMat&&isFinite(rrMat.frontLenUsed)){
-    matFrontLen=rrMat.frontLenUsed;
+    /* [v1393 用户拍板「总管引用手绘总管实测数据」] 手绘总管实测（tlMapTrunkLen 收口，
+       与左栏「总管长度」同源）有值时总管材料直接取纯实测长；无手绘总管时维持
+       v1107 水力收口 frontLenUsed（现行为不变）。 */
+    var mapTrunkMat=(typeof tlMapTrunkLen==='function')?tlMapTrunkLen():null;
+    matFrontLen=(mapTrunkMat&&mapTrunkMat.ok&&mapTrunkMat.len>0)?mapTrunkMat.len:rrMat.frontLenUsed;
     /* pipeMaterialRows 以 pipeBuckets 为唯一数量来源；清空会让 matFrontLen 被
        空桶兜底成 0。这里写回一个同口径的总管桶，保证水源距离 >0、手绘总管、
        段总管都只算一次且不会归零。 */
@@ -853,7 +857,7 @@ function render() {
   /* v168（2026-10-01 用户要求「材料表统计的时候把手动增加的管线要统计进去」）：
      三级工作区「节点连线」（RyTlNodes.links，画布紫色 L-## 线，含同管连线与跨管连线）
      按图面选定管径 od 分桶计入材料清单。长度口径 = linkStats() 的有效几何
-     （同管 = AE 改长后弧长差；跨管 = 两节点平面距离），与其它行一致 ×1.1 余量；
+     （同管 = AE 改长后弧长差；跨管 = 两节点平面距离），[v1393] 与其它行一致不再乘余量；
      未定径（od 为空）单独一行提示补选；宿管整管被遮蔽时该连线不计入（对齐节点配件口径）。
      只补料、不动水力（红线：节点连线层不进水力计算）。整段删除即卸载本功能。 */
   var nodeLinkRows = '';
@@ -874,7 +878,7 @@ function render() {
       var lkRows = [];
       lkOrder.forEach(function (key) {
         var b = lkBuckets[key];
-        var q = b.len * 1.1;
+        var q = b.len; /* [v1393] 材料表全面去 ×1.1 余量（用户拍板「数量=实际」），与管材行口径统一 */
         var dk = 'nodeLink-' + key;
         var spec = (b.od == null) ? '未定径（点连线可选 Ø）' : ('Ø ' + b.od + ' mm');
         lkRows.push('<tr data-key="' + dk + '" data-qty="' + q.toFixed(1) + '">'
@@ -893,7 +897,7 @@ function render() {
   var autoFits=useTl?RyMaterialAudit.autoFittings(window.tlDiagramData,rrMat,window.RyTlAutoEdits):null;
   function pipeMaterialRows(kind,key,label,fallbackLen,od){
     var list=pipeBuckets?pipeBuckets[kind]:[{od:od,len:fallbackLen}];if(!list.length)list=[{od:od,len:0}];
-    return list.map(function(v){var dk=list.length===1?key:key+'-od-'+v.od,q=+(v.len*1.1).toFixed(1),pm=matTotalMu>0?(q/matTotalMu).toFixed(1):'0';
+    return list.map(function(v){var dk=list.length===1?key:key+'-od-'+v.od,q=+v.len.toFixed(1),pm=matTotalMu>0?(q/matTotalMu).toFixed(1):'0';
       return '<tr data-key="'+dk+'" data-od="'+v.od+'" data-qty="'+q+'" data-permu="'+pm+'"><td>'+label+'</td><td>Ø '+v.od+' mm</td><td><span class="qty-text">'+q+'</span><span class="unit-tag">m</span></td><td><input class="price-input" type="text" inputmode="decimal" value="'+matEsc(matPriceVal(dk,v.od))+'"><span class="unit-tag">元/m</span></td><td class="total-cell">—</td><td class="permu-cell">—</td>'+matRowTail(dk)+'</tr>';
     }).join('');
   }
@@ -920,7 +924,7 @@ function render() {
            </div> -->
       <div class="detail-grid materials-only">
         <article class="materials-card">
-          <div class="card-title"><h3>主要材料</h3><span>含约 10% 余量</span></div>
+          <div class="card-title"><h3>主要材料</h3><span>按图面实测长度计</span></div>
           <div class="mat-toolbar">
             <button type="button" id="matAddRow">＋ 添加行</button>
             <button type="button" id="matAddCol">＋ 添加列</button>
@@ -935,8 +939,8 @@ function render() {
               ${pipeMaterialRows('front','frontPipe','总管',matFrontLen,specFrontOd)}
               ${pipeMaterialRows('main','mainPipe','主管',matMainLen,specMainOd)}
               ${pipeMaterialRows('branch','branchPipe','支管',matBranchLen,specBranchOd)}
-              <tr data-key="tape" data-qty="${(matTapeLen * 1.1).toFixed(1)}" data-permu="${permuOf(matTapeLen*1.1)}">
-                <td>滴灌带</td><td>Ø ${r.tapeOD} mm</td><td><span class="qty-text">${(matTapeLen * 1.1).toFixed(1)}</span><span class="unit-tag">m</span></td>
+              <tr data-key="tape" data-qty="${matTapeLen.toFixed(1)}" data-permu="${permuOf(matTapeLen)}">
+                <td>滴灌带</td><td>Ø ${r.tapeOD} mm</td><td><span class="qty-text">${matTapeLen.toFixed(1)}</span><span class="unit-tag">m</span></td>
                 <td><input class="price-input" type="text" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${matPriceVal('tape')}"><span class="unit-tag">元/m</span></td>
                 <td class="total-cell">—</td>
                 <td class="permu-cell">${permuOf(matTapeLen)} m/亩 · —</td>

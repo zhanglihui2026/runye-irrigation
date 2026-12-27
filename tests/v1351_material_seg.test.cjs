@@ -18,7 +18,8 @@ assert.ok(Ry && typeof Ry.buckets === 'function', 'RyMaterialAudit.buckets 必�
 const ROOT = path.join(__dirname, '..');
 const sMat = fs.readFileSync(path.join(ROOT, 'runye-material-audit.js'), 'utf8');
 
-/* r mock：主管线 0 整管口径长 120 m（mainCalcLen 走 inversePath.zones[zi=0].main），
+/* r mock：主管线 0 整管口径长 120 m（[v1393] mainCalcLen 图面优先；fixture 图面长
+   = 设计值 120，两口径同值，守恒断言不受 v1393 口径切换影响），
    路由段 seg0=80 + seg1=40（wp.zones[].mainSegs，key='main:0'）。 */
 function mkR(segLens) {
   return {
@@ -29,7 +30,7 @@ function mkR(segLens) {
 }
 function mkD() {
   return { frontPipe: [{ x: 0, y: 0 }, { x: 0, y: 100 }],
-    mainPipes: [[{ x: 0, y: 0 }, { x: 0, y: 130 }]],
+    mainPipes: [[{ x: 0, y: 0 }, { x: 0, y: 120 }]],
     branchPipes: [[{ x: 0, y: 0 }, { x: 30, y: 0 }]] };
 }
 function mkA(cals) { return { calibersMap: function () { return cals; } }; }
