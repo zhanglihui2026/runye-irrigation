@@ -124,6 +124,105 @@
       if(id==='tlPipePlanSection')return 'pipeline';
       return '';
     }
+    /* [v1388-toolbar-c-group] 阶段二路线 A 轻分组提示：3 条绝对定位细线 + 3 个默认隐藏
+       的组名浮签（不占 flex 宽度、不改按钮顺序与 34px 条高、不碰组根背景/委托/归位）。
+       触发：hover / 聚焦组内按钮 / 长按 380ms / 按住 Alt；浮签挂 sharedHost（条带 overflow-y:hidden
+       会裁掉条带内绝对子元素），随 sharedHost 卸载自动清理，cleanup 解绑 window 监听。 */
+    function setupCGroupHints(bar,host){
+      /* 轻量 DOM 夹具（如 plot_transfer 的 vm 工作区）可能不提供完整几何 API，
+         分组提示属纯视觉增强，任何接口缺失都静默跳过，绝不阻断业务挂载。 */
+      if(!bar||!host||typeof bar.getBoundingClientRect!=='function'||
+         typeof host.getBoundingClientRect!=='function'||typeof bar.addEventListener!=='function'||
+         typeof host.appendChild!=='function'||typeof window.addEventListener!=='function')return;
+      bar.setAttribute('data-ry-c-grouped','1');
+      var SEGS=[['view','视图'],['draw','分区与绘制'],['pipe','管路与输出']];
+      var labels={},seps=[],holdTimer=null;
+      SEGS.forEach(function(s){
+        var l=document.createElement('span');
+        l.className='ry-drawing-toolbar-label ry-c-group-label';
+        l.setAttribute('data-ry-c-group',s[0]);
+        l.setAttribute('aria-hidden','true'); /* 组根已有 aria-label，避免重复读屏 */
+        l.textContent=s[1];
+        host.appendChild(l);
+        labels[s[0]]=l;
+      });
+      [['view','draw'],['draw','pipe'],['pipe','view']].forEach(function(b){
+        var s=document.createElement('span');
+        s.className='ry-c-sep';
+        s.setAttribute('data-ry-c-sep',b[0]+'-'+b[1]);
+        s.setAttribute('aria-hidden','true');
+        bar.appendChild(s);
+        seps.push(s);
+      });
+      function placement(){
+        var br=bar.getBoundingClientRect(),hr=host.getBoundingClientRect();
+        try{
+          var line1=bar.querySelector('[data-ry-layer-toggle="pipeline"]');
+          var gA=bar.querySelector('#ppToolbar'),gB=bar.querySelector('#tlWsToolbar');
+          var pal=bar.querySelector('#ryPaletteBtn');
+          var edges=[line1&&gA?[line1,gA]:null,gA&&gB?[gA,gB]:null,gB&&pal?[gB,pal]:null];
+          seps.forEach(function(s,i){
+            var e=edges[i];
+            if(!e){s.style.display='none';return;}
+            s.style.display='block';
+            var mid=(e[0].getBoundingClientRect().right+e[1].getBoundingClientRect().left)/2;
+            s.style.left=Math.round(mid-br.left+bar.scrollLeft)+'px';
+          });
+        }catch(eP){}
+        return hr;
+      }
+      function placeLabel(el,ref,hr){
+        if(!el||!ref)return;
+        var rb=ref.getBoundingClientRect();
+        var left=Math.max(4,Math.min(hr.width-el.offsetWidth-4,rb.left-hr.left));
+        el.style.left=Math.round(left)+'px';
+      }
+      function show(seg){
+        var hr=placement();
+        var refs={
+          view:bar.querySelector('[data-ry-layer-toggle="partition"]'),
+          draw:bar.querySelector('#ppToolbar button'),
+          pipe:bar.querySelector('#tlWsToolbar button')
+        };
+        if(seg==='all'){SEGS.forEach(function(s){placeLabel(labels[s[0]],refs[s[0]],hr);});host.setAttribute('data-ry-c-show','all');return;}
+        placeLabel(labels[seg],refs[seg],hr);
+        host.setAttribute('data-ry-c-show',seg);
+      }
+      function hide(){host.removeAttribute('data-ry-c-show');}
+      function segOf(t){
+        if(!t||!t.closest)return null;
+        if(t.closest('#ppToolbar'))return 'draw';
+        if(t.closest('#tlWsToolbar'))return 'pipe';
+        if(t.closest('button'))return 'view';
+        return null;
+      }
+      function onKeyDown(e){if(e.key==='Alt'&&!host.hasAttribute('data-ry-c-alt')){host.setAttribute('data-ry-c-alt','1');show('all');}}
+      function onKeyUp(e){if(e.key==='Alt'){host.removeAttribute('data-ry-c-alt');hide();}}
+      function onBlur(){host.removeAttribute('data-ry-c-alt');clearTimeout(holdTimer);hide();}
+      bar.addEventListener('pointerover',function(e){var s=segOf(e.target);if(s&&!host.hasAttribute('data-ry-c-alt'))show(s);});
+      bar.addEventListener('pointerleave',function(){if(!host.hasAttribute('data-ry-c-alt'))hide();});
+      bar.addEventListener('focusin',function(e){var s=segOf(e.target);if(s&&!host.hasAttribute('data-ry-c-alt'))show(s);});
+      bar.addEventListener('focusout',function(e){if(!bar.contains(e.relatedTarget)&&!host.hasAttribute('data-ry-c-alt'))hide();});
+      bar.addEventListener('pointerdown',function(e){
+        var s=segOf(e.target);if(!s)return;
+        clearTimeout(holdTimer);
+        holdTimer=setTimeout(function(){show(s);},380);
+      });
+      ['pointerup','pointercancel'].forEach(function(ev){bar.addEventListener(ev,function(){clearTimeout(holdTimer);});});
+      bar.addEventListener('scroll',function(){if(host.hasAttribute('data-ry-c-show'))show(host.getAttribute('data-ry-c-show'));else placement();});
+      window.addEventListener('keydown',onKeyDown);
+      window.addEventListener('keyup',onKeyUp);
+      window.addEventListener('blur',onBlur);
+      window.addEventListener('resize',placement);
+      bar.__ryCCleanup=function(){
+        clearTimeout(holdTimer);
+        window.removeEventListener('keydown',onKeyDown);
+        window.removeEventListener('keyup',onKeyUp);
+        window.removeEventListener('blur',onBlur);
+        window.removeEventListener('resize',placement);
+      };
+      placement();
+    }
     function ensureSharedHost(){
       if(sharedHost)return sharedHost;
       var main=document.querySelector('body > main');
@@ -448,6 +547,12 @@
       bgSwatch.className='ry-canvas-bg-swatch';
       bgBtn.appendChild(bgSwatch);
       toolbarStack.appendChild(bgBtn);
+      /* [v1388-toolbar-c-group] 阶段二路线 A（物理边界轻分组）：不移动按钮、不拆两个组根，
+         只在三处物理边界插 1px 竖线与默认隐藏的组名浮签（视图 / 分区与绘制 / 管路与输出），
+         hover / 键盘聚焦 / 长按 / 按住 Alt 时淡入，保持 34px 高密度条带。
+         label/sep 常驻 sharedHost / toolbarStack，随 restoreStageHomes 移除 sharedHost 一并清理，
+         不纳入 rememberNode；data-ry-c-grouped 幂等防重复创建。 */
+      if(!toolbarStack.querySelector('[data-ry-c-grouped]'))setupCGroupHints(toolbarStack,sharedHost);
       function canvasBgCur(){
         try{ return localStorage.getItem('runye_pp_canvas_bg')==='white'?'white':'gray'; }catch(e){ return 'gray'; }
       }
@@ -731,6 +836,9 @@
         stage.removeAttribute('data-ry-drawing-layer');
         stage.style.display='';
       });
+      /* [v1388-toolbar-c-group] 轻分组浮签挂在 window 上的 keydown/keyup/blur/resize
+         监听随宿主卸载一并解绑；bar 自身监听随节点销毁，不纳入 nodeHomes。 */
+      if(toolbarStack&&typeof toolbarStack.__ryCCleanup==='function')toolbarStack.__ryCCleanup();
       if(sharedHost&&sharedHost.parentNode)sharedHost.parentNode.removeChild(sharedHost);
       sharedHost=null;stageByMode={};stageHomes={};nodeHomes=[];canvasStack=null;toolbarStack=null;cameraAnchorPoly=null;cameraAnchorIndices=null;renderedPipelineData=null;
     }
