@@ -1910,7 +1910,7 @@
    reservoir) 强制 grab/grabbing（各模式专属 crosshair 规则不受影响）+ JS 空闲拖拽
    1s 巡检守卫自动纠正漏 enable；syncBottomMapHints 相应简化（tip 右移后与左侧
    常驻帮助不再同列，hint 固定 bottom:50px）。 */
-const VERSION = 'v1384-area-tip-transparent';
+const VERSION = 'v1385-od-apply-best-row';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'runye-pwa-' + BASE.pathname + '-';
 const CORE_CACHE = PREFIX + VERSION + '-core';

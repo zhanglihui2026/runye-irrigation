@@ -395,7 +395,19 @@
   }
 
   /* ---- 应用一组口径（tlApplyEconCombo 规划页版：AE 图面 + 总管写库 + 校验回滚） ---- */
+  /* [v1385 用户实测]「应用这组」恒报「未应用：管径组合无效，请重新反推」，每次只能
+     先点「反推扬程」再去右缘「管径反推」明细逐行点「用」才能驱动轮灌演示卡。根因：
+     result.best 是含 head/kw/lossM/… 指标的整行，而 applyComboNow 的三键白名单要求
+     Object.keys(combo) 仅限 front/main/branch ⇒ 整行被误杀；明细「用」传的三键对象则通过。
+     收口为三键口径，「应用这组」与明细「用」自此同构、都能重建发布快照刷新演示卡。 */
   function applyCombo(combo, out) {
+    /* 只保留存在的三键，剥掉 best 整行附带的 head/kw/lossM 等指标字段；
+       不凭空补 undefined 键，以免误杀只传局部键的调用（如仅改总管）。 */
+    if (combo) {
+      var picked = {};
+      ['front', 'main', 'branch'].forEach(function (k) { if (combo[k] != null) picked[k] = combo[k]; });
+      combo = picked;
+    }
     var history = root.RyUndo;
     var action = function () { return applyComboNow(combo, out); };
     return history && typeof history.transact === 'function'
